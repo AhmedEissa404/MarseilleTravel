@@ -1,0 +1,1182 @@
+import { useState, useEffect, useMemo, useRef } from 'react';
+import {
+  StudentRegistration,
+  DispatchLine,
+  StudentDispatchSettings,
+  BusTripAssignment,
+} from '../types/studentDispatch';
+import { Driver, Vehicle } from '../types';
+import { getDrivers, getVehicles } from '../services/database';
+import {
+  getDispatchSettings,
+  saveDispatchSettings,
+  getStoredDispatchData,
+  saveStoredDispatchData,
+  clearStoredDispatchData,
+  getStoredBusTrips,
+  saveStoredBusTrips,
+  fetchGoogleSheetRegistrations,
+  parseUploadedFile,
+  cleanPhoneNumber,
+  normalizeText,
+} from '../services/studentDispatchService';
+import { printDriverSheets, PrintableBusSheet } from '../utils/printDriverSheet';
+import { formatDateArabic, getTodayString } from '../utils/arabic';
+import * as XLSX from 'xlsx';
+
+export default function StudentDispatchView() {
+  const getTomorrowString = () => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return d.toISOString().split('T')[0];
+  };
+
+  const [selectedDate, setSelectedDate] = useState<string>(getTomorrowString());
+  const [selectedLineId, setSelectedLineId] = useState<'line-mit-ghamr' | 'line-mit-elamel'>('line-mit-ghamr');
+  const [selectedSlot, setSelectedSlot] = useState<string>('06:30 ص');
+  const [activeMainTab, setActiveMainTab] = useState<'dispatch' | 'all_students' | 'sheet_connect'>('dispatch');
+
+  // Core Data
+  const [settings, setSettings] = useState<StudentDispatchSettings>(() => getDispatchSettings());
+  const [registrations, setRegistrations] = useState<StudentRegistration[]>(() =>
+    getStoredDispatchData(getTomorrowString())
+  );
+  const [busTrips, setBusTrips] = useState<BusTripAssignment[]>(() =>
+    getStoredBusTrips(getTomorrowString())
+  );
+  const [drivers, setDrivers] = useState<Driver[]>([]);
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+
+  // Sync state
+  const [isSyncing, setIsSyncing] = useState<boolean>(false);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Modal: Assign / Move Students on a Bus
+  const [assignModalBus, setAssignModalBus] = useState<BusTripAssignment | null>(null);
+
+  // Modal: Add Manual Student
+  const [isAddStudentOpen, setIsAddStudentOpen] = useState<boolean>(false);
+  const [newStudentName, setNewStudentName] = useState<string>('');
+  const [newStudentPhone, setNewStudentPhone] = useState<string>('');
+  const [newStudentStation, setNewStudentStation] = useState<string>('');
+  const [newStudentSlot, setNewStudentSlot] = useState<string>('06:30 ص');
+  const [newStudentUni, setNewStudentUni] = useState<string>('');
+  const [newStudentLine, setNewStudentLine] = useState<'line-mit-ghamr' | 'line-mit-elamel'>('line-mit-ghamr');
+
+  // Search in all students tab
+  const [searchTerm, setSearchTerm] = useState<string>('');
+
+  // Load Drivers and Vehicles from local/remote store
+  useEffect(() => {
+    const loadFleet = async () => {
+      try {
+        const [dList, vList] = await Promise.all([getDrivers(), getVehicles()]);
+        setDrivers(dList);
+        setVehicles(vList);
+      } catch (e) {
+        console.error('Error loading drivers/vehicles:', e);
+      }
+    };
+    loadFleet();
+  }, []);
+
+  // Reload data when date changes
+  useEffect(() => {
+    setRegistrations(getStoredDispatchData(selectedDate));
+    setBusTrips(getStoredBusTrips(selectedDate));
+    setSyncNotice(null);
+  }, [selectedDate]);
+
+  // Current selected line config
+  const currentLine = useMemo(() => {
+    return settings.lines.find((l) => l.id === selectedLineId) || settings.lines[0];
+  }, [settings.lines, selectedLineId]);
+
+  // Students on the current line and selected time slot
+  const currentSlotStudents = useMemo(() => {
+    return registrations.filter(
+      (s) => s.lineId === selectedLineId && s.timeSlot === selectedSlot
+    );
+  }, [registrations, selectedLineId, selectedSlot]);
+
+  // University breakdown for current slot
+  const universityBreakdown = useMemo(() => {
+    const map = new Map<string, number>();
+    currentSlotStudents.forEach((s) => {
+      const u = s.university || 'غير محدد';
+      map.set(u, (map.get(u) || 0) + 1);
+    });
+    return Array.from(map.entries()).map(([uni, count]) => ({ uni, count }));
+  }, [currentSlotStudents]);
+
+  // Station breakdown for current slot
+  const stationBreakdown = useMemo(() => {
+    const map = new Map<string, number>();
+    currentSlotStudents.forEach((s) => {
+      const st = s.station || 'غير محدد';
+      map.set(st, (map.get(st) || 0) + 1);
+    });
+
+    const stationOrderMap = new Map<string, number>();
+    currentLine.stations.forEach((st) => {
+      stationOrderMap.set(normalizeText(st.name), st.order);
+    });
+
+    return Array.from(map.entries())
+      .map(([station, count]) => ({ station, count }))
+      .sort((a, b) => {
+        const ordA = stationOrderMap.get(normalizeText(a.station)) ?? 999;
+        const ordB = stationOrderMap.get(normalizeText(b.station)) ?? 999;
+        return ordA - ordB;
+      });
+  }, [currentSlotStudents, currentLine]);
+
+  // Buses created for the current line and timeslot
+  const currentBuses = useMemo(() => {
+    return busTrips.filter(
+      (b) => b.lineId === selectedLineId && b.timeSlot === selectedSlot
+    );
+  }, [busTrips, selectedLineId, selectedSlot]);
+
+  // Assigned student IDs on any bus in this line + slot
+  const assignedStudentIdsInSlot = useMemo(() => {
+    const set = new Set<string>();
+    currentBuses.forEach((b) => {
+      b.studentIds.forEach((id) => set.add(id));
+    });
+    return set;
+  }, [currentBuses]);
+
+  // Sync with Google Sheet
+  const handleSyncGoogleSheet = async () => {
+    if (!settings.googleSheetUrl) {
+      setActiveMainTab('sheet_connect');
+      setSyncNotice('يرجى لصق رابط Google Sheet أولاً.');
+      return;
+    }
+
+    setIsSyncing(true);
+    setSyncNotice('جاري جلب البيانات من Google Sheet...');
+
+    try {
+      const res = await fetchGoogleSheetRegistrations(settings.googleSheetUrl, settings);
+      if (res.success) {
+        setRegistrations(res.registrations);
+        saveStoredDispatchData(selectedDate, res.registrations);
+        setSyncNotice(`تم جلب (${res.registrations.length}) طالب بنجاح.`);
+      } else {
+        setSyncNotice(res.message);
+      }
+    } catch (err: any) {
+      setSyncNotice('حدث خطأ أثناء المزامنة.');
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  // Upload Excel
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsSyncing(true);
+    setSyncNotice('جاري قراءة الملف...');
+
+    try {
+      const res = await parseUploadedFile(file, settings);
+      if (res.success) {
+        setRegistrations(res.registrations);
+        saveStoredDispatchData(selectedDate, res.registrations);
+        setSyncNotice(`تم استيراد (${res.registrations.length}) طالب بنجاح.`);
+      } else {
+        setSyncNotice(res.message);
+      }
+    } catch {
+      setSyncNotice('تعذر قراءة الملف.');
+    } finally {
+      setIsSyncing(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  // Add a new Bus to the current line and time slot
+  const handleAddBus = () => {
+    const busNum = currentBuses.length + 1;
+    const defaultDriver = drivers[busNum % Math.max(1, drivers.length)];
+    const defaultVehicle = vehicles[busNum % Math.max(1, vehicles.length)];
+
+    const newBus: BusTripAssignment = {
+      id: `bus-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      busNumber: busNum,
+      busName: `باص ${busNum}`,
+      lineId: selectedLineId,
+      lineName: currentLine.name,
+      timeSlot: selectedSlot,
+      driverId: defaultDriver ? defaultDriver.id : '',
+      driverName: defaultDriver ? defaultDriver.name : '',
+      vehicleId: defaultVehicle ? defaultVehicle.id : '',
+      vehicleName: defaultVehicle ? defaultVehicle.name : '',
+      vehiclePlate: defaultVehicle ? defaultVehicle.plate_number : '',
+      targetUniversities: [],
+      studentIds: [],
+    };
+
+    const updated = [...busTrips, newBus];
+    setBusTrips(updated);
+    saveStoredBusTrips(selectedDate, updated);
+  };
+
+  // Delete a Bus
+  const handleDeleteBus = (busId: string) => {
+    if (!confirm('هل تريد حذف هذا الباص؟')) return;
+    const updated = busTrips.filter((b) => b.id !== busId);
+    setBusTrips(updated);
+    saveStoredBusTrips(selectedDate, updated);
+  };
+
+  // Update Bus details (Driver, Vehicle, Name, Target Universities)
+  const handleUpdateBusField = (busId: string, field: keyof BusTripAssignment, value: any) => {
+    const updated = busTrips.map((b) => {
+      if (b.id !== busId) return b;
+      return { ...b, [field]: value };
+    });
+    setBusTrips(updated);
+    saveStoredBusTrips(selectedDate, updated);
+  };
+
+  // Toggle student assignment on a bus
+  const handleToggleStudentOnBus = (busId: string, studentId: string) => {
+    const targetBus = busTrips.find((b) => b.id === busId);
+    if (!targetBus) return;
+
+    const isAssigned = targetBus.studentIds.includes(studentId);
+    let nextStudentIds: string[];
+
+    if (isAssigned) {
+      nextStudentIds = targetBus.studentIds.filter((id) => id !== studentId);
+    } else {
+      nextStudentIds = [...targetBus.studentIds, studentId];
+    }
+
+    // Also remove from any OTHER bus in this slot so the student isn't duplicate
+    const updated = busTrips.map((b) => {
+      if (b.id === busId) {
+        return { ...b, studentIds: nextStudentIds };
+      }
+      if (b.lineId === selectedLineId && b.timeSlot === selectedSlot) {
+        return { ...b, studentIds: b.studentIds.filter((id) => id !== studentId) };
+      }
+      return b;
+    });
+
+    setBusTrips(updated);
+    saveStoredBusTrips(selectedDate, updated);
+
+    // Keep modal state updated
+    if (assignModalBus && assignModalBus.id === busId) {
+      setAssignModalBus({ ...assignModalBus, studentIds: nextStudentIds });
+    }
+  };
+
+  // Assign ALL students of a specific university to this bus
+  const handleAssignUniversityToBus = (busId: string, uniName: string) => {
+    const uniStudentIds = currentSlotStudents
+      .filter((s) => s.university === uniName)
+      .map((s) => s.id);
+
+    const targetBus = busTrips.find((b) => b.id === busId);
+    if (!targetBus) return;
+
+    const merged = Array.from(new Set([...targetBus.studentIds, ...uniStudentIds]));
+
+    const updated = busTrips.map((b) => {
+      if (b.id === busId) {
+        return { ...b, studentIds: merged };
+      }
+      if (b.lineId === selectedLineId && b.timeSlot === selectedSlot) {
+        return {
+          ...b,
+          studentIds: b.studentIds.filter((id) => !uniStudentIds.includes(id)),
+        };
+      }
+      return b;
+    });
+
+    setBusTrips(updated);
+    saveStoredBusTrips(selectedDate, updated);
+
+    if (assignModalBus && assignModalBus.id === busId) {
+      setAssignModalBus({ ...assignModalBus, studentIds: merged });
+    }
+  };
+
+  // Prepare Printable Sheet for a single bus
+  const preparePrintableSheet = (bus: BusTripAssignment): PrintableBusSheet => {
+    const studentMap = new Map(registrations.map((s) => [s.id, s]));
+    const busStudents = bus.studentIds
+      .map((id) => studentMap.get(id))
+      .filter(Boolean) as StudentRegistration[];
+
+    // Sort students by station order
+    const stationOrderMap = new Map<string, number>();
+    currentLine.stations.forEach((st) => {
+      stationOrderMap.set(normalizeText(st.name), st.order);
+    });
+
+    const sorted = [...busStudents].sort((a, b) => {
+      const ordA = stationOrderMap.get(normalizeText(a.station)) ?? 999;
+      const ordB = stationOrderMap.get(normalizeText(b.station)) ?? 999;
+      if (ordA !== ordB) return ordA - ordB;
+      return a.studentName.localeCompare(b.studentName, 'ar');
+    });
+
+    // Town summary
+    const counts = new Map<string, number>();
+    sorted.forEach((s) => {
+      counts.set(s.station, (counts.get(s.station) || 0) + 1);
+    });
+
+    const townSummary = Array.from(counts.entries())
+      .map(([town, count]) => ({ town, count }))
+      .sort((a, b) => {
+        const ordA = stationOrderMap.get(normalizeText(a.town)) ?? 999;
+        const ordB = stationOrderMap.get(normalizeText(b.town)) ?? 999;
+        return ordA - ordB;
+      });
+
+    return {
+      trip: bus,
+      students: sorted,
+      townSummary,
+    };
+  };
+
+  // Print a single bus
+  const handlePrintBus = (bus: BusTripAssignment) => {
+    const sheet = preparePrintableSheet(bus);
+    printDriverSheets([sheet], selectedDate);
+  };
+
+  // Print ALL buses created for this line and slot (or entire day)
+  const handlePrintAllBuses = () => {
+    const sheets = busTrips
+      .filter((b) => b.studentIds.length > 0)
+      .map(preparePrintableSheet);
+
+    if (sheets.length === 0) {
+      alert('لم يتم تخصيص أي طلاب على الباصات بعد للطباعة.');
+      return;
+    }
+    printDriverSheets(sheets, selectedDate);
+  };
+
+  // Add Manual Student
+  const handleAddStudentSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newStudentName.trim()) return;
+
+    const newRec: StudentRegistration = {
+      id: `manual-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      timestamp: new Date().toLocaleTimeString('ar-EG'),
+      studentName: newStudentName.trim(),
+      phone: cleanPhoneNumber(newStudentPhone),
+      station: newStudentStation.trim() || 'غير محدد',
+      university: newStudentUni.trim() || 'جامعة غير محددة',
+      lineId: newStudentLine,
+      timeSlot: newStudentSlot,
+    };
+
+    const updated = [newRec, ...registrations];
+    setRegistrations(updated);
+    saveStoredDispatchData(selectedDate, updated);
+    setIsAddStudentOpen(false);
+    setNewStudentName('');
+    setNewStudentPhone('');
+  };
+
+  // Delete student
+  const handleDeleteStudent = (id: string) => {
+    if (!confirm('حذف هذا الطالب من الكشف؟')) return;
+    const updatedRegs = registrations.filter((r) => r.id !== id);
+    setRegistrations(updatedRegs);
+    saveStoredDispatchData(selectedDate, updatedRegs);
+
+    // Also unassign from any buses
+    const updatedBuses = busTrips.map((b) => ({
+      ...b,
+      studentIds: b.studentIds.filter((sId) => sId !== id),
+    }));
+    setBusTrips(updatedBuses);
+    saveStoredBusTrips(selectedDate, updatedBuses);
+  };
+
+  // Export Excel
+  const handleExportExcel = () => {
+    if (registrations.length === 0) {
+      alert('لا توجد بيانات لتصديرها.');
+      return;
+    }
+    const data = registrations.map((r, i) => ({
+      'م': i + 1,
+      'الاسم': r.studentName,
+      'الموبايل': r.phone,
+      'الخط': r.lineId === 'line-mit-ghamr' ? 'خط ميت غمر' : 'خط ميت العامل',
+      'مكان الركوب': r.station,
+      'الميعاد': r.timeSlot,
+      'الجامعة': r.university,
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'كشف الطلاب');
+    XLSX.writeFile(wb, `تشغيل_الطلاب_${selectedDate}.xlsx`);
+  };
+
+  return (
+    <div className="space-y-5 pb-16 text-slate-800" dir="rtl">
+      {/* Top Header & Date Navigation */}
+      <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-2xs flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-lg font-extrabold text-slate-900 tracking-tight">
+            حجز وتشغيل طلاب الجامعات اليومي
+          </h1>
+        </div>
+
+        {/* Date Controls & Action Buttons */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs font-bold">
+            <button
+              onClick={() => setSelectedDate(getTodayString())}
+              className={`px-3 py-1 rounded-md transition cursor-pointer ${
+                selectedDate === getTodayString() ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
+              }`}
+            >
+              تشغيل اليوم
+            </button>
+            <button
+              onClick={() => setSelectedDate(getTomorrowString())}
+              className={`px-3 py-1 rounded-md transition cursor-pointer ${
+                selectedDate === getTomorrowString() ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
+              }`}
+            >
+              تشغيل الغد
+            </button>
+            <input
+              type="date"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              className="bg-transparent px-2 py-0.5 text-xs font-bold text-slate-700 outline-none cursor-pointer"
+            />
+          </div>
+
+          <button
+            onClick={handleSyncGoogleSheet}
+            disabled={isSyncing}
+            className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold transition cursor-pointer disabled:opacity-50"
+          >
+            {isSyncing ? 'جاري المزامنة...' : 'مزامنة الردود'}
+          </button>
+
+          <button
+            onClick={handlePrintAllBuses}
+            className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-lg text-xs font-bold border border-slate-300 transition cursor-pointer"
+          >
+            طباعة أوراق اليوم
+          </button>
+        </div>
+      </div>
+
+      {/* Sync Notice Alert if available */}
+      {syncNotice && (
+        <div className="p-3 rounded-lg bg-slate-100 border border-slate-300 text-xs font-medium text-slate-800 flex items-center justify-between">
+          <span>{syncNotice}</span>
+          <button
+            onClick={() => setSyncNotice(null)}
+            className="text-slate-500 hover:text-slate-800 font-bold px-1"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      {/* Main Mode Tabs */}
+      <div className="flex items-center justify-between border-b border-slate-200 bg-white rounded-t-xl px-4 pt-1">
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => setActiveMainTab('dispatch')}
+            className={`py-3 px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
+              activeMainTab === 'dispatch'
+                ? 'border-slate-900 text-slate-950 font-black'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            توزيع وتشغيل الخطوط
+          </button>
+
+          <button
+            onClick={() => setActiveMainTab('all_students')}
+            className={`py-3 px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
+              activeMainTab === 'all_students'
+                ? 'border-slate-900 text-slate-950 font-black'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            كشف الطلاب ({registrations.length})
+          </button>
+
+          <button
+            onClick={() => setActiveMainTab('sheet_connect')}
+            className={`py-3 px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
+              activeMainTab === 'sheet_connect'
+                ? 'border-slate-900 text-slate-950 font-black'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            ربط Google Sheet
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {activeMainTab === 'all_students' && (
+            <button
+              onClick={() => setIsAddStudentOpen(true)}
+              className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-md text-xs font-bold border border-slate-200 transition cursor-pointer"
+            >
+              + إضافة طالب
+            </button>
+          )}
+
+          <button
+            onClick={handleExportExcel}
+            className="px-2.5 py-1 text-slate-600 hover:text-slate-900 text-xs font-medium cursor-pointer"
+          >
+            تصدير Excel
+          </button>
+
+          <button
+            onClick={() => {
+              if (confirm('مسح بيانات هذا اليوم لبدء يوم جديد؟')) {
+                clearStoredDispatchData(selectedDate);
+                setRegistrations([]);
+                setBusTrips([]);
+              }
+            }}
+            className="px-2.5 py-1 text-rose-600 hover:text-rose-800 text-xs font-medium cursor-pointer"
+          >
+            تصفير اليوم
+          </button>
+        </div>
+      </div>
+
+      {/* ===================== TAB 1: LINE DISPATCH ===================== */}
+      {activeMainTab === 'dispatch' && (
+        <div className="space-y-4">
+          {/* Line Selection Buttons (Two Lines) */}
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              onClick={() => setSelectedLineId('line-mit-ghamr')}
+              className={`p-3.5 rounded-xl border text-right transition cursor-pointer ${
+                selectedLineId === 'line-mit-ghamr'
+                  ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
+                  : 'bg-white text-slate-800 border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              <div className="text-xs font-bold text-slate-400">الخط الأول</div>
+              <div className="text-sm font-black mt-0.5">خط ميت غمر</div>
+              <div className="text-[11px] mt-1 text-slate-400">
+                إجمالي المسجلين:{' '}
+                <strong className={selectedLineId === 'line-mit-ghamr' ? 'text-amber-400' : 'text-slate-900'}>
+                  {registrations.filter((r) => r.lineId === 'line-mit-ghamr').length} طالب
+                </strong>
+              </div>
+            </button>
+
+            <button
+              onClick={() => setSelectedLineId('line-mit-elamel')}
+              className={`p-3.5 rounded-xl border text-right transition cursor-pointer ${
+                selectedLineId === 'line-mit-elamel'
+                  ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
+                  : 'bg-white text-slate-800 border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              <div className="text-xs font-bold text-slate-400">الخط الثاني</div>
+              <div className="text-sm font-black mt-0.5">خط ميت العامل</div>
+              <div className="text-[11px] mt-1 text-slate-400">
+                إجمالي المسجلين:{' '}
+                <strong className={selectedLineId === 'line-mit-elamel' ? 'text-amber-400' : 'text-slate-900'}>
+                  {registrations.filter((r) => r.lineId === 'line-mit-elamel').length} طالب
+                </strong>
+              </div>
+            </button>
+          </div>
+
+          {/* Time Slots Selector */}
+          <div className="bg-white rounded-xl p-3 border border-slate-200 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+           
+              <div className="flex items-center gap-1.5">
+                {settings.timeSlots.map((slot) => {
+                  const countInSlot = registrations.filter(
+                    (r) => r.lineId === selectedLineId && r.timeSlot === slot.time
+                  ).length;
+                  return (
+                    <button
+                      key={slot.id}
+                      onClick={() => setSelectedSlot(slot.time)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer border ${
+                        selectedSlot === slot.time
+                          ? 'bg-slate-800 text-white border-slate-800'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      <span>{slot.label}</span>
+                      <span className="mr-1.5 font-mono px-1.5 py-0.2 rounded bg-black/10 text-[10px]">
+                        {countInSlot}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="text-xs font-bold text-slate-600">
+              عدد المسجلين في هذا الميعاد:{' '}
+              <span className="font-extrabold text-slate-900">{currentSlotStudents.length} طالب</span>
+            </div>
+          </div>
+
+          {/* Line Overview Stats (Universities & Stations breakdown) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {/* Universities breakdown */}
+            <div className="bg-white rounded-xl p-3.5 border border-slate-200 space-y-2">
+              <span className="text-xs font-bold text-slate-500 block">توزيع الطلاب على الجامعات:</span>
+              <div className="flex flex-wrap gap-1.5">
+                {universityBreakdown.length === 0 ? (
+                  <span className="text-xs text-slate-400">لا يوجد تسجيلات في هذا الميعاد</span>
+                ) : (
+                  universityBreakdown.map((u) => (
+                    <div
+                      key={u.uni}
+                      className="px-2.5 py-1 rounded-md bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 flex items-center gap-2"
+                    >
+                      <span>{u.uni}</span>
+                      <span className="px-1.5 py-0.2 rounded bg-slate-200 text-slate-900 font-mono text-[11px]">
+                        {u.count}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            {/* Stations breakdown */}
+            <div className="bg-white rounded-xl p-3.5 border border-slate-200 space-y-2">
+              <span className="text-xs font-bold text-slate-500 block">توزيع الطلاب على البلاد:</span>
+              <div className="flex flex-wrap gap-1.5">
+                {stationBreakdown.length === 0 ? (
+                  <span className="text-xs text-slate-400">لا يوجد تسجيلات في هذا الميعاد</span>
+                ) : (
+                  stationBreakdown.map((s) => (
+                    <div
+                      key={s.station}
+                      className="px-2.5 py-1 rounded-md bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 flex items-center gap-2"
+                    >
+                      <span>{s.station}</span>
+                      <span className="px-1.5 py-0.2 rounded bg-slate-200 text-slate-900 font-mono text-[11px]">
+                        {s.count}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Assigned vs Unassigned Tracker */}
+          <div className="bg-white rounded-xl p-3 border border-slate-200 flex items-center justify-between text-xs font-bold">
+            <div className="flex items-center gap-4">
+              <span>
+                الطلاب الموزعين على الباصات:{' '}
+                <strong className="text-slate-900 font-mono">{assignedStudentIdsInSlot.size}</strong> من{' '}
+                <strong className="text-slate-900 font-mono">{currentSlotStudents.length}</strong>
+              </span>
+              {currentSlotStudents.length - assignedStudentIdsInSlot.size > 0 && (
+                <span className="text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                  متبقي {currentSlotStudents.length - assignedStudentIdsInSlot.size} طالب بدون باص
+                </span>
+              )}
+            </div>
+
+            <button
+              onClick={handleAddBus}
+              className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold transition cursor-pointer"
+            >
+              + إضافة باص لهذا الخط
+            </button>
+          </div>
+
+          {/* Assigned Buses List */}
+          <div className="space-y-3">
+            {currentBuses.length === 0 ? (
+              <div className="bg-white rounded-xl p-8 text-center border border-slate-200 text-xs text-slate-500">
+              </div>
+            ) : (
+              currentBuses.map((bus) => {
+                const busStudents = bus.studentIds
+                  .map((id) => registrations.find((r) => r.id === id))
+                  .filter(Boolean) as StudentRegistration[];
+
+                return (
+                  <div
+                    key={bus.id}
+                    className="bg-white rounded-xl p-4 border border-slate-200 space-y-3"
+                  >
+                    {/* Bus Header */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={bus.busName}
+                          onChange={(e) => handleUpdateBusField(bus.id, 'busName', e.target.value)}
+                          className="font-extrabold text-sm text-slate-900 px-2 py-1 bg-slate-50 border border-slate-200 rounded-md outline-none focus:bg-white"
+                          title="اسم أو رقم الباص"
+                        />
+                        <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-mono font-bold text-xs">
+                          {busStudents.length} راكب
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => setAssignModalBus(bus)}
+                          className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-xs font-bold transition cursor-pointer"
+                        >
+                          تحديد الركاب ({busStudents.length})
+                        </button>
+                        <button
+                          onClick={() => handlePrintBus(bus)}
+                          className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold transition cursor-pointer"
+                        >
+                          طباعة الورقة
+                        </button>
+                        <button
+                          onClick={() => handleDeleteBus(bus.id)}
+                          className="p-1.5 hover:bg-rose-50 text-rose-600 rounded cursor-pointer"
+                          title="حذف الباص"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Bus Details Selectors */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-500 mb-1">السائق:</label>
+                        <select
+                          value={bus.driverId}
+                          onChange={(e) => {
+                            const d = drivers.find((drv) => drv.id === e.target.value);
+                            handleUpdateBusField(bus.id, 'driverId', e.target.value);
+                            handleUpdateBusField(bus.id, 'driverName', d ? d.name : '');
+                          }}
+                          className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-800 outline-none"
+                        >
+                          <option value="">-- اختر السائق --</option>
+                          {drivers.map((d) => (
+                            <option key={d.id} value={d.id}>
+                              {d.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-500 mb-1">السيارة:</label>
+                        <select
+                          value={bus.vehicleId}
+                          onChange={(e) => {
+                            const v = vehicles.find((veh) => veh.id === e.target.value);
+                            handleUpdateBusField(bus.id, 'vehicleId', e.target.value);
+                            handleUpdateBusField(bus.id, 'vehicleName', v ? v.name : '');
+                            handleUpdateBusField(bus.id, 'vehiclePlate', v ? v.plate_number : '');
+                          }}
+                          className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-800 outline-none"
+                        >
+                          <option value="">-- اختر السيارة --</option>
+                          {vehicles.map((v) => (
+                            <option key={v.id} value={v.id}>
+                              {v.name} {v.plate_number ? `(${v.plate_number})` : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-500 mb-1">الجامعة الموجه لها:</label>
+                        <input
+                          type="text"
+                          placeholder="مثال: جامعة الدلتا"
+                          value={bus.targetUniversities ? bus.targetUniversities.join(' ، ') : ''}
+                          onChange={(e) => {
+                            const unis = e.target.value.split('،').map((u) => u.trim()).filter(Boolean);
+                            handleUpdateBusField(bus.id, 'targetUniversities', unis);
+                          }}
+                          className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-800 outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Preview of Students on this Bus */}
+                    {busStudents.length > 0 && (
+                      <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-1 text-[11px]">
+                        {busStudents.map((st) => (
+                          <span
+                            key={st.id}
+                            className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-800 flex items-center gap-1 font-medium"
+                          >
+                            <span>{st.studentName}</span>
+                            <span className="text-[10px] text-slate-500">({st.station})</span>
+                            <button
+                              onClick={() => handleToggleStudentOnBus(bus.id, st.id)}
+                              className="text-slate-400 hover:text-rose-600 font-bold mr-0.5"
+                              title="إزالة من هذا الباص"
+                            >
+                              ✕
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ===================== TAB 2: ALL STUDENTS ===================== */}
+      {activeMainTab === 'all_students' && (
+        <div className="bg-white rounded-xl p-4 border border-slate-200 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <input
+              type="text"
+              placeholder="بحث باسم الطالب أو الموبايل أو البلد..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium w-72 outline-none"
+            />
+            <span className="text-xs text-slate-500 font-bold">
+              إجمالي الطلاب: {registrations.length}
+            </span>
+          </div>
+
+          <div className="overflow-x-auto border border-slate-200 rounded-lg">
+            <table className="w-full text-right text-xs">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">
+                <tr>
+                  <th className="py-2 px-3 text-center w-10">م</th>
+                  <th className="py-2 px-3">اسم الطالب</th>
+                  <th className="py-2 px-3 text-center">الموبايل</th>
+                  <th className="py-2 px-3">الخط</th>
+                  <th className="py-2 px-3">مكان الركوب</th>
+                  <th className="py-2 px-3">الميعاد</th>
+                  <th className="py-2 px-3">الجامعة</th>
+                  <th className="py-2 px-3 text-center w-12">حذف</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {registrations
+                  .filter(
+                    (s) =>
+                      !searchTerm.trim() ||
+                      s.studentName.includes(searchTerm) ||
+                      s.phone.includes(searchTerm) ||
+                      s.station.includes(searchTerm)
+                  )
+                  .map((st, i) => (
+                    <tr key={st.id} className="hover:bg-slate-50">
+                      <td className="py-2 px-3 text-center text-slate-400 font-mono">{i + 1}</td>
+                      <td className="py-2 px-3 font-bold text-slate-900">{st.studentName}</td>
+                      <td className="py-2 px-3 text-center font-mono text-slate-600 dir-ltr">{st.phone || '-'}</td>
+                      <td className="py-2 px-3 text-slate-700 font-bold">
+                        {st.lineId === 'line-mit-ghamr' ? 'خط ميت غمر' : 'خط ميت العامل'}
+                      </td>
+                      <td className="py-2 px-3 text-slate-800">{st.station}</td>
+                      <td className="py-2 px-3 font-bold text-slate-800">{st.timeSlot}</td>
+                      <td className="py-2 px-3 text-slate-600">{st.university}</td>
+                      <td className="py-2 px-3 text-center">
+                        <button
+                          onClick={() => handleDeleteStudent(st.id)}
+                          className="text-slate-400 hover:text-rose-600 font-bold"
+                        >
+                          ✕
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* ===================== TAB 3: CONNECT GOOGLE SHEET ===================== */}
+      {activeMainTab === 'sheet_connect' && (
+        <div className="bg-white rounded-xl p-5 border border-slate-200 space-y-4 max-w-2xl">
+          <h2 className="text-sm font-extrabold text-slate-900">ربط استمارة الردود في Google Sheet</h2>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            ضع رابط ملف الـ Google Sheet المرتبط بنموذج جوجل فورم (تأكد أن إعداد المشاركة في الشيت مضبوط على Anyone with the link can view).
+          </p>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-bold text-slate-700">رابط الـ Google Sheet:</label>
+            <input
+              type="url"
+              placeholder="https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit"
+              value={settings.googleSheetUrl}
+              onChange={(e) => {
+                const updated = { ...settings, googleSheetUrl: e.target.value.trim() };
+                setSettings(updated);
+                saveDispatchSettings(updated);
+              }}
+              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono outline-none"
+              dir="ltr"
+            />
+          </div>
+
+          <div className="flex gap-2">
+            <button
+              onClick={handleSyncGoogleSheet}
+              disabled={isSyncing}
+              className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold cursor-pointer"
+            >
+              {isSyncing ? 'جاري الفحص...' : 'حفظ ومزامنة فورية'}
+            </button>
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-xs font-bold cursor-pointer"
+            >
+              رفع ملف Excel يدوي
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".xlsx,.xls,.csv"
+              onChange={handleFileUpload}
+              className="hidden"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* ===================== MODAL: ASSIGN STUDENTS TO BUS ===================== */}
+      {assignModalBus && (
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-2xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-2xl w-full max-h-[85vh] flex flex-col border border-slate-300 shadow-xl">
+            <div className="p-4 border-b border-slate-200 flex items-center justify-between">
+              <div>
+                <h3 className="font-extrabold text-sm text-slate-900">
+                  تخصيص ركاب {assignModalBus.busName} ({currentLine.name} - ميعاد {selectedSlot})
+                </h3>
+                <p className="text-xs text-slate-500">
+                  عدد الركاب الحاليين في هذا الباص:{' '}
+                  <strong className="text-slate-900 font-mono font-bold">
+                    {assignModalBus.studentIds.length}
+                  </strong>{' '}
+                  طالب
+                </p>
+              </div>
+              <button
+                onClick={() => setAssignModalBus(null)}
+                className="text-slate-400 hover:text-slate-800 font-bold px-2 py-1"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Quick add by university */}
+            <div className="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="font-bold text-slate-500">إضافة سريعة لطلاب جامعة:</span>
+              {universityBreakdown.map((u) => (
+                <button
+                  key={u.uni}
+                  onClick={() => handleAssignUniversityToBus(assignModalBus.id, u.uni)}
+                  className="px-2 py-1 bg-white hover:bg-slate-200 border border-slate-300 rounded text-slate-800 text-[11px] font-bold cursor-pointer"
+                >
+                  {u.uni} ({u.count})
+                </button>
+              ))}
+            </div>
+
+            {/* Students Checklist */}
+            <div className="p-4 overflow-y-auto space-y-1 flex-1 text-xs">
+              {currentSlotStudents.map((st) => {
+                const isChecked = assignModalBus.studentIds.includes(st.id);
+                // Is this student assigned to another bus in this slot?
+                const assignedOtherBus = currentBuses.find(
+                  (b) => b.id !== assignModalBus.id && b.studentIds.includes(st.id)
+                );
+
+                return (
+                  <label
+                    key={st.id}
+                    className={`flex items-center justify-between p-2 rounded-lg border transition cursor-pointer select-none ${
+                      isChecked
+                        ? 'bg-slate-100 border-slate-800 font-bold text-slate-950'
+                        : assignedOtherBus
+                        ? 'bg-slate-50/50 border-slate-100 text-slate-400 opacity-60'
+                        : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-800'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => handleToggleStudentOnBus(assignModalBus.id, st.id)}
+                        className="w-4 h-4 cursor-pointer accent-slate-900"
+                      />
+                      <div>
+                        <span className="font-bold">{st.studentName}</span>
+                        <span className="text-[11px] text-slate-500 mr-2">
+                          ({st.station} - {st.university})
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="text-[11px] font-mono">
+                      {isChecked ? (
+                        <span className="text-slate-900 font-bold">في هذا الباص ✓</span>
+                      ) : assignedOtherBus ? (
+                        <span>في {assignedOtherBus.busName}</span>
+                      ) : (
+                        <span className="text-slate-400">غير مخصص</span>
+                      )}
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+
+            <div className="p-3 border-t border-slate-200 flex justify-end gap-2 bg-slate-50 rounded-b-xl">
+              <button
+                onClick={() => setAssignModalBus(null)}
+                className="px-4 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-bold cursor-pointer"
+              >
+                تم والانتهاء
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================== MODAL: ADD MANUAL STUDENT ===================== */}
+      {isAddStudentOpen && (
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-2xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 border border-slate-300 shadow-xl text-xs space-y-3">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+              <h3 className="font-bold text-sm text-slate-900">إضافة طالب يدوياً</h3>
+              <button onClick={() => setIsAddStudentOpen(false)} className="text-slate-500 font-bold">
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleAddStudentSubmit} className="space-y-3">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">اسم الطالب:</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="الاسم ثلاثي أو رباعي"
+                  value={newStudentName}
+                  onChange={(e) => setNewStudentName(e.target.value)}
+                  className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-bold"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">رقم الموبايل:</label>
+                <input
+                  type="tel"
+                  placeholder="010xxxxxxxx"
+                  value={newStudentPhone}
+                  onChange={(e) => setNewStudentPhone(e.target.value)}
+                  className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-mono"
+                  dir="ltr"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">الخط:</label>
+                <select
+                  value={newStudentLine}
+                  onChange={(e) => setNewStudentLine(e.target.value as any)}
+                  className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-bold"
+                >
+                  <option value="line-mit-ghamr">خط ميت غمر</option>
+                  <option value="line-mit-elamel">خط ميت العامل</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">مكان الركوب (البلد):</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="مثال: ميت غمر / أجا"
+                  value={newStudentStation}
+                  onChange={(e) => setNewStudentStation(e.target.value)}
+                  className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-bold"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">ميعاد الركوب:</label>
+                <select
+                  value={newStudentSlot}
+                  onChange={(e) => setNewStudentSlot(e.target.value)}
+                  className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-bold"
+                >
+                  {settings.timeSlots.map((s) => (
+                    <option key={s.id} value={s.time}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">الجامعة:</label>
+                <input
+                  type="text"
+                  placeholder="مثال: جامعة الدلتا"
+                  value={newStudentUni}
+                  onChange={(e) => setNewStudentUni(e.target.value)}
+                  className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-bold"
+                />
+              </div>
+
+              <div className="pt-2 border-t border-slate-200 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsAddStudentOpen(false)}
+                  className="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg font-bold"
+                >
+                  إلغاء
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-1.5 bg-slate-900 text-white rounded-lg font-bold"
+                >
+                  حفظ الطالب
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

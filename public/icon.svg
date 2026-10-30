@@ -1,0 +1,46 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="512" height="512" rx="110" fill="#e88716"/>
+  <!-- Crescent Moon -->
+  <path d="M 264 125 
+           C 318 125 365 170 365 230 
+           C 365 298 308 355 238 355 
+           C 192 355 152 330 130 294 
+           C 170 314 218 314 258 292 
+           C 308 266 338 216 338 154 
+           C 338 132 328 112 310 98 
+           Z" 
+        fill="#FFFFFF"/>
+
+  <!-- Origami Bird in Flight -->
+  <!-- Head & Beak -->
+  <path d="M 188 178 L 172 180 C 178 188 182 190 190 192 L 204 190 C 202 180 196 178 188 178 Z" fill="#FFFFFF"/>
+  <circle cx="190" cy="184" r="10" fill="#FFFFFF"/>
+  
+  <!-- Body -->
+  <path d="M 198 192 C 208 218 222 245 232 272 L 240 268 C 240 255 242 236 245 218 C 236 205 224 193 198 192 Z" fill="#FFFFFF"/>
+  <!-- Tail Diamond -->
+  <polygon points="236,278 230,288 236,294 242,288" fill="#FFFFFF"/>
+
+  <!-- Wings -->
+  <path d="M 212 195 C 224 176 248 155 272 142 C 264 167 262 185 260 210 C 244 204 228 200 212 195 Z" fill="#FFFFFF"/>
+  <path d="M 260 205 C 274 188 280 174 282 155 C 274 174 266 192 258 214 Z" fill="#FFFFFF" opacity="0.95"/>
+
+  <!-- MARSEILLA Text -->
+  <text x="256" y="415" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="42" fill="#FFFFFF" letter-spacing="4">MARSEILLA</text>
+  
+  <!-- TRAVEL Boxed Letters -->
+  <g transform="translate(142, 432)">
+    <rect x="0" y="0" width="32" height="30" rx="4" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="16" y="21" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-weight="700" font-size="17">T</text>
+    <rect x="39" y="0" width="32" height="30" rx="4" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="55" y="21" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-weight="700" font-size="17">R</text>
+    <rect x="78" y="0" width="32" height="30" rx="4" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="94" y="21" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-weight="700" font-size="17">A</text>
+    <rect x="117" y="0" width="32" height="30" rx="4" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="133" y="21" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-weight="700" font-size="17">V</text>
+    <rect x="156" y="0" width="32" height="30" rx="4" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="172" y="21" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-weight="700" font-size="17">E</text>
+    <rect x="195" y="0" width="32" height="30" rx="4" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="211" y="21" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-weight="700" font-size="17">L</text>
+  </g>
+</svg>

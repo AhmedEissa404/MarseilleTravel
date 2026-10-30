@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+@layer base {
+  html, body {
+    overflow-x: hidden !important;
+    max-width: 100vw !important;
+    width: 100% !important;
+  }
+  #root {
+    overflow-x: hidden !important;
+    max-width: 100vw !important;
+    width: 100% !important;
+  }
+  body {
+    font-family: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  }
+}
+
+/* Custom Print / PDF Generator Styling */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: 'Almarai', 'Tajawal', 'Cairo', system-ui, -apple-system, sans-serif !important;
+  }
+}
+
+/* Free Company Document Sheet & Excel Table Styling */
+.free-doc-editable table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  margin: 14px 0 !important;
+  font-size: 11px !important;
+  border: 1px solid #cbd5e1 !important;
+  background-color: #ffffff !important;
+}
+
+.free-doc-editable table th,
+.free-doc-editable table td {
+  border: 1px solid #cbd5e1 !important;
+  padding: 6px 10px !important;
+  text-align: right !important;
+  color: #0f172a !important;
+  font-size: 11px !important;
+}
+
+.free-doc-editable table th {
+  background-color: #f1f5f9 !important;
+  font-weight: 800 !important;
+}
+
+.free-doc-editable table tr:nth-child(even) {
+  background-color: #f8fafc !important;
+}
+
+/* Ensure buttons have sharp dark/black focus styles instead of browser default orange rings */
+button:focus {
+  outline: none;
+}
+button:focus-visible {
+  outline: 2px solid #0f172a !important;
+  outline-offset: 2px;
+}
+
+

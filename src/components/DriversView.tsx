@@ -1,0 +1,827 @@
+import { useState, useEffect } from 'react';
+import { Driver, Vehicle, University } from '../types';
+import {
+  getDrivers,
+  createDriver,
+  updateDriver,
+  deleteDriver,
+  getVehicles,
+  createVehicle,
+  updateVehicle,
+  deleteVehicle,
+  getUniversities,
+  getOperations,
+  getDriverExpenses,
+  getDriverPayments,
+} from '../services/database';
+import { formatCurrency, normalizeArabicText } from '../utils/arabic';
+import ConfirmModal from './ConfirmModal';
+import { X } from 'lucide-react';
+
+interface DriversViewProps {
+  onNavigateToWeekly: (driverId: string) => void;
+}
+
+interface DriverStat {
+  driver: Driver;
+  assignedVehicles: Vehicle[];
+  assignedUniversities: University[];
+  totalUniversityPay: number;
+  totalTripPay: number;
+  totalExpenses: number;
+  totalPaid: number;
+  balanceDue: number;
+}
+
+export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
+  const [activeTab, setActiveTab] = useState<'drivers' | 'vehicles'>('drivers');
+
+  const [driverStats, setDriverStats] = useState<DriverStat[]>([]);
+  const [drivers, setDrivers] = useState<Driver[]>([]);
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [universities, setUniversities] = useState<University[]>([]);
+
+  // Driver Modal State
+  const [isDriverModalOpen, setIsDriverModalOpen] = useState(false);
+  const [editingDriver, setEditingDriver] = useState<Driver | null>(null);
+  const [driverName, setDriverName] = useState('');
+  const [driverPhone, setDriverPhone] = useState('');
+  const [driverDefaultVehicleId, setDriverDefaultVehicleId] = useState('');
+  const [driverNotes, setDriverNotes] = useState('');
+  const [driverFormError, setDriverFormError] = useState('');
+
+  // Vehicle Modal State
+  const [isVehicleModalOpen, setIsVehicleModalOpen] = useState(false);
+  const [editingVehicle, setEditingVehicle] = useState<Vehicle | null>(null);
+  const [vehicleName, setVehicleName] = useState('');
+  const [vehiclePlate, setVehiclePlate] = useState('');
+  const [vehicleDriverId, setVehicleDriverId] = useState('');
+  const [vehicleNotes, setVehicleNotes] = useState('');
+  const [vehicleFormError, setVehicleFormError] = useState('');
+
+  // Search
+  const [searchTerm, setSearchTerm] = useState('');
+
+  // Delete State
+  const [itemToDelete, setItemToDelete] = useState<{
+    type: 'driver' | 'vehicle';
+    id: string;
+    label: string;
+  } | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const loadData = async () => {
+    const [driversList, vehiclesList, universitiesList, allOps, allExpenses, allPayments] =
+      await Promise.all([
+        getDrivers(),
+        getVehicles(),
+        getUniversities(),
+        getOperations(),
+        getDriverExpenses(),
+        getDriverPayments(),
+      ]);
+
+    const uniqueDrivers: Driver[] = [];
+    driversList.forEach((d) => {
+      const dNameNorm = normalizeArabicText(d.name);
+      if (!uniqueDrivers.some((u) => u.id === d.id || (dNameNorm && normalizeArabicText(u.name) === dNameNorm))) {
+        uniqueDrivers.push(d);
+      }
+    });
+
+    const uniqueVehicles: Vehicle[] = [];
+    vehiclesList.forEach((v) => {
+      const vNameNorm = normalizeArabicText(v.name);
+      const vPlateNorm = normalizeArabicText(v.plate_number);
+      if (!uniqueVehicles.some((u) => u.id === v.id || (vNameNorm && normalizeArabicText(u.name) === vNameNorm) || (vPlateNorm && normalizeArabicText(u.plate_number) === vPlateNorm))) {
+        uniqueVehicles.push(v);
+      }
+    });
+
+    setDrivers(uniqueDrivers);
+    setVehicles(uniqueVehicles);
+    setUniversities(universitiesList);
+
+    const stats: DriverStat[] = uniqueDrivers.map((d) => {
+      // Find vehicles explicitly assigned or linked
+      const assignedVehicles = vehiclesList.filter(
+        (v) => v.driver_id === d.id || v.id === d.default_vehicle_id
+      );
+      const uniIds = assignedVehicles
+        .map((v) => v.university_id)
+        .filter((id): id is string => Boolean(id));
+      const assignedUniversities = universitiesList.filter((u) => uniIds.includes(u.id));
+
+      const driverOps = allOps.filter((o) => o.driver_id === d.id);
+      const totalUniversityPay = driverOps
+        .filter((o) => o.operation_type === 'university')
+        .reduce((sum, o) => sum + (o.driver_amount || 0), 0);
+
+      const totalTripPay = driverOps
+        .filter((o) => o.operation_type === 'trip')
+        .reduce((sum, o) => sum + (o.driver_amount || 0), 0);
+
+      // Only unpaid expenses are part of outstanding balance
+      const driverExpenses = allExpenses.filter(
+        (e) =>
+          e.driver_id === d.id &&
+          e.is_paid !== true &&
+          e.status !== 'paid' &&
+          e.status !== 'approved'
+      );
+      const totalExpenses = driverExpenses.reduce((sum, e) => sum + (e.amount || 0), 0);
+
+      const driverPayments = allPayments.filter((p) => p.driver_id === d.id);
+      const totalPaid = driverPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
+
+      const totalEntitled = totalUniversityPay + totalTripPay + totalExpenses;
+      const balanceDue = totalEntitled - totalPaid;
+
+      return {
+        driver: d,
+        assignedVehicles,
+        assignedUniversities,
+        totalUniversityPay,
+        totalTripPay,
+        totalExpenses,
+        totalPaid,
+        balanceDue,
+      };
+    });
+
+    setDriverStats(stats);
+  };
+
+  useEffect(() => {
+    loadData();
+    const handleUpdate = () => loadData();
+    window.addEventListener('marsilia_data_changed', handleUpdate);
+    return () => window.removeEventListener('marsilia_data_changed', handleUpdate);
+  }, []);
+
+  // Open Driver Modal
+  const handleOpenAddDriver = () => {
+    setEditingDriver(null);
+    setDriverName('');
+    setDriverPhone('');
+    setDriverDefaultVehicleId('');
+    setDriverNotes('');
+    setDriverFormError('');
+    setIsDriverModalOpen(true);
+  };
+
+  const handleEditDriver = (d: Driver) => {
+    setEditingDriver(d);
+    setDriverName(d.name);
+    setDriverPhone(d.phone);
+    const assignedVeh = vehicles.find((v) => v.driver_id === d.id || v.id === d.default_vehicle_id);
+    setDriverDefaultVehicleId(d.default_vehicle_id || assignedVeh?.id || '');
+    setDriverNotes(d.notes || '');
+    setDriverFormError('');
+    setIsDriverModalOpen(true);
+  };
+
+  // Open Vehicle Modal
+  const handleOpenAddVehicle = () => {
+    setEditingVehicle(null);
+    setVehicleName('');
+    setVehiclePlate('');
+    setVehicleDriverId('');
+    setVehicleNotes('');
+    setVehicleFormError('');
+    setIsVehicleModalOpen(true);
+  };
+
+  const handleEditVehicle = (v: Vehicle) => {
+    setEditingVehicle(v);
+    setVehicleName(v.name);
+    setVehiclePlate(v.plate_number || '');
+    setVehicleDriverId(v.driver_id || '');
+    setVehicleNotes(v.notes || '');
+    setVehicleFormError('');
+    setIsVehicleModalOpen(true);
+  };
+
+  // Save Driver
+  const handleSaveDriver = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!driverName.trim()) {
+      setDriverFormError('يرجى إدخال اسم السائق');
+      return;
+    }
+
+    let savedDriverId = editingDriver?.id || '';
+
+    if (editingDriver) {
+      await updateDriver(editingDriver.id, {
+        name: driverName.trim(),
+        phone: driverPhone.trim(),
+        default_vehicle_id: driverDefaultVehicleId || undefined,
+        notes: driverNotes.trim(),
+      });
+    } else {
+      const created = await createDriver({
+        name: driverName.trim(),
+        phone: driverPhone.trim(),
+        default_vehicle_id: driverDefaultVehicleId || undefined,
+        notes: driverNotes.trim(),
+      });
+      savedDriverId = created.id;
+    }
+
+    // Link vehicle to driver if selected
+    if (driverDefaultVehicleId) {
+      await updateVehicle(driverDefaultVehicleId, { driver_id: savedDriverId });
+    }
+
+    setIsDriverModalOpen(false);
+    await loadData();
+  };
+
+  // Save Vehicle
+  const handleSaveVehicle = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!vehicleName.trim()) {
+      setVehicleFormError('يرجى كتابة اسم السيارة أو الموديل');
+      return;
+    }
+
+    if (editingVehicle) {
+      await updateVehicle(editingVehicle.id, {
+        name: vehicleName.trim(),
+        plate_number: vehiclePlate.trim(),
+        driver_id: vehicleDriverId || undefined,
+        notes: vehicleNotes.trim(),
+      });
+      // Also update default_vehicle_id on driver if assigned
+      if (vehicleDriverId) {
+        await updateDriver(vehicleDriverId, { default_vehicle_id: editingVehicle.id });
+      }
+    } else {
+      const created = await createVehicle({
+        name: vehicleName.trim(),
+        plate_number: vehiclePlate.trim(),
+        driver_id: vehicleDriverId || undefined,
+        notes: vehicleNotes.trim(),
+      });
+      if (vehicleDriverId) {
+        await updateDriver(vehicleDriverId, { default_vehicle_id: created.id });
+      }
+    }
+
+    setIsVehicleModalOpen(false);
+    await loadData();
+  };
+
+  // Confirm Delete
+  const handleConfirmDelete = async () => {
+    if (!itemToDelete) return;
+    setIsDeleting(true);
+    if (itemToDelete.type === 'driver') {
+      await deleteDriver(itemToDelete.id);
+    } else {
+      await deleteVehicle(itemToDelete.id);
+    }
+    setIsDeleting(false);
+    setItemToDelete(null);
+    await loadData();
+  };
+
+  const filteredStats = driverStats.filter((s) => {
+    if (!searchTerm) return true;
+    const q = searchTerm.toLowerCase();
+    return (
+      s.driver.name.toLowerCase().includes(q) ||
+      s.driver.phone.includes(q) ||
+      s.assignedVehicles.some((v) => v.name.toLowerCase().includes(q) || v.plate_number.includes(q))
+    );
+  });
+
+  const filteredVehicles = vehicles.filter((v) => {
+    if (!searchTerm) return true;
+    const q = searchTerm.toLowerCase();
+    const d = drivers.find((drv) => drv.id === v.driver_id);
+    return (
+      v.name.toLowerCase().includes(q) ||
+      (v.plate_number || '').toLowerCase().includes(q) ||
+      (d?.name || '').toLowerCase().includes(q)
+    );
+  });
+
+  return (
+    <div className="space-y-6 max-w-7xl mx-auto pb-10" dir="rtl">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+               السائقين و السيارات
+          </h1>
+
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={activeTab === 'drivers' ? handleOpenAddDriver : handleOpenAddVehicle}
+            className="w-7 h-7 flex items-center justify-center rounded-md bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white text-base font-bold leading-none transition cursor-pointer shadow-2xs"
+            title={activeTab === 'drivers' ? 'إضافة سائق' : 'إضافة سيارة جديدة'}
+            aria-label={activeTab === 'drivers' ? 'إضافة سائق' : 'إضافة سيارة جديدة'}
+          >
+            +
+          </button>
+        </div>
+      </div>
+
+      {/* Navigation Tabs: Drivers vs Vehicles */}
+      <div className="flex items-center justify-between bg-white p-2 rounded-lg border border-slate-200 flex-wrap gap-3">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setActiveTab('drivers')}
+            className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer flex items-center gap-2 ${
+              activeTab === 'drivers'
+                ? 'bg-slate-900 text-white'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            <span>السائقين</span>
+            <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${activeTab === 'drivers' ? 'bg-slate-800 text-slate-200' : 'bg-slate-200 text-slate-600'}`}>
+              {drivers.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('vehicles')}
+            className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer flex items-center gap-2 ${
+              activeTab === 'vehicles'
+                ? 'bg-slate-900 text-white'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            <span> السيارات</span>
+            <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${activeTab === 'vehicles' ? 'bg-slate-800 text-slate-200' : 'bg-slate-200 text-slate-600'}`}>
+              {vehicles.length}
+            </span>
+          </button>
+        </div>
+
+        {/* Search Input */}
+        <div className="w-full sm:w-72 relative">
+          <input
+            type="text"
+            placeholder={
+              activeTab === 'drivers'
+                ? 'بحث...'
+                : 'بحث...'
+            }
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full px-3 py-1.5 border border-slate-200 rounded-md bg-slate-50 text-xs outline-none focus:bg-white focus:border-[#ea8c16]"
+          />
+        </div>
+      </div>
+
+      {/* TAB 1: DRIVERS LIST */}
+      {activeTab === 'drivers' ? (
+        <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-right border-collapse text-xs">
+              <thead>
+                <tr className="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200 text-[11px]">
+                  <th className="py-2.5 px-3">اسم السائق</th>
+                  <th className="py-2.5 px-3">الهاتف</th>
+                  <th className="py-2.5 px-3">السيارة</th>
+                  {/* <th className="py-2.5 px-3">الجامعة</th> */}
+                  <th className="py-2.5 px-3 font-mono">شغل الجامعة</th>
+                  <th className="py-2.5 px-3 font-mono">المشاوير</th>
+                  <th className="py-2.5 px-3 font-mono">المصاريف</th>
+                  <th className="py-2.5 px-3 font-mono">المدفوع</th>
+                  <th className="py-2.5 px-3 font-mono">المتبقي له</th>
+                  <th className="py-2.5 px-3 text-center no-print">الإجراءات</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 font-medium text-slate-800">
+                {filteredStats.length === 0 ? (
+                  <tr>
+                    <td colSpan={10} className="py-12 text-center text-slate-400 text-xs">
+                      لا يوجد 
+                    </td>
+                  </tr>
+                ) : (
+                  filteredStats.map((item) => (
+                    <tr key={item.driver.id} className="hover:bg-slate-50/70 transition">
+                      {/* اسم السائق */}
+                      <td className="py-2.5 px-3">
+                        <div>
+                          <span className="font-semibold text-slate-900 block">{item.driver.name}</span>
+                          {item.driver.notes && (
+                            <span className="text-[10px] text-slate-400 block">{item.driver.notes}</span>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* رقم التليفون */}
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        {item.driver.phone ? (
+                          <a
+                            href={`tel:${item.driver.phone}`}
+                            className="text-slate-600 font-mono hover:text-[#ea8c16] text-xs"
+                          >
+                            <span>{item.driver.phone}</span>
+                          </a>
+                        ) : (
+                          <span className="text-slate-400 text-xs">—</span>
+                        )}
+                      </td>
+
+                      {/* السيارة الحالية المسندة */}
+                      <td className="py-2.5 px-3">
+                        {item.assignedVehicles.length > 0 ? (
+                          <span className="text-slate-800 font-medium text-xs">
+                            {item.assignedVehicles.map((v) => v.name).join(', ')}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 text-xs">غير محددة</span>
+                        )}
+                      </td>
+
+                      {/* خط السير / الجامعة */}
+                      {/* <td className="py-2.5 px-3 text-slate-600">
+                        {item.assignedUniversities.length > 0 ? (
+                          <span>{item.assignedUniversities.map((u) => u.name).join(', ')}</span>
+                        ) : (
+                          <span className="text-slate-400 text-xs">—</span>
+                        )}
+                      </td> */}
+
+                      {/* شغل الجامعة */}
+                      <td className="py-2.5 px-3 font-mono font-medium whitespace-nowrap text-slate-700">
+                        {formatCurrency(item.totalUniversityPay)}
+                      </td>
+
+                      {/* المشاوير */}
+                      <td className="py-2.5 px-3 font-mono font-medium whitespace-nowrap text-slate-700">
+                        {formatCurrency(item.totalTripPay)}
+                      </td>
+
+                      {/* المصروفات */}
+                      <td className="py-2.5 px-3 font-mono font-medium whitespace-nowrap text-slate-700">
+                        {formatCurrency(item.totalExpenses)}
+                      </td>
+
+                      {/* المدفوع */}
+                      <td className="py-2.5 px-3 font-mono font-medium whitespace-nowrap text-slate-700">
+                        {formatCurrency(item.totalPaid)}
+                      </td>
+
+                      {/* المتبقي المستحق له */}
+                      <td className="py-2.5 px-3 font-mono font-bold whitespace-nowrap">
+                        <span className={item.balanceDue > 0 ? 'text-emerald-700' : 'text-slate-600'}>
+                          {formatCurrency(item.balanceDue)}
+                        </span>
+                      </td>
+
+                      {/* الإجراءات */}
+                      <td className="py-2.5 px-3 text-center whitespace-nowrap no-print">
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => onNavigateToWeekly(item.driver.id)}
+                            className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-[11px] font-semibold transition cursor-pointer"
+                            title="عرض كشف الحساب الأسبوعي"
+                          >
+                            <span>كشف حساب</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleEditDriver(item.driver)}
+                            className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded transition cursor-pointer"
+                            title="تعديل بيانات السائق"
+                          >
+                            تعديل
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setItemToDelete({
+                                type: 'driver',
+                                id: item.driver.id,
+                                label: `السائق (${item.driver.name})`,
+                              })
+                            }
+                            className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded transition cursor-pointer"
+                            title="حذف السائق"
+                          >
+                            حذف
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        /* TAB 2: VEHICLES FLEET */
+        <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-right border-collapse text-xs">
+              <thead>
+                <tr className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 text-[11px]">
+                  <th className="py-2.5 px-3.5">اسم السيارة</th>
+                  <th className="py-2.5 px-3.5">رقم السيارة</th>
+                  <th className="py-2.5 px-3.5">السائق</th>
+                  <th className="py-2.5 px-3.5">ملاحظات</th>
+                  <th className="py-2.5 px-3.5 text-center no-print">الإجراءات</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 font-medium text-slate-800">
+                {filteredVehicles.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-12 text-center text-slate-400 text-xs">
+                      لا توجد سيارات
+                    </td>
+                  </tr>
+                ) : (
+                  filteredVehicles.map((veh) => {
+                    const assignedDriver = drivers.find((d) => d.id === veh.driver_id);
+                    return (
+                      <tr key={veh.id} className="hover:bg-slate-50/70 transition">
+                        <td className="py-2.5 px-3.5">
+                          <span className="font-bold text-slate-900 block">{veh.name}</span>
+                        </td>
+                        <td className="py-2.5 px-3.5 font-mono text-slate-700">
+                          {veh.plate_number || '—'}
+                        </td>
+                        <td className="py-2.5 px-3.5">
+                          {assignedDriver ? (
+                            <span className="inline-flex items-center gap-1 font-bold text-slate-800">
+                              <span>{assignedDriver.name}</span>
+                            </span>
+                          ) : (
+                            <span className="text-slate-400 text-xs">غير محدد (متاحة لأي سائق)</span>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3.5 text-slate-500">
+                          {veh.notes || '—'}
+                        </td>
+                        <td className="py-2.5 px-3.5 text-center whitespace-nowrap no-print">
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleEditVehicle(veh)}
+                              className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded transition cursor-pointer"
+                              title="تعديل بيانات السيارة"
+                            >
+                              تعديل
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setItemToDelete({
+                                  type: 'vehicle',
+                                  id: veh.id,
+                                  label: `السيارة (${veh.name})`,
+                                })
+                              }
+                              className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded transition cursor-pointer"
+                              title="حذف السيارة"
+                            >
+                              حذف
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: ADD / EDIT DRIVER */}
+      {isDriverModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/40 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg max-w-md w-full p-5 shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+              <h3 className="font-bold text-sm text-slate-900">
+                {editingDriver ? 'تعديل بيانات السائق' : 'إضافة سائق'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsDriverModalOpen(false)}
+                className="p-1 rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
+                title="إغلاق"
+                aria-label="إغلاق"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {driverFormError && (
+              <div className="mb-3.5 p-2.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-lg flex items-center gap-2">
+                <span>{driverFormError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveDriver} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  اسم السائق <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={driverName}
+                  onChange={(e) => setDriverName(e.target.value)}
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-orange-500 outline-none"
+                  autoFocus
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  رقم التليفون
+                </label>
+                <input
+                  type="tel"
+                  value={driverPhone}
+                  onChange={(e) => setDriverPhone(e.target.value)}
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-mono bg-slate-50 focus:bg-white focus:border-orange-500 outline-none"
+                />
+              </div>
+
+              {/* Vehicle Selection from Registered Cars */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  السيارة 
+                </label>
+                <select
+                  value={driverDefaultVehicleId}
+                  onChange={(e) => setDriverDefaultVehicleId(e.target.value)}
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-medium bg-slate-50 focus:bg-white focus:border-orange-500 outline-none cursor-pointer"
+                >
+                  <option value="">بدون سيارة حالياً</option>
+                  {vehicles.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name} {v.plate_number ? `(رقم : ${v.plate_number})` : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  ملاحظات
+                </label>
+                <input
+                  type="text"
+                  
+                  value={driverNotes}
+                  onChange={(e) => setDriverNotes(e.target.value)}
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-orange-500 outline-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setIsDriverModalOpen(false)}
+                  className="px-3 py-1.5 border border-slate-200 text-slate-600 rounded-md font-medium hover:bg-slate-50 cursor-pointer"
+                >
+                  إلغاء
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-md font-semibold cursor-pointer shadow-2xs"
+                >
+                  {editingDriver ? 'حفظ التعديلات' : 'حفظ السائق'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: ADD / EDIT VEHICLE */}
+      {isVehicleModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/40 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg max-w-md w-full p-5 shadow-xl border border-slate-200">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+              <h3 className="font-bold text-sm text-slate-900">
+                {editingVehicle ? 'تعديل بيانات السيارة' : 'إضافة سيارة'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsVehicleModalOpen(false)}
+                className="p-1 rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
+                title="إغلاق"
+                aria-label="إغلاق"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {vehicleFormError && (
+              <div className="mb-3.5 p-2.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-lg flex items-center gap-2">
+                <span>{vehicleFormError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveVehicle} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  اسم السيارة<span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                 
+                  value={vehicleName}
+                  onChange={(e) => setVehicleName(e.target.value)}
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-orange-500 outline-none"
+                  autoFocus
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  رقم السيارة
+                </label>
+                <input
+                  type="text"
+                
+                  value={vehiclePlate}
+                  onChange={(e) => setVehiclePlate(e.target.value)}
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-mono bg-slate-50 focus:bg-white focus:border-orange-500 outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  السائق
+                </label>
+                <select
+                  value={vehicleDriverId}
+                  onChange={(e) => setVehicleDriverId(e.target.value)}
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-medium bg-slate-50 focus:bg-white focus:border-orange-500 outline-none cursor-pointer"
+                >
+                  <option value="">بدون سائق مخصص</option>
+                  {drivers.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {/* {d.name} ({d.phone || 'بدون هاتف'}) */}
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  ملاحظات
+                </label>
+                <input
+                  type="text"
+                  value={vehicleNotes}
+                  onChange={(e) => setVehicleNotes(e.target.value)}
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-orange-500 outline-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setIsVehicleModalOpen(false)}
+                  className="px-3 py-1.5 border border-slate-200 text-slate-600 rounded-md font-medium hover:bg-slate-50 cursor-pointer"
+                >
+                  إلغاء
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-md font-semibold cursor-pointer shadow-2xs"
+                >
+                  {editingVehicle ? 'حفظ التعديلات' : 'حفظ السيارة'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Delete Modal */}
+      <ConfirmModal
+        isOpen={Boolean(itemToDelete)}
+        title={itemToDelete?.type === 'driver' ? 'حذف سائق' : 'حذف سيارة'}
+        message={`هل أنت متأكد من حذف ${itemToDelete?.label || ''}؟.`}
+        isDeleting={isDeleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setItemToDelete(null)}
+      />
+    </div>
+  );
+}

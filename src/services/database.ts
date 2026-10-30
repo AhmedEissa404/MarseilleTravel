@@ -1,0 +1,5046 @@
+import {
+  supabase,
+  getSupabase,
+  isSupabaseConfigured,
+  safeSupabaseInsert,
+  safeSupabaseUpdate,
+  safeSupabaseDelete,
+  isTableMissing,
+  markTableMissing,
+  isTableMissingError,
+  isNetworkOrFetchError,
+  isSupabaseConnectionOffline,
+  markSupabaseOffline,
+} from './supabase';
+import {
+  University,
+  Driver,
+  Vehicle,
+  Operation,
+  DriverExpense,
+  MaintenanceRecord,
+  Invoice,
+  WalletTransaction,
+  DriverPayment,
+  WeeklySettlementRecord,
+  WeeklySettlementData,
+  HotelWorkRecord,
+  HotelFuelRecord,
+  HotelVehicleExpenseRecord,
+  HotelDriverAdvance,
+  FuelStationPayment,
+  FuelStationOilEntry,
+  FuelStationSettings,
+} from '../types';
+import { normalizeArabicText } from '../utils/arabic';
+
+// Storage keys for local fallback when Supabase keys are not provided
+export const STORAGE_KEYS = {
+  UNIVERSITIES: 'marsilia_universities',
+  DRIVERS: 'marsilia_drivers',
+  VEHICLES: 'marsilia_vehicles',
+  OPERATIONS: 'marsilia_operations',
+  DRIVER_EXPENSES: 'marsilia_driver_expenses',
+  MAINTENANCE: 'marsilia_maintenance',
+  INVOICES: 'marsilia_invoices',
+  WALLET_TRANSACTIONS: 'marsilia_wallet_transactions',
+  DRIVER_PAYMENTS: 'marsilia_driver_payments',
+  WEEKLY_SETTLEMENTS: 'marsilia_weekly_settlements',
+  HOTEL_WORK: 'marsilia_hotel_work',
+  HOTEL_FUEL: 'marsilia_hotel_fuel',
+  HOTEL_VEHICLE_EXPENSES: 'marsilia_hotel_vehicle_expenses',
+  HOTEL_ADVANCES: 'marsilia_hotel_advances',
+  HOTEL_DRIVERS: 'marsilia_hotel_drivers',
+  FUEL_STATION_PAYMENTS: 'marsilia_fuel_station_payments',
+  FUEL_STATION_OIL: 'marsilia_fuel_station_oil',
+  FUEL_STATION_SETTINGS: 'marsilia_fuel_station_settings',
+  DELETED_FUEL_PAYMENTS: 'marsilia_deleted_fuel_payment_ids',
+  DELETED_FUEL_OIL: 'marsilia_deleted_fuel_oil_ids',
+};
+
+// In-memory cache to guarantee fast response
+const memoryStore: Record<string, any[]> = {};
+
+function getLocalRaw<T>(key: string): T[] | null {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const raw = localStorage.getItem(key);
+      if (raw !== null) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    }
+  } catch (err) {
+    console.warn(`LocalStorage read warning for ${key}:`, err);
+  }
+  return null;
+}
+
+function setLocalRaw<T>(key: string, data: T[]): void {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      localStorage.setItem(key, JSON.stringify(data));
+    }
+  } catch (err) {
+    console.warn(`LocalStorage write warning for ${key}:`, err);
+  }
+}
+
+function getLocal<T>(key: string, defaultVal: T[] = []): T[] {
+  if (memoryStore[key] && Array.isArray(memoryStore[key])) {
+    return [...memoryStore[key]];
+  }
+  const fromStorage = getLocalRaw<T>(key);
+  if (fromStorage !== null) {
+    memoryStore[key] = [...fromStorage];
+    return [...fromStorage];
+  }
+  memoryStore[key] = [...defaultVal];
+  return [...defaultVal];
+}
+
+function setLocal<T>(key: string, data: T[], broadcast = true): void {
+  memoryStore[key] = [...data];
+  setLocalRaw(key, data);
+  invalidateCache(key);
+  if (broadcast && typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('marsilia_data_changed', { detail: { key } }));
+  }
+}
+
+// -----------------------------------------------------------------------------
+// IN-MEMORY FAST QUERY CACHE (Prevents slow UI waits on repetitive Supabase calls)
+// -----------------------------------------------------------------------------
+const queryTimeCache: Record<string, { timestamp: number; data: any[] }> = {};
+const CACHE_TTL_MS = 15000; // 15 seconds fast cache
+
+export function invalidateCache(key?: string): void {
+  if (key) {
+    delete queryTimeCache[key];
+  } else {
+    for (const k in queryTimeCache) {
+      delete queryTimeCache[k];
+    }
+  }
+}
+
+function getCached<T>(key: string): T[] | null {
+  const item = queryTimeCache[key];
+  if (item && Date.now() - item.timestamp < CACHE_TTL_MS) {
+    return [...item.data];
+  }
+  return null;
+}
+
+function setCached<T>(key: string, data: T[]): void {
+  queryTimeCache[key] = {
+    timestamp: Date.now(),
+    data: [...data],
+  };
+}
+
+export function generateUUID(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    try {
+      return crypto.randomUUID();
+    } catch {}
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+function generateId(): string {
+  return generateUUID();
+}
+
+/**
+ * Returns the active Supabase client instance, dynamically initializing if needed.
+ */
+export function getActiveClient() {
+  return getSupabase();
+}
+
+/* =========================================================================
+   DEDUPLICATION & CONFLICT RESOLUTION ENGINE
+   Prevents duplicate drivers, vehicles, and universities from appearing twice
+   locally, in UI views (UniversitiesView, DriversView), or in Supabase.
+   ========================================================================= */
+
+export function isDriverEqual(a?: Partial<Driver> | null, b?: Partial<Driver> | null): boolean {
+  if (!a || !b) return false;
+  if (a.id && b.id && a.id === b.id) return true;
+  const nameA = normalizeArabicText(a.name);
+  const nameB = normalizeArabicText(b.name);
+  return Boolean(nameA && nameB && nameA === nameB);
+}
+
+export function isVehicleEqual(a?: Partial<Vehicle> | null, b?: Partial<Vehicle> | null): boolean {
+  if (!a || !b) return false;
+  if (a.id && b.id && a.id === b.id) return true;
+  const plateA = normalizeArabicText(a.plate_number);
+  const plateB = normalizeArabicText(b.plate_number);
+  if (plateA && plateB && plateA === plateB) return true;
+  const nameA = normalizeArabicText(a.name);
+  const nameB = normalizeArabicText(b.name);
+  return Boolean(nameA && nameB && nameA === nameB);
+}
+
+export function isUniversityEqual(a?: Partial<University> | null, b?: Partial<University> | null): boolean {
+  if (!a || !b) return false;
+  if (a.id && b.id && a.id === b.id) return true;
+  const nameA = normalizeArabicText(a.name);
+  const nameB = normalizeArabicText(b.name);
+  return Boolean(nameA && nameB && nameA === nameB);
+}
+
+export function deduplicateDrivers(drivers: Driver[]): {
+  clean: Driver[];
+  remap: Record<string, string>;
+  duplicatesToDelete: string[];
+} {
+  const clean: Driver[] = [];
+  const remap: Record<string, string> = {};
+  const duplicatesToDelete: string[] = [];
+
+  for (const drv of drivers) {
+    if (!drv || !drv.name || !drv.name.trim()) continue;
+    const existingIdx = clean.findIndex((c) => isDriverEqual(c, drv));
+    if (existingIdx === -1) {
+      clean.push({ ...drv });
+    } else {
+      const canonical = clean[existingIdx];
+      if (drv.id && canonical.id && drv.id !== canonical.id) {
+        remap[drv.id] = canonical.id;
+        duplicatesToDelete.push(drv.id);
+      }
+      if (!canonical.phone && drv.phone) canonical.phone = drv.phone;
+      if (!canonical.default_vehicle_id && drv.default_vehicle_id) canonical.default_vehicle_id = drv.default_vehicle_id;
+      if (!canonical.notes && drv.notes) canonical.notes = drv.notes;
+    }
+  }
+
+  return { clean, remap, duplicatesToDelete };
+}
+
+export function deduplicateVehicles(vehicles: Vehicle[]): {
+  clean: Vehicle[];
+  remap: Record<string, string>;
+  duplicatesToDelete: string[];
+} {
+  const clean: Vehicle[] = [];
+  const remap: Record<string, string> = {};
+  const duplicatesToDelete: string[] = [];
+
+  for (const veh of vehicles) {
+    if (!veh || !veh.name || !veh.name.trim()) continue;
+    const existingIdx = clean.findIndex((c) => isVehicleEqual(c, veh));
+    if (existingIdx === -1) {
+      clean.push({ ...veh });
+    } else {
+      const canonical = clean[existingIdx];
+      if (veh.id && canonical.id && veh.id !== canonical.id) {
+        remap[veh.id] = canonical.id;
+        duplicatesToDelete.push(veh.id);
+      }
+      if (!canonical.plate_number && veh.plate_number) canonical.plate_number = veh.plate_number;
+      if (!canonical.driver_id && veh.driver_id) canonical.driver_id = veh.driver_id;
+      if (!canonical.university_id && veh.university_id) canonical.university_id = veh.university_id;
+      if (!canonical.notes && veh.notes) canonical.notes = veh.notes;
+    }
+  }
+
+  return { clean, remap, duplicatesToDelete };
+}
+
+export function deduplicateUniversities(unis: University[]): {
+  clean: University[];
+  remap: Record<string, string>;
+  duplicatesToDelete: string[];
+} {
+  const clean: University[] = [];
+  const remap: Record<string, string> = {};
+  const duplicatesToDelete: string[] = [];
+
+  for (const u of unis) {
+    if (!u || !u.name || !u.name.trim()) continue;
+    const existingIdx = clean.findIndex((c) => isUniversityEqual(c, u));
+    if (existingIdx === -1) {
+      clean.push({ ...u });
+    } else {
+      const canonical = clean[existingIdx];
+      if (u.id && canonical.id && u.id !== canonical.id) {
+        remap[u.id] = canonical.id;
+        duplicatesToDelete.push(u.id);
+      }
+      if (!canonical.notes && u.notes) canonical.notes = u.notes;
+    }
+  }
+
+  return { clean, remap, duplicatesToDelete };
+}
+
+export function isOperationEqual(a: Operation, b: Operation): boolean {
+  if (a.id === b.id) return true;
+  if (!a.date || !b.date) return false;
+  if (a.date !== b.date) return false;
+
+  // For university operations, same driver on the same day is the same daily operation
+  if (
+    (a.operation_type === 'university' || !a.operation_type) &&
+    (b.operation_type === 'university' || !b.operation_type)
+  ) {
+    if (a.driver_id && b.driver_id && a.driver_id === b.driver_id) {
+      return true;
+    }
+  }
+
+  // Same date, same driver, same vehicle, and same operation and driver amounts
+  if (
+    a.driver_id === b.driver_id &&
+    a.vehicle_id === b.vehicle_id &&
+    Number(a.operation_amount) === Number(b.operation_amount) &&
+    Number(a.driver_amount) === Number(b.driver_amount)
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+export function deduplicateOperations(operations: Operation[]): {
+  clean: Operation[];
+  remap: Record<string, string>;
+  duplicatesToDelete: string[];
+} {
+  const clean: Operation[] = [];
+  const remap: Record<string, string> = {};
+  const duplicatesToDelete: string[] = [];
+
+  for (const op of operations) {
+    if (!op || !op.id || !op.date) continue;
+    const existingIdx = clean.findIndex((c) => isOperationEqual(c, op));
+    if (existingIdx === -1) {
+      clean.push({ ...op });
+    } else {
+      const canonical = clean[existingIdx];
+      if (op.id && canonical.id && op.id !== canonical.id) {
+        remap[op.id] = canonical.id;
+        duplicatesToDelete.push(op.id);
+      }
+      if (!canonical.notes && op.notes) canonical.notes = op.notes;
+      if (!canonical.description && op.description) canonical.description = op.description;
+      if ((!canonical.fuel_liters || canonical.fuel_liters === 0) && (op.fuel_liters && op.fuel_liters > 0)) {
+        canonical.fuel_liters = op.fuel_liters;
+      }
+      if (!canonical.oil_liters && op.oil_liters) canonical.oil_liters = op.oil_liters;
+      if (!canonical.oil_jerricans && op.oil_jerricans) canonical.oil_jerricans = op.oil_jerricans;
+      if (!canonical.is_settled && op.is_settled) canonical.is_settled = true;
+    }
+  }
+
+  return { clean, remap, duplicatesToDelete };
+}
+
+/**
+ * Propagates remapped duplicate IDs across all related local and remote tables,
+ * ensuring no orphaned references or duplicates remain anywhere in the system.
+ */
+export async function applyIdRemappings(
+  driverRemap: Record<string, string> = {},
+  vehicleRemap: Record<string, string> = {},
+  uniRemap: Record<string, string> = {},
+  driverDupsToDelete: string[] = [],
+  vehicleDupsToDelete: string[] = [],
+  uniDupsToDelete: string[] = []
+): Promise<void> {
+  const hasDriverRemap = Object.keys(driverRemap).length > 0;
+  const hasVehicleRemap = Object.keys(vehicleRemap).length > 0;
+  const hasUniRemap = Object.keys(uniRemap).length > 0;
+
+  if (
+    !hasDriverRemap &&
+    !hasVehicleRemap &&
+    !hasUniRemap &&
+    driverDupsToDelete.length === 0 &&
+    vehicleDupsToDelete.length === 0 &&
+    uniDupsToDelete.length === 0
+  ) {
+    return;
+  }
+
+  // 1. Remap in operations
+  if (hasDriverRemap || hasVehicleRemap || hasUniRemap) {
+    const ops = getLocal<Operation>(STORAGE_KEYS.OPERATIONS, []);
+    let opsChanged = false;
+    ops.forEach((op) => {
+      if (op.driver_id && driverRemap[op.driver_id]) {
+        op.driver_id = driverRemap[op.driver_id];
+        opsChanged = true;
+      }
+      if (op.vehicle_id && vehicleRemap[op.vehicle_id]) {
+        op.vehicle_id = vehicleRemap[op.vehicle_id];
+        opsChanged = true;
+      }
+      if (op.university_id && uniRemap[op.university_id]) {
+        op.university_id = uniRemap[op.university_id];
+        opsChanged = true;
+      }
+    });
+    if (opsChanged) {
+      setLocal(STORAGE_KEYS.OPERATIONS, ops, false);
+    }
+
+    // 2. Remap in vehicles
+    const vehs = getLocal<Vehicle>(STORAGE_KEYS.VEHICLES, []);
+    let vehsChanged = false;
+    vehs.forEach((v) => {
+      if (v.driver_id && driverRemap[v.driver_id]) {
+        v.driver_id = driverRemap[v.driver_id];
+        vehsChanged = true;
+      }
+      if (v.university_id && uniRemap[v.university_id]) {
+        v.university_id = uniRemap[v.university_id];
+        vehsChanged = true;
+      }
+    });
+    if (vehsChanged) {
+      setLocal(STORAGE_KEYS.VEHICLES, vehs, false);
+    }
+
+    // 3. Remap in drivers
+    const drvs = getLocal<Driver>(STORAGE_KEYS.DRIVERS, []);
+    let drvsChanged = false;
+    drvs.forEach((d) => {
+      if (d.default_vehicle_id && vehicleRemap[d.default_vehicle_id]) {
+        d.default_vehicle_id = vehicleRemap[d.default_vehicle_id];
+        drvsChanged = true;
+      }
+    });
+    if (drvsChanged) {
+      setLocal(STORAGE_KEYS.DRIVERS, drvs, false);
+    }
+
+    // 4. Remap in driver_expenses
+    const exps = getLocal<DriverExpense>(STORAGE_KEYS.DRIVER_EXPENSES, []);
+    let expsChanged = false;
+    exps.forEach((e) => {
+      if (e.driver_id && driverRemap[e.driver_id]) {
+        e.driver_id = driverRemap[e.driver_id];
+        expsChanged = true;
+      }
+      if (e.vehicle_id && vehicleRemap[e.vehicle_id]) {
+        e.vehicle_id = vehicleRemap[e.vehicle_id];
+        expsChanged = true;
+      }
+    });
+    if (expsChanged) setLocal(STORAGE_KEYS.DRIVER_EXPENSES, exps, false);
+
+    // 5. Remap in driver_payments
+    const pays = getLocal<DriverPayment>(STORAGE_KEYS.DRIVER_PAYMENTS, []);
+    let paysChanged = false;
+    pays.forEach((p) => {
+      if (p.driver_id && driverRemap[p.driver_id]) {
+        p.driver_id = driverRemap[p.driver_id];
+        paysChanged = true;
+      }
+    });
+    if (paysChanged) setLocal(STORAGE_KEYS.DRIVER_PAYMENTS, pays, false);
+
+    // 6. Remap in maintenance
+    const maints = getLocal<MaintenanceRecord>(STORAGE_KEYS.MAINTENANCE, []);
+    let maintsChanged = false;
+    maints.forEach((m) => {
+      if (m.vehicle_id && vehicleRemap[m.vehicle_id]) {
+        m.vehicle_id = vehicleRemap[m.vehicle_id];
+        maintsChanged = true;
+      }
+    });
+    if (maintsChanged) setLocal(STORAGE_KEYS.MAINTENANCE, maints, false);
+
+    // 7. Remap in invoices
+    const invs = getLocal<Invoice>(STORAGE_KEYS.INVOICES, []);
+    let invsChanged = false;
+    invs.forEach((inv) => {
+      if (inv.vehicle_id && vehicleRemap[inv.vehicle_id]) {
+        inv.vehicle_id = vehicleRemap[inv.vehicle_id];
+        invsChanged = true;
+      }
+    });
+    if (invsChanged) setLocal(STORAGE_KEYS.INVOICES, invs, false);
+
+    // 8. Remap in wallet_transactions
+    const wts = getLocal<WalletTransaction>(STORAGE_KEYS.WALLET_TRANSACTIONS, []);
+    let wtsChanged = false;
+    wts.forEach((w) => {
+      if (w.driver_id && driverRemap[w.driver_id]) {
+        w.driver_id = driverRemap[w.driver_id];
+        wtsChanged = true;
+      }
+    });
+    if (wtsChanged) setLocal(STORAGE_KEYS.WALLET_TRANSACTIONS, wts, false);
+
+    // 9. Remap in hotel records
+    const hws = getLocal<HotelWorkRecord>(STORAGE_KEYS.HOTEL_WORK, []);
+    let hwsChanged = false;
+    hws.forEach((h) => {
+      if (h.driver_id && driverRemap[h.driver_id]) {
+        h.driver_id = driverRemap[h.driver_id];
+        hwsChanged = true;
+      }
+    });
+    if (hwsChanged) setLocal(STORAGE_KEYS.HOTEL_WORK, hws, false);
+
+    const hfs = getLocal<HotelFuelRecord>(STORAGE_KEYS.HOTEL_FUEL, []);
+    let hfsChanged = false;
+    hfs.forEach((h) => {
+      if (h.driver_id && driverRemap[h.driver_id]) {
+        h.driver_id = driverRemap[h.driver_id];
+        hfsChanged = true;
+      }
+    });
+    if (hfsChanged) setLocal(STORAGE_KEYS.HOTEL_FUEL, hfs, false);
+
+    const hves = getLocal<HotelVehicleExpenseRecord>(STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES, []);
+    let hvesChanged = false;
+    hves.forEach((h) => {
+      if (h.vehicle_id && vehicleRemap[h.vehicle_id]) {
+        h.vehicle_id = vehicleRemap[h.vehicle_id];
+        hvesChanged = true;
+      }
+      if (h.driver_id && driverRemap[h.driver_id]) {
+        h.driver_id = driverRemap[h.driver_id];
+        hvesChanged = true;
+      }
+    });
+    if (hvesChanged) setLocal(STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES, hves, false);
+
+    // 10. Remap in fuel station oil
+    const fsos = getLocal<FuelStationOilEntry>(STORAGE_KEYS.FUEL_STATION_OIL, []);
+    let fsosChanged = false;
+    fsos.forEach((f) => {
+      if (f.vehicle_id && vehicleRemap[f.vehicle_id]) {
+        f.vehicle_id = vehicleRemap[f.vehicle_id];
+        fsosChanged = true;
+      }
+      if (f.driver_id && driverRemap[f.driver_id]) {
+        f.driver_id = driverRemap[f.driver_id];
+        fsosChanged = true;
+      }
+    });
+    if (fsosChanged) setLocal(STORAGE_KEYS.FUEL_STATION_OIL, fsos, false);
+  }
+
+  // 11. Async Supabase cleanup and remapping
+  const client = getActiveClient();
+  if (client && isSupabaseConfigured() && !isSupabaseConnectionOffline()) {
+    (async () => {
+      try {
+        for (const [oldId, newId] of Object.entries(driverRemap)) {
+          await Promise.allSettled([
+            client.from('operations').update({ driver_id: newId }).eq('driver_id', oldId),
+            client.from('vehicles').update({ driver_id: newId }).eq('driver_id', oldId),
+            client.from('driver_expenses').update({ driver_id: newId }).eq('driver_id', oldId),
+            client.from('driver_payments').update({ driver_id: newId }).eq('driver_id', oldId),
+            client.from('wallet_transactions').update({ driver_id: newId }).eq('driver_id', oldId),
+            client.from('hotel_work').update({ driver_id: newId }).eq('driver_id', oldId),
+            client.from('hotel_fuel').update({ driver_id: newId }).eq('driver_id', oldId),
+            client.from('hotel_vehicle_expenses').update({ driver_id: newId }).eq('driver_id', oldId),
+            client.from('fuel_station_oil_entries').update({ driver_id: newId }).eq('driver_id', oldId),
+          ]);
+        }
+
+        for (const [oldId, newId] of Object.entries(vehicleRemap)) {
+          await Promise.allSettled([
+            client.from('operations').update({ vehicle_id: newId }).eq('vehicle_id', oldId),
+            client.from('drivers').update({ default_vehicle_id: newId }).eq('default_vehicle_id', oldId),
+            client.from('maintenance').update({ vehicle_id: newId }).eq('vehicle_id', oldId),
+            client.from('invoices').update({ vehicle_id: newId }).eq('vehicle_id', oldId),
+            client.from('driver_expenses').update({ vehicle_id: newId }).eq('vehicle_id', oldId),
+            client.from('hotel_vehicle_expenses').update({ vehicle_id: newId }).eq('vehicle_id', oldId),
+            client.from('fuel_station_oil_entries').update({ vehicle_id: newId }).eq('vehicle_id', oldId),
+          ]);
+        }
+
+        for (const [oldId, newId] of Object.entries(uniRemap)) {
+          await Promise.allSettled([
+            client.from('operations').update({ university_id: newId }).eq('university_id', oldId),
+            client.from('vehicles').update({ university_id: newId }).eq('university_id', oldId),
+          ]);
+        }
+
+        if (driverDupsToDelete.length > 0) {
+          await client.from('drivers').delete().in('id', driverDupsToDelete);
+        }
+        if (vehicleDupsToDelete.length > 0) {
+          await client.from('vehicles').delete().in('id', vehicleDupsToDelete);
+        }
+        if (uniDupsToDelete.length > 0) {
+          await client.from('universities').delete().in('id', uniDupsToDelete);
+        }
+      } catch (err: any) {
+        console.warn('[Deduplication] Remote cleanup notice:', err);
+      }
+    })();
+  }
+}
+
+let isCleaningRunning = false;
+export async function cleanAndDeduplicateAll(): Promise<{
+  driversRemoved: number;
+  vehiclesRemoved: number;
+  universitiesRemoved: number;
+}> {
+  if (isCleaningRunning) return { driversRemoved: 0, vehiclesRemoved: 0, universitiesRemoved: 0 };
+  isCleaningRunning = true;
+  try {
+    const localDrivers = getLocalRaw<Driver>(STORAGE_KEYS.DRIVERS) || [];
+    const drvRes = deduplicateDrivers(localDrivers);
+    let changed = false;
+    if (drvRes.clean.length !== localDrivers.length) {
+      setLocal(STORAGE_KEYS.DRIVERS, drvRes.clean, false);
+      changed = true;
+    }
+
+    const localVehicles = getLocalRaw<Vehicle>(STORAGE_KEYS.VEHICLES) || [];
+    const vehRes = deduplicateVehicles(localVehicles);
+    if (vehRes.clean.length !== localVehicles.length) {
+      setLocal(STORAGE_KEYS.VEHICLES, vehRes.clean, false);
+      changed = true;
+    }
+
+    const localUnis = getLocalRaw<University>(STORAGE_KEYS.UNIVERSITIES) || [];
+    const uniRes = deduplicateUniversities(localUnis);
+    if (uniRes.clean.length !== localUnis.length) {
+      setLocal(STORAGE_KEYS.UNIVERSITIES, uniRes.clean, false);
+      changed = true;
+    }
+
+    await applyIdRemappings(
+      drvRes.remap,
+      vehRes.remap,
+      uniRes.remap,
+      drvRes.duplicatesToDelete,
+      vehRes.duplicatesToDelete,
+      uniRes.duplicatesToDelete
+    );
+
+    if (changed && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('marsilia_data_changed', { detail: { key: 'deduplicated' } }));
+    }
+
+    return {
+      driversRemoved: drvRes.duplicatesToDelete.length,
+      vehiclesRemoved: vehRes.duplicatesToDelete.length,
+      universitiesRemoved: uniRes.duplicatesToDelete.length,
+    };
+  } catch (err) {
+    console.warn('[Deduplication] Local cleanup error:', err);
+    return { driversRemoved: 0, vehiclesRemoved: 0, universitiesRemoved: 0 };
+  } finally {
+    isCleaningRunning = false;
+  }
+}
+
+/**
+ * Merges data returned from remote Supabase with locally stored items,
+ * preventing duplicates by checking both IDs and canonical names/plates.
+ */
+export function mergeRemoteAndLocal<T extends { id: string }>(
+  remoteData: T[],
+  localKey: string,
+  tableName?: string
+): T[] {
+  const localList = getLocal<T>(localKey, []);
+
+  // 1. DRIVERS
+  if (tableName === 'drivers') {
+    const rawRemote = (remoteData as unknown as Driver[]) || [];
+    const rawLocal = (localList as unknown as Driver[]) || [];
+
+    const remoteDedup = deduplicateDrivers(rawRemote);
+    const cleanRemote = remoteDedup.clean;
+
+    const unsyncedDrivers: Driver[] = [];
+    const localRemap: Record<string, string> = { ...remoteDedup.remap };
+
+    for (const locDrv of rawLocal) {
+      if (!locDrv || !locDrv.name || !locDrv.name.trim()) continue;
+      const matchedRemote = cleanRemote.find((rem) => isDriverEqual(rem, locDrv));
+      if (matchedRemote) {
+        if (locDrv.id !== matchedRemote.id) {
+          localRemap[locDrv.id] = matchedRemote.id;
+        }
+        if (!matchedRemote.phone && locDrv.phone) matchedRemote.phone = locDrv.phone;
+        if (!matchedRemote.default_vehicle_id && locDrv.default_vehicle_id) matchedRemote.default_vehicle_id = locDrv.default_vehicle_id;
+        if (!matchedRemote.notes && locDrv.notes) matchedRemote.notes = locDrv.notes;
+      } else {
+        unsyncedDrivers.push(locDrv);
+      }
+    }
+
+    const merged = [...cleanRemote, ...unsyncedDrivers];
+    const finalDedup = deduplicateDrivers(merged);
+    setLocal(localKey, finalDedup.clean as unknown as T[], false);
+
+    applyIdRemappings(
+      { ...localRemap, ...finalDedup.remap },
+      {},
+      {},
+      [...remoteDedup.duplicatesToDelete, ...finalDedup.duplicatesToDelete],
+      [],
+      []
+    );
+
+    if (unsyncedDrivers.length > 0) {
+      const client = getActiveClient();
+      if (client && isSupabaseConfigured() && !isSupabaseConnectionOffline()) {
+        (async () => {
+          try {
+            await client.from('drivers').upsert(unsyncedDrivers, { onConflict: 'id' });
+          } catch (err) {
+            console.warn('[AutoSync] Driver upload notice:', err);
+          }
+        })();
+      }
+    }
+
+    return finalDedup.clean as unknown as T[];
+  }
+
+  // 2. VEHICLES
+  if (tableName === 'vehicles') {
+    const rawRemote = (remoteData as unknown as Vehicle[]) || [];
+    const rawLocal = (localList as unknown as Vehicle[]) || [];
+
+    const remoteDedup = deduplicateVehicles(rawRemote);
+    const cleanRemote = remoteDedup.clean;
+
+    const unsyncedVehicles: Vehicle[] = [];
+    const localRemap: Record<string, string> = { ...remoteDedup.remap };
+
+    for (const locVeh of rawLocal) {
+      if (!locVeh || !locVeh.name || !locVeh.name.trim()) continue;
+      const matchedRemote = cleanRemote.find((rem) => isVehicleEqual(rem, locVeh));
+      if (matchedRemote) {
+        if (locVeh.id !== matchedRemote.id) {
+          localRemap[locVeh.id] = matchedRemote.id;
+        }
+        if (!matchedRemote.plate_number && locVeh.plate_number) matchedRemote.plate_number = locVeh.plate_number;
+        if (!matchedRemote.driver_id && locVeh.driver_id) matchedRemote.driver_id = locVeh.driver_id;
+        if (!matchedRemote.university_id && locVeh.university_id) matchedRemote.university_id = locVeh.university_id;
+        if (!matchedRemote.notes && locVeh.notes) matchedRemote.notes = locVeh.notes;
+      } else {
+        unsyncedVehicles.push(locVeh);
+      }
+    }
+
+    const merged = [...cleanRemote, ...unsyncedVehicles];
+    const finalDedup = deduplicateVehicles(merged);
+    setLocal(localKey, finalDedup.clean as unknown as T[], false);
+
+    applyIdRemappings(
+      {},
+      { ...localRemap, ...finalDedup.remap },
+      {},
+      [],
+      [...remoteDedup.duplicatesToDelete, ...finalDedup.duplicatesToDelete],
+      []
+    );
+
+    if (unsyncedVehicles.length > 0) {
+      const client = getActiveClient();
+      if (client && isSupabaseConfigured() && !isSupabaseConnectionOffline()) {
+        (async () => {
+          try {
+            await client.from('vehicles').upsert(unsyncedVehicles, { onConflict: 'id' });
+          } catch (err) {
+            console.warn('[AutoSync] Vehicle upload notice:', err);
+          }
+        })();
+      }
+    }
+
+    return finalDedup.clean as unknown as T[];
+  }
+
+  // 3. UNIVERSITIES
+  if (tableName === 'universities') {
+    const rawRemote = (remoteData as unknown as University[]) || [];
+    const rawLocal = (localList as unknown as University[]) || [];
+
+    const remoteDedup = deduplicateUniversities(rawRemote);
+    const cleanRemote = remoteDedup.clean;
+
+    const unsyncedUnis: University[] = [];
+    const localRemap: Record<string, string> = { ...remoteDedup.remap };
+
+    for (const locUni of rawLocal) {
+      if (!locUni || !locUni.name || !locUni.name.trim()) continue;
+      const matchedRemote = cleanRemote.find((rem) => isUniversityEqual(rem, locUni));
+      if (matchedRemote) {
+        if (locUni.id !== matchedRemote.id) {
+          localRemap[locUni.id] = matchedRemote.id;
+        }
+        if (!matchedRemote.notes && locUni.notes) matchedRemote.notes = locUni.notes;
+      } else {
+        unsyncedUnis.push(locUni);
+      }
+    }
+
+    const merged = [...cleanRemote, ...unsyncedUnis];
+    const finalDedup = deduplicateUniversities(merged);
+    setLocal(localKey, finalDedup.clean as unknown as T[], false);
+
+    applyIdRemappings(
+      {},
+      {},
+      { ...localRemap, ...finalDedup.remap },
+      [],
+      [],
+      [...remoteDedup.duplicatesToDelete, ...finalDedup.duplicatesToDelete]
+    );
+
+    if (unsyncedUnis.length > 0) {
+      const client = getActiveClient();
+      if (client && isSupabaseConfigured() && !isSupabaseConnectionOffline()) {
+        (async () => {
+          try {
+            await client.from('universities').upsert(unsyncedUnis, { onConflict: 'id' });
+          } catch (err) {
+            console.warn('[AutoSync] University upload notice:', err);
+          }
+        })();
+      }
+    }
+
+    return finalDedup.clean as unknown as T[];
+  }
+
+  // 4. OPERATIONS
+  if (tableName === 'operations') {
+    const rawRemote = (remoteData as unknown as Operation[]) || [];
+    const rawLocal = (localList as unknown as Operation[]) || [];
+
+    const remoteDedup = deduplicateOperations(rawRemote);
+    const cleanRemote = remoteDedup.clean;
+
+    const unsyncedOps: Operation[] = [];
+    const localRemap: Record<string, string> = { ...remoteDedup.remap };
+
+    for (const locOp of rawLocal) {
+      if (!locOp || !locOp.id || !locOp.date) continue;
+      const matchedRemote = cleanRemote.find((rem) => isOperationEqual(rem, locOp));
+      if (matchedRemote) {
+        if (locOp.id !== matchedRemote.id) {
+          localRemap[locOp.id] = matchedRemote.id;
+        }
+      } else {
+        unsyncedOps.push(locOp);
+      }
+    }
+
+    const merged = [...cleanRemote, ...unsyncedOps];
+    const finalDedup = deduplicateOperations(merged);
+    setLocal(localKey, finalDedup.clean as unknown as T[], false);
+
+    if (unsyncedOps.length > 0) {
+      const client = getActiveClient();
+      if (client && isSupabaseConfigured() && !isSupabaseConnectionOffline()) {
+        (async () => {
+          try {
+            await client.from('operations').upsert(unsyncedOps, { onConflict: 'id' });
+          } catch (err) {
+            console.warn('[AutoSync] Operations upload notice:', err);
+          }
+        })();
+      }
+    }
+
+    return finalDedup.clean as unknown as T[];
+  }
+
+  // 5. Other tables
+  if (!Array.isArray(localList) || localList.length === 0) {
+    setLocal(localKey, remoteData, false);
+    return remoteData;
+  }
+  const remoteIdSet = new Set(remoteData.map((item) => item.id));
+  const unsynced = localList.filter((item) => !remoteIdSet.has(item.id));
+
+  const merged = [...remoteData, ...unsynced];
+  setLocal(localKey, merged, false);
+
+  if (unsynced.length > 0 && tableName) {
+    const client = getActiveClient();
+    if (client && isSupabaseConfigured() && !isSupabaseConnectionOffline()) {
+      (async () => {
+        try {
+          const { error } = await client.from(tableName).upsert(unsynced, { onConflict: 'id' });
+          if (error) console.warn(`[AutoSync] Background upload for ${tableName}:`, error.message);
+        } catch (err: any) {
+          console.warn(`[AutoSync] Error uploading to ${tableName}:`, err);
+        }
+      })();
+    }
+  }
+
+  return merged;
+}
+
+
+// No hardcoded default seed drivers/vehicles/operations - start clean!
+export const DEFAULT_DRIVERS: Driver[] = [];
+export const DEFAULT_VEHICLES: Vehicle[] = [];
+export const DEFAULT_OPERATIONS: Operation[] = [];
+
+/**
+ * Purges any previous dummy sample data from local storage so user has a fresh start.
+ */
+export function purgeDummyData() {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const dummyDriverIds = ['drv_reda', 'drv_ahmed', 'drv_tamer', 'drv_hassan', 'sample', 'dummy'];
+      const dummyDriverNames = ['رضا فؤاد', 'أحمد كمال', 'تامر حسني', 'حسن شاكوش', 'محمود فؤاد'];
+
+      const drivers = getLocalRaw<Driver>(STORAGE_KEYS.DRIVERS);
+      if (drivers) {
+        const filtered = drivers.filter(
+          (d) => !dummyDriverIds.includes(d.id) && !dummyDriverNames.includes(d.name?.trim())
+        );
+        if (filtered.length !== drivers.length) {
+          localStorage.setItem(STORAGE_KEYS.DRIVERS, JSON.stringify(filtered));
+          memoryStore[STORAGE_KEYS.DRIVERS] = filtered;
+        }
+      }
+
+      const vehicles = getLocalRaw<Vehicle>(STORAGE_KEYS.VEHICLES);
+      if (vehicles && vehicles.some((v) => v.id.startsWith('veh_') || v.name?.includes('تجريبي'))) {
+        const filtered = vehicles.filter((v) => !v.id.startsWith('veh_') && !v.name?.includes('تجريبي'));
+        localStorage.setItem(STORAGE_KEYS.VEHICLES, JSON.stringify(filtered));
+        memoryStore[STORAGE_KEYS.VEHICLES] = filtered;
+      }
+
+      const ops = getLocalRaw<Operation>(STORAGE_KEYS.OPERATIONS);
+      if (ops && ops.some((o) => o.id.startsWith('op_') || o.description?.includes('تجريبي'))) {
+        const filtered = ops.filter((o) => !o.id.startsWith('op_') && !o.description?.includes('تجريبي'));
+        localStorage.setItem(STORAGE_KEYS.OPERATIONS, JSON.stringify(filtered));
+        memoryStore[STORAGE_KEYS.OPERATIONS] = filtered;
+      }
+
+      const expenses = getLocalRaw<DriverExpense>(STORAGE_KEYS.DRIVER_EXPENSES);
+      if (expenses && expenses.some((e) => e.id.startsWith('exp_') || e.description?.includes('تجريبي'))) {
+        const filtered = expenses.filter((e) => !e.id.startsWith('exp_') && !e.description?.includes('تجريبي'));
+        localStorage.setItem(STORAGE_KEYS.DRIVER_EXPENSES, JSON.stringify(filtered));
+        memoryStore[STORAGE_KEYS.DRIVER_EXPENSES] = filtered;
+      }
+
+      const maint = getLocalRaw<MaintenanceRecord>(STORAGE_KEYS.MAINTENANCE);
+      if (maint && maint.some((m) => m.id.startsWith('maint_'))) {
+        const filtered = maint.filter((m) => !m.id.startsWith('maint_'));
+        localStorage.setItem(STORAGE_KEYS.MAINTENANCE, JSON.stringify(filtered));
+        memoryStore[STORAGE_KEYS.MAINTENANCE] = filtered;
+      }
+
+      const invs = getLocalRaw<Invoice>(STORAGE_KEYS.INVOICES);
+      if (invs && invs.some((i) => i.id.startsWith('inv_'))) {
+        const filtered = invs.filter((i) => !i.id.startsWith('inv_'));
+        localStorage.setItem(STORAGE_KEYS.INVOICES, JSON.stringify(filtered));
+        memoryStore[STORAGE_KEYS.INVOICES] = filtered;
+      }
+
+      const wallet = getLocalRaw<WalletTransaction>(STORAGE_KEYS.WALLET_TRANSACTIONS);
+      if (wallet && wallet.some((w) => w.id.startsWith('wal_') || w.id.startsWith('tx_'))) {
+        const filtered = wallet.filter((w) => !w.id.startsWith('wal_') && !w.id.startsWith('tx_'));
+        localStorage.setItem(STORAGE_KEYS.WALLET_TRANSACTIONS, JSON.stringify(filtered));
+        memoryStore[STORAGE_KEYS.WALLET_TRANSACTIONS] = filtered;
+      }
+
+      const hotelWork = getLocalRaw<HotelWorkRecord>(STORAGE_KEYS.HOTEL_WORK);
+      if (hotelWork && hotelWork.some((h) => h.id.startsWith('hw_') || dummyDriverNames.includes(h.worker_name || ''))) {
+        const filtered = hotelWork.filter((h) => !h.id.startsWith('hw_') && !dummyDriverNames.includes(h.worker_name || ''));
+        localStorage.setItem(STORAGE_KEYS.HOTEL_WORK, JSON.stringify(filtered));
+        memoryStore[STORAGE_KEYS.HOTEL_WORK] = filtered;
+      }
+
+      const hotelFuel = getLocalRaw<HotelFuelRecord>(STORAGE_KEYS.HOTEL_FUEL);
+      if (hotelFuel && hotelFuel.some((f) => f.id.startsWith('hf_'))) {
+        const filtered = hotelFuel.filter((f) => !f.id.startsWith('hf_'));
+        localStorage.setItem(STORAGE_KEYS.HOTEL_FUEL, JSON.stringify(filtered));
+        memoryStore[STORAGE_KEYS.HOTEL_FUEL] = filtered;
+      }
+    }
+  } catch (e) {
+    console.warn('Purge dummy data:', e);
+  }
+}
+purgeDummyData();
+cleanAndDeduplicateAll();
+
+/**
+ * Clear all drivers from both Supabase and local storage
+ */
+export async function clearAllDrivers(): Promise<boolean> {
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      await client.from('vehicles').update({ driver_id: null }).neq('id', '');
+      await client.from('drivers').delete().neq('id', '');
+    } catch (e) {
+      if (isNetworkOrFetchError(e)) markSupabaseOffline();
+      console.warn('Failed clearing all drivers in Supabase:', e);
+    }
+  }
+  setLocal(STORAGE_KEYS.DRIVERS, []);
+  const vehList = getLocal<Vehicle>(STORAGE_KEYS.VEHICLES);
+  vehList.forEach((v) => { v.driver_id = ''; });
+  setLocal(STORAGE_KEYS.VEHICLES, vehList);
+  return true;
+}
+
+/* =========================================================================
+   UNIVERSITIES
+   ========================================================================= */
+export async function getUniversities(): Promise<University[]> {
+  const cached = getCached<University>(STORAGE_KEYS.UNIVERSITIES);
+  if (cached) return deduplicateUniversities(cached).clean;
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline() && !isTableMissing('universities')) {
+    try {
+      const { data, error } = await client
+        .from('universities')
+        .select('*')
+        .order('name', { ascending: true });
+      if (!error && Array.isArray(data)) {
+        const merged = mergeRemoteAndLocal<University>(data, STORAGE_KEYS.UNIVERSITIES, 'universities');
+        const cleanUnis = deduplicateUniversities(merged).clean;
+        setCached(STORAGE_KEYS.UNIVERSITIES, cleanUnis);
+        return cleanUnis;
+      }
+      if (isNetworkOrFetchError(error)) {
+        markSupabaseOffline();
+        console.warn('[Supabase] Offline/unreachable during getUniversities. Using local storage.');
+      } else if (isTableMissingError(error)) {
+        markTableMissing('universities');
+        console.warn('[Supabase] Table "universities" not found in schema cache. Using local fallback.');
+      } else if (error) {
+        console.warn('Notice fetching universities from Supabase:', error.message || error);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+      console.warn('Offline fallback for universities:', err);
+    }
+  }
+  const localList = getLocal<University>(STORAGE_KEYS.UNIVERSITIES, []);
+  const cleanUnis = deduplicateUniversities(localList).clean.sort((a, b) =>
+    a.name.localeCompare(b.name, 'ar')
+  );
+  setCached(STORAGE_KEYS.UNIVERSITIES, cleanUnis);
+  return cleanUnis;
+}
+
+export async function createUniversity(
+  item: Omit<University, 'id' | 'created_at'>
+): Promise<University> {
+  const normName = normalizeArabicText(item.name);
+  if (!normName) throw new Error('اسم الجامعة مطلوب');
+
+  const currentUnis = getLocal<University>(STORAGE_KEYS.UNIVERSITIES);
+  const existing = currentUnis.find((u) => normalizeArabicText(u.name) === normName);
+  if (existing) {
+    if (item.notes && !existing.notes) {
+      const updated = await updateUniversity(existing.id, { notes: item.notes.trim() });
+      return updated || existing;
+    }
+    return existing;
+  }
+
+  const newItem: University = {
+    ...item,
+    id: generateId(),
+    created_at: new Date().toISOString(),
+  };
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      const { data, error } = await safeSupabaseInsert<University>('universities', newItem);
+      if (!error && data) {
+        const list = getLocal<University>(STORAGE_KEYS.UNIVERSITIES);
+        if (!list.some((u) => isUniversityEqual(u, data))) {
+          list.push(data);
+          setLocal(STORAGE_KEYS.UNIVERSITIES, list);
+        }
+        return data;
+      }
+      if (isNetworkOrFetchError(error)) {
+        markSupabaseOffline();
+      } else if (error) {
+        console.warn('Supabase notice inserting university:', error);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  const list = getLocal<University>(STORAGE_KEYS.UNIVERSITIES);
+  if (!list.some((u) => isUniversityEqual(u, newItem))) {
+    list.push(newItem);
+    setLocal(STORAGE_KEYS.UNIVERSITIES, list);
+  }
+  return newItem;
+}
+
+export async function updateUniversity(
+  id: string,
+  updates: Partial<University>
+): Promise<University | null> {
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      const { data, error } = await safeSupabaseUpdate<University>('universities', id, updates);
+      if (!error && data) {
+        const list = getLocal<University>(STORAGE_KEYS.UNIVERSITIES);
+        const idx = list.findIndex((u) => u.id === id);
+        if (idx !== -1) {
+          list[idx] = data;
+          setLocal(STORAGE_KEYS.UNIVERSITIES, list);
+        }
+        return data;
+      }
+      if (isNetworkOrFetchError(error)) {
+        markSupabaseOffline();
+      } else if (error) {
+        console.warn('Supabase notice updating university:', error);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  const list = getLocal<University>(STORAGE_KEYS.UNIVERSITIES);
+  const index = list.findIndex((u) => u.id === id);
+  if (index !== -1) {
+    list[index] = { ...list[index], ...updates };
+    setLocal(STORAGE_KEYS.UNIVERSITIES, list);
+    return list[index];
+  }
+  return null;
+}
+
+export async function deleteUniversity(id: string): Promise<boolean> {
+  const list = getLocal<University>(STORAGE_KEYS.UNIVERSITIES);
+  const filtered = list.filter((u) => u.id !== id);
+  setLocal(STORAGE_KEYS.UNIVERSITIES, filtered);
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client) {
+    try {
+      await safeSupabaseDelete('universities', id);
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  return true;
+}
+
+/* =========================================================================
+   DRIVERS
+   ========================================================================= */
+export async function getDrivers(): Promise<Driver[]> {
+  const cached = getCached<Driver>(STORAGE_KEYS.DRIVERS);
+  if (cached) return deduplicateDrivers(cached).clean;
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline() && !isTableMissing('drivers')) {
+    try {
+      const { data, error } = await client
+        .from('drivers')
+        .select('*')
+        .order('name', { ascending: true });
+      if (!error && Array.isArray(data)) {
+        const merged = mergeRemoteAndLocal<Driver>(data, STORAGE_KEYS.DRIVERS, 'drivers');
+        const cleanDrivers = deduplicateDrivers(merged).clean;
+        setCached(STORAGE_KEYS.DRIVERS, cleanDrivers);
+        return cleanDrivers;
+      }
+      if (isNetworkOrFetchError(error)) {
+        markSupabaseOffline();
+        console.warn('[Supabase] Offline/unreachable during getDrivers. Using local storage.');
+      } else if (isTableMissingError(error)) {
+        markTableMissing('drivers');
+        console.warn('[Supabase] Table "drivers" not found in schema cache. Using local fallback.');
+      } else if (error) {
+        console.warn('Notice fetching drivers from Supabase:', error.message || error);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+      console.warn('Offline fallback for drivers:', err);
+    }
+  }
+  const localList = getLocal<Driver>(STORAGE_KEYS.DRIVERS, []);
+  const cleanDrivers = deduplicateDrivers(localList).clean.sort((a, b) =>
+    a.name.localeCompare(b.name, 'ar')
+  );
+  setCached(STORAGE_KEYS.DRIVERS, cleanDrivers);
+  return cleanDrivers;
+}
+
+export async function createDriver(
+  item: Omit<Driver, 'id' | 'created_at'>
+): Promise<Driver> {
+  const normName = normalizeArabicText(item.name);
+  if (!normName) throw new Error('اسم السائق مطلوب');
+
+  const currentDrivers = getLocal<Driver>(STORAGE_KEYS.DRIVERS);
+  const existing = currentDrivers.find((d) => normalizeArabicText(d.name) === normName);
+  if (existing) {
+    const updates: Partial<Driver> = {};
+    if (item.phone && !existing.phone) updates.phone = item.phone.trim();
+    if (item.default_vehicle_id && !existing.default_vehicle_id) updates.default_vehicle_id = item.default_vehicle_id;
+    if (item.notes && !existing.notes) updates.notes = item.notes.trim();
+    if (Object.keys(updates).length > 0) {
+      const updated = await updateDriver(existing.id, updates);
+      return updated || existing;
+    }
+    return existing;
+  }
+
+  const newItem: Driver = {
+    ...item,
+    id: generateId(),
+    created_at: new Date().toISOString(),
+  };
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      const { data, error } = await safeSupabaseInsert<Driver>('drivers', newItem);
+      if (!error && data) {
+        const list = getLocal<Driver>(STORAGE_KEYS.DRIVERS);
+        if (!list.some((d) => isDriverEqual(d, data))) {
+          list.push(data);
+          setLocal(STORAGE_KEYS.DRIVERS, list, true);
+        }
+        return data;
+      }
+      if (error) {
+        console.warn('Supabase notice inserting driver:', error);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  const list = getLocal<Driver>(STORAGE_KEYS.DRIVERS);
+  if (!list.some((d) => isDriverEqual(d, newItem))) {
+    list.push(newItem);
+    setLocal(STORAGE_KEYS.DRIVERS, list, true);
+  }
+  return newItem;
+}
+
+export async function updateDriver(
+  id: string,
+  updates: Partial<Driver>
+): Promise<Driver | null> {
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      const { data, error } = await safeSupabaseUpdate<Driver>('drivers', id, updates);
+      if (!error && data) {
+        const list = getLocal<Driver>(STORAGE_KEYS.DRIVERS);
+        const idx = list.findIndex((d) => d.id === id);
+        if (idx !== -1) {
+          list[idx] = data;
+          setLocal(STORAGE_KEYS.DRIVERS, list, true);
+        }
+        return data;
+      }
+      if (error) {
+        console.warn('Supabase notice updating driver:', error);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  const list = getLocal<Driver>(STORAGE_KEYS.DRIVERS);
+  const index = list.findIndex((d) => d.id === id);
+  if (index !== -1) {
+    list[index] = { ...list[index], ...updates };
+    setLocal(STORAGE_KEYS.DRIVERS, list, true);
+    return list[index];
+  }
+  return null;
+}
+
+export async function deleteDriver(id: string): Promise<boolean> {
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      await client.from('vehicles').update({ driver_id: null }).eq('driver_id', id);
+    } catch (e) {
+      console.warn('Unlink vehicles failed:', e);
+    }
+    try {
+      await safeSupabaseDelete('drivers', id);
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  const list = getLocal<Driver>(STORAGE_KEYS.DRIVERS);
+  const filtered = list.filter((d) => d.id !== id);
+  setLocal(STORAGE_KEYS.DRIVERS, filtered, true);
+
+  const vehList = getLocal<Vehicle>(STORAGE_KEYS.VEHICLES);
+  let changed = false;
+  vehList.forEach((v) => {
+    if (v.driver_id === id) {
+      v.driver_id = '';
+      changed = true;
+    }
+  });
+  if (changed) setLocal(STORAGE_KEYS.VEHICLES, vehList, true);
+
+  return true;
+}
+
+/* =========================================================================
+   VEHICLES
+   ========================================================================= */
+export async function getVehicles(): Promise<Vehicle[]> {
+  const cached = getCached<Vehicle>(STORAGE_KEYS.VEHICLES);
+  if (cached) return deduplicateVehicles(cached).clean;
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline() && !isTableMissing('vehicles')) {
+    try {
+      const { data, error } = await client
+        .from('vehicles')
+        .select('*')
+        .order('name', { ascending: true });
+      if (!error && Array.isArray(data)) {
+        const merged = mergeRemoteAndLocal<Vehicle>(data, STORAGE_KEYS.VEHICLES, 'vehicles');
+        const cleanVehicles = deduplicateVehicles(merged).clean;
+        setCached(STORAGE_KEYS.VEHICLES, cleanVehicles);
+        return cleanVehicles;
+      }
+      if (isNetworkOrFetchError(error)) {
+        markSupabaseOffline();
+        console.warn('[Supabase] Offline/unreachable during getVehicles. Using local storage.');
+      } else if (isTableMissingError(error)) {
+        markTableMissing('vehicles');
+        console.warn('[Supabase] Table "vehicles" not found in schema cache. Using local fallback.');
+      } else if (error) {
+        console.warn('Notice fetching vehicles from Supabase:', error.message || error);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+      console.warn('Offline fallback for vehicles:', err);
+    }
+  }
+  const localList = getLocal<Vehicle>(STORAGE_KEYS.VEHICLES, []);
+  const cleanVehicles = deduplicateVehicles(localList).clean;
+  setCached(STORAGE_KEYS.VEHICLES, cleanVehicles);
+  return cleanVehicles;
+}
+
+export async function createVehicle(
+  item: Omit<Vehicle, 'id' | 'created_at'>
+): Promise<Vehicle> {
+  const normName = normalizeArabicText(item.name);
+  const normPlate = normalizeArabicText(item.plate_number);
+  if (!normName && !normPlate) throw new Error('بيانات السيارة مطلوبة');
+
+  const currentVehicles = getLocal<Vehicle>(STORAGE_KEYS.VEHICLES);
+  const existing = currentVehicles.find((v) => {
+    if (normName && normalizeArabicText(v.name) === normName) return true;
+    if (normPlate && normalizeArabicText(v.plate_number) === normPlate) return true;
+    return false;
+  });
+  if (existing) {
+    const updates: Partial<Vehicle> = {};
+    if (item.plate_number && !existing.plate_number) updates.plate_number = item.plate_number.trim();
+    if (item.driver_id && !existing.driver_id) updates.driver_id = item.driver_id;
+    if (item.university_id && !existing.university_id) updates.university_id = item.university_id;
+    if (item.notes && !existing.notes) updates.notes = item.notes.trim();
+    if (Object.keys(updates).length > 0) {
+      const updated = await updateVehicle(existing.id, updates);
+      return updated || existing;
+    }
+    return existing;
+  }
+
+  const newItem: Vehicle = {
+    ...item,
+    id: generateId(),
+    created_at: new Date().toISOString(),
+  };
+
+  const list = getLocal<Vehicle>(STORAGE_KEYS.VEHICLES);
+  if (!list.some((v) => isVehicleEqual(v, newItem))) {
+    list.push(newItem);
+    setLocal(STORAGE_KEYS.VEHICLES, list, true);
+  }
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client) {
+    try {
+      const { data, error } = await safeSupabaseInsert<Vehicle>('vehicles', newItem);
+      if (!error && data) {
+        const curList = getLocal<Vehicle>(STORAGE_KEYS.VEHICLES);
+        const idx = curList.findIndex((v) => v.id === newItem.id);
+        if (idx !== -1) {
+          curList[idx] = data;
+          setLocal(STORAGE_KEYS.VEHICLES, curList, true);
+        }
+        return data;
+      }
+      if (error) {
+        console.warn('Supabase notice inserting vehicle:', error);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  return newItem;
+}
+
+export async function updateVehicle(
+  id: string,
+  updates: Partial<Vehicle>
+): Promise<Vehicle | null> {
+  const list = getLocal<Vehicle>(STORAGE_KEYS.VEHICLES);
+  const index = list.findIndex((v) => v.id === id);
+  if (index !== -1) {
+    list[index] = { ...list[index], ...updates };
+    setLocal(STORAGE_KEYS.VEHICLES, list, true);
+  }
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client) {
+    try {
+      const { data, error } = await safeSupabaseUpdate<Vehicle>('vehicles', id, updates);
+      if (!error && data) {
+        const curList = getLocal<Vehicle>(STORAGE_KEYS.VEHICLES);
+        const idx = curList.findIndex((v) => v.id === id);
+        if (idx !== -1) {
+          curList[idx] = data;
+          setLocal(STORAGE_KEYS.VEHICLES, curList, true);
+        }
+        return data;
+      }
+      if (error) {
+        console.warn('Supabase notice updating vehicle:', error);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  return index !== -1 ? list[index] : null;
+}
+
+export async function deleteVehicle(id: string): Promise<boolean> {
+  const list = getLocal<Vehicle>(STORAGE_KEYS.VEHICLES);
+  const filtered = list.filter((v) => v.id !== id);
+  setLocal(STORAGE_KEYS.VEHICLES, filtered, true);
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client) {
+    try {
+      await safeSupabaseDelete('vehicles', id);
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  return true;
+}
+
+/* =========================================================================
+   OPERATIONS (University routes + External trips)
+   ========================================================================= */
+export async function getOperations(filters?: {
+  vehicle_id?: string;
+  driver_id?: string;
+  university_id?: string;
+  operation_type?: 'university' | 'trip';
+  startDate?: string;
+  endDate?: string;
+  start_date?: string;
+  end_date?: string;
+  limit?: number;
+  offset?: number;
+  page?: number;
+  pageSize?: number;
+}): Promise<Operation[]> {
+  const sDate = filters?.startDate || filters?.start_date;
+  const eDate = filters?.endDate || filters?.end_date;
+  const limit = filters?.limit || filters?.pageSize;
+  const offset = filters?.offset ?? (filters?.page && limit ? (filters.page - 1) * limit : 0);
+
+  const client = getSupabase();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline() && !isTableMissing('operations')) {
+    try {
+      let query = client.from('operations').select('*').order('date', { ascending: true });
+      if (filters?.vehicle_id) query = query.eq('vehicle_id', filters.vehicle_id);
+      if (filters?.driver_id) query = query.eq('driver_id', filters.driver_id);
+      if (filters?.university_id) query = query.eq('university_id', filters.university_id);
+      if (filters?.operation_type) query = query.eq('operation_type', filters.operation_type);
+      if (sDate) query = query.gte('date', sDate);
+      if (eDate) query = query.lte('date', eDate);
+      if (limit !== undefined) query = query.range(offset, offset + limit - 1);
+
+      const { data, error } = await query;
+      if (!error && Array.isArray(data)) {
+        const normalizedData = data.map((op: any) => {
+          const jerricans = op.oil_jerricans !== undefined && op.oil_jerricans !== null && op.oil_jerricans !== ''
+            ? op.oil_jerricans
+            : op.oil_liters;
+          return {
+            ...op,
+            oil_liters: jerricans,
+            oil_jerricans: jerricans,
+          } as Operation;
+        });
+        const cleanRemoteOps = deduplicateOperations(normalizedData).clean;
+        if (!filters?.vehicle_id && !filters?.driver_id && !filters?.university_id && !filters?.operation_type && !sDate && !eDate) {
+          const merged = mergeRemoteAndLocal<Operation>(cleanRemoteOps, STORAGE_KEYS.OPERATIONS, 'operations');
+          const cleanMerged = deduplicateOperations(merged).clean;
+          setCached(STORAGE_KEYS.OPERATIONS, cleanMerged);
+          return cleanMerged;
+        }
+        return cleanRemoteOps;
+      }
+      if (isNetworkOrFetchError(error)) {
+        markSupabaseOffline();
+        console.warn('[Supabase] Offline/unreachable during getOperations. Using local storage.');
+      } else if (isTableMissingError(error)) {
+        markTableMissing('operations');
+        console.warn('[Supabase] Table "operations" not found in schema cache. Using local fallback.');
+      } else if (error) {
+        console.warn('Notice fetching operations from Supabase:', error.message || error);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+      console.warn('Offline fallback for operations:', err);
+    }
+  }
+
+  // Fallback to local storage
+  const localList = getLocal<Operation>(STORAGE_KEYS.OPERATIONS, []);
+  const cleanLocal = deduplicateOperations(localList).clean;
+  const filtered = cleanLocal
+    .filter((op) => {
+      if (filters?.vehicle_id && op.vehicle_id !== filters.vehicle_id) return false;
+      if (filters?.driver_id && op.driver_id !== filters.driver_id) return false;
+      if (filters?.university_id && op.university_id !== filters.university_id) return false;
+      if (filters?.operation_type && op.operation_type !== filters.operation_type) return false;
+      if (sDate && op.date < sDate) return false;
+      if (eDate && op.date > eDate) return false;
+      return true;
+    })
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  return limit !== undefined ? filtered.slice(offset, offset + limit) : filtered;
+}
+
+export async function getTrips(): Promise<Operation[]> {
+  return getOperations({ operation_type: 'trip' });
+}
+
+export async function createOperation(
+  item: Omit<Operation, 'id' | 'net_operation' | 'created_at'>
+): Promise<Operation> {
+  const opAmount = Number(item.operation_amount) || 0;
+  const drvAmount = Number(item.driver_amount) || 0;
+  const toll = Number(item.toll_amount) || 0;
+  const net = opAmount > 0 ? opAmount - (drvAmount + toll) : 0;
+
+  const rawOil = item.oil_jerricans !== undefined && item.oil_jerricans !== null
+    ? item.oil_jerricans
+    : item.oil_liters;
+  const oilVal = rawOil !== undefined && rawOil !== null ? String(rawOil) : undefined;
+
+  const newItem: Operation = {
+    ...item,
+    fuel_liters: item.fuel_liters !== undefined && item.fuel_liters !== null ? Number(item.fuel_liters) : undefined,
+    oil_liters: oilVal,
+    oil_jerricans: oilVal,
+    fuel_price_per_liter: item.fuel_price_per_liter !== undefined ? Number(item.fuel_price_per_liter) : undefined,
+    fuel_smoke_per_liter: item.fuel_smoke_per_liter !== undefined ? Number(item.fuel_smoke_per_liter) : undefined,
+    operation_amount: opAmount,
+    driver_amount: drvAmount,
+    toll_amount: toll,
+    net_operation: net,
+    id: generateId(),
+    created_at: new Date().toISOString(),
+  };
+
+  const client = getSupabase();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      const { data, error } = await safeSupabaseInsert<Operation>('operations', newItem);
+      if (!error && data) {
+        const curList = getLocal<Operation>(STORAGE_KEYS.OPERATIONS);
+        curList.unshift(data);
+        setLocal(STORAGE_KEYS.OPERATIONS, curList, true);
+        return data;
+      }
+      if (error) {
+        console.warn('Supabase notice inserting operation:', error);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  // Fallback to local save
+  const list = getLocal<Operation>(STORAGE_KEYS.OPERATIONS);
+  list.unshift(newItem);
+  setLocal(STORAGE_KEYS.OPERATIONS, list, true);
+  return newItem;
+}
+
+export async function updateOperation(
+  id: string,
+  updates: Partial<Operation>
+): Promise<Operation | null> {
+  const list = getLocal<Operation>(STORAGE_KEYS.OPERATIONS);
+  const current = list.find((o) => o.id === id);
+
+  const merged = { ...current, ...updates };
+  const opAmount = Number(merged.operation_amount) || 0;
+  const drvAmount = Number(merged.driver_amount) || 0;
+  const toll = Number(merged.toll_amount) || 0;
+  const net = opAmount > 0 ? opAmount - (drvAmount + toll) : 0;
+
+  const updatedOil = updates.oil_jerricans !== undefined
+    ? updates.oil_jerricans
+    : updates.oil_liters;
+
+  const finalUpdates: Partial<Operation> = {
+    ...updates,
+    net_operation: net,
+  };
+
+  if (updatedOil !== undefined) {
+    finalUpdates.oil_liters = updatedOil !== null ? String(updatedOil) : undefined;
+    finalUpdates.oil_jerricans = updatedOil !== null ? String(updatedOil) : undefined;
+  }
+
+  const index = list.findIndex((o) => o.id === id);
+  if (index !== -1) {
+    list[index] = { ...list[index], ...finalUpdates };
+    setLocal(STORAGE_KEYS.OPERATIONS, list, true);
+  }
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client) {
+    try {
+      const { data, error } = await safeSupabaseUpdate<Operation>('operations', id, finalUpdates);
+      if (!error && data) {
+        const curList = getLocal<Operation>(STORAGE_KEYS.OPERATIONS);
+        const idx = curList.findIndex((o) => o.id === id);
+        if (idx !== -1) {
+          curList[idx] = data;
+          setLocal(STORAGE_KEYS.OPERATIONS, curList, true);
+        }
+        return data;
+      }
+      if (error) {
+        console.warn('Supabase notice updating operation:', error);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  return index !== -1 ? list[index] : null;
+}
+
+export async function deleteOperation(id: string): Promise<boolean> {
+  const list = getLocal<Operation>(STORAGE_KEYS.OPERATIONS);
+  const filtered = list.filter((o) => o.id !== id);
+  setLocal(STORAGE_KEYS.OPERATIONS, filtered, true);
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client) {
+    try {
+      await safeSupabaseDelete('operations', id);
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  return true;
+}
+
+/* =========================================================================
+   DRIVER EXPENSES (Out of pocket)
+   ========================================================================= */
+export async function getDriverExpenses(filterArg?: string | {
+  driver_id?: string;
+  vehicle_id?: string;
+  startDate?: string;
+  endDate?: string;
+  start_date?: string;
+  end_date?: string;
+  limit?: number;
+  offset?: number;
+  page?: number;
+  pageSize?: number;
+}): Promise<DriverExpense[]> {
+  const filters = typeof filterArg === 'string' ? { driver_id: filterArg } : filterArg;
+  const sDate = filters?.startDate || filters?.start_date;
+  const eDate = filters?.endDate || filters?.end_date;
+  const limit = filters?.limit || filters?.pageSize;
+  const offset = filters?.offset ?? (filters?.page && limit ? (filters.page - 1) * limit : 0);
+
+  const cachedAll = getCached<DriverExpense>(STORAGE_KEYS.DRIVER_EXPENSES);
+  if (cachedAll) {
+    const filtered = cachedAll
+      .filter((exp) => {
+        if (filters?.driver_id && exp.driver_id !== filters.driver_id) return false;
+        if (filters?.vehicle_id && exp.vehicle_id !== filters.vehicle_id) return false;
+        if (sDate && exp.date < sDate) return false;
+        if (eDate && exp.date > eDate) return false;
+        return true;
+      })
+      .sort((a, b) => b.date.localeCompare(a.date));
+    return limit !== undefined ? filtered.slice(offset, offset + limit) : filtered;
+  }
+
+  let list: DriverExpense[] = [];
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline() && !isTableMissing('driver_expenses')) {
+    try {
+      let query = client.from('driver_expenses').select('*').order('date', { ascending: false });
+      if (filters?.driver_id) query = query.eq('driver_id', filters.driver_id);
+      if (filters?.vehicle_id) query = query.eq('vehicle_id', filters.vehicle_id);
+      if (sDate) query = query.gte('date', sDate);
+      if (eDate) query = query.lte('date', eDate);
+      if (limit !== undefined) query = query.range(offset, offset + limit - 1);
+
+      const { data, error } = await query;
+      if (!error && Array.isArray(data)) {
+        list = data;
+        if (!filters?.driver_id && !filters?.vehicle_id && !sDate && !eDate) {
+          setLocal(STORAGE_KEYS.DRIVER_EXPENSES, data);
+          setCached(STORAGE_KEYS.DRIVER_EXPENSES, data);
+        }
+      } else {
+        if (isNetworkOrFetchError(error)) {
+          markSupabaseOffline();
+          console.warn('[Supabase] Offline/unreachable during getDriverExpenses. Using local storage.');
+        } else if (isTableMissingError(error)) {
+          markTableMissing('driver_expenses');
+          console.warn('[Supabase] Table "driver_expenses" not found in Supabase schema cache. Operating seamlessly using local offline storage.');
+        } else if (error) {
+          console.warn('Supabase query note for driver_expenses:', error.message || error);
+        }
+        list = getLocal<DriverExpense>(STORAGE_KEYS.DRIVER_EXPENSES, []);
+        setCached(STORAGE_KEYS.DRIVER_EXPENSES, list);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+      console.warn('Offline fallback for driver_expenses:', err);
+      list = getLocal<DriverExpense>(STORAGE_KEYS.DRIVER_EXPENSES, []);
+      setCached(STORAGE_KEYS.DRIVER_EXPENSES, list);
+    }
+  } else {
+    list = getLocal<DriverExpense>(STORAGE_KEYS.DRIVER_EXPENSES, []);
+    setCached(STORAGE_KEYS.DRIVER_EXPENSES, list);
+  }
+
+  const filtered = list.filter((exp) => {
+    if (filters?.driver_id && exp.driver_id !== filters.driver_id) return false;
+    if (filters?.vehicle_id && exp.vehicle_id !== filters.vehicle_id) return false;
+    if (sDate && exp.date < sDate) return false;
+    if (eDate && exp.date > eDate) return false;
+    return true;
+  }).sort((a, b) => b.date.localeCompare(a.date));
+
+  return limit !== undefined ? filtered.slice(offset, offset + limit) : filtered;
+}
+
+export async function createDriverExpense(
+  item: Omit<DriverExpense, 'id' | 'created_at'>
+): Promise<DriverExpense> {
+  const newItem: DriverExpense = {
+    ...item,
+    status: item.status || 'pending',
+    amount: Number(item.amount) || 0,
+    id: generateId(),
+    created_at: new Date().toISOString(),
+  };
+
+  let created = newItem;
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isTableMissing('driver_expenses')) {
+    const { data, error } = await safeSupabaseInsert<DriverExpense>('driver_expenses', newItem);
+    if (!error && data) {
+      const list = getLocal<DriverExpense>(STORAGE_KEYS.DRIVER_EXPENSES);
+      list.unshift(data);
+      setLocal(STORAGE_KEYS.DRIVER_EXPENSES, list);
+      created = data;
+    } else {
+      if (isTableMissingError(error)) {
+        markTableMissing('driver_expenses');
+      } else if (error) {
+        console.warn('Notice inserting driver expense in Supabase:', error.message || error);
+      }
+      const list = getLocal<DriverExpense>(STORAGE_KEYS.DRIVER_EXPENSES);
+      list.unshift(newItem);
+      setLocal(STORAGE_KEYS.DRIVER_EXPENSES, list);
+    }
+  } else {
+    const list = getLocal<DriverExpense>(STORAGE_KEYS.DRIVER_EXPENSES);
+    list.unshift(newItem);
+    setLocal(STORAGE_KEYS.DRIVER_EXPENSES, list);
+  }
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('marsilia-expenses-changed'));
+  }
+
+  return created;
+}
+
+export async function updateDriverExpense(
+  id: string,
+  updates: Partial<DriverExpense>
+): Promise<DriverExpense | null> {
+  if (updates.amount !== undefined) {
+    updates.amount = Number(updates.amount) || 0;
+  }
+
+  let result: DriverExpense | null = null;
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isTableMissing('driver_expenses')) {
+    const { data, error } = await safeSupabaseUpdate<DriverExpense>('driver_expenses', id, updates);
+    if (!error && data) {
+      const list = getLocal<DriverExpense>(STORAGE_KEYS.DRIVER_EXPENSES);
+      const idx = list.findIndex((e) => e.id === id);
+      if (idx !== -1) {
+        list[idx] = data;
+        setLocal(STORAGE_KEYS.DRIVER_EXPENSES, list);
+      }
+      result = data;
+    } else {
+      if (isTableMissingError(error)) {
+        markTableMissing('driver_expenses');
+      } else if (error) {
+        console.warn('Notice updating driver expense in Supabase:', error.message || error);
+      }
+    }
+  }
+
+  if (!result) {
+    const list = getLocal<DriverExpense>(STORAGE_KEYS.DRIVER_EXPENSES);
+    const index = list.findIndex((e) => e.id === id);
+    if (index !== -1) {
+      list[index] = { ...list[index], ...updates };
+      setLocal(STORAGE_KEYS.DRIVER_EXPENSES, list);
+      result = list[index];
+    }
+  }
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('marsilia-expenses-changed'));
+  }
+
+  return result;
+}
+
+export async function deleteDriverExpense(id: string): Promise<boolean> {
+  const list = getLocal<DriverExpense>(STORAGE_KEYS.DRIVER_EXPENSES);
+  const filtered = list.filter((e) => e.id !== id);
+  setLocal(STORAGE_KEYS.DRIVER_EXPENSES, filtered);
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client) {
+    try {
+      await safeSupabaseDelete('driver_expenses', id);
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('marsilia-expenses-changed'));
+  }
+
+  return true;
+}
+
+export async function getPendingDriverExpensesCount(): Promise<number> {
+  try {
+    const expenses = await getDriverExpenses();
+    // Count unpaid expenses (غير مدفوعة / غير خالصة للسائق)
+    return expenses.filter(
+      (e) => e.status !== 'paid' && e.status !== 'approved' && e.is_paid !== true
+    ).length;
+  } catch (err) {
+    console.warn('Notice fetching pending driver expenses count:', err);
+    return 0;
+  }
+}
+
+/* =========================================================================
+   MAINTENANCE (Workshop / Office records)
+   ========================================================================= */
+export async function getMaintenanceRecords(filters?: {
+  vehicle_id?: string;
+  startDate?: string;
+  endDate?: string;
+}): Promise<MaintenanceRecord[]> {
+  let list: MaintenanceRecord[] = [];
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      let query = client.from('maintenance').select('*').order('date', { ascending: false });
+      if (filters?.vehicle_id) query = query.eq('vehicle_id', filters.vehicle_id);
+      if (filters?.startDate) query = query.gte('date', filters.startDate);
+      if (filters?.endDate) query = query.lte('date', filters.endDate);
+
+      const { data, error } = await query;
+      if (!error && Array.isArray(data)) {
+        if (!filters?.vehicle_id && !filters?.startDate && !filters?.endDate) {
+          list = mergeRemoteAndLocal<MaintenanceRecord>(data, STORAGE_KEYS.MAINTENANCE, 'maintenance');
+        } else {
+          list = data;
+        }
+      } else {
+        if (isNetworkOrFetchError(error)) {
+          markSupabaseOffline();
+          console.warn('[Supabase] Offline/unreachable during getMaintenanceRecords. Using local storage.');
+        } else if (isTableMissingError(error)) {
+          markTableMissing('maintenance');
+          console.warn('[Supabase] Table "maintenance" not found. Using local storage.');
+        } else if (error) {
+          console.warn('Notice fetching maintenance records from Supabase:', error.message || error);
+        }
+        list = getLocal<MaintenanceRecord>(STORAGE_KEYS.MAINTENANCE, []);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+      console.warn('Offline fallback for maintenance records:', err);
+      list = getLocal<MaintenanceRecord>(STORAGE_KEYS.MAINTENANCE, []);
+    }
+  } else {
+    list = getLocal<MaintenanceRecord>(STORAGE_KEYS.MAINTENANCE, []);
+  }
+
+  return list.filter((m) => {
+    if (filters?.vehicle_id && m.vehicle_id !== filters.vehicle_id) return false;
+    if (filters?.startDate && m.date < filters.startDate) return false;
+    if (filters?.endDate && m.date > filters.endDate) return false;
+    return true;
+  }).sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export async function createMaintenanceRecord(
+  item: Omit<MaintenanceRecord, 'id' | 'created_at'>
+): Promise<MaintenanceRecord> {
+  const newItem: MaintenanceRecord = {
+    ...item,
+    workshop: item.workshop || '',
+    type: item.type || item.description || '',
+    description: item.description || '',
+    amount: Number(item.amount) || 0,
+    id: generateId(),
+    created_at: new Date().toISOString(),
+  };
+
+  // Optimistic local save
+  const list = getLocal<MaintenanceRecord>(STORAGE_KEYS.MAINTENANCE);
+  list.unshift(newItem);
+  setLocal(STORAGE_KEYS.MAINTENANCE, list, true);
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client) {
+    try {
+      const { data, error } = await safeSupabaseInsert<MaintenanceRecord>('maintenance', newItem);
+      if (!error && data) {
+        const curList = getLocal<MaintenanceRecord>(STORAGE_KEYS.MAINTENANCE);
+        const idx = curList.findIndex((m) => m.id === newItem.id);
+        if (idx !== -1) {
+          curList[idx] = data;
+          setLocal(STORAGE_KEYS.MAINTENANCE, curList, true);
+        }
+        return data;
+      }
+      if (error) {
+        console.warn('Supabase notice inserting maintenance:', error);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  return newItem;
+}
+
+export async function updateMaintenanceRecord(
+  id: string,
+  updates: Partial<MaintenanceRecord>
+): Promise<MaintenanceRecord | null> {
+  if (updates.amount !== undefined) {
+    updates.amount = Number(updates.amount) || 0;
+  }
+
+  const list = getLocal<MaintenanceRecord>(STORAGE_KEYS.MAINTENANCE);
+  const index = list.findIndex((m) => m.id === id);
+  if (index !== -1) {
+    list[index] = { ...list[index], ...updates };
+    setLocal(STORAGE_KEYS.MAINTENANCE, list, true);
+  }
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client) {
+    try {
+      const { data, error } = await safeSupabaseUpdate<MaintenanceRecord>('maintenance', id, updates);
+      if (!error && data) {
+        const curList = getLocal<MaintenanceRecord>(STORAGE_KEYS.MAINTENANCE);
+        const idx = curList.findIndex((m) => m.id === id);
+        if (idx !== -1) {
+          curList[idx] = data;
+          setLocal(STORAGE_KEYS.MAINTENANCE, curList, true);
+        }
+        return data;
+      }
+      if (error) {
+        console.warn('Supabase notice updating maintenance:', error);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  return index !== -1 ? list[index] : null;
+}
+
+export async function deleteMaintenanceRecord(id: string): Promise<boolean> {
+  const list = getLocal<MaintenanceRecord>(STORAGE_KEYS.MAINTENANCE);
+  const filtered = list.filter((m) => m.id !== id);
+  setLocal(STORAGE_KEYS.MAINTENANCE, filtered, true);
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client) {
+    try {
+      await safeSupabaseDelete('maintenance', id);
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  return true;
+}
+
+/* =========================================================================
+   INVOICES
+   ========================================================================= */
+export async function getInvoices(filters?: {
+  status?: string;
+  vehicle_id?: string;
+}): Promise<Invoice[]> {
+  let list: Invoice[] = [];
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      let query = client.from('invoices').select('*').order('date', { ascending: false });
+      if (filters?.status) query = query.eq('status', filters.status);
+      if (filters?.vehicle_id) query = query.eq('vehicle_id', filters.vehicle_id);
+
+      const { data, error } = await query;
+      if (!error && Array.isArray(data)) {
+        if (!filters?.status && !filters?.vehicle_id) {
+          list = mergeRemoteAndLocal<Invoice>(data, STORAGE_KEYS.INVOICES, 'invoices');
+        } else {
+          list = data;
+        }
+      } else {
+        if (isNetworkOrFetchError(error)) {
+          markSupabaseOffline();
+          console.warn('[Supabase] Offline/unreachable during getInvoices. Using local storage.');
+        } else if (isTableMissingError(error)) {
+          markTableMissing('invoices');
+          console.warn('[Supabase] Table "invoices" not found. Using local storage.');
+        } else if (error) {
+          console.warn('Notice fetching invoices from Supabase:', error.message || error);
+        }
+        list = getLocal<Invoice>(STORAGE_KEYS.INVOICES, []);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+      console.warn('Offline fallback for invoices:', err);
+      list = getLocal<Invoice>(STORAGE_KEYS.INVOICES, []);
+    }
+  } else {
+    list = getLocal<Invoice>(STORAGE_KEYS.INVOICES, []);
+  }
+
+  return list.filter((inv) => {
+    if (filters?.status && inv.status !== filters.status) return false;
+    if (filters?.vehicle_id && inv.vehicle_id !== filters.vehicle_id) return false;
+    return true;
+  }).sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export async function createInvoice(
+  item: Omit<Invoice, 'id' | 'created_at'>
+): Promise<Invoice> {
+  const total = Number(item.total_amount ?? item.amount) || 0;
+  const newItem: Invoice = {
+    ...item,
+    amount: total,
+    total_amount: total,
+    paid_amount: Number(item.paid_amount) || 0,
+    remaining_amount: Number(item.remaining_amount ?? (total - (Number(item.paid_amount) || 0))),
+    status: item.status || 'غير مدفوعة',
+    id: generateId(),
+    created_at: new Date().toISOString(),
+  };
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      const { data, error } = await safeSupabaseInsert<Invoice>('invoices', newItem);
+      if (!error && data) {
+        const list = getLocal<Invoice>(STORAGE_KEYS.INVOICES);
+        list.unshift(data);
+        setLocal(STORAGE_KEYS.INVOICES, list, true);
+        return data;
+      }
+      if (error) {
+        console.warn('Supabase notice inserting invoice:', error);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  const list = getLocal<Invoice>(STORAGE_KEYS.INVOICES);
+  list.unshift(newItem);
+  setLocal(STORAGE_KEYS.INVOICES, list, true);
+  return newItem;
+}
+
+export async function markInvoicePaid(id: string): Promise<Invoice | null> {
+  const updates = {
+    status: 'مدفوعة' as const,
+    paid_at: new Date().toISOString(),
+  };
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      const { data, error } = await safeSupabaseUpdate<Invoice>('invoices', id, updates);
+      if (!error && data) {
+        const list = getLocal<Invoice>(STORAGE_KEYS.INVOICES);
+        const idx = list.findIndex((i) => i.id === id);
+        if (idx !== -1) {
+          list[idx] = data;
+          setLocal(STORAGE_KEYS.INVOICES, list, true);
+        }
+        return data;
+      }
+      if (error) {
+        console.warn('Supabase notice marking invoice paid:', error);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  const list = getLocal<Invoice>(STORAGE_KEYS.INVOICES);
+  const index = list.findIndex((i) => i.id === id);
+  if (index !== -1) {
+    list[index] = { ...list[index], ...updates };
+    setLocal(STORAGE_KEYS.INVOICES, list, true);
+    return list[index];
+  }
+  return null;
+}
+
+export async function updateInvoice(
+  id: string,
+  updates: Partial<Invoice>
+): Promise<Invoice | null> {
+  if (updates.amount !== undefined) {
+    updates.amount = Number(updates.amount) || 0;
+  }
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      const { data, error } = await safeSupabaseUpdate<Invoice>('invoices', id, updates);
+      if (!error && data) {
+        const list = getLocal<Invoice>(STORAGE_KEYS.INVOICES);
+        const idx = list.findIndex((i) => i.id === id);
+        if (idx !== -1) {
+          list[idx] = data;
+          setLocal(STORAGE_KEYS.INVOICES, list, true);
+        }
+        return data;
+      }
+      if (error) {
+        console.warn('Supabase notice updating invoice:', error);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  const list = getLocal<Invoice>(STORAGE_KEYS.INVOICES);
+  const index = list.findIndex((i) => i.id === id);
+  if (index !== -1) {
+    list[index] = { ...list[index], ...updates };
+    setLocal(STORAGE_KEYS.INVOICES, list, true);
+    return list[index];
+  }
+  return null;
+}
+
+export async function deleteInvoice(id: string): Promise<boolean> {
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      await safeSupabaseDelete('invoices', id);
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  const list = getLocal<Invoice>(STORAGE_KEYS.INVOICES);
+  const filtered = list.filter((i) => i.id !== id);
+  setLocal(STORAGE_KEYS.INVOICES, filtered, true);
+  return true;
+}
+
+/* =========================================================================
+   WALLET TRANSACTIONS (Cumulative Running Balance)
+   ========================================================================= */
+export function isCreditWalletTx(t: { type?: string }): boolean {
+  const val = (t.type || '').trim().toLowerCase();
+  return (
+    val === 'in' ||
+    val === 'إضافة' ||
+    val === 'اضافة' ||
+    val === 'استلام' ||
+    val === 'إيداع' ||
+    val === 'ايداع' ||
+    val === 'قبض'
+  );
+}
+
+function ensureWalletOrderSeq(list: WalletTransaction[]): WalletTransaction[] {
+  let maxSeq = 0;
+  for (const t of list) {
+    if (typeof t.order_seq === 'number' && t.order_seq > maxSeq) {
+      maxSeq = t.order_seq;
+    }
+  }
+  let modified = false;
+  const result = list.map((t) => {
+    if (typeof t.order_seq !== 'number') {
+      modified = true;
+      maxSeq += 1;
+      return { ...t, order_seq: maxSeq };
+    }
+    return t;
+  });
+  if (modified) {
+    setLocalRaw(STORAGE_KEYS.WALLET_TRANSACTIONS, result);
+    memoryStore[STORAGE_KEYS.WALLET_TRANSACTIONS] = [...result];
+  }
+  return result;
+}
+
+export async function getWalletTransactions(filters?: {
+  type?: 'in' | 'out';
+  startDate?: string;
+  endDate?: string;
+  limit?: number;
+  offset?: number;
+  page?: number;
+  pageSize?: number;
+}): Promise<WalletTransaction[]> {
+  const limit = filters?.limit || filters?.pageSize;
+  const offset = filters?.offset ?? (filters?.page && limit ? (filters.page - 1) * limit : 0);
+
+  let rawList = ensureWalletOrderSeq(getLocal<WalletTransaction>(STORAGE_KEYS.WALLET_TRANSACTIONS, []));
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      const { data, error } = await client
+        .from('wallet_transactions')
+        .select('*')
+        .order('date', { ascending: true })
+        .order('created_at', { ascending: true });
+      if (!error && Array.isArray(data)) {
+        const merged = mergeRemoteAndLocal<WalletTransaction>(data, STORAGE_KEYS.WALLET_TRANSACTIONS, 'wallet_transactions');
+        rawList = ensureWalletOrderSeq(merged);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  // Always sort: primary by date (e.g. 14 then 15), secondary strictly by entry order (order_seq)
+  const sorted = [...rawList].sort((a, b) => {
+    const cmpDate = (a.date || '').localeCompare(b.date || '');
+    if (cmpDate !== 0) return cmpDate;
+    return (a.order_seq || 0) - (b.order_seq || 0);
+  });
+
+  let running = 0;
+  const mapped = sorted.map((tx) => {
+    const amt = Number(tx.amount) || 0;
+    const fee = Number(tx.service_fee) || 0;
+    const isCredit = isCreditWalletTx(tx);
+    if (isCredit) {
+      running += (amt - fee);
+    } else {
+      running -= (amt + fee);
+    }
+    return { ...tx, amount: amt, service_fee: fee, balance_after: Math.max(0, running) };
+  });
+
+  let filtered = mapped;
+  if (filters?.type) {
+    filtered = filtered.filter((t) =>
+      filters.type === 'in' ? isCreditWalletTx(t) : !isCreditWalletTx(t)
+    );
+  }
+  if (filters?.startDate) {
+    filtered = filtered.filter((t) => t.date >= filters.startDate!);
+  }
+  if (filters?.endDate) {
+    filtered = filtered.filter((t) => t.date <= filters.endDate!);
+  }
+
+  return limit !== undefined ? filtered.slice(offset, offset + limit) : filtered;
+}
+
+export async function getCurrentWalletBalance(): Promise<number> {
+  const txs = await getWalletTransactions();
+  if (txs.length === 0) return 0;
+  return Math.max(0, txs[txs.length - 1].balance_after || 0);
+}
+
+export async function createWalletTransaction(
+  item: Omit<WalletTransaction, 'id' | 'balance_after' | 'created_at'>
+): Promise<WalletTransaction> {
+  const rawList = ensureWalletOrderSeq(getLocal<WalletTransaction>(STORAGE_KEYS.WALLET_TRANSACTIONS, []));
+  const maxSeq = rawList.reduce((max, t) => Math.max(max, t.order_seq || 0), 0);
+  const amt = Number(item.amount) || 0;
+  const fee = Number(item.service_fee) || 0;
+  const isCredit = isCreditWalletTx(item);
+  const currentBalance = await getCurrentWalletBalance();
+  const newBalance = Math.max(0, isCredit ? currentBalance + amt - fee : currentBalance - (amt + fee));
+
+  const newItem: WalletTransaction = {
+    ...item,
+    amount: amt,
+    service_fee: fee,
+    order_seq: maxSeq + 1,
+    balance_after: newBalance,
+    id: generateId(),
+    created_at: new Date().toISOString(),
+  };
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      const { data, error } = await safeSupabaseInsert<WalletTransaction>('wallet_transactions', newItem);
+      if (!error && data) {
+        rawList.push(data);
+        setLocal(STORAGE_KEYS.WALLET_TRANSACTIONS, rawList, true);
+        return data;
+      }
+      if (error) {
+        console.warn('Supabase notice inserting wallet transaction:', error);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  rawList.push(newItem);
+  setLocal(STORAGE_KEYS.WALLET_TRANSACTIONS, rawList, true);
+  return newItem;
+}
+
+export async function updateWalletTransaction(
+  id: string,
+  updates: Partial<WalletTransaction>
+): Promise<WalletTransaction | null> {
+  if (updates.amount !== undefined) {
+    updates.amount = Number(updates.amount) || 0;
+  }
+  if (updates.service_fee !== undefined) {
+    updates.service_fee = Number(updates.service_fee) || 0;
+  }
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      const { data, error } = await safeSupabaseUpdate<WalletTransaction>('wallet_transactions', id, updates);
+      if (!error && data) {
+        const list = getLocal<WalletTransaction>(STORAGE_KEYS.WALLET_TRANSACTIONS);
+        const idx = list.findIndex((w) => w.id === id);
+        if (idx !== -1) {
+          list[idx] = data;
+          setLocal(STORAGE_KEYS.WALLET_TRANSACTIONS, list, true);
+        }
+        return data;
+      }
+      if (error) {
+        console.warn('Supabase notice updating wallet transaction:', error);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  const list = getLocal<WalletTransaction>(STORAGE_KEYS.WALLET_TRANSACTIONS);
+  const idx = list.findIndex((w) => w.id === id);
+  if (idx !== -1) {
+    list[idx] = { ...list[idx], ...updates };
+    setLocal(STORAGE_KEYS.WALLET_TRANSACTIONS, list, true);
+    return list[idx];
+  }
+  return null;
+}
+
+export async function deleteWalletTransaction(id: string): Promise<boolean> {
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      await safeSupabaseDelete('wallet_transactions', id);
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  const list = getLocal<WalletTransaction>(STORAGE_KEYS.WALLET_TRANSACTIONS);
+  const filtered = list.filter((w) => w.id !== id);
+  setLocal(STORAGE_KEYS.WALLET_TRANSACTIONS, filtered, true);
+  return true;
+}
+
+/* =========================================================================
+   DRIVER PAYMENTS (Linked to Wallet or direct cash)
+   ========================================================================= */
+export async function getDriverPayments(filterArg?: string | {
+  driver_id?: string;
+  startDate?: string;
+  endDate?: string;
+  start_date?: string;
+  end_date?: string;
+}): Promise<DriverPayment[]> {
+  const filters = typeof filterArg === 'string' ? { driver_id: filterArg } : filterArg;
+  const sDate = filters?.startDate || filters?.start_date;
+  const eDate = filters?.endDate || filters?.end_date;
+
+  const cachedAll = getCached<DriverPayment>(STORAGE_KEYS.DRIVER_PAYMENTS);
+  if (cachedAll) {
+    return cachedAll
+      .filter((p) => {
+        if (filters?.driver_id && p.driver_id !== filters.driver_id) return false;
+        if (sDate && p.date < sDate) return false;
+        if (eDate && p.date > eDate) return false;
+        return true;
+      })
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }
+
+  let list: DriverPayment[] = [];
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      let query = client.from('driver_payments').select('*').order('date', { ascending: false });
+      if (filters?.driver_id) query = query.eq('driver_id', filters.driver_id);
+      if (sDate) query = query.gte('date', sDate);
+      if (eDate) query = query.lte('date', eDate);
+
+      const { data, error } = await query;
+      if (!error && data) {
+        if (!filters?.driver_id && !sDate && !eDate) {
+          list = mergeRemoteAndLocal<DriverPayment>(data, STORAGE_KEYS.DRIVER_PAYMENTS, 'driver_payments');
+          setCached(STORAGE_KEYS.DRIVER_PAYMENTS, list);
+        } else {
+          list = data;
+        }
+      } else {
+        if (isNetworkOrFetchError(error)) {
+          markSupabaseOffline();
+          console.warn('[Supabase] Offline/unreachable during getDriverPayments. Using local storage.');
+        } else if (isTableMissingError(error)) {
+          markTableMissing('driver_payments');
+          console.warn('[Supabase] Table "driver_payments" not found. Using local storage.');
+        } else if (error) {
+          console.warn('Notice fetching driver payments from Supabase:', error.message || error);
+        }
+        list = getLocal<DriverPayment>(STORAGE_KEYS.DRIVER_PAYMENTS, []);
+        setCached(STORAGE_KEYS.DRIVER_PAYMENTS, list);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+      console.warn('Offline fallback for driver payments:', err);
+      list = getLocal<DriverPayment>(STORAGE_KEYS.DRIVER_PAYMENTS, []);
+      setCached(STORAGE_KEYS.DRIVER_PAYMENTS, list);
+    }
+  } else {
+    list = getLocal<DriverPayment>(STORAGE_KEYS.DRIVER_PAYMENTS, []);
+    setCached(STORAGE_KEYS.DRIVER_PAYMENTS, list);
+  }
+
+  return list.filter((p) => {
+    if (filters?.driver_id && p.driver_id !== filters.driver_id) return false;
+    if (sDate && p.date < sDate) return false;
+    if (eDate && p.date > eDate) return false;
+    return true;
+  }).sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export async function createDriverPayment(
+  item: Omit<DriverPayment, 'id' | 'created_at'>,
+  _driverName?: string
+): Promise<DriverPayment> {
+  const amt = Number(item.amount) || 0;
+
+  const newItem: DriverPayment = {
+    ...item,
+    amount: amt,
+    wallet_transaction_id: item.wallet_transaction_id,
+    id: generateId(),
+    created_at: new Date().toISOString(),
+  };
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      const { data, error } = await safeSupabaseInsert<DriverPayment>('driver_payments', newItem);
+      if (!error && data) {
+        const list = getLocal<DriverPayment>(STORAGE_KEYS.DRIVER_PAYMENTS);
+        list.unshift(data);
+        setLocal(STORAGE_KEYS.DRIVER_PAYMENTS, list, true);
+        return data;
+      }
+      if (error) {
+        console.warn('Supabase notice inserting driver payment:', error);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  const list = getLocal<DriverPayment>(STORAGE_KEYS.DRIVER_PAYMENTS);
+  list.unshift(newItem);
+  setLocal(STORAGE_KEYS.DRIVER_PAYMENTS, list, true);
+  return newItem;
+}
+
+export async function updateDriverPayment(
+  id: string,
+  updates: Partial<DriverPayment>
+): Promise<DriverPayment | null> {
+  if (updates.amount !== undefined) {
+    updates.amount = Number(updates.amount) || 0;
+  }
+
+  let result: DriverPayment | null = null;
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isTableMissing('driver_payments')) {
+    const { data, error } = await safeSupabaseUpdate<DriverPayment>('driver_payments', id, updates);
+    if (!error && data) {
+      const list = getLocal<DriverPayment>(STORAGE_KEYS.DRIVER_PAYMENTS);
+      const idx = list.findIndex((p) => p.id === id);
+      if (idx !== -1) {
+        list[idx] = data;
+        setLocal(STORAGE_KEYS.DRIVER_PAYMENTS, list, true);
+      }
+      result = data;
+    } else {
+      if (isTableMissingError(error)) {
+        markTableMissing('driver_payments');
+      } else if (error) {
+        console.warn('Notice updating driver payment in Supabase:', error.message || error);
+      }
+    }
+  }
+
+  if (!result) {
+    const list = getLocal<DriverPayment>(STORAGE_KEYS.DRIVER_PAYMENTS);
+    const index = list.findIndex((p) => p.id === id);
+    if (index !== -1) {
+      list[index] = { ...list[index], ...updates };
+      setLocal(STORAGE_KEYS.DRIVER_PAYMENTS, list, true);
+      result = list[index];
+    }
+  }
+
+  return result;
+}
+
+export async function deleteDriverPayment(id: string): Promise<boolean> {
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      await safeSupabaseDelete('driver_payments', id);
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  const list = getLocal<DriverPayment>(STORAGE_KEYS.DRIVER_PAYMENTS, []);
+  const filtered = list.filter((p) => p.id !== id);
+  setLocal(STORAGE_KEYS.DRIVER_PAYMENTS, filtered, true);
+  return true;
+}
+
+/* =========================================================================
+   WEEKLY SETTLEMENT PERSISTENCE & HISTORY
+   ========================================================================= */
+export async function getWeeklySettlements(): Promise<WeeklySettlementRecord[]> {
+  return getLocal<WeeklySettlementRecord>(STORAGE_KEYS.WEEKLY_SETTLEMENTS, []);
+}
+
+export async function createWeeklySettlement(
+  item: Omit<WeeklySettlementRecord, 'id' | 'created_at'>
+): Promise<WeeklySettlementRecord> {
+  const newItem: WeeklySettlementRecord = {
+    ...item,
+    id: `settle_${item.driver_id}_${item.start_date}_${item.end_date}`,
+    created_at: new Date().toISOString(),
+  };
+
+  const list = getLocal<WeeklySettlementRecord>(STORAGE_KEYS.WEEKLY_SETTLEMENTS, []);
+  // Remove any existing settlement for same driver and range
+  const filtered = list.filter(
+    (s) => !(s.driver_id === item.driver_id && s.start_date === item.start_date && s.end_date === item.end_date)
+  );
+  filtered.push(newItem);
+  setLocal(STORAGE_KEYS.WEEKLY_SETTLEMENTS, filtered, true);
+  return newItem;
+}
+
+export async function deleteWeeklySettlement(id: string): Promise<boolean> {
+  const list = getLocal<WeeklySettlementRecord>(STORAGE_KEYS.WEEKLY_SETTLEMENTS, []);
+  const filtered = list.filter((s) => s.id !== id);
+  setLocal(STORAGE_KEYS.WEEKLY_SETTLEMENTS, filtered, true);
+  return true;
+}
+
+/* =========================================================================
+   DYNAMIC WEEKLY SETTLEMENT CALCULATOR
+   ========================================================================= */
+export async function calculateWeeklySettlement(
+  driverId: string,
+  startDate: string,
+  endDate: string
+): Promise<WeeklySettlementData | null> {
+  const drivers = await getDrivers();
+  const driver = drivers.find((d) => d.id === driverId);
+  if (!driver) return null;
+
+  const universityOperations = await getOperations({
+    driver_id: driverId,
+    operation_type: 'university',
+    startDate,
+    endDate,
+  });
+
+  const tripOperations = await getOperations({
+    driver_id: driverId,
+    operation_type: 'trip',
+    startDate,
+    endDate,
+  });
+
+  const driverExpenses = await getDriverExpenses({
+    driver_id: driverId,
+    startDate,
+    endDate,
+  });
+
+  const driverPayments = await getDriverPayments({
+    driver_id: driverId,
+    startDate,
+    endDate,
+  });
+
+  const totalUniversityPay = universityOperations.reduce(
+    (sum, op) => sum + (Number(op.driver_amount) || 0),
+    0
+  );
+
+  const totalTripPay = tripOperations.reduce(
+    (sum, op) => sum + (Number(op.driver_amount) || 0),
+    0
+  );
+
+  const totalTolls = [...universityOperations, ...tripOperations].reduce(
+    (sum, op) => sum + (Number(op.toll_amount) || 0),
+    0
+  );
+
+  const totalExpensesReimbursement = driverExpenses.reduce(
+    (sum, exp) => sum + (Number(exp.amount) || 0),
+    0
+  );
+
+  const totalEntitled = totalUniversityPay + totalTripPay + totalTolls + totalExpensesReimbursement;
+
+  const totalPaid = driverPayments.reduce(
+    (sum, pay) => sum + (Number(pay.amount) || 0),
+    0
+  );
+
+  const remainingBalance = totalEntitled - totalPaid;
+
+  return {
+    driver,
+    startDate,
+    endDate,
+    universityOperations,
+    tripOperations,
+    driverExpenses,
+    driverPayments,
+    totalUniversityPay,
+    totalTripPay,
+    totalTolls,
+    totalExpensesReimbursement,
+    totalEntitled,
+    totalPaid,
+    remainingBalance,
+  };
+}
+
+/* =========================================================================
+   HOTEL WORK (شغل الفنادق: أيام العمل واليومية وحسابات المستحقات والقبض)
+   ========================================================================= */
+export async function getHotelWorkRecords(filters?: {
+  worker_name?: string;
+  hotel_name?: string;
+  startDate?: string;
+  endDate?: string;
+  status?: string;
+}): Promise<HotelWorkRecord[]> {
+  const cachedAll = getCached<HotelWorkRecord>(STORAGE_KEYS.HOTEL_WORK);
+  if (cachedAll) {
+    return cachedAll
+      .filter((rec) => {
+        if (filters?.worker_name && !rec.worker_name.toLowerCase().includes(filters.worker_name.toLowerCase().trim())) {
+          return false;
+        }
+        if (filters?.hotel_name && rec.hotel_name !== filters.hotel_name) {
+          return false;
+        }
+        if (filters?.status && filters.status !== 'all' && rec.status !== filters.status) {
+          return false;
+        }
+        if (filters?.startDate && rec.start_date < filters.startDate) {
+          return false;
+        }
+        if (filters?.endDate && rec.end_date > filters.endDate) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => b.start_date.localeCompare(a.start_date));
+  }
+
+  let list: HotelWorkRecord[] = [];
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      let query = client.from('hotel_work').select('*').order('start_date', { ascending: false });
+      if (filters?.hotel_name) query = query.eq('hotel_name', filters.hotel_name);
+      if (filters?.status) query = query.eq('status', filters.status);
+      if (filters?.startDate) query = query.gte('start_date', filters.startDate);
+      if (filters?.endDate) query = query.lte('end_date', filters.endDate);
+
+      const { data, error } = await query;
+      if (!error && Array.isArray(data)) {
+        if (!filters?.hotel_name && !filters?.status && !filters?.startDate && !filters?.endDate) {
+          list = mergeRemoteAndLocal<HotelWorkRecord>(data, STORAGE_KEYS.HOTEL_WORK, 'hotel_work');
+          setCached(STORAGE_KEYS.HOTEL_WORK, list);
+        } else {
+          list = data;
+        }
+      } else {
+        if (isNetworkOrFetchError(error)) markSupabaseOffline();
+        list = getLocal<HotelWorkRecord>(STORAGE_KEYS.HOTEL_WORK, []);
+        setCached(STORAGE_KEYS.HOTEL_WORK, list);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+      list = getLocal<HotelWorkRecord>(STORAGE_KEYS.HOTEL_WORK, []);
+      setCached(STORAGE_KEYS.HOTEL_WORK, list);
+    }
+  } else {
+    list = getLocal<HotelWorkRecord>(STORAGE_KEYS.HOTEL_WORK, []);
+    setCached(STORAGE_KEYS.HOTEL_WORK, list);
+  }
+
+  return list.filter((rec) => {
+    if (filters?.worker_name && !rec.worker_name.toLowerCase().includes(filters.worker_name.toLowerCase().trim())) {
+      return false;
+    }
+    if (filters?.hotel_name && rec.hotel_name !== filters.hotel_name) {
+      return false;
+    }
+    if (filters?.status && filters.status !== 'all' && rec.status !== filters.status) {
+      return false;
+    }
+    if (filters?.startDate && rec.start_date < filters.startDate) {
+      return false;
+    }
+    if (filters?.endDate && rec.end_date > filters.endDate) {
+      return false;
+    }
+    return true;
+  }).sort((a, b) => b.start_date.localeCompare(a.start_date));
+}
+
+export async function createHotelWorkRecord(
+  item: Omit<HotelWorkRecord, 'id' | 'total_amount' | 'remaining_amount' | 'created_at'>
+): Promise<HotelWorkRecord> {
+  const days = Number(item.days_count) > 0 ? Number(item.days_count) : 1;
+  const rate = Number(item.daily_rate) || 0;
+  const total = days * rate;
+  const paid = Number(item.paid_amount) || 0;
+  const remaining = Math.max(0, total - paid);
+
+  let status: HotelWorkRecord['status'] = 'pending';
+  if (remaining <= 0 && total > 0) {
+    status = 'paid';
+  } else if (paid > 0) {
+    status = 'partially_paid';
+  }
+
+  const newItem: HotelWorkRecord = {
+    ...item,
+    days_count: days,
+    daily_rate: rate,
+    total_amount: total,
+    paid_amount: paid,
+    remaining_amount: remaining,
+    status: item.status || status,
+    id: generateId(),
+    created_at: new Date().toISOString(),
+  };
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      const { data, error } = await safeSupabaseInsert<HotelWorkRecord>('hotel_work', newItem);
+      if (!error && data) {
+        const list = getLocal<HotelWorkRecord>(STORAGE_KEYS.HOTEL_WORK);
+        list.unshift(data);
+        setLocal(STORAGE_KEYS.HOTEL_WORK, list);
+        return data;
+      }
+      if (isNetworkOrFetchError(error)) markSupabaseOffline();
+    } catch (e) {
+      if (isNetworkOrFetchError(e)) markSupabaseOffline();
+      console.warn('Supabase hotel_work insert failed:', e);
+    }
+  }
+
+  const list = getLocal<HotelWorkRecord>(STORAGE_KEYS.HOTEL_WORK);
+  list.unshift(newItem);
+  setLocal(STORAGE_KEYS.HOTEL_WORK, list);
+  return newItem;
+}
+
+export async function updateHotelWorkRecord(
+  id: string,
+  updates: Partial<HotelWorkRecord>
+): Promise<HotelWorkRecord | null> {
+  const list = getLocal<HotelWorkRecord>(STORAGE_KEYS.HOTEL_WORK);
+  const current = list.find((r) => r.id === id);
+  if (!current) return null;
+
+  const merged = { ...current, ...updates };
+  const days = Number(merged.days_count) > 0 ? Number(merged.days_count) : 1;
+  const rate = Number(merged.daily_rate) || 0;
+  const total = days * rate;
+  let paid = Number(merged.paid_amount) || 0;
+  let remaining = Math.max(0, total - paid);
+
+  let status = merged.status;
+  if (updates.status === 'paid') {
+    status = 'paid';
+    paid = total;
+    remaining = 0;
+  } else if (updates.status === 'pending') {
+    status = 'pending';
+    paid = 0;
+    remaining = total;
+  } else if (remaining <= 0 && total > 0) {
+    status = 'paid';
+  } else if (paid > 0 && remaining > 0) {
+    status = 'partially_paid';
+  } else if (paid === 0) {
+    status = 'pending';
+  }
+
+  const finalUpdates: Partial<HotelWorkRecord> = {
+    ...updates,
+    days_count: days,
+    daily_rate: rate,
+    total_amount: total,
+    paid_amount: paid,
+    remaining_amount: remaining,
+    status,
+  };
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      const { data, error } = await safeSupabaseUpdate<HotelWorkRecord>('hotel_work', id, finalUpdates);
+      if (!error && data) {
+        const idx = list.findIndex((r) => r.id === id);
+        if (idx !== -1) {
+          list[idx] = data;
+          setLocal(STORAGE_KEYS.HOTEL_WORK, list);
+        }
+        return data;
+      }
+      if (isNetworkOrFetchError(error)) markSupabaseOffline();
+    } catch (e) {
+      if (isNetworkOrFetchError(e)) markSupabaseOffline();
+      console.warn('Supabase hotel_work update failed:', e);
+    }
+  }
+
+  const idx = list.findIndex((r) => r.id === id);
+  if (idx !== -1) {
+    list[idx] = { ...list[idx], ...finalUpdates };
+    setLocal(STORAGE_KEYS.HOTEL_WORK, list);
+    return list[idx];
+  }
+  return null;
+}
+
+export async function deleteHotelWorkRecord(id: string): Promise<boolean> {
+  const list = getLocal<HotelWorkRecord>(STORAGE_KEYS.HOTEL_WORK);
+  const filtered = list.filter((r) => r.id !== id);
+  setLocal(STORAGE_KEYS.HOTEL_WORK, filtered);
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client) {
+    try {
+      await safeSupabaseDelete('hotel_work', id);
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  return true;
+}
+
+export async function payHotelWorkRecord(
+  id: string,
+  paymentAmount: number,
+  payoutDate?: string,
+  notes?: string
+): Promise<HotelWorkRecord | null> {
+  const list = getLocal<HotelWorkRecord>(STORAGE_KEYS.HOTEL_WORK);
+  const current = list.find((r) => r.id === id);
+  if (!current) return null;
+
+  const newPaid = (current.paid_amount || 0) + Number(paymentAmount);
+  const newRemaining = Math.max(0, current.total_amount - newPaid);
+  const newStatus: HotelWorkRecord['status'] = newRemaining <= 0 ? 'paid' : 'partially_paid';
+
+  const updates: Partial<HotelWorkRecord> = {
+    paid_amount: newPaid,
+    remaining_amount: newRemaining,
+    status: newStatus,
+    payout_date: payoutDate || current.payout_date || new Date().toISOString().split('T')[0],
+    notes: notes ? (current.notes ? `${current.notes} | ${notes}` : notes) : current.notes,
+  };
+
+  return updateHotelWorkRecord(id, updates);
+}
+
+export async function toggleHotelWorkPayment(id: string): Promise<HotelWorkRecord | null> {
+  const list = getLocal<HotelWorkRecord>(STORAGE_KEYS.HOTEL_WORK);
+  const current = list.find((r) => r.id === id);
+  if (!current) return null;
+
+  const isCurrentlyPaid = current.status === 'paid' || current.remaining_amount <= 0;
+  const newStatus: HotelWorkRecord['status'] = isCurrentlyPaid ? 'pending' : 'paid';
+  const total = (Number(current.days_count) || 1) * (Number(current.daily_rate) || 0);
+
+  return updateHotelWorkRecord(id, {
+    status: newStatus,
+    paid_amount: newStatus === 'paid' ? total : 0,
+    remaining_amount: newStatus === 'paid' ? 0 : total,
+  });
+}
+
+/* =========================================================================
+   HOTEL FUEL (تفويل الجاز / السولار لعمل الفنادق)
+   ========================================================================= */
+export async function getHotelFuelRecords(filters?: {
+  worker_name?: string;
+  hotel_name?: string;
+  startDate?: string;
+  endDate?: string;
+}): Promise<HotelFuelRecord[]> {
+  const cachedAll = getCached<HotelFuelRecord>(STORAGE_KEYS.HOTEL_FUEL);
+  if (cachedAll) {
+    return cachedAll
+      .filter((rec) => {
+        if (filters?.worker_name && !rec.worker_name.toLowerCase().includes(filters.worker_name.toLowerCase().trim())) {
+          return false;
+        }
+        if (filters?.hotel_name && rec.hotel_name !== filters.hotel_name) {
+          return false;
+        }
+        if (filters?.startDate && rec.date < filters.startDate) {
+          return false;
+        }
+        if (filters?.endDate && rec.date > filters.endDate) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }
+
+  let list: HotelFuelRecord[] = [];
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      let query = client.from('hotel_fuel').select('*').order('date', { ascending: false });
+      if (filters?.hotel_name) query = query.eq('hotel_name', filters.hotel_name);
+      if (filters?.startDate) query = query.gte('date', filters.startDate);
+      if (filters?.endDate) query = query.lte('date', filters.endDate);
+
+      const { data, error } = await query;
+      if (!error && Array.isArray(data)) {
+        if (!filters?.hotel_name && !filters?.startDate && !filters?.endDate) {
+          list = mergeRemoteAndLocal<HotelFuelRecord>(data, STORAGE_KEYS.HOTEL_FUEL, 'hotel_fuel');
+          setCached(STORAGE_KEYS.HOTEL_FUEL, list);
+        } else {
+          list = data;
+        }
+      } else {
+        if (isNetworkOrFetchError(error)) markSupabaseOffline();
+        list = getLocal<HotelFuelRecord>(STORAGE_KEYS.HOTEL_FUEL, []);
+        setCached(STORAGE_KEYS.HOTEL_FUEL, list);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+      list = getLocal<HotelFuelRecord>(STORAGE_KEYS.HOTEL_FUEL, []);
+      setCached(STORAGE_KEYS.HOTEL_FUEL, list);
+    }
+  } else {
+    list = getLocal<HotelFuelRecord>(STORAGE_KEYS.HOTEL_FUEL, []);
+    setCached(STORAGE_KEYS.HOTEL_FUEL, list);
+  }
+
+  return list.filter((rec) => {
+    if (filters?.worker_name && !rec.worker_name.toLowerCase().includes(filters.worker_name.toLowerCase().trim())) {
+      return false;
+    }
+    if (filters?.hotel_name && rec.hotel_name !== filters.hotel_name) {
+      return false;
+    }
+    if (filters?.startDate && rec.date < filters.startDate) {
+      return false;
+    }
+    if (filters?.endDate && rec.date > filters.endDate) {
+      return false;
+    }
+    return true;
+  }).sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export async function createHotelFuelRecord(
+  item: Omit<HotelFuelRecord, 'id' | 'created_at'>
+): Promise<HotelFuelRecord> {
+  const liters = Number(item.fuel_liters) || 0;
+  const price = Number(item.fuel_price_per_liter) || 0;
+  const total = Number(item.total_cost) > 0 ? Number(item.total_cost) : liters * price;
+
+  const newItem: HotelFuelRecord = {
+    ...item,
+    fuel_liters: liters,
+    fuel_price_per_liter: price > 0 ? price : (liters > 0 ? total / liters : 0),
+    total_cost: total,
+    id: generateId(),
+    created_at: new Date().toISOString(),
+  };
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      const { data, error } = await safeSupabaseInsert<HotelFuelRecord>('hotel_fuel', newItem);
+      if (!error && data) {
+        const list = getLocal<HotelFuelRecord>(STORAGE_KEYS.HOTEL_FUEL);
+        list.unshift(data);
+        setLocal(STORAGE_KEYS.HOTEL_FUEL, list);
+        return data;
+      }
+      if (isNetworkOrFetchError(error)) markSupabaseOffline();
+    } catch (e) {
+      if (isNetworkOrFetchError(e)) markSupabaseOffline();
+      console.warn('Supabase hotel_fuel insert failed:', e);
+    }
+  }
+
+  const list = getLocal<HotelFuelRecord>(STORAGE_KEYS.HOTEL_FUEL);
+  list.unshift(newItem);
+  setLocal(STORAGE_KEYS.HOTEL_FUEL, list);
+  return newItem;
+}
+
+export async function updateHotelFuelRecord(
+  id: string,
+  updates: Partial<HotelFuelRecord>
+): Promise<HotelFuelRecord | null> {
+  const list = getLocal<HotelFuelRecord>(STORAGE_KEYS.HOTEL_FUEL);
+  const current = list.find((r) => r.id === id);
+  if (!current) return null;
+
+  const merged = { ...current, ...updates };
+  const liters = Number(merged.fuel_liters) || 0;
+  const price = Number(merged.fuel_price_per_liter) || 0;
+  const total = updates.total_cost !== undefined ? Number(updates.total_cost) : (liters * price || merged.total_cost);
+
+  const finalUpdates: Partial<HotelFuelRecord> = {
+    ...updates,
+    fuel_liters: liters,
+    fuel_price_per_liter: price,
+    total_cost: total,
+  };
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      const { data, error } = await safeSupabaseUpdate<HotelFuelRecord>('hotel_fuel', id, finalUpdates);
+      if (!error && data) {
+        const idx = list.findIndex((r) => r.id === id);
+        if (idx !== -1) {
+          list[idx] = data;
+          setLocal(STORAGE_KEYS.HOTEL_FUEL, list);
+        }
+        return data;
+      }
+      if (isNetworkOrFetchError(error)) markSupabaseOffline();
+    } catch (e) {
+      if (isNetworkOrFetchError(e)) markSupabaseOffline();
+      console.warn('Supabase hotel_fuel update failed:', e);
+    }
+  }
+
+  const idx = list.findIndex((r) => r.id === id);
+  if (idx !== -1) {
+    list[idx] = { ...list[idx], ...finalUpdates };
+    setLocal(STORAGE_KEYS.HOTEL_FUEL, list);
+    return list[idx];
+  }
+  return null;
+}
+
+export async function deleteHotelFuelRecord(id: string): Promise<boolean> {
+  const list = getLocal<HotelFuelRecord>(STORAGE_KEYS.HOTEL_FUEL);
+  const filtered = list.filter((r) => r.id !== id);
+  setLocal(STORAGE_KEYS.HOTEL_FUEL, filtered);
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client) {
+    try {
+      await safeSupabaseDelete('hotel_fuel', id);
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  return true;
+}
+
+/* =========================================================================
+   HOTEL VEHICLE EXPENSES (مصاريف وطلبات سيارات الفنادق)
+   ========================================================================= */
+
+export async function getHotelVehicleExpenses(filters?: {
+  hotel_name?: string;
+  vehicle_name?: string;
+  startDate?: string;
+  endDate?: string;
+}): Promise<HotelVehicleExpenseRecord[]> {
+  const cachedAll = getCached<HotelVehicleExpenseRecord>(STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES);
+  if (cachedAll) {
+    return cachedAll.filter((rec) => {
+      if (filters?.hotel_name && filters.hotel_name !== 'all' && rec.hotel_name !== filters.hotel_name) return false;
+      if (filters?.vehicle_name && !rec.vehicle_name.toLowerCase().includes(filters.vehicle_name.toLowerCase().trim())) return false;
+      if (filters?.startDate && rec.date < filters.startDate) return false;
+      if (filters?.endDate && rec.date > filters.endDate) return false;
+      return true;
+    });
+  }
+
+  let list: HotelVehicleExpenseRecord[] = [];
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      let query = client.from('hotel_vehicle_expenses').select('*').order('date', { ascending: false });
+      if (filters?.hotel_name && filters.hotel_name !== 'all') {
+        query = query.eq('hotel_name', filters.hotel_name);
+      }
+      if (filters?.startDate) {
+        query = query.gte('date', filters.startDate);
+      }
+      if (filters?.endDate) {
+        query = query.lte('date', filters.endDate);
+      }
+      const { data, error } = await query;
+      if (!error && Array.isArray(data)) {
+        if (!filters?.hotel_name && !filters?.startDate && !filters?.endDate) {
+          list = mergeRemoteAndLocal<HotelVehicleExpenseRecord>(data, STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES, 'hotel_vehicle_expenses');
+          setCached(STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES, list);
+        } else {
+          list = data;
+        }
+      } else {
+        if (isNetworkOrFetchError(error)) markSupabaseOffline();
+        list = getLocal<HotelVehicleExpenseRecord>(STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES, []);
+        setCached(STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES, list);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+      list = getLocal<HotelVehicleExpenseRecord>(STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES, []);
+      setCached(STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES, list);
+    }
+  } else {
+    list = getLocal<HotelVehicleExpenseRecord>(STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES, []);
+    setCached(STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES, list);
+  }
+
+  return list.filter((rec) => {
+    if (filters?.hotel_name && filters.hotel_name !== 'all' && rec.hotel_name !== filters.hotel_name) return false;
+    if (filters?.vehicle_name && !rec.vehicle_name.toLowerCase().includes(filters.vehicle_name.toLowerCase().trim())) return false;
+    if (filters?.startDate && rec.date < filters.startDate) return false;
+    if (filters?.endDate && rec.date > filters.endDate) return false;
+    return true;
+  });
+}
+
+export async function createHotelVehicleExpense(
+  item: Omit<HotelVehicleExpenseRecord, 'id' | 'created_at'>
+): Promise<HotelVehicleExpenseRecord> {
+  const newItem: HotelVehicleExpenseRecord = {
+    ...item,
+    amount: Number(item.amount) || 0,
+    id: generateId(),
+    created_at: new Date().toISOString(),
+  };
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      const { data, error } = await safeSupabaseInsert<HotelVehicleExpenseRecord>('hotel_vehicle_expenses', newItem);
+      if (!error && data) {
+        const list = getLocal<HotelVehicleExpenseRecord>(STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES);
+        list.unshift(data);
+        setLocal(STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES, list);
+        return data;
+      }
+      if (isNetworkOrFetchError(error)) markSupabaseOffline();
+    } catch (e) {
+      if (isNetworkOrFetchError(e)) markSupabaseOffline();
+      console.warn('Supabase hotel_vehicle_expenses insert failed:', e);
+    }
+  }
+
+  const list = getLocal<HotelVehicleExpenseRecord>(STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES);
+  list.unshift(newItem);
+  setLocal(STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES, list);
+  return newItem;
+}
+
+export async function updateHotelVehicleExpense(
+  id: string,
+  updates: Partial<HotelVehicleExpenseRecord>
+): Promise<HotelVehicleExpenseRecord | null> {
+  const list = getLocal<HotelVehicleExpenseRecord>(STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES);
+  const current = list.find((r) => r.id === id);
+  if (!current) return null;
+
+  const finalUpdates: Partial<HotelVehicleExpenseRecord> = {
+    ...updates,
+    amount: updates.amount !== undefined ? Number(updates.amount) || 0 : current.amount,
+  };
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      const { data, error } = await safeSupabaseUpdate<HotelVehicleExpenseRecord>('hotel_vehicle_expenses', id, finalUpdates);
+      if (!error && data) {
+        const idx = list.findIndex((r) => r.id === id);
+        if (idx !== -1) {
+          list[idx] = data;
+          setLocal(STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES, list);
+        }
+        return data;
+      }
+      if (isNetworkOrFetchError(error)) markSupabaseOffline();
+    } catch (e) {
+      if (isNetworkOrFetchError(e)) markSupabaseOffline();
+    }
+  }
+
+  const idx = list.findIndex((r) => r.id === id);
+  if (idx !== -1) {
+    list[idx] = { ...list[idx], ...finalUpdates };
+    setLocal(STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES, list);
+    return list[idx];
+  }
+  return null;
+}
+
+export async function deleteHotelVehicleExpense(id: string): Promise<boolean> {
+  const list = getLocal<HotelVehicleExpenseRecord>(STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES);
+  const filtered = list.filter((r) => r.id !== id);
+  setLocal(STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES, filtered);
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client) {
+    try {
+      await safeSupabaseDelete('hotel_vehicle_expenses', id);
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  return true;
+}
+
+/* =========================================================================
+   HOTEL DRIVER ADVANCES (سلف سائقي وعمال الفنادق)
+   ========================================================================= */
+export async function getHotelDriverAdvances(filters?: {
+  worker_name?: string;
+  hotel_name?: string;
+  startDate?: string;
+  endDate?: string;
+}): Promise<HotelDriverAdvance[]> {
+  const cachedAll = getCached<HotelDriverAdvance>(STORAGE_KEYS.HOTEL_ADVANCES);
+  if (cachedAll) {
+    return cachedAll
+      .filter((rec) => {
+        if (filters?.worker_name && !rec.worker_name.toLowerCase().includes(filters.worker_name.toLowerCase().trim())) {
+          return false;
+        }
+        if (filters?.hotel_name && rec.hotel_name !== filters.hotel_name) {
+          return false;
+        }
+        if (filters?.startDate && rec.date < filters.startDate) {
+          return false;
+        }
+        if (filters?.endDate && rec.date > filters.endDate) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }
+
+  let list: HotelDriverAdvance[] = [];
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      let query = client.from('hotel_driver_advances').select('*').order('date', { ascending: false });
+      if (filters?.hotel_name) query = query.eq('hotel_name', filters.hotel_name);
+      if (filters?.startDate) query = query.gte('date', filters.startDate);
+      if (filters?.endDate) query = query.lte('date', filters.endDate);
+
+      const { data, error } = await query;
+      if (!error && Array.isArray(data)) {
+        if (!filters?.hotel_name && !filters?.startDate && !filters?.endDate) {
+          list = mergeRemoteAndLocal<HotelDriverAdvance>(data, STORAGE_KEYS.HOTEL_ADVANCES, 'hotel_driver_advances');
+          setCached(STORAGE_KEYS.HOTEL_ADVANCES, list);
+        } else {
+          list = data;
+        }
+      } else {
+        if (isNetworkOrFetchError(error)) markSupabaseOffline();
+        list = getLocal<HotelDriverAdvance>(STORAGE_KEYS.HOTEL_ADVANCES, []);
+        setCached(STORAGE_KEYS.HOTEL_ADVANCES, list);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+      list = getLocal<HotelDriverAdvance>(STORAGE_KEYS.HOTEL_ADVANCES, []);
+      setCached(STORAGE_KEYS.HOTEL_ADVANCES, list);
+    }
+  } else {
+    list = getLocal<HotelDriverAdvance>(STORAGE_KEYS.HOTEL_ADVANCES, []);
+    setCached(STORAGE_KEYS.HOTEL_ADVANCES, list);
+  }
+
+  return list
+    .filter((rec) => {
+      if (filters?.worker_name && !rec.worker_name.toLowerCase().includes(filters.worker_name.toLowerCase().trim())) {
+        return false;
+      }
+      if (filters?.hotel_name && rec.hotel_name !== filters.hotel_name) {
+        return false;
+      }
+      if (filters?.startDate && rec.date < filters.startDate) {
+        return false;
+      }
+      if (filters?.endDate && rec.date > filters.endDate) {
+        return false;
+      }
+      return true;
+    })
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export async function createHotelDriverAdvance(
+  item: Omit<HotelDriverAdvance, 'id' | 'created_at'>
+): Promise<HotelDriverAdvance> {
+  const newItem: HotelDriverAdvance = {
+    ...item,
+    amount: Number(item.amount) || 0,
+    id: generateId(),
+    created_at: new Date().toISOString(),
+  };
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      const { data, error } = await safeSupabaseInsert<HotelDriverAdvance>('hotel_driver_advances', newItem);
+      if (!error && data) {
+        const list = getLocal<HotelDriverAdvance>(STORAGE_KEYS.HOTEL_ADVANCES);
+        list.unshift(data);
+        setLocal(STORAGE_KEYS.HOTEL_ADVANCES, list);
+        return data;
+      }
+      if (isNetworkOrFetchError(error)) markSupabaseOffline();
+    } catch (e) {
+      if (isNetworkOrFetchError(e)) markSupabaseOffline();
+      console.warn('Supabase hotel_driver_advances insert failed:', e);
+    }
+  }
+
+  const list = getLocal<HotelDriverAdvance>(STORAGE_KEYS.HOTEL_ADVANCES);
+  list.unshift(newItem);
+  setLocal(STORAGE_KEYS.HOTEL_ADVANCES, list);
+  return newItem;
+}
+
+export async function updateHotelDriverAdvance(
+  id: string,
+  updates: Partial<HotelDriverAdvance>
+): Promise<HotelDriverAdvance | null> {
+  const list = getLocal<HotelDriverAdvance>(STORAGE_KEYS.HOTEL_ADVANCES);
+  const current = list.find((r) => r.id === id);
+  if (!current) return null;
+
+  const finalUpdates: Partial<HotelDriverAdvance> = {
+    ...updates,
+    amount: updates.amount !== undefined ? Number(updates.amount) || 0 : current.amount,
+  };
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      const { data, error } = await safeSupabaseUpdate<HotelDriverAdvance>('hotel_driver_advances', id, finalUpdates);
+      if (!error && data) {
+        const idx = list.findIndex((r) => r.id === id);
+        if (idx !== -1) {
+          list[idx] = data;
+          setLocal(STORAGE_KEYS.HOTEL_ADVANCES, list);
+        }
+        return data;
+      }
+      if (isNetworkOrFetchError(error)) markSupabaseOffline();
+    } catch (e) {
+      if (isNetworkOrFetchError(e)) markSupabaseOffline();
+      console.warn('Supabase hotel_driver_advances update failed:', e);
+    }
+  }
+
+  const idx = list.findIndex((r) => r.id === id);
+  if (idx !== -1) {
+    const updated = { ...list[idx], ...finalUpdates };
+    list[idx] = updated;
+    setLocal(STORAGE_KEYS.HOTEL_ADVANCES, list);
+    return updated;
+  }
+  return null;
+}
+
+export async function deleteHotelDriverAdvance(id: string): Promise<boolean> {
+  const list = getLocal<HotelDriverAdvance>(STORAGE_KEYS.HOTEL_ADVANCES);
+  const filtered = list.filter((r) => r.id !== id);
+  setLocal(STORAGE_KEYS.HOTEL_ADVANCES, filtered);
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client) {
+    try {
+      await safeSupabaseDelete('hotel_driver_advances', id);
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
+  return true;
+}
+
+/* =========================================================================
+   FULL SYSTEM BACKUP / RESTORE / DIAGNOSTICS
+   ========================================================================= */
+
+export interface SystemBackupData {
+  appName: string;
+  version: string;
+  exportDate: string;
+  exportDateFormatted: string;
+  timestamp: number;
+  periodFilter?: string;
+  totalRecords: number;
+  counts: {
+    universities: number;
+    drivers: number;
+    vehicles: number;
+    operations: number;
+    driverExpenses: number;
+    maintenance: number;
+    invoices: number;
+    walletTransactions: number;
+    driverPayments: number;
+    hotelWork: number;
+    hotelFuel: number;
+    hotelVehicleExpenses: number;
+    fuelStationPayments?: number;
+    fuelStationOil?: number;
+  };
+  data: {
+    universities: University[];
+    drivers: Driver[];
+    vehicles: Vehicle[];
+    operations: Operation[];
+    driverExpenses: DriverExpense[];
+    maintenance: MaintenanceRecord[];
+    invoices: Invoice[];
+    walletTransactions: WalletTransaction[];
+    driverPayments: DriverPayment[];
+    hotelWork: HotelWorkRecord[];
+    hotelFuel: HotelFuelRecord[];
+    hotelVehicleExpenses: HotelVehicleExpenseRecord[];
+    fuelStationPayments?: FuelStationPayment[];
+    fuelStationOil?: FuelStationOilEntry[];
+  };
+  settings: Record<string, any>;
+}
+
+export function getLocalDataCounts(): {
+  universities: number;
+  drivers: number;
+  vehicles: number;
+  operations: number;
+  driverExpenses: number;
+  maintenance: number;
+  invoices: number;
+  walletTransactions: number;
+  driverPayments: number;
+  hotelWork: number;
+  hotelFuel: number;
+  hotelVehicleExpenses: number;
+  fuelStationPayments: number;
+  fuelStationOil: number;
+  total: number;
+} {
+  const counts = {
+    universities: getLocal<University>(STORAGE_KEYS.UNIVERSITIES).length,
+    drivers: getLocal<Driver>(STORAGE_KEYS.DRIVERS).length,
+    vehicles: getLocal<Vehicle>(STORAGE_KEYS.VEHICLES).length,
+    operations: getLocal<Operation>(STORAGE_KEYS.OPERATIONS).length,
+    driverExpenses: getLocal<DriverExpense>(STORAGE_KEYS.DRIVER_EXPENSES).length,
+    maintenance: getLocal<MaintenanceRecord>(STORAGE_KEYS.MAINTENANCE).length,
+    invoices: getLocal<Invoice>(STORAGE_KEYS.INVOICES).length,
+    walletTransactions: getLocal<WalletTransaction>(STORAGE_KEYS.WALLET_TRANSACTIONS).length,
+    driverPayments: getLocal<DriverPayment>(STORAGE_KEYS.DRIVER_PAYMENTS).length,
+    hotelWork: getLocal<HotelWorkRecord>(STORAGE_KEYS.HOTEL_WORK).length,
+    hotelFuel: getLocal<HotelFuelRecord>(STORAGE_KEYS.HOTEL_FUEL).length,
+    hotelVehicleExpenses: getLocal<HotelVehicleExpenseRecord>(STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES).length,
+    fuelStationPayments: getLocal<FuelStationPayment>(STORAGE_KEYS.FUEL_STATION_PAYMENTS).length,
+    fuelStationOil: getLocal<FuelStationOilEntry>(STORAGE_KEYS.FUEL_STATION_OIL).length,
+    total: 0,
+  };
+  counts.total =
+    counts.universities +
+    counts.drivers +
+    counts.vehicles +
+    counts.operations +
+    counts.driverExpenses +
+    counts.maintenance +
+    counts.invoices +
+    counts.walletTransactions +
+    counts.driverPayments +
+    counts.hotelWork +
+    counts.hotelFuel +
+    counts.hotelVehicleExpenses +
+    counts.fuelStationPayments +
+    counts.fuelStationOil;
+  return counts;
+}
+
+export interface BackupDateFilter {
+  startDate?: string;
+  endDate?: string;
+  periodLabel?: string;
+}
+
+export function getFullLocalBackup(filter?: BackupDateFilter): SystemBackupData {
+  const counts = getLocalDataCounts();
+  const now = new Date();
+
+  // Collect auxiliary local settings
+  const settings: Record<string, any> = {};
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (
+          key &&
+          key.startsWith('marsilia_') &&
+          !Object.values(STORAGE_KEYS).includes(key as any) &&
+          key !== 'marsilia_auth'
+        ) {
+          settings[key] = localStorage.getItem(key);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const formattedDate = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+
+  let allUniversities = getLocal<University>(STORAGE_KEYS.UNIVERSITIES);
+  let allDrivers = getLocal<Driver>(STORAGE_KEYS.DRIVERS);
+  let allVehicles = getLocal<Vehicle>(STORAGE_KEYS.VEHICLES);
+  let allOperations = getLocal<Operation>(STORAGE_KEYS.OPERATIONS);
+  let allDriverExpenses = getLocal<DriverExpense>(STORAGE_KEYS.DRIVER_EXPENSES);
+  let allMaintenance = getLocal<MaintenanceRecord>(STORAGE_KEYS.MAINTENANCE);
+  let allInvoices = getLocal<Invoice>(STORAGE_KEYS.INVOICES);
+  let allWalletTransactions = getLocal<WalletTransaction>(STORAGE_KEYS.WALLET_TRANSACTIONS);
+  let allDriverPayments = getLocal<DriverPayment>(STORAGE_KEYS.DRIVER_PAYMENTS);
+  let allHotelWork = getLocal<HotelWorkRecord>(STORAGE_KEYS.HOTEL_WORK);
+  let allHotelFuel = getLocal<HotelFuelRecord>(STORAGE_KEYS.HOTEL_FUEL);
+  let allHotelVehicleExpenses = getLocal<HotelVehicleExpenseRecord>(STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES);
+  let allFuelStationPayments = getLocal<FuelStationPayment>(STORAGE_KEYS.FUEL_STATION_PAYMENTS);
+  let allFuelStationOil = getLocal<FuelStationOilEntry>(STORAGE_KEYS.FUEL_STATION_OIL);
+
+  if (filter?.startDate || filter?.endDate) {
+    const sDate = filter.startDate || '';
+    const eDate = filter.endDate || '9999-12-31';
+
+    allOperations = allOperations.filter((op) => (!sDate || op.date >= sDate) && (!eDate || op.date <= eDate));
+    allDriverExpenses = allDriverExpenses.filter((exp) => (!sDate || exp.date >= sDate) && (!eDate || exp.date <= eDate));
+    allMaintenance = allMaintenance.filter((m) => (!sDate || m.date >= sDate) && (!eDate || m.date <= eDate));
+    allInvoices = allInvoices.filter((inv) => (!sDate || inv.date >= sDate) && (!eDate || inv.date <= eDate));
+    allWalletTransactions = allWalletTransactions.filter((tx) => (!sDate || tx.date >= sDate) && (!eDate || tx.date <= eDate));
+    allDriverPayments = allDriverPayments.filter((dp) => (!sDate || dp.date >= sDate) && (!eDate || dp.date <= eDate));
+    allHotelWork = allHotelWork.filter((hw) => (!sDate || hw.end_date >= sDate) && (!eDate || hw.start_date <= eDate));
+    allHotelFuel = allHotelFuel.filter((hf) => (!sDate || hf.date >= sDate) && (!eDate || hf.date <= eDate));
+    allHotelVehicleExpenses = allHotelVehicleExpenses.filter((hve) => (!sDate || hve.date >= sDate) && (!eDate || hve.date <= eDate));
+    allFuelStationPayments = allFuelStationPayments.filter((fsp) => (!sDate || fsp.date >= sDate) && (!eDate || fsp.date <= eDate));
+    allFuelStationOil = allFuelStationOil.filter((fso) => (!sDate || fso.date >= sDate) && (!eDate || fso.date <= eDate));
+  }
+
+  const filteredCounts = {
+    universities: allUniversities.length,
+    drivers: allDrivers.length,
+    vehicles: allVehicles.length,
+    operations: allOperations.length,
+    driverExpenses: allDriverExpenses.length,
+    maintenance: allMaintenance.length,
+    invoices: allInvoices.length,
+    walletTransactions: allWalletTransactions.length,
+    driverPayments: allDriverPayments.length,
+    hotelWork: allHotelWork.length,
+    hotelFuel: allHotelFuel.length,
+    hotelVehicleExpenses: allHotelVehicleExpenses.length,
+    fuelStationPayments: allFuelStationPayments.length,
+    fuelStationOil: allFuelStationOil.length,
+  };
+
+  const totalFilteredRecords =
+    filteredCounts.universities +
+    filteredCounts.drivers +
+    filteredCounts.vehicles +
+    filteredCounts.operations +
+    filteredCounts.driverExpenses +
+    filteredCounts.maintenance +
+    filteredCounts.invoices +
+    filteredCounts.walletTransactions +
+    filteredCounts.driverPayments +
+    filteredCounts.hotelWork +
+    filteredCounts.hotelFuel +
+    filteredCounts.hotelVehicleExpenses +
+    filteredCounts.fuelStationPayments +
+    filteredCounts.fuelStationOil;
+
+  return {
+    appName: 'Marsilia Travel',
+    version: '1.0.0',
+    exportDate: now.toISOString(),
+    exportDateFormatted: formattedDate,
+    timestamp: now.getTime(),
+    periodFilter: filter?.periodLabel || (filter?.startDate || filter?.endDate ? `${filter?.startDate || ''} - ${filter?.endDate || ''}` : 'all'),
+    totalRecords: totalFilteredRecords,
+    counts: filteredCounts,
+    data: {
+      universities: allUniversities,
+      drivers: allDrivers,
+      vehicles: allVehicles,
+      operations: allOperations,
+      driverExpenses: allDriverExpenses,
+      maintenance: allMaintenance,
+      invoices: allInvoices,
+      walletTransactions: allWalletTransactions,
+      driverPayments: allDriverPayments,
+      hotelWork: allHotelWork,
+      hotelFuel: allHotelFuel,
+      hotelVehicleExpenses: allHotelVehicleExpenses,
+      fuelStationPayments: allFuelStationPayments,
+      fuelStationOil: allFuelStationOil,
+    },
+    settings,
+  };
+}
+
+export function downloadLocalBackupJson(
+  filter?: BackupDateFilter,
+  customFilename?: string
+): {
+  success: boolean;
+  filename: string;
+  totalRecords: number;
+} {
+  const backup = getFullLocalBackup(filter);
+  const jsonString = JSON.stringify(backup, null, 2);
+
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const dateStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}`;
+  
+  let labelPart = '';
+  if (filter?.periodLabel) {
+    labelPart = `_${filter.periodLabel.replace(/[\/\s:]+/g, '-')}`;
+  } else if (filter?.startDate || filter?.endDate) {
+    labelPart = `_${filter.startDate || 'start'}_to_${filter.endDate || 'end'}`;
+  }
+  
+  const filename = customFilename || `marsilia_backup${labelPart}_${dateStr}.json`;
+
+  const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  return {
+    success: true,
+    filename,
+    totalRecords: backup.totalRecords,
+  };
+}
+
+export interface SystemSectionItem {
+  id: string;
+  name: string;
+  description: string;
+  storageKeys: string[];
+  remoteTables: string[];
+}
+
+export const SYSTEM_SECTIONS: SystemSectionItem[] = [
+  {
+    id: 'operations',
+    name: 'الرحلات والتشغيل',
+    description: 'تشغيل الجامعات والمشاوير والرحلات الخارجية',
+    storageKeys: [STORAGE_KEYS.OPERATIONS],
+    remoteTables: ['operations'],
+  },
+  {
+    id: 'driver_expenses',
+    name: 'مصاريف وعُهد السائقين',
+    description: 'الكارتات ومصاريف الطريق والعهد المسجلة للسائقين',
+    storageKeys: [STORAGE_KEYS.DRIVER_EXPENSES],
+    remoteTables: ['driver_expenses'],
+  },
+  {
+    id: 'maintenance',
+    name: 'سجلات الصيانة والورش',
+    description: 'فواتير الصيانة الدورية وقطع الغيار لسيارات الأسطول',
+    storageKeys: [STORAGE_KEYS.MAINTENANCE],
+    remoteTables: ['maintenance'],
+  },
+  {
+    id: 'drivers',
+    name: 'السائقين والسلف',
+    description: 'بيانات السائقين وسجلات السلف والدفعات المالية',
+    storageKeys: [STORAGE_KEYS.DRIVERS, STORAGE_KEYS.DRIVER_PAYMENTS],
+    remoteTables: ['driver_payments', 'drivers'],
+  },
+  {
+    id: 'vehicles',
+    name: 'سيارات وأتوبيسات الأسطول',
+    description: 'بيانات السيارات وأرقام اللوحات',
+    storageKeys: [STORAGE_KEYS.VEHICLES],
+    remoteTables: ['vehicles'],
+  },
+  {
+    id: 'hotels',
+    name: 'شغل الفنادق وتفويل الجاز',
+    description: 'سجلات تشغيل السائقين بالفنادق وتفويل الوقود ومصاريف سيارات الفندق',
+    storageKeys: [STORAGE_KEYS.HOTEL_WORK, STORAGE_KEYS.HOTEL_FUEL, STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES],
+    remoteTables: ['hotel_work', 'hotel_fuel', 'hotel_vehicle_expenses'],
+  },
+  {
+    id: 'fuel_station',
+    name: 'حساب محطة الوقود والزيوت',
+    description: 'دفعات محطة البنزين وسحب الزيوت وجرد الحساب',
+    storageKeys: [STORAGE_KEYS.FUEL_STATION_PAYMENTS, STORAGE_KEYS.FUEL_STATION_OIL, STORAGE_KEYS.FUEL_STATION_SETTINGS],
+    remoteTables: ['fuel_station_payments', 'fuel_station_oil_entries'],
+  },
+  {
+    id: 'wallet',
+    name: 'الخزينة والمعاملات المالية',
+    description: 'حركات الإيداع والسحب وتغذية الخزينة',
+    storageKeys: [STORAGE_KEYS.WALLET_TRANSACTIONS],
+    remoteTables: ['wallet_transactions'],
+  },
+  {
+    id: 'invoices',
+    name: 'الفواتير والمطالبات',
+    description: 'فواتير العميل والمبالغ المسددة والمتبقية',
+    storageKeys: [STORAGE_KEYS.INVOICES],
+    remoteTables: ['invoices'],
+  },
+  {
+    id: 'universities',
+    name: 'خطوط الجامعات والطلاب',
+    description: 'بيانات وأسعار خطوط الجامعات',
+    storageKeys: [STORAGE_KEYS.UNIVERSITIES],
+    remoteTables: ['universities'],
+  },
+];
+
+/**
+ * Downloads a backup specifically for a single selected section with clean naming
+ */
+export function downloadSectionBackupJson(
+  sectionId: string,
+  filter?: BackupDateFilter
+): { success: boolean; filename: string; totalRecords: number } {
+  const section = SYSTEM_SECTIONS.find((s) => s.id === sectionId);
+  if (!section) {
+    return downloadLocalBackupJson(filter);
+  }
+
+  const fullBackup = getFullLocalBackup(filter);
+  let sectionData: any = {};
+  let recordCount = 0;
+
+  switch (sectionId) {
+    case 'operations':
+      sectionData = { operations: fullBackup.data.operations };
+      recordCount = fullBackup.counts.operations;
+      break;
+    case 'driver_expenses':
+      sectionData = { driverExpenses: fullBackup.data.driverExpenses };
+      recordCount = fullBackup.counts.driverExpenses;
+      break;
+    case 'maintenance':
+      sectionData = { maintenance: fullBackup.data.maintenance };
+      recordCount = fullBackup.counts.maintenance;
+      break;
+    case 'drivers':
+      sectionData = {
+        drivers: fullBackup.data.drivers,
+        driverPayments: fullBackup.data.driverPayments,
+      };
+      recordCount = fullBackup.counts.drivers + fullBackup.counts.driverPayments;
+      break;
+    case 'vehicles':
+      sectionData = { vehicles: fullBackup.data.vehicles };
+      recordCount = fullBackup.counts.vehicles;
+      break;
+    case 'hotels':
+      sectionData = {
+        hotelWork: fullBackup.data.hotelWork,
+        hotelFuel: fullBackup.data.hotelFuel,
+        hotelVehicleExpenses: fullBackup.data.hotelVehicleExpenses,
+      };
+      recordCount =
+        fullBackup.counts.hotelWork +
+        fullBackup.counts.hotelFuel +
+        fullBackup.counts.hotelVehicleExpenses;
+      break;
+    case 'fuel_station':
+      sectionData = {
+        fuelStationPayments: fullBackup.data.fuelStationPayments,
+        fuelStationOil: fullBackup.data.fuelStationOil,
+        settings: fullBackup.settings,
+      };
+      recordCount =
+        (fullBackup.counts.fuelStationPayments || 0) +
+        (fullBackup.counts.fuelStationOil || 0);
+      break;
+    case 'wallet':
+      sectionData = { walletTransactions: fullBackup.data.walletTransactions };
+      recordCount = fullBackup.counts.walletTransactions;
+      break;
+    case 'invoices':
+      sectionData = { invoices: fullBackup.data.invoices };
+      recordCount = fullBackup.counts.invoices;
+      break;
+    case 'universities':
+      sectionData = { universities: fullBackup.data.universities };
+      recordCount = fullBackup.counts.universities;
+      break;
+    default:
+      sectionData = fullBackup.data;
+      recordCount = fullBackup.totalRecords;
+      break;
+  }
+
+  const exportPayload = {
+    app: 'Marseille Travel',
+    sectionId: section.id,
+    sectionName: section.name,
+    version: '1.0.0',
+    exportedAt: new Date().toISOString(),
+    filter: filter || { periodLabel: 'كامل_السجلات' },
+    totalRecords: recordCount,
+    data: sectionData,
+  };
+
+  const jsonString = JSON.stringify(exportPayload, null, 2);
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const dateStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
+  let labelPart = '';
+  if (filter?.periodLabel) {
+    labelPart = `_${filter.periodLabel.replace(/[\/\s:]+/g, '-')}`;
+  } else if (filter?.startDate || filter?.endDate) {
+    labelPart = `_${filter.startDate || 'بداية'}_إلى_${filter.endDate || 'نهاية'}`;
+  }
+
+  const cleanName = section.name.replace(/\s+/g, '_');
+  const filename = `نسخة_احتياطية_${cleanName}${labelPart}_${dateStr}.json`;
+
+  const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  return {
+    success: true,
+    filename,
+    totalRecords: recordCount,
+  };
+}
+
+export function restoreBackupFromJson(
+  jsonContent: string,
+  mode: 'replace' | 'merge' = 'replace'
+): { success: boolean; message: string; restoredCounts: Record<string, number> } {
+  try {
+    const parsed = JSON.parse(jsonContent);
+    const data = parsed.data || parsed;
+    const restoredCounts: Record<string, number> = {};
+
+    const tableMapping: Record<string, { key: string; list: any[] }> = {
+      universities: { key: STORAGE_KEYS.UNIVERSITIES, list: data.universities || [] },
+      drivers: { key: STORAGE_KEYS.DRIVERS, list: data.drivers || [] },
+      vehicles: { key: STORAGE_KEYS.VEHICLES, list: data.vehicles || [] },
+      operations: { key: STORAGE_KEYS.OPERATIONS, list: data.operations || [] },
+      driverExpenses: { key: STORAGE_KEYS.DRIVER_EXPENSES, list: data.driverExpenses || [] },
+      maintenance: { key: STORAGE_KEYS.MAINTENANCE, list: data.maintenance || [] },
+      invoices: { key: STORAGE_KEYS.INVOICES, list: data.invoices || [] },
+      walletTransactions: { key: STORAGE_KEYS.WALLET_TRANSACTIONS, list: data.walletTransactions || [] },
+      driverPayments: { key: STORAGE_KEYS.DRIVER_PAYMENTS, list: data.driverPayments || [] },
+      hotelWork: { key: STORAGE_KEYS.HOTEL_WORK, list: data.hotelWork || [] },
+      hotelFuel: { key: STORAGE_KEYS.HOTEL_FUEL, list: data.hotelFuel || [] },
+      hotelVehicleExpenses: { key: STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES, list: data.hotelVehicleExpenses || [] },
+      fuelStationPayments: { key: STORAGE_KEYS.FUEL_STATION_PAYMENTS, list: data.fuelStationPayments || [] },
+      fuelStationOil: { key: STORAGE_KEYS.FUEL_STATION_OIL, list: data.fuelStationOil || [] },
+    };
+
+    let totalRestored = 0;
+    for (const [entityName, info] of Object.entries(tableMapping)) {
+      if (Array.isArray(info.list)) {
+        if (mode === 'replace') {
+          setLocal(info.key, info.list);
+          restoredCounts[entityName] = info.list.length;
+          totalRestored += info.list.length;
+        } else {
+          const existing = getLocal<any>(info.key);
+          const existingMap = new Map(existing.map((item) => [item.id, item]));
+          info.list.forEach((item) => {
+            if (item && item.id) {
+              existingMap.set(item.id, item);
+            }
+          });
+          const merged = Array.from(existingMap.values());
+          setLocal(info.key, merged);
+          restoredCounts[entityName] = merged.length;
+          totalRestored += info.list.length;
+        }
+      }
+    }
+
+    if (parsed.settings && typeof parsed.settings === 'object') {
+      for (const [sKey, sVal] of Object.entries(parsed.settings)) {
+        if (typeof sVal === 'string' && typeof window !== 'undefined' && window.localStorage) {
+          localStorage.setItem(sKey, sVal);
+        }
+      }
+    }
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('marsilia-expenses-changed'));
+      window.dispatchEvent(new CustomEvent('marsilia_data_changed', { detail: { action: 'restore' } }));
+      window.dispatchEvent(new Event('storage'));
+    }
+
+    return {
+      success: true,
+      message: `تم استرجاع ${totalRestored} سجلاً بنجاح!`,
+      restoredCounts,
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      message: `فشل استرجاع النسخة: ${err.message || 'الملف غير صالح أو تالف'}`,
+      restoredCounts: {},
+    };
+  }
+}
+
+export async function exportAllDataAsJson(): Promise<string> {
+  const backup = getFullLocalBackup();
+  return JSON.stringify(backup, null, 2);
+}
+
+export async function clearAllLocalData(): Promise<void> {
+  // Clear all STORAGE_KEYS in memory store
+  Object.values(STORAGE_KEYS).forEach((k) => {
+    try {
+      localStorage.removeItem(k);
+    } catch {
+      // ignore
+    }
+    memoryStore[k] = [];
+  });
+
+  // Clear all operational marsilia_* keys in localStorage, preserving only login and Supabase config
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (
+          key &&
+          key.startsWith('marsilia_') &&
+          key !== 'marsilia_auth' &&
+          key !== 'marsilia_user' &&
+          key !== 'marsilia_custom_supabase_url' &&
+          key !== 'marsilia_custom_supabase_anon_key' &&
+          key !== 'marsilia_settings_auth_unlocked'
+        ) {
+          keysToRemove.push(key);
+        }
+      }
+      keysToRemove.forEach((k) => {
+        try {
+          localStorage.removeItem(k);
+        } catch {}
+      });
+    } catch {}
+  }
+
+  // Invalidate in-memory query time cache
+  invalidateCache();
+
+  // Reset fuel station settings
+  setLocalRaw(STORAGE_KEYS.FUEL_STATION_SETTINGS, [{
+    ...DEFAULT_FUEL_STATION_SETTINGS,
+    opening_balance: 0,
+  }]);
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('marsilia-expenses-changed'));
+    window.dispatchEvent(new CustomEvent('marsilia-fuel-station-changed'));
+    window.dispatchEvent(new CustomEvent('marsilia-notifications-changed'));
+    window.dispatchEvent(new CustomEvent('marsilia_data_changed', { detail: { action: 'clear' } }));
+    window.dispatchEvent(new Event('storage'));
+  }
+}
+
+/**
+ * Deletes all records from all remote Supabase tables when connected.
+ */
+export async function wipeAllRemoteSupabaseData(): Promise<{ success: boolean; errors: string[] }> {
+  const errors: string[] = [];
+  const client = getActiveClient();
+  if (!isSupabaseConfigured() || !client) {
+    return { success: true, errors: [] };
+  }
+
+  const tables = [
+    'hotel_vehicle_expenses',
+    'hotel_fuel',
+    'hotel_work',
+    'driver_payments',
+    'driver_expenses',
+    'wallet_transactions',
+    'invoices',
+    'maintenance',
+    'operations',
+    'fuel_station_payments',
+    'fuel_station_oil_entries',
+    'vehicles',
+    'drivers',
+    'universities',
+  ];
+
+  for (const table of tables) {
+    try {
+      const { error } = await client.from(table).delete().neq('id', '___force_delete_all_ids___');
+      if (error && !isTableMissingError(error)) {
+        console.warn(`Error wiping remote table ${table}:`, error);
+        errors.push(`${table}: ${error.message}`);
+      }
+    } catch (e: any) {
+      errors.push(`${table}: ${e?.message || e}`);
+    }
+  }
+
+  return { success: errors.length === 0, errors };
+}
+
+/**
+ * Comprehensive system data wipe: cleans local memory/localStorage and optionally wipes remote Supabase tables.
+ */
+export async function wipeAllSystemData(includeRemoteSupabase: boolean = true): Promise<{
+  success: boolean;
+  message: string;
+  remoteErrors?: string[];
+}> {
+  await clearAllLocalData();
+  let remoteErrors: string[] = [];
+
+  if (includeRemoteSupabase && isSupabaseConfigured() && getActiveClient()) {
+    const res = await wipeAllRemoteSupabaseData();
+    remoteErrors = res.errors;
+  }
+
+  invalidateCache();
+
+  return {
+    success: true,
+    message: includeRemoteSupabase && isSupabaseConfigured()
+      ? 'تم تفريغ وحذف جميع البيانات من الذاكرة المحلية وقاعدة بيانات Supabase بنجاح!'
+      : 'تم تفريغ وحذف جميع البيانات المحلية بنجاح!',
+    remoteErrors,
+  };
+}
+
+/**
+ * Wipes data specifically for a single selected section only
+ */
+export async function wipeSectionData(
+  sectionId: string,
+  includeRemoteSupabase: boolean = true
+): Promise<{ success: boolean; message: string; remoteErrors?: string[] }> {
+  const section = SYSTEM_SECTIONS.find((s) => s.id === sectionId);
+  if (!section) {
+    return { success: false, message: 'القسم المطلوب غير موجود في النظام' };
+  }
+
+  // 1. Remove keys from local storage
+  if (typeof window !== 'undefined' && window.localStorage) {
+    section.storageKeys.forEach((k) => {
+      try {
+        localStorage.removeItem(k);
+      } catch {}
+    });
+  }
+
+  // Invalidate query cache
+  invalidateCache();
+
+  // 2. Clear remote tables if requested
+  const remoteErrors: string[] = [];
+  if (includeRemoteSupabase && isSupabaseConfigured()) {
+    const client = getActiveClient();
+    if (client) {
+      for (const table of section.remoteTables) {
+        try {
+          const { error } = await client.from(table).delete().neq('id', '___force_delete_all_ids___');
+          if (error && !isTableMissingError(error)) {
+            remoteErrors.push(`${table}: ${error.message}`);
+          }
+        } catch (e: any) {
+          remoteErrors.push(`${table}: ${e?.message || e}`);
+        }
+      }
+    }
+  }
+
+  // 3. Dispatch events to refresh UI views
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('marsilia-expenses-changed'));
+    window.dispatchEvent(new CustomEvent('marsilia-fuel-station-changed'));
+    window.dispatchEvent(new CustomEvent('marsilia-notifications-changed'));
+    window.dispatchEvent(new CustomEvent('marsilia_data_changed', { detail: { action: 'clear_section', sectionId } }));
+    window.dispatchEvent(new Event('storage'));
+  }
+
+  return {
+    success: true,
+    message: `تم مسح وتفريغ سجلات قسم «${section.name}» بنجاح دون المساس بباقي الأقسام!`,
+    remoteErrors,
+  };
+}
+
+// -----------------------------------------------------------------------------
+// GAS STATION ACCOUNTING (حساب البنزينة ومحطة الوقود)
+// -----------------------------------------------------------------------------
+
+export const DEFAULT_FUEL_STATION_SETTINGS: FuelStationSettings = {
+  station_name: 'محطة موبيل اجا',
+  opening_balance: 0,
+  opening_balance_date: '',
+  fuel_price_per_liter: 20.5,
+  smoke_price_per_liter: 0.20,
+  oil_price_per_jerrican: 0,
+  oil_price_small_jerrican: 0,
+};
+
+// Helper tombstone functions to prevent deleted items from being resurrected by remote Supabase sync
+function getDeletedPaymentIds(): Set<string> {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const raw = localStorage.getItem(STORAGE_KEYS.DELETED_FUEL_PAYMENTS);
+      if (raw) return new Set(JSON.parse(raw));
+    }
+  } catch {}
+  return new Set();
+}
+
+function addDeletedPaymentId(id: string): void {
+  try {
+    const s = getDeletedPaymentIds();
+    s.add(id);
+    if (typeof window !== 'undefined' && window.localStorage) {
+      localStorage.setItem(STORAGE_KEYS.DELETED_FUEL_PAYMENTS, JSON.stringify([...s]));
+    }
+  } catch {}
+}
+
+function removeDeletedPaymentId(id: string): void {
+  try {
+    const s = getDeletedPaymentIds();
+    s.delete(id);
+    if (typeof window !== 'undefined' && window.localStorage) {
+      localStorage.setItem(STORAGE_KEYS.DELETED_FUEL_PAYMENTS, JSON.stringify([...s]));
+    }
+  } catch {}
+}
+
+function getDeletedOilIds(): Set<string> {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const raw = localStorage.getItem(STORAGE_KEYS.DELETED_FUEL_OIL);
+      if (raw) return new Set(JSON.parse(raw));
+    }
+  } catch {}
+  return new Set();
+}
+
+function addDeletedOilId(id: string): void {
+  try {
+    const s = getDeletedOilIds();
+    s.add(id);
+    if (typeof window !== 'undefined' && window.localStorage) {
+      localStorage.setItem(STORAGE_KEYS.DELETED_FUEL_OIL, JSON.stringify([...s]));
+    }
+  } catch {}
+}
+
+function removeDeletedOilId(id: string): void {
+  try {
+    const s = getDeletedOilIds();
+    s.delete(id);
+    if (typeof window !== 'undefined' && window.localStorage) {
+      localStorage.setItem(STORAGE_KEYS.DELETED_FUEL_OIL, JSON.stringify([...s]));
+    }
+  } catch {}
+}
+
+export async function getFuelStationSettings(): Promise<FuelStationSettings> {
+  let localResult: FuelStationSettings = { ...DEFAULT_FUEL_STATION_SETTINGS };
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const saved = localStorage.getItem(STORAGE_KEYS.FUEL_STATION_SETTINGS);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        localResult = {
+          ...DEFAULT_FUEL_STATION_SETTINGS,
+          ...parsed,
+        };
+      }
+      // Sync with unified system pricing keys if set
+      const unifiedFuel = localStorage.getItem('marsilia_fuel_price');
+      if (unifiedFuel && !isNaN(Number(unifiedFuel))) {
+        localResult.fuel_price_per_liter = Number(unifiedFuel);
+      }
+      const unifiedSmoke = localStorage.getItem('marsilia_smoke_per_liter');
+      if (unifiedSmoke && !isNaN(Number(unifiedSmoke))) {
+        localResult.smoke_price_per_liter = Number(unifiedSmoke);
+      }
+      const unifiedOil = localStorage.getItem('marsilia_oil_can_price');
+      if (unifiedOil && !isNaN(Number(unifiedOil))) {
+        localResult.oil_price_per_jerrican = Number(unifiedOil);
+      }
+      const unifiedSmallOil =
+        localStorage.getItem('marsilia_oil_small_can_price') ||
+        localStorage.getItem('marsilia_oil_small_price');
+      if (unifiedSmallOil && !isNaN(Number(unifiedSmallOil))) {
+        localResult.oil_price_small_jerrican = Number(unifiedSmallOil);
+      }
+    }
+  } catch (err) {
+    console.warn('Error reading fuel station settings:', err);
+  }
+
+  // If remote Supabase is configured and local has not been explicitly customized, sync remote
+  const client = getActiveClient();
+  if (client && isSupabaseConfigured() && !isSupabaseConnectionOffline()) {
+    try {
+      const { data, error } = await client
+        .from('fuel_station_settings')
+        .select('*')
+        .eq('id', 'default')
+        .maybeSingle();
+      if (!error && data) {
+        const remoteSettings: FuelStationSettings = {
+          station_name: data.station_name || localResult.station_name,
+          opening_balance: Number(data.opening_balance) || 0,
+          opening_balance_date: data.opening_balance_date || localResult.opening_balance_date,
+          fuel_price_per_liter: Number(data.fuel_price_per_liter) || 20.5,
+          smoke_price_per_liter: data.smoke_price_per_liter !== undefined ? Number(data.smoke_price_per_liter) : (localResult.smoke_price_per_liter ?? 0.20),
+          oil_price_per_jerrican: Number(data.oil_price_per_jerrican) || 0,
+          oil_price_small_jerrican: Number(data.oil_price_small_jerrican) || 0,
+        };
+        // If local has never been saved (empty date), adoption of remote is safe
+        if (!localResult.opening_balance_date && remoteSettings.opening_balance_date) {
+          try {
+            localStorage.setItem(STORAGE_KEYS.FUEL_STATION_SETTINGS, JSON.stringify(remoteSettings));
+          } catch {}
+          return remoteSettings;
+        }
+      }
+    } catch {}
+  }
+
+  return localResult;
+}
+
+export async function resetFuelStationAccount(
+  newOpeningBalance: number = 0,
+  effectiveDate: string = new Date().toISOString().split('T')[0]
+): Promise<FuelStationSettings> {
+  const current = await getFuelStationSettings();
+  const updated: FuelStationSettings = {
+    ...current,
+    opening_balance: newOpeningBalance,
+    opening_balance_date: effectiveDate,
+  };
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      localStorage.setItem(STORAGE_KEYS.FUEL_STATION_SETTINGS, JSON.stringify(updated));
+    }
+  } catch (err) {
+    console.warn('Error resetting fuel station account:', err);
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('marsilia-fuel-station-changed'));
+    window.dispatchEvent(new CustomEvent('marsilia_data_changed'));
+  }
+  return updated;
+}
+
+export async function saveFuelStationSettings(
+  settings: Partial<FuelStationSettings>
+): Promise<FuelStationSettings> {
+  const current = await getFuelStationSettings();
+  const updated: FuelStationSettings = {
+    ...current,
+    ...settings,
+  };
+
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      localStorage.setItem(STORAGE_KEYS.FUEL_STATION_SETTINGS, JSON.stringify(updated));
+      if (updated.fuel_price_per_liter !== undefined) {
+        localStorage.setItem('marsilia_fuel_price', String(updated.fuel_price_per_liter));
+      }
+      if (updated.smoke_price_per_liter !== undefined) {
+        localStorage.setItem('marsilia_smoke_per_liter', String(updated.smoke_price_per_liter));
+      }
+      if (updated.oil_price_per_jerrican !== undefined && updated.oil_price_per_jerrican > 0) {
+        localStorage.setItem('marsilia_oil_can_price', String(updated.oil_price_per_jerrican));
+      }
+      if (updated.oil_price_small_jerrican !== undefined && updated.oil_price_small_jerrican > 0) {
+        localStorage.setItem('marsilia_oil_small_can_price', String(updated.oil_price_small_jerrican));
+        localStorage.setItem('marsilia_oil_small_price', String(updated.oil_price_small_jerrican));
+      }
+    }
+  } catch (err) {
+    console.warn('Error saving fuel station settings to localStorage:', err);
+  }
+
+  // Also try syncing to Supabase app_settings if configured
+  const client = getActiveClient();
+  if (client && isSupabaseConfigured() && !isSupabaseConnectionOffline()) {
+    try {
+      await client.from('fuel_station_settings').upsert([
+        {
+          id: 'default',
+          station_name: updated.station_name,
+          opening_balance: updated.opening_balance,
+          opening_balance_date: updated.opening_balance_date,
+          fuel_price_per_liter: updated.fuel_price_per_liter,
+          smoke_price_per_liter: updated.smoke_price_per_liter ?? 0.20,
+          oil_price_per_jerrican: updated.oil_price_per_jerrican,
+          oil_price_small_jerrican: updated.oil_price_small_jerrican ?? 0,
+          updated_at: new Date().toISOString(),
+        },
+      ]);
+    } catch (e) {
+      console.warn('Could not sync fuel station settings to remote DB:', e);
+    }
+  }
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('marsilia-prices-updated', {
+      detail: {
+        fuelPricePerLiter: updated.fuel_price_per_liter,
+        smokePricePerLiter: updated.smoke_price_per_liter,
+        oilPriceLargeCan: updated.oil_price_per_jerrican,
+        oilPriceSmallCan: updated.oil_price_small_jerrican,
+      }
+    }));
+    window.dispatchEvent(new CustomEvent('marsilia-fuel-station-changed'));
+    window.dispatchEvent(new CustomEvent('marsilia_data_changed', { detail: { key: STORAGE_KEYS.FUEL_STATION_SETTINGS } }));
+  }
+
+  return updated;
+}
+
+export async function getFuelStationPayments(): Promise<FuelStationPayment[]> {
+  const localList = getLocal<FuelStationPayment>(STORAGE_KEYS.FUEL_STATION_PAYMENTS, []);
+  const deletedIds = getDeletedPaymentIds();
+
+  // Clean localList of any previously deleted tombstones
+  const cleanedLocal = localList.filter((p) => !deletedIds.has(p.id));
+  if (cleanedLocal.length !== localList.length) {
+    setLocal(STORAGE_KEYS.FUEL_STATION_PAYMENTS, cleanedLocal, false);
+  }
+
+  const client = getActiveClient();
+  if (client && isSupabaseConfigured() && !isSupabaseConnectionOffline() && !isTableMissing('fuel_station_payments')) {
+    try {
+      const { data, error } = await client
+        .from('fuel_station_payments')
+        .select('*')
+        .order('date', { ascending: false });
+
+      if (!error && Array.isArray(data)) {
+        // Exclude any deleted IDs from Supabase data!
+        const validRemote = data.filter((item: any) => !deletedIds.has(item.id));
+        // Use local versions for items updated locally
+        const localMap = new Map(cleanedLocal.map((item) => [item.id, item]));
+        const merged: FuelStationPayment[] = [];
+        const seenIds = new Set<string>();
+
+        for (const remote of validRemote) {
+          const localVer = localMap.get(remote.id);
+          merged.push(localVer || (remote as FuelStationPayment));
+          seenIds.add(remote.id);
+        }
+        for (const local of cleanedLocal) {
+          if (!seenIds.has(local.id)) {
+            merged.push(local);
+          }
+        }
+        merged.sort((a, b) => b.date.localeCompare(a.date));
+        setLocal(STORAGE_KEYS.FUEL_STATION_PAYMENTS, merged, false);
+        return merged;
+      }
+      if (isTableMissingError(error)) {
+        markTableMissing('fuel_station_payments');
+      }
+    } catch (err) {
+      console.warn('Supabase fuel_station_payments query failed, using local storage:', err);
+    }
+  }
+
+  return cleanedLocal;
+}
+
+export async function createFuelStationPayment(
+  payment: Omit<FuelStationPayment, 'id' | 'created_at'>
+): Promise<FuelStationPayment> {
+  const newRecord: FuelStationPayment = {
+    ...payment,
+    id: generateId(),
+    created_at: new Date().toISOString(),
+  };
+
+  removeDeletedPaymentId(newRecord.id);
+
+  const list = getLocal<FuelStationPayment>(STORAGE_KEYS.FUEL_STATION_PAYMENTS, []);
+  list.unshift(newRecord);
+  setLocal(STORAGE_KEYS.FUEL_STATION_PAYMENTS, list, true);
+
+  const client = getActiveClient();
+  if (client && isSupabaseConfigured() && !isSupabaseConnectionOffline() && !isTableMissing('fuel_station_payments')) {
+    try {
+      const { data, error } = await safeSupabaseInsert<FuelStationPayment>('fuel_station_payments', newRecord);
+      if (!error && data) {
+        const updatedList = list.map((item) => (item.id === newRecord.id ? data : item));
+        setLocal(STORAGE_KEYS.FUEL_STATION_PAYMENTS, updatedList, false);
+      }
+    } catch (err) {
+      console.warn('Supabase fuel_station_payments insert failed, saved locally:', err);
+    }
+  }
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('marsilia-fuel-station-changed'));
+    window.dispatchEvent(new CustomEvent('marsilia_data_changed', { detail: { key: STORAGE_KEYS.FUEL_STATION_PAYMENTS } }));
+  }
+
+  return newRecord;
+}
+
+export async function updateFuelStationPayment(
+  id: string,
+  updates: Partial<FuelStationPayment>
+): Promise<FuelStationPayment | null> {
+  const list = getLocal<FuelStationPayment>(STORAGE_KEYS.FUEL_STATION_PAYMENTS, []);
+  const index = list.findIndex((item) => item.id === id);
+  if (index === -1) return null;
+
+  const updated: FuelStationPayment = { ...list[index], ...updates };
+  list[index] = updated;
+  setLocal(STORAGE_KEYS.FUEL_STATION_PAYMENTS, list, true);
+
+  const client = getActiveClient();
+  if (client && isSupabaseConfigured() && !isSupabaseConnectionOffline() && !isTableMissing('fuel_station_payments')) {
+    try {
+      await safeSupabaseUpdate('fuel_station_payments', id, updates);
+    } catch (err) {
+      console.warn('Supabase fuel_station_payments update failed:', err);
+    }
+  }
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('marsilia-fuel-station-changed'));
+    window.dispatchEvent(new CustomEvent('marsilia_data_changed', { detail: { key: STORAGE_KEYS.FUEL_STATION_PAYMENTS } }));
+  }
+
+  return updated;
+}
+
+export async function deleteFuelStationPayment(id: string): Promise<boolean> {
+  // 1. Add to tombstone immediately so it can NEVER be resurrected by Supabase
+  addDeletedPaymentId(id);
+
+  // 2. Remove immediately from local storage
+  const list = getLocal<FuelStationPayment>(STORAGE_KEYS.FUEL_STATION_PAYMENTS, []);
+  const filtered = list.filter((item) => item.id !== id);
+  setLocal(STORAGE_KEYS.FUEL_STATION_PAYMENTS, filtered, true);
+
+  // 3. Delete from Supabase
+  const client = getActiveClient();
+  if (client && isSupabaseConfigured() && !isSupabaseConnectionOffline() && !isTableMissing('fuel_station_payments')) {
+    try {
+      await safeSupabaseDelete('fuel_station_payments', id);
+    } catch (err) {
+      console.warn('Supabase fuel_station_payments delete failed:', err);
+    }
+  }
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('marsilia-fuel-station-changed'));
+    window.dispatchEvent(new CustomEvent('marsilia_data_changed', { detail: { key: STORAGE_KEYS.FUEL_STATION_PAYMENTS } }));
+  }
+
+  return true;
+}
+
+export async function getFuelStationOilEntries(): Promise<FuelStationOilEntry[]> {
+  const localList = getLocal<FuelStationOilEntry>(STORAGE_KEYS.FUEL_STATION_OIL, []);
+  const deletedIds = getDeletedOilIds();
+
+  const cleanedLocal = localList.filter((o) => !deletedIds.has(o.id));
+  if (cleanedLocal.length !== localList.length) {
+    setLocal(STORAGE_KEYS.FUEL_STATION_OIL, cleanedLocal, false);
+  }
+
+  const client = getActiveClient();
+  if (client && isSupabaseConfigured() && !isSupabaseConnectionOffline() && !isTableMissing('fuel_station_oil_entries')) {
+    try {
+      const { data, error } = await client
+        .from('fuel_station_oil_entries')
+        .select('*')
+        .order('date', { ascending: false });
+
+      if (!error && Array.isArray(data)) {
+        const validRemote = data.filter((item: any) => !deletedIds.has(item.id));
+        const localMap = new Map(cleanedLocal.map((item) => [item.id, item]));
+        const merged: FuelStationOilEntry[] = [];
+        const seenIds = new Set<string>();
+
+        for (const remote of validRemote) {
+          const localVer = localMap.get(remote.id);
+          merged.push(localVer || (remote as FuelStationOilEntry));
+          seenIds.add(remote.id);
+        }
+        for (const local of cleanedLocal) {
+          if (!seenIds.has(local.id)) {
+            merged.push(local);
+          }
+        }
+        merged.sort((a, b) => b.date.localeCompare(a.date));
+        setLocal(STORAGE_KEYS.FUEL_STATION_OIL, merged, false);
+        return merged;
+      }
+      if (isTableMissingError(error)) {
+        markTableMissing('fuel_station_oil_entries');
+      }
+    } catch (err) {
+      console.warn('Supabase fuel_station_oil_entries query failed, using local storage:', err);
+    }
+  }
+
+  return cleanedLocal;
+}
+
+export async function createFuelStationOilEntry(
+  entry: Omit<FuelStationOilEntry, 'id' | 'created_at'>
+): Promise<FuelStationOilEntry> {
+  const newRecord: FuelStationOilEntry = {
+    ...entry,
+    id: generateId(),
+    created_at: new Date().toISOString(),
+  };
+
+  removeDeletedOilId(newRecord.id);
+
+  const list = getLocal<FuelStationOilEntry>(STORAGE_KEYS.FUEL_STATION_OIL, []);
+  list.unshift(newRecord);
+  setLocal(STORAGE_KEYS.FUEL_STATION_OIL, list, true);
+
+  const client = getActiveClient();
+  if (client && isSupabaseConfigured() && !isSupabaseConnectionOffline() && !isTableMissing('fuel_station_oil_entries')) {
+    try {
+      const { data, error } = await safeSupabaseInsert<FuelStationOilEntry>('fuel_station_oil_entries', newRecord);
+      if (!error && data) {
+        const updatedList = list.map((item) => (item.id === newRecord.id ? data : item));
+        setLocal(STORAGE_KEYS.FUEL_STATION_OIL, updatedList, true);
+      }
+    } catch (err) {
+      console.warn('Supabase fuel_station_oil_entries insert failed, saved locally:', err);
+    }
+  }
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('marsilia-fuel-station-changed'));
+  }
+
+  return newRecord;
+}
+
+export async function updateFuelStationOilEntry(
+  id: string,
+  updates: Partial<FuelStationOilEntry>
+): Promise<FuelStationOilEntry | null> {
+  const list = getLocal<FuelStationOilEntry>(STORAGE_KEYS.FUEL_STATION_OIL, []);
+  const index = list.findIndex((item) => item.id === id);
+  if (index === -1) return null;
+
+  const updated = { ...list[index], ...updates };
+  list[index] = updated;
+  setLocal(STORAGE_KEYS.FUEL_STATION_OIL, list, true);
+
+  const client = getActiveClient();
+  if (client && isSupabaseConfigured() && !isSupabaseConnectionOffline() && !isTableMissing('fuel_station_oil_entries')) {
+    try {
+      await safeSupabaseUpdate('fuel_station_oil_entries', id, updates);
+    } catch (err) {
+      console.warn('Supabase fuel_station_oil_entries update failed:', err);
+    }
+  }
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('marsilia-fuel-station-changed'));
+  }
+
+  return updated;
+}
+
+export async function deleteFuelStationOilEntry(id: string): Promise<boolean> {
+  addDeletedOilId(id);
+
+  const list = getLocal<FuelStationOilEntry>(STORAGE_KEYS.FUEL_STATION_OIL, []);
+  const filtered = list.filter((item) => item.id !== id);
+  setLocal(STORAGE_KEYS.FUEL_STATION_OIL, filtered, true);
+
+  const client = getActiveClient();
+  if (client && isSupabaseConfigured() && !isSupabaseConnectionOffline() && !isTableMissing('fuel_station_oil_entries')) {
+    try {
+      await safeSupabaseDelete('fuel_station_oil_entries', id);
+    } catch (err) {
+      console.warn('Supabase fuel_station_oil_entries delete failed:', err);
+    }
+  }
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('marsilia-fuel-station-changed'));
+  }
+
+  return true;
+}
+
+/**
+ * Uploads/synchronizes all local records to Supabase tables.
+ * Ideal for backing up or after connecting a fresh Supabase database.
+ */
+export async function syncAllLocalDataToSupabase(): Promise<{
+  success: boolean;
+  totalSynced: number;
+  syncedCounts: Record<string, number>;
+  errors: string[];
+}> {
+  const client = getSupabase();
+  if (!client || !isSupabaseConfigured()) {
+    return {
+      success: false,
+      totalSynced: 0,
+      syncedCounts: {},
+      errors: ['قاعدة بيانات Supabase غير متصلة أو لم يتم إدخال بيانات الربط بعد.'],
+    };
+  }
+
+  const errors: string[] = [];
+  const syncedCounts: Record<string, number> = {};
+  let totalSynced = 0;
+
+  // 1. Universities
+  try {
+    const unis = getLocal<University>(STORAGE_KEYS.UNIVERSITIES);
+    if (unis.length > 0) {
+      const { error } = await client.from('universities').upsert(unis, { onConflict: 'id' });
+      if (error) errors.push(`الجامعات: ${error.message}`);
+      else {
+        syncedCounts['universities'] = unis.length;
+        totalSynced += unis.length;
+      }
+    }
+  } catch (err: any) {
+    errors.push(`الجامعات: ${err?.message || err}`);
+  }
+
+  // 2. Drivers
+  try {
+    const drivers = getLocal<Driver>(STORAGE_KEYS.DRIVERS);
+    if (drivers.length > 0) {
+      const { error } = await client.from('drivers').upsert(drivers, { onConflict: 'id' });
+      if (error) errors.push(`السائقين: ${error.message}`);
+      else {
+        syncedCounts['drivers'] = drivers.length;
+        totalSynced += drivers.length;
+      }
+    }
+  } catch (err: any) {
+    errors.push(`السائقين: ${err?.message || err}`);
+  }
+
+  // 3. Vehicles
+  try {
+    const vehicles = getLocal<Vehicle>(STORAGE_KEYS.VEHICLES);
+    if (vehicles.length > 0) {
+      const { error } = await client.from('vehicles').upsert(vehicles, { onConflict: 'id' });
+      if (error) errors.push(`السيارات: ${error.message}`);
+      else {
+        syncedCounts['vehicles'] = vehicles.length;
+        totalSynced += vehicles.length;
+      }
+    }
+  } catch (err: any) {
+    errors.push(`السيارات: ${err?.message || err}`);
+  }
+
+  // 4. Operations
+  try {
+    const ops = getLocal<Operation>(STORAGE_KEYS.OPERATIONS);
+    if (ops.length > 0) {
+      const BATCH_SIZE = 50;
+      let opSuccess = 0;
+      for (let i = 0; i < ops.length; i += BATCH_SIZE) {
+        const batch = ops.slice(i, i + BATCH_SIZE);
+        let { error } = await client.from('operations').upsert(batch, { onConflict: 'id' });
+
+        // If table schema has only oil_jerricans or only oil_liters (PGRST204 or missing column)
+        if (error && (error.code === 'PGRST204' || error.message?.includes('column'))) {
+          const match = error.message?.match(/Could not find the '([^']+)' column|column "([^"]+)" of relation "operations"/);
+          const missingCol = match ? (match[1] || match[2]) : null;
+          if (missingCol) {
+            const sanitized = batch.map((item: any) => {
+              const clone = { ...item };
+              delete clone[missingCol];
+              return clone;
+            });
+            const retryRes = await client.from('operations').upsert(sanitized, { onConflict: 'id' });
+            error = retryRes.error;
+          }
+        }
+
+        if (error) {
+          errors.push(`المشاوير والتشغيل: ${error.message}`);
+          break;
+        } else {
+          opSuccess += batch.length;
+        }
+      }
+      if (opSuccess > 0) {
+        syncedCounts['operations'] = opSuccess;
+        totalSynced += opSuccess;
+      }
+    }
+  } catch (err: any) {
+    errors.push(`المشاوير والتشغيل: ${err?.message || err}`);
+  }
+
+  // 5. Driver Expenses
+  try {
+    const expenses = getLocal<DriverExpense>(STORAGE_KEYS.DRIVER_EXPENSES);
+    if (expenses.length > 0) {
+      const { error } = await client.from('driver_expenses').upsert(expenses, { onConflict: 'id' });
+      if (error) errors.push(`مصاريف السائقين: ${error.message}`);
+      else {
+        syncedCounts['driver_expenses'] = expenses.length;
+        totalSynced += expenses.length;
+      }
+    }
+  } catch (err: any) {
+    errors.push(`مصاريف السائقين: ${err?.message || err}`);
+  }
+
+  // 6. Maintenance
+  try {
+    const maint = getLocal<MaintenanceRecord>(STORAGE_KEYS.MAINTENANCE);
+    if (maint.length > 0) {
+      const { error } = await client.from('maintenance').upsert(maint, { onConflict: 'id' });
+      if (error) errors.push(`الصيانة: ${error.message}`);
+      else {
+        syncedCounts['maintenance'] = maint.length;
+        totalSynced += maint.length;
+      }
+    }
+  } catch (err: any) {
+    errors.push(`الصيانة: ${err?.message || err}`);
+  }
+
+  // 7. Invoices
+  try {
+    const invoices = getLocal<Invoice>(STORAGE_KEYS.INVOICES);
+    if (invoices.length > 0) {
+      const { error } = await client.from('invoices').upsert(invoices, { onConflict: 'id' });
+      if (error) errors.push(`الفواتير: ${error.message}`);
+      else {
+        syncedCounts['invoices'] = invoices.length;
+        totalSynced += invoices.length;
+      }
+    }
+  } catch (err: any) {
+    errors.push(`الفواتير: ${err?.message || err}`);
+  }
+
+  // 8. Wallet Transactions
+  try {
+    const wallet = getLocal<WalletTransaction>(STORAGE_KEYS.WALLET_TRANSACTIONS);
+    if (wallet.length > 0) {
+      const { error } = await client.from('wallet_transactions').upsert(wallet, { onConflict: 'id' });
+      if (error) errors.push(`المحفظة: ${error.message}`);
+      else {
+        syncedCounts['wallet_transactions'] = wallet.length;
+        totalSynced += wallet.length;
+      }
+    }
+  } catch (err: any) {
+    errors.push(`المحفظة: ${err?.message || err}`);
+  }
+
+  // 9. Driver Payments
+  try {
+    const payments = getLocal<DriverPayment>(STORAGE_KEYS.DRIVER_PAYMENTS);
+    if (payments.length > 0) {
+      const { error } = await client.from('driver_payments').upsert(payments, { onConflict: 'id' });
+      if (error) errors.push(`دفعات السائقين: ${error.message}`);
+      else {
+        syncedCounts['driver_payments'] = payments.length;
+        totalSynced += payments.length;
+      }
+    }
+  } catch (err: any) {
+    errors.push(`دفعات السائقين: ${err?.message || err}`);
+  }
+
+  // 10. Hotel Work
+  try {
+    const hotelWork = getLocal<HotelWorkRecord>(STORAGE_KEYS.HOTEL_WORK);
+    if (hotelWork.length > 0) {
+      const { error } = await client.from('hotel_work').upsert(hotelWork, { onConflict: 'id' });
+      if (error) errors.push(`شغل الفنادق: ${error.message}`);
+      else {
+        syncedCounts['hotel_work'] = hotelWork.length;
+        totalSynced += hotelWork.length;
+      }
+    }
+  } catch (err: any) {
+    errors.push(`شغل الفنادق: ${err?.message || err}`);
+  }
+
+  // 11. Hotel Fuel
+  try {
+    const hotelFuel = getLocal<HotelFuelRecord>(STORAGE_KEYS.HOTEL_FUEL);
+    if (hotelFuel.length > 0) {
+      const { error } = await client.from('hotel_fuel').upsert(hotelFuel, { onConflict: 'id' });
+      if (error) errors.push(`جاز الفنادق: ${error.message}`);
+      else {
+        syncedCounts['hotel_fuel'] = hotelFuel.length;
+        totalSynced += hotelFuel.length;
+      }
+    }
+  } catch (err: any) {
+    errors.push(`جاز الفنادق: ${err?.message || err}`);
+  }
+
+  // 12. Hotel Vehicle Expenses
+  try {
+    const hotelVehExp = getLocal<HotelVehicleExpenseRecord>(STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES);
+    if (hotelVehExp.length > 0) {
+      const { error } = await client.from('hotel_vehicle_expenses').upsert(hotelVehExp, { onConflict: 'id' });
+      if (error) errors.push(`مصاريف سيارات الفنادق: ${error.message}`);
+      else {
+        syncedCounts['hotel_vehicle_expenses'] = hotelVehExp.length;
+        totalSynced += hotelVehExp.length;
+      }
+    }
+  } catch (err: any) {
+    errors.push(`مصاريف سيارات الفنادق: ${err?.message || err}`);
+  }
+
+  // 13. Fuel Station Payments
+  try {
+    const fuelPayments = getLocal<FuelStationPayment>(STORAGE_KEYS.FUEL_STATION_PAYMENTS);
+    if (fuelPayments.length > 0) {
+      const { error } = await client.from('fuel_station_payments').upsert(fuelPayments, { onConflict: 'id' });
+      if (error) errors.push(`دفعات البنزينة: ${error.message}`);
+      else {
+        syncedCounts['fuel_station_payments'] = fuelPayments.length;
+        totalSynced += fuelPayments.length;
+      }
+    }
+  } catch (err: any) {
+    errors.push(`دفعات البنزينة: ${err?.message || err}`);
+  }
+
+  // 14. Fuel Station Oil (Optional / May be removed if manual oil entries table dropped)
+  try {
+    if (!isTableMissing('fuel_station_oil_entries')) {
+      const fuelOil = getLocal<FuelStationOilEntry>(STORAGE_KEYS.FUEL_STATION_OIL);
+      if (fuelOil.length > 0) {
+        const { error } = await client.from('fuel_station_oil_entries').upsert(fuelOil, { onConflict: 'id' });
+        if (error) {
+          if (isTableMissingError(error)) {
+            markTableMissing('fuel_station_oil_entries');
+          } else {
+            errors.push(`زيت البنزينة: ${error.message}`);
+          }
+        } else {
+          syncedCounts['fuel_station_oil_entries'] = fuelOil.length;
+          totalSynced += fuelOil.length;
+        }
+      }
+    }
+  } catch {
+    // Ignore if table dropped
+  }
+
+  invalidateCache();
+  return {
+    success: errors.length === 0,
+    totalSynced,
+    syncedCounts,
+    errors,
+  };
+}
+
+
+
+
+
