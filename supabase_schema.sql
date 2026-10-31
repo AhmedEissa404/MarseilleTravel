@@ -754,11 +754,8 @@ create index if not exists idx_driver_expenses_status on driver_expenses(status,
 
 create index if not exists idx_driver_payments_date_driver on driver_payments(date desc, driver_id);
 
-create index if not exists idx_weekly_settlements_driver_dates on weekly_settlements(driver_id, start_date desc, end_date desc);
-
 create index if not exists idx_wallet_transactions_date on wallet_transactions(date desc);
 
 create index if not exists idx_maintenance_date_vehicle on maintenance(date desc, vehicle_id);
 create index if not exists idx_fuel_station_payments_date on fuel_station_payments(date desc);
 create index if not exists idx_fuel_station_oil_date on fuel_station_oil_entries(date desc, vehicle_id);
-create index if not exists idx_student_dispatch_date on student_dispatch_records(date desc);
