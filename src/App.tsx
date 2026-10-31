@@ -14,17 +14,16 @@ import ReportsView from './components/ReportsView';
 import SettingsView from './components/SettingsView';
 import FuelStationView from './components/FuelStationView';
 import OfflineIndicator from './components/OfflineIndicator';
-import ThursdaySettlementModal from './components/ThursdaySettlementModal';
 import CompanyDocumentModal from './components/CompanyDocumentModal';
-import NotificationsModal from './components/NotificationsModal';
 import SupabaseConnectModal from './components/SupabaseConnectModal';
 import ExternalWeeklySettlementModal from './components/ExternalWeeklySettlementModal';
 import ExternalWeeklySettlementView from './components/ExternalWeeklySettlementView';
 import ManagerDashboardView from './components/ManagerDashboardView';
 import StudentDispatchView from './components/StudentDispatchView';
+import TripBookingView from './components/TripBookingView';
 import { formatDateArabic, getTodayString } from './utils/arabic';
 import { getPendingDriverExpensesCount } from './services/database';
-import { Bell, Settings, LogOut, PenLine, Home, Menu } from 'lucide-react';
+import { Settings, LogOut, PenLine, Home, Menu } from 'lucide-react';
 
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
@@ -51,13 +50,9 @@ export default function App() {
   const [isSidebarOpenDesktop, setIsSidebarOpenDesktop] = useState<boolean>(false);
   const [refreshTrigger] = useState(0);
   const [pendingExpensesCount, setPendingExpensesCount] = useState<number>(0);
-  const [isThursdayModalOpen, setIsThursdayModalOpen] = useState<boolean>(false);
   const [isFreeDocModalOpen, setIsFreeDocModalOpen] = useState<boolean>(false);
-  const [isNotificationsModalOpen, setIsNotificationsModalOpen] = useState<boolean>(false);
   const [isSupabaseModalOpen, setIsSupabaseModalOpen] = useState<boolean>(false);
   const [isExternalWeeklyModalOpen, setIsExternalWeeklyModalOpen] = useState<boolean>(false);
-  const [unreadNotificationsCount, setUnreadNotificationsCount] = useState<number>(0);
-  const [hasUnreadNotifications, setHasUnreadNotifications] = useState<boolean>(false);
 
   useEffect(() => {
     const handleOpenSupabaseModal = () => setIsSupabaseModalOpen(true);
@@ -98,32 +93,6 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  useEffect(() => {
-    const checkUnread = () => {
-      try {
-        const stored = localStorage.getItem('marsilia_read_notifications');
-        const readList = stored ? JSON.parse(stored) : [];
-        const today = new Date();
-        const monthKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
-        const isEndOfMonthRead = readList.includes(`end-of-month-${monthKey}`);
-        const isThursdayRead = readList.includes(`thursday-settlement-current`);
-        const count = (!isEndOfMonthRead ? 1 : 0) + (!isThursdayRead ? 1 : 0);
-        setUnreadNotificationsCount(count);
-        setHasUnreadNotifications(count > 0);
-      } catch {
-        setUnreadNotificationsCount(0);
-        setHasUnreadNotifications(false);
-      }
-    };
-
-    checkUnread();
-    window.addEventListener('marsilia-notifications-changed', checkUnread);
-    window.addEventListener('storage', checkUnread);
-    return () => {
-      window.removeEventListener('marsilia-notifications-changed', checkUnread);
-      window.removeEventListener('storage', checkUnread);
-    };
-  }, []);
 
   const changeSection = (sec: NavSection) => {
     setCurrentSection(sec);
@@ -217,6 +186,7 @@ export default function App() {
   // };
   const sectionTitles: Record<NavSection, string> = {
     home: 'الرئيسية',
+    trip_booking: 'حجز الرحلات',
     student_dispatch: 'حجز وتشغيل الطلاب',
     universities: 'تشغيل مارسيليا',
     fuel_station: 'حساب البنزينة',
@@ -284,24 +254,6 @@ export default function App() {
             <PenLine className="w-4 h-4" />
           </button>
 
-          {/* Notifications & End of Month / Thursday Bell Button */}
-          <button
-            onClick={() => setIsNotificationsModalOpen(true)}
-            title="الإشعارات والتقرير المالي لنهاية الشهر"
-            className={`p-1.5 rounded-md transition cursor-pointer relative ${
-              isNotificationsModalOpen
-                ? 'text-slate-900 bg-slate-200'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
-            aria-label="الإشعارات"
-          >
-            <Bell className="w-4 h-4" />
-            {unreadNotificationsCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-slate-900 text-white text-[10px] font-bold flex items-center justify-center leading-none shadow-xs">
-                {unreadNotificationsCount}
-              </span>
-            )}
-          </button>
 
           {/* Settings Icon Button */}
           <button
@@ -400,24 +352,6 @@ export default function App() {
                 <PenLine className="w-4 h-4" />
               </button>
 
-              {/* Notifications & End of Month / Thursday Bell Button */}
-              <button
-                onClick={() => setIsNotificationsModalOpen(true)}
-                className={`p-1.5 rounded-md transition cursor-pointer relative ${
-                  isNotificationsModalOpen
-                    ? 'text-slate-900 bg-slate-200'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                }`}
-                title="الإشعارات والتقرير المالي لنهاية الشهر"
-                aria-label="الإشعارات"
-              >
-                <Bell className="w-4 h-4" />
-                {unreadNotificationsCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-slate-900 text-white text-[10px] font-bold flex items-center justify-center leading-none shadow-xs">
-                    {unreadNotificationsCount}
-                  </span>
-                )}
-              </button>
 
               {/* Settings Icon Button */}
               <button
@@ -459,6 +393,8 @@ export default function App() {
               />
             )}
 
+            {currentSection === 'trip_booking' && <TripBookingView />}
+
             {currentSection === 'student_dispatch' && <StudentDispatchView />}
 
             {currentSection === 'universities' && <UniversitiesView />}
@@ -496,22 +432,6 @@ export default function App() {
       {/* Connectivity Status Banner */}
       <OfflineIndicator />
 
-      {/* Notifications & End of Month Financial Report Modal */}
-      <NotificationsModal
-        isOpen={isNotificationsModalOpen}
-        onClose={() => setIsNotificationsModalOpen(false)}
-        onOpenThursdaySettlement={() => {
-          setIsNotificationsModalOpen(false);
-          setIsThursdayModalOpen(true);
-        }}
-      />
-
-      {/* Thursday Weekly Driver Settlement Modal */}
-      <ThursdaySettlementModal
-        isOpen={isThursdayModalOpen}
-        onClose={() => setIsThursdayModalOpen(false)}
-        onNavigateToWeekly={handleNavigateToWeekly}
-      />
 
       {/* Free Company Document & Official Sheet Modal */}
       <CompanyDocumentModal

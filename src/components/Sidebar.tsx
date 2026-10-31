@@ -5,6 +5,7 @@ import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export type NavSection =
   | 'home'
+  | 'trip_booking'
   | 'student_dispatch'
   | 'reports'
   | 'universities'
@@ -80,14 +81,15 @@ export default function Sidebar({
     onClick?: () => void;
   };
 
-  // 1. الأقسام الأكثر استخداماً (الرئيسية في البداية، ثم تشغيل مارسيليا والصيانة ومصاريف السائقين والمحفظة)
+  // 1. الأقسام الأكثر استخداماً (الرئيسية في البداية، ثم تشغيل مارسيليا وحجز الرحلات وتشغيل الطلاب والصيانة ومصاريف السائقين والمحفظة)
   const primaryNavItems: SidebarNavItem[] = [
     { id: 'home', label: 'الرئيسية' },
+    { id: 'universities', label: 'تشغيل مارسيليا' },
+    { id: 'trip_booking', label: 'حجز الرحلات' },
     {
       id: 'student_dispatch',
       label: 'حجز وتشغيل الطلاب',
     },
-    { id: 'universities', label: 'تشغيل مارسيليا' },
     { id: 'fuel_station', label: 'حساب البنزينة' },
     { id: 'maintenance', label: 'الصيانة' },
     { id: 'driver_expenses', label: 'مصاريف السائقين', count: pendingCount },

@@ -12,6 +12,7 @@ import {
   FuelStationGasIcon,
   ExternalCarsReportIcon,
   StudentDispatchIcon,
+  TripBookingIcon,
 } from './icons/HomeIllustrations';
 import { getPendingDriverExpensesCount } from '../services/database';
 import { marsiliaLogo } from '../assets/images';
@@ -58,15 +59,15 @@ export default function HomeQuickView({ onNavigate, onOpenExternalWeekly }: Home
     };
   }, []);
 
-  // المجموعة الأولى: العمليات والتشغيل الميداني
+  // المجموعة الأولى: العمليات والتشغيل وحجز الرحلات (4 كروت)
   const operationsCards: CardItem[] = [
     { id: 'universities', title: 'تشغيل مارسيليا', icon: MarseilleOperationsIcon },
+    { id: 'trip_booking', title: 'حجز الرحلات', icon: TripBookingIcon },
     { id: 'student_dispatch', title: 'حجز وتشغيل الطلاب', icon: StudentDispatchIcon },
     { id: 'external_weekly', title: 'سيارات الخارج', icon: ExternalCarsReportIcon },
-    { id: 'hotels', title: 'الفنادق', icon: HotelsBuildingIcon },
   ];
 
-  // المجموعة الثانية: المالية والتسويات
+  // المجموعة الثانية: المالية والتسويات (4 كروت)
   const financeCards: CardItem[] = [
     {
       id: 'driver_expenses',
@@ -79,10 +80,11 @@ export default function HomeQuickView({ onNavigate, onOpenExternalWeekly }: Home
     { id: 'fuel_station', title: 'حساب البنزينة', icon: FuelStationGasIcon },
   ];
 
-  // المجموعة الثالثة: الأسطول والصيانة والتقارير
+  // المجموعة الثالثة: الأسطول والفنادق والتقارير (4 كروت)
   const fleetCards: CardItem[] = [
     { id: 'drivers', title: 'السائقين والسيارات', icon: DriversVehiclesIcon },
     { id: 'maintenance', title: 'الصيانة', icon: MaintenanceBusIcon },
+    { id: 'hotels', title: 'الفنادق', icon: HotelsBuildingIcon },
     { id: 'reports', title: 'التقارير', icon: SystemReportsIcon },
   ];
 
@@ -139,9 +141,9 @@ export default function HomeQuickView({ onNavigate, onOpenExternalWeekly }: Home
         </p>
       </div>
 
-      {/* الحاوية الرئيسية مقسمة لمجموعات بصرية بدون كتابة أي أسماء للأقسام */}
+      {/* الحاوية الرئيسية مقسمة لمجموعات متناسقة (كل 4 كروت معاً) */}
       <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-6 shadow-xs space-y-6">
-        {/* المجموعة الأولى (العمليات) */}
+        {/* المجموعة الأولى: التشغيل وحجز الرحلات (4 كروت) */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
           {operationsCards.map(renderCard)}
         </div>
@@ -149,7 +151,7 @@ export default function HomeQuickView({ onNavigate, onOpenExternalWeekly }: Home
         {/* فاصل بصري ناعم */}
         <div className="border-t border-slate-100" />
 
-        {/* المجموعة الثانية (الماليات) */}
+        {/* المجموعة الثانية: الماليات والتسويات (4 كروت) */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
           {financeCards.map(renderCard)}
         </div>
@@ -157,8 +159,8 @@ export default function HomeQuickView({ onNavigate, onOpenExternalWeekly }: Home
         {/* فاصل بصري ناعم */}
         <div className="border-t border-slate-100" />
 
-        {/* المجموعة الثالثة (الأسطول والتقارير) */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+        {/* المجموعة الثالثة: الأسطول والفنادق والتقارير (4 كروت) */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
           {fleetCards.map(renderCard)}
         </div>
       </div>

@@ -41,6 +41,12 @@ export default function UniversitiesView() {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [activeDatePreset, setActiveDatePreset] = useState<'all' | 'current_month' | 'current_week' | 'last_30_days'>('all');
+
+  // Pagination State
+  const [pageSize, setPageSize] = useState<'25' | '50' | '100' | 'all'>('50');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [isSavingInline, setIsSavingInline] = useState<boolean>(false);
 
   // Unified fuel and oil price settings
   const [pricing, setPricing] = useState<SystemPricing>(() => getSystemPricing());
@@ -210,6 +216,49 @@ export default function UniversitiesView() {
     return true;
   }).sort((a, b) => a.date.localeCompare(b.date));
 
+  const applyDatePreset = (preset: 'all' | 'current_month' | 'current_week' | 'last_30_days') => {
+    setActiveDatePreset(preset);
+    setCurrentPage(1);
+    const now = new Date();
+    if (preset === 'all') {
+      setStartDate('');
+      setEndDate('');
+      return;
+    }
+    if (preset === 'current_month') {
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const lastDay = new Date(year, now.getMonth() + 1, 0).getDate();
+      setStartDate(`${year}-${month}-01`);
+      setEndDate(`${year}-${month}-${String(lastDay).padStart(2, '0')}`);
+      return;
+    }
+    if (preset === 'current_week') {
+      const day = now.getDay();
+      const diffToSat = (day + 1) % 7;
+      const startSat = new Date(now);
+      startSat.setDate(now.getDate() - diffToSat);
+      const endFri = new Date(startSat);
+      endFri.setDate(startSat.getDate() + 6);
+      setStartDate(startSat.toISOString().split('T')[0]);
+      setEndDate(endFri.toISOString().split('T')[0]);
+      return;
+    }
+    if (preset === 'last_30_days') {
+      const past = new Date(now);
+      past.setDate(now.getDate() - 30);
+      setStartDate(past.toISOString().split('T')[0]);
+      setEndDate(now.toISOString().split('T')[0]);
+      return;
+    }
+  };
+
+  // Pagination calculation
+  const totalPages = pageSize === 'all' ? 1 : Math.max(1, Math.ceil(filteredOperations.length / Number(pageSize)));
+  const startIndex = pageSize === 'all' ? 0 : (currentPage - 1) * Number(pageSize);
+  const endIndex = pageSize === 'all' ? filteredOperations.length : Math.min(filteredOperations.length, startIndex + Number(pageSize));
+  const paginatedOperations = pageSize === 'all' ? filteredOperations : filteredOperations.slice(startIndex, endIndex);
+
   // Calculate totals matching user's formulas
   const totalFuelLiters = filteredOperations.reduce((s, op) => s + (Number(op.fuel_liters) || 0), 0);
   const totalOilJerricans = filteredOperations.reduce((s, op) => s + parseOilJerricans(op.oil_liters), 0);
@@ -348,6 +397,7 @@ export default function UniversitiesView() {
   };
 
   const handleSaveInlineAdd = async () => {
+    if (isSavingInline) return;
     const drvAmt = Number(inlineDriverAmount) || 0;
     const tollAmt = Number(inlineTollAmount) || 0;
     const opAmt = Number(inlineOperationAmount) || 0;
@@ -374,11 +424,23 @@ export default function UniversitiesView() {
       notes: inlineNotes.trim(),
     };
 
-    await createOperation(opData);
-    setIsInlineAdding(false);
-    await loadData();
-    setTableNotice('تم حفظ التشغيلة بنجاح في الجدول');
-    setTimeout(() => setTableNotice(''), 3500);
+    setIsSavingInline(true);
+    try {
+      const created = await createOperation(opData);
+      setIsInlineAdding(false);
+      if (created) {
+        setOperations((prev) => [created, ...prev.filter((o) => o.id !== created.id)]);
+      } else {
+        await loadData();
+      }
+      setTableNotice('تم حفظ التشغيلة بنجاح في الجدول');
+      setTimeout(() => setTableNotice(''), 3500);
+    } catch (err) {
+      console.error('Error saving inline add:', err);
+      await loadData();
+    } finally {
+      setIsSavingInline(false);
+    }
   };
 
   const handleStartInlineEdit = (op: Operation) => {
@@ -408,6 +470,7 @@ export default function UniversitiesView() {
   };
 
   const handleSaveInlineEdit = async (opId: string) => {
+    if (isSavingInline) return;
     const drvAmt = Number(editDriverAmount) || 0;
     const tollAmt = Number(editTollAmount) || 0;
     const opAmt = Number(editOperationAmount) || 0;
@@ -434,11 +497,21 @@ export default function UniversitiesView() {
       notes: editNotes.trim(),
     };
 
-    await updateOperation(opId, opData);
-    setEditingOpId(null);
-    await loadData();
-    setTableNotice('تم تحديث السطر وحفظ التعديلات');
-    setTimeout(() => setTableNotice(''), 3500);
+    setIsSavingInline(true);
+    try {
+      await updateOperation(opId, opData);
+      setEditingOpId(null);
+      setOperations((prev) =>
+        prev.map((o) => (o.id === opId ? { ...o, ...opData } : o))
+      );
+      setTableNotice('تم تحديث السطر وحفظ التعديلات');
+      setTimeout(() => setTableNotice(''), 3500);
+    } catch (err) {
+      console.error('Error saving inline edit:', err);
+      await loadData();
+    } finally {
+      setIsSavingInline(false);
+    }
   };
 
   const handleToggleOperationSettled = async (op: Operation) => {
@@ -701,18 +774,76 @@ export default function UniversitiesView() {
         {/* Date Filter and Search */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs">
           <div className="flex flex-wrap items-center gap-2">
+            {/* Quick Presets */}
+            <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+              <button
+                type="button"
+                onClick={() => applyDatePreset('all')}
+                className={`px-2.5 py-1 rounded-md font-bold text-2xs transition cursor-pointer ${
+                  activeDatePreset === 'all' && !startDate && !endDate
+                    ? 'bg-slate-900 text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                الكل
+              </button>
+              <button
+                type="button"
+                onClick={() => applyDatePreset('current_month')}
+                className={`px-2.5 py-1 rounded-md font-bold text-2xs transition cursor-pointer ${
+                  activeDatePreset === 'current_month'
+                    ? 'bg-slate-900 text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                الشهر الحالي
+              </button>
+              <button
+                type="button"
+                onClick={() => applyDatePreset('current_week')}
+                className={`px-2.5 py-1 rounded-md font-bold text-2xs transition cursor-pointer ${
+                  activeDatePreset === 'current_week'
+                    ? 'bg-slate-900 text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                الأسبوع الحالي
+              </button>
+              <button
+                type="button"
+                onClick={() => applyDatePreset('last_30_days')}
+                className={`px-2.5 py-1 rounded-md font-bold text-2xs transition cursor-pointer ${
+                  activeDatePreset === 'last_30_days'
+                    ? 'bg-slate-900 text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                آخر 30 يوم
+              </button>
+            </div>
+
+            <div className="h-4 w-px bg-slate-200 hidden sm:block mx-1" />
+
             <span className="text-slate-500 font-medium">من:</span>
             <input
               type="date"
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
+              onChange={(e) => {
+                setStartDate(e.target.value);
+                setActiveDatePreset('all');
+                setCurrentPage(1);
+              }}
               className="px-2.5 py-1 border border-slate-200 rounded-md bg-slate-50 outline-none focus:border-orange-500 focus:bg-white text-xs font-mono"
             />
             <span className="text-slate-500 font-medium">إلى:</span>
             <input
               type="date"
               value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
+              onChange={(e) => {
+                setEndDate(e.target.value);
+                setActiveDatePreset('all');
+                setCurrentPage(1);
+              }}
               className="px-2.5 py-1 border border-slate-200 rounded-md bg-slate-50 outline-none focus:border-orange-500 focus:bg-white text-xs font-mono"
             />
             {(startDate || endDate || searchTerm) && (
@@ -721,10 +852,12 @@ export default function UniversitiesView() {
                   setStartDate('');
                   setEndDate('');
                   setSearchTerm('');
+                  setActiveDatePreset('all');
+                  setCurrentPage(1);
                 }}
                 className="text-xs text-rose-600 font-bold hover:underline px-2 cursor-pointer"
               >
-                إعادة الضبط 
+                إعادة الضبط
               </button>
             )}
           </div>
@@ -732,8 +865,12 @@ export default function UniversitiesView() {
           <div className="w-full sm:w-64">
             <input
               type="text"
+              placeholder="بحث بالسائق، السيارة، الوجهة..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setCurrentPage(1);
+              }}
               className="w-full px-3 py-1 border border-slate-200 rounded-md bg-slate-50 text-xs outline-none focus:border-orange-500 focus:bg-white"
             />
           </div>
@@ -1115,21 +1252,21 @@ export default function UniversitiesView() {
                 </tr>
               )}
 
-              {filteredOperations.length === 0 && !isInlineAdding ? (
+              {paginatedOperations.length === 0 && !isInlineAdding ? (
                 <tr>
                   <td colSpan={13} className="py-12 text-center text-slate-400 text-xs">
-                   لا يوجد        
+                   لا توجد تشغيلات مطابقة للبحث أو الفترة المحددة
                   </td>
                 </tr>
               ) : (
-                filteredOperations.map((op, idx) => {
+                paginatedOperations.map((op, idx) => {
                   const vehicle = vehicles.find((v) => v.id === op.vehicle_id);
                   const driver = drivers.find((d) => d.id === op.driver_id);
                   const isEditing = editingOpId === op.id;
 
                   // Show weekly settlement ONLY when Thursday is recorded (after the last row of that Thursday)
                   const currentWeekThu = getWeekThursdayDate(op.date);
-                  const nextOp = filteredOperations[idx + 1];
+                  const nextOp = paginatedOperations[idx + 1];
                   const showWeeklySettlement = isDateThursday(op.date) && (!nextOp || nextOp.date !== op.date);
                   const weekSettlementKey = filterVehicleId !== 'all' ? `${filterVehicleId}_${currentWeekThu}` : currentWeekThu;
                   const isWeekSettled = Boolean(settledWeeks[weekSettlementKey] ?? settledWeeks[currentWeekThu]);
@@ -1709,6 +1846,89 @@ export default function UniversitiesView() {
               </tfoot>
             )}
           </table>
+        </div>
+
+        {/* Pagination Toolbar */}
+        <div className="p-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs select-none">
+          <div className="flex items-center gap-1.5 text-slate-600">
+            <span>عرض</span>
+            <span className="font-bold text-slate-900 font-mono">
+              {filteredOperations.length === 0 ? 0 : startIndex + 1} - {endIndex}
+            </span>
+            <span>من إجمالي</span>
+            <span className="font-bold text-slate-900 font-mono bg-white px-2 py-0.5 rounded border border-slate-200">
+              {filteredOperations.length}
+            </span>
+            <span>تشغيلة</span>
+            {pageSize !== 'all' && totalPages > 1 && (
+              <span className="text-slate-400 mr-2 text-[11px]">
+                (صفحة {currentPage} من {totalPages})
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3">
+            {/* Page Size Selector */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-slate-500 font-medium">عدد الصفوف:</span>
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(e.target.value as any);
+                  setCurrentPage(1);
+                }}
+                className="px-2 py-1 rounded bg-white border border-slate-300 font-bold text-slate-800 outline-none cursor-pointer focus:border-slate-800 text-xs"
+              >
+                <option value="25">25 صف</option>
+                <option value="50">50 صف</option>
+                <option value="100">100 صف</option>
+                <option value="all">عرض الكل (بدون صفحات)</option>
+              </select>
+            </div>
+
+            {/* Navigation Buttons */}
+            {pageSize !== 'all' && totalPages > 1 && (
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage(1)}
+                  disabled={currentPage <= 1}
+                  className="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-slate-700 transition cursor-pointer shadow-2xs text-xs"
+                  title="الصفحة الأولى"
+                >
+                  «
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={currentPage <= 1}
+                  className="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-slate-700 transition cursor-pointer shadow-2xs text-xs"
+                >
+                  السابق
+                </button>
+                <span className="px-2 text-slate-700 font-mono font-bold text-xs">
+                  {currentPage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={currentPage >= totalPages}
+                  className="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-slate-700 transition cursor-pointer shadow-2xs text-xs"
+                >
+                  التالي
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage(totalPages)}
+                  disabled={currentPage >= totalPages}
+                  className="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-slate-700 transition cursor-pointer shadow-2xs text-xs"
+                  title="الصفحة الأخيرة"
+                >
+                  »
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

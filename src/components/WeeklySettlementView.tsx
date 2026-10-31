@@ -19,6 +19,7 @@ import {
   getWeeklySettlements,
   createWeeklySettlement,
   deleteWeeklySettlement,
+  batchSettleDriverWeek,
   getVehicles,
   getUniversities,
   updateDriverExpense,
@@ -95,8 +96,8 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
   const loadWeekData = async () => {
     const [allOps, allExpenses, allPayments, allSettlements] = await Promise.all([
       getOperations({ start_date: startDate, end_date: endDate }),
-      getDriverExpenses(),
-      getDriverPayments(),
+      getDriverExpenses({ startDate, endDate }),
+      getDriverPayments({ startDate, endDate }),
       getWeeklySettlements(),
     ]);
 
@@ -271,18 +272,24 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
   };
 
   const handleConfirmFullSettlement = async () => {
-    if (!selectedDriverId || !activeDriver) return;
+    if (!selectedDriverId || !activeDriver || isSettling) return;
     setIsSettling(true);
     try {
       const deductAmt = totalAdvances > 0 ? Math.min(totalAdvances, Math.max(0, Number(advanceDeductAmount) || 0)) : 0;
       const carriedOver = totalAdvances > 0 ? Math.max(0, totalAdvances - deductAmt) : 0;
       const netPaid = totalGrossDue - deductAmt;
 
-      // 1. If an amount is carried over, adjust current week advances and create advance in next week!
+      const opIdsToSettle = driverOps.filter((o) => !o.is_settled).map((o) => o.id);
+      const expIdsToPay = driverExpenses.filter((e) => !e.is_paid || e.status !== 'paid').map((e) => e.id);
+
+      const paymentUpdates: { id: string; amount: number; notes?: string }[] = [];
+      let carriedOverAdv: { amount: number; nextWeekDate: string; description: string; notes: string } | undefined;
+
       if (carriedOver > 0) {
         const dPayments = driverPayments.filter((p) => p.driver_id === selectedDriverId);
         if (dPayments.length === 1) {
-          await updateDriverPayment(dPayments[0].id, {
+          paymentUpdates.push({
+            id: dPayments[0].id,
             amount: deductAmt,
             notes: `${dPayments[0].notes || ''} [خُصم ${deductAmt} ج.م ورُحّل ${carriedOver} ج.م للأسبوع القادم]`.trim(),
           });
@@ -292,13 +299,15 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
             if (remainingToDeduct >= p.amount) {
               remainingToDeduct -= p.amount;
             } else if (remainingToDeduct > 0) {
-              await updateDriverPayment(p.id, {
+              paymentUpdates.push({
+                id: p.id,
                 amount: remainingToDeduct,
                 notes: `${p.notes || ''} [متبقي مخصوم جزئياً]`.trim(),
               });
               remainingToDeduct = 0;
             } else {
-              await updateDriverPayment(p.id, {
+              paymentUpdates.push({
+                id: p.id,
                 amount: 0,
                 notes: `رُحّلت بالكامل للأسبوع القادم`,
               });
@@ -306,46 +315,36 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
           }
         }
 
-        // Create new advance record for next week!
-        await createDriverPayment({
-          driver_id: selectedDriverId,
+        carriedOverAdv = {
           amount: carriedOver,
-          date: nextWeekStartDate,
-          payment_method: 'نقدي',
+          nextWeekDate: nextWeekStartDate,
           description: `سلفة مرحلة من أسبوع (${startDate} إلى ${endDate})`,
           notes: `متبقي سلفة (${carriedOver} ج.م) مرحل من تسوية الأسبوع السابق للسائق ${activeDriver.name}`,
-        });
+        };
       }
 
-      // 2. Mark this week's operations as settled
-      for (const op of driverOps) {
-        if (!op.is_settled) {
-          await updateOperation(op.id, { is_settled: true });
-        }
-      }
-
-      // 3. Mark this week's driver expenses as paid
-      for (const exp of driverExpenses) {
-        if (exp.is_paid !== true && exp.status !== 'paid') {
-          await updateDriverExpense(exp.id, { is_paid: true, status: 'paid' });
-        }
-      }
-
-      // 4. Record the settlement in database
-      await createWeeklySettlement({
-        driver_id: selectedDriverId,
-        start_date: startDate,
-        end_date: endDate,
-        settled_at: getTodayString(),
-        gross_due: totalGrossDue,
-        advances_deducted: deductAmt,
-        advances_carried_over: carriedOver,
-        net_paid: netPaid,
-        notes: settlementNotes || `تسوية أسبوعية للسائق ${activeDriver.name}`,
+      // Single atomic batch operation!
+      await batchSettleDriverWeek({
+        driverId: selectedDriverId,
+        driverName: activeDriver.name,
+        startDate,
+        endDate,
+        operationIds: opIdsToSettle,
+        expenseIds: expIdsToPay,
+        paymentUpdates,
+        carriedOverAdvance: carriedOverAdv,
+        settlementRecord: {
+          driver_id: selectedDriverId,
+          start_date: startDate,
+          end_date: endDate,
+          settled_at: getTodayString(),
+          gross_due: totalGrossDue,
+          advances_deducted: deductAmt,
+          advances_carried_over: carriedOver,
+          net_paid: netPaid,
+          notes: settlementNotes || `تسوية أسبوعية للسائق ${activeDriver.name}`,
+        },
       });
-
-      window.dispatchEvent(new CustomEvent('marsilia_data_changed'));
-      window.dispatchEvent(new CustomEvent('marsilia-expenses-changed'));
 
       setSettlementSuccessMsg(
         `تمت تصفية وتسوية حساب السائق ${activeDriver.name} بنجاح للأسبوع (${startDate} إلى ${endDate})` +

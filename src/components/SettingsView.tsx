@@ -21,6 +21,7 @@ import {
   clearCustomSupabaseConfig,
   testSupabaseConnection,
   SUPABASE_SQL_SCHEMA,
+  SUPABASE_PERFORMANCE_INDEXES_SQL,
 } from '../services/supabase';
 import {
   initAuth,
@@ -137,6 +138,8 @@ export default function SettingsView() {
   const [supabaseSyncMessage, setSupabaseSyncMessage] = useState<{ success: boolean; message: string } | null>(null);
   const [showSqlSchema, setShowSqlSchema] = useState<boolean>(false);
   const [sqlCopied, setSqlCopied] = useState<boolean>(false);
+  const [showIndexesSql, setShowIndexesSql] = useState<boolean>(false);
+  const [indexesCopied, setIndexesCopied] = useState<boolean>(false);
   const [isDeduplicating, setIsDeduplicating] = useState<boolean>(false);
   const [dedupFeedback, setDedupFeedback] = useState<{ success: boolean; message: string } | null>(null);
 
@@ -718,6 +721,16 @@ export default function SettingsView() {
     }
   };
 
+  const handleCopyIndexesSql = async () => {
+    try {
+      await navigator.clipboard.writeText(SUPABASE_PERFORMANCE_INDEXES_SQL);
+      setIndexesCopied(true);
+      setTimeout(() => setIndexesCopied(false), 3000);
+    } catch {
+      // fallback
+    }
+  };
+
   const handleExecuteWipe = async () => {
     setIsClearing(true);
     setClearFeedback(null);
@@ -1067,15 +1080,50 @@ export default function SettingsView() {
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setShowSqlSchema(!showSqlSchema)}
-              className="px-3.5 py-2 text-xs font-bold text-slate-700 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition cursor-pointer flex items-center gap-1.5"
-            >
-              <FileCode2 className="w-3.5 h-3.5 text-slate-500" />
-              <span>{showSqlSchema ? 'إخفاء كود الـ SQL للمشروع' : 'عرض كود تهيئة الجداول في Supabase (SQL Script)'}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowIndexesSql(!showIndexesSql)}
+                className="px-3.5 py-2 text-xs font-bold text-emerald-800 hover:text-emerald-950 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                title="فهارس تسريع الاستعلامات والبحث بدون التأثير على أي بيانات موجودة"
+              >
+                <FileCode2 className="w-3.5 h-3.5 text-emerald-600" />
+                <span>{showIndexesSql ? 'إخفاء كود فهارس التسريع' : '⚡ تسريع قاعدة البيانات وفهارس الأداء (SQL Indexes)'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowSqlSchema(!showSqlSchema)}
+                className="px-3.5 py-2 text-xs font-bold text-slate-700 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition cursor-pointer flex items-center gap-1.5"
+              >
+                <FileCode2 className="w-3.5 h-3.5 text-slate-500" />
+                <span>{showSqlSchema ? 'إخفاء كود الـ SQL للمشروع' : 'عرض كود تهيئة الجداول في Supabase (SQL Script)'}</span>
+              </button>
+            </div>
           </div>
+
+          {/* Performance Indexes Drawer */}
+          {showIndexesSql && (
+            <div className="mt-4 p-4 rounded-xl bg-slate-900 text-slate-100 border border-emerald-900/60 font-mono text-xs animate-in fade-in">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-800">
+                <div>
+                  <span className="text-emerald-400 font-bold block">⚡ فهارس تسريع قاعدة البيانات والاستعلامات (Non-destructive Indexes):</span>
+                  <span className="text-[11px] text-slate-400">انسخ هذا الكود وشغله في Supabase SQL Editor لتسريع فتح الجداول وحسابات السائقين دون المساس بأي بيانات.</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopyIndexesSql}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer transition flex items-center gap-1.5 shrink-0 self-start sm:self-center"
+                >
+                  {indexesCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{indexesCopied ? 'تم نسخ كود الفهارس!' : 'نسخ كود فهارس التسريع'}</span>
+                </button>
+              </div>
+              <pre className="max-h-60 overflow-y-auto p-3 text-[11px] leading-relaxed text-emerald-300 bg-slate-950/80 rounded-lg">
+                {SUPABASE_PERFORMANCE_INDEXES_SQL}
+              </pre>
+            </div>
+          )}
 
           {dedupFeedback && (
             <div

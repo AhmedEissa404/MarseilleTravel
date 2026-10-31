@@ -674,3 +674,91 @@ BEGIN
         ON public.external_weekly_archives FOR ALL USING (true) WITH CHECK (true);
     END IF;
 END $$;
+
+-- ==============================================================================
+-- 16. جدول حجوزات الرحلات الخاصة والسياحة (trip_bookings)
+-- ==============================================================================
+create table if not exists trip_bookings (
+  id text primary key default gen_random_uuid()::text,
+  trip_start_date date not null,
+  trip_end_date date not null,
+  day_name text default '',
+  route text not null,
+  client_name text default '',
+  client_phone text default '',
+  vehicles_count integer default 1,
+  assigned_vehicles jsonb default '[]'::jsonb,
+  vehicle_rate numeric default 0,
+  total_amount numeric default 0,
+  deposit_amount numeric default 0,
+  deposit_receiver text default '',
+  remaining_amount numeric default 0,
+  status text default 'confirmed',
+  notes text default '',
+  client_settlement_status text default 'not_received',
+  created_at timestamp with time zone default timezone('utc'::text, now()),
+  updated_at timestamp with time zone default timezone('utc'::text, now())
+);
+
+-- ==============================================================================
+-- 17. جدول أسطول وسائقي الرحلات الخارجيين (trip_external_fleet)
+-- ==============================================================================
+create table if not exists trip_external_fleet (
+  id text primary key default gen_random_uuid()::text,
+  driver_name text not null,
+  driver_phone text default '',
+  vehicle_name text not null,
+  plate_number text default '',
+  notes text default '',
+  created_at timestamp with time zone default timezone('utc'::text, now())
+);
+
+-- سياسات الوصول الحر لجميع العمليات (مطابقة لسياسات الجداول الأخرى في المنظومة)
+alter table if exists trip_bookings enable row level security;
+alter table if exists trip_external_fleet enable row level security;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies 
+        WHERE tablename = 'trip_bookings' AND policyname = 'Allow public full access to trip_bookings'
+    ) THEN
+        CREATE POLICY "Allow public full access to trip_bookings" 
+        ON public.trip_bookings FOR ALL USING (true) WITH CHECK (true);
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies 
+        WHERE tablename = 'trip_external_fleet' AND policyname = 'Allow public full access to trip_external_fleet'
+    ) THEN
+        CREATE POLICY "Allow public full access to trip_external_fleet" 
+        ON public.trip_external_fleet FOR ALL USING (true) WITH CHECK (true);
+    END IF;
+END $$;
+
+-- فهارس تحسين سرعة البحث
+create index if not exists idx_trip_bookings_dates on trip_bookings(trip_start_date, trip_end_date);
+create index if not exists idx_trip_bookings_client on trip_bookings(client_name);
+
+-- ==============================================================================
+-- 18. فهارس تسريع الأداء والاستعلامات (Database Performance Optimization Indexes)
+-- تسرع عمليات البحث والتصفية بحسب التواريخ والسائقين والسيارات بدون التأثير على البيانات الحالية
+-- ==============================================================================
+create index if not exists idx_operations_date_driver on operations(date desc, driver_id);
+create index if not exists idx_operations_date_vehicle on operations(date desc, vehicle_id);
+create index if not exists idx_operations_type_date on operations(operation_type, date desc);
+create index if not exists idx_operations_is_settled on operations(is_settled, date desc);
+
+create index if not exists idx_driver_expenses_date_driver on driver_expenses(date desc, driver_id);
+create index if not exists idx_driver_expenses_status on driver_expenses(status, is_paid);
+
+create index if not exists idx_driver_payments_date_driver on driver_payments(date desc, driver_id);
+
+create index if not exists idx_weekly_settlements_driver_dates on weekly_settlements(driver_id, start_date desc, end_date desc);
+
+create index if not exists idx_wallet_transactions_date on wallet_transactions(date desc);
+
+create index if not exists idx_maintenance_date_vehicle on maintenance(date desc, vehicle_id);
+create index if not exists idx_fuel_station_payments_date on fuel_station_payments(date desc);
+create index if not exists idx_fuel_station_oil_date on fuel_station_oil_entries(date desc, vehicle_id);
+create index if not exists idx_student_dispatch_date on student_dispatch_records(date desc);

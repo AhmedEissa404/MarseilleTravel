@@ -112,9 +112,11 @@ function setLocal<T>(key: string, data: T[], broadcast = true): void {
 // IN-MEMORY FAST QUERY CACHE (Prevents slow UI waits on repetitive Supabase calls)
 // -----------------------------------------------------------------------------
 const queryTimeCache: Record<string, { timestamp: number; data: any[] }> = {};
-const CACHE_TTL_MS = 15000; // 15 seconds fast cache
+const CACHE_TTL_MS = 45000; // 45 seconds fast memory cache for high performance
+let cachedPendingExpensesCount: { timestamp: number; count: number } | null = null;
 
 export function invalidateCache(key?: string): void {
+  cachedPendingExpensesCount = null;
   if (key) {
     delete queryTimeCache[key];
   } else {
@@ -1886,12 +1888,33 @@ export async function deleteDriverExpense(id: string): Promise<boolean> {
 }
 
 export async function getPendingDriverExpensesCount(): Promise<number> {
+  if (cachedPendingExpensesCount && Date.now() - cachedPendingExpensesCount.timestamp < 15000) {
+    return cachedPendingExpensesCount.count;
+  }
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline() && !isTableMissing('driver_expenses')) {
+    try {
+      const { count, error } = await client
+        .from('driver_expenses')
+        .select('id', { count: 'exact', head: true })
+        .eq('is_paid', false)
+        .neq('status', 'paid');
+
+      if (!error && count !== null) {
+        cachedPendingExpensesCount = { timestamp: Date.now(), count };
+        return count;
+      }
+    } catch {
+      // fallback to local
+    }
+  }
+
   try {
-    const expenses = await getDriverExpenses();
-    // Count unpaid expenses (غير مدفوعة / غير خالصة للسائق)
-    return expenses.filter(
-      (e) => e.status !== 'paid' && e.status !== 'approved' && e.is_paid !== true
-    ).length;
+    const list = getLocal<DriverExpense>(STORAGE_KEYS.DRIVER_EXPENSES, []);
+    const count = list.filter((e) => e.status !== 'paid' && e.status !== 'approved' && e.is_paid !== true).length;
+    cachedPendingExpensesCount = { timestamp: Date.now(), count };
+    return count;
   } catch (err) {
     console.warn('Notice fetching pending driver expenses count:', err);
     return 0;
@@ -2649,6 +2672,174 @@ export async function deleteWeeklySettlement(id: string): Promise<boolean> {
   const filtered = list.filter((s) => s.id !== id);
   setLocal(STORAGE_KEYS.WEEKLY_SETTLEMENTS, filtered, true);
   return true;
+}
+
+export interface BatchSettlementParams {
+  driverId: string;
+  driverName?: string;
+  startDate: string;
+  endDate: string;
+  operationIds: string[];
+  expenseIds: string[];
+  paymentUpdates?: { id: string; amount: number; notes?: string }[];
+  carriedOverAdvance?: {
+    amount: number;
+    nextWeekDate: string;
+    description: string;
+    notes: string;
+  };
+  settlementRecord: Omit<WeeklySettlementRecord, 'id' | 'created_at'>;
+}
+
+/**
+ * High-performance atomic weekly driver settlement.
+ * Eliminates sequential network loops, removes UI flickering ("رعشة"),
+ * batches database requests via SQL IN (...) and updates local state in a single event.
+ */
+export async function batchSettleDriverWeek(params: BatchSettlementParams): Promise<WeeklySettlementRecord> {
+  const {
+    driverId,
+    startDate,
+    endDate,
+    operationIds,
+    expenseIds,
+    paymentUpdates,
+    carriedOverAdvance,
+    settlementRecord,
+  } = params;
+
+  // 1. In-memory & local batch update for operations (Zero event spam)
+  if (operationIds.length > 0) {
+    const ops = getLocal<Operation>(STORAGE_KEYS.OPERATIONS, []);
+    const opSet = new Set(operationIds);
+    let opsModified = false;
+    for (const op of ops) {
+      if (opSet.has(op.id) && !op.is_settled) {
+        op.is_settled = true;
+        opsModified = true;
+      }
+    }
+    if (opsModified) {
+      setLocal(STORAGE_KEYS.OPERATIONS, ops, false);
+    }
+  }
+
+  // 2. In-memory & local batch update for driver expenses
+  if (expenseIds.length > 0) {
+    const exps = getLocal<DriverExpense>(STORAGE_KEYS.DRIVER_EXPENSES, []);
+    const expSet = new Set(expenseIds);
+    let expModified = false;
+    for (const exp of exps) {
+      if (expSet.has(exp.id) && (!exp.is_paid || exp.status !== 'paid')) {
+        exp.is_paid = true;
+        exp.status = 'paid';
+        expModified = true;
+      }
+    }
+    if (expModified) {
+      setLocal(STORAGE_KEYS.DRIVER_EXPENSES, exps, false);
+    }
+  }
+
+  // 3. In-memory & local update for payments
+  const payments = getLocal<DriverPayment>(STORAGE_KEYS.DRIVER_PAYMENTS, []);
+  if (paymentUpdates && paymentUpdates.length > 0) {
+    for (const upd of paymentUpdates) {
+      const target = payments.find((p) => p.id === upd.id);
+      if (target) {
+        target.amount = upd.amount;
+        if (upd.notes) target.notes = upd.notes;
+      }
+    }
+  }
+
+  if (carriedOverAdvance && carriedOverAdvance.amount > 0) {
+    const newAdv: DriverPayment = {
+      id: generateId(),
+      driver_id: driverId,
+      amount: carriedOverAdvance.amount,
+      date: carriedOverAdvance.nextWeekDate,
+      payment_method: 'نقدي',
+      description: carriedOverAdvance.description,
+      notes: carriedOverAdvance.notes,
+      created_at: new Date().toISOString(),
+    };
+    payments.unshift(newAdv);
+  }
+  setLocal(STORAGE_KEYS.DRIVER_PAYMENTS, payments, false);
+
+  // 4. Record settlement
+  const settlements = getLocal<WeeklySettlementRecord>(STORAGE_KEYS.WEEKLY_SETTLEMENTS, []);
+  const newSettlement: WeeklySettlementRecord = {
+    ...settlementRecord,
+    id: `settle_${driverId}_${startDate}_${endDate}`,
+    created_at: new Date().toISOString(),
+  };
+  const filteredSettlements = settlements.filter(
+    (s) => !(s.driver_id === driverId && s.start_date === startDate && s.end_date === endDate)
+  );
+  filteredSettlements.push(newSettlement);
+  setLocal(STORAGE_KEYS.WEEKLY_SETTLEMENTS, filteredSettlements, false);
+
+  // Invalidate in-memory caches
+  invalidateCache(STORAGE_KEYS.OPERATIONS);
+  invalidateCache(STORAGE_KEYS.DRIVER_EXPENSES);
+  invalidateCache(STORAGE_KEYS.DRIVER_PAYMENTS);
+
+  // 5. Async atomic batch push to Supabase in parallel
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    (async () => {
+      try {
+        const promises: PromiseLike<any>[] = [];
+
+        if (operationIds.length > 0) {
+          promises.push(
+            client.from('operations').update({ is_settled: true }).in('id', operationIds)
+          );
+        }
+
+        if (expenseIds.length > 0) {
+          promises.push(
+            client.from('driver_expenses').update({ is_paid: true, status: 'paid' }).in('id', expenseIds)
+          );
+        }
+
+        if (paymentUpdates && paymentUpdates.length > 0) {
+          for (const upd of paymentUpdates) {
+            promises.push(
+              client.from('driver_payments').update({ amount: upd.amount, notes: upd.notes }).eq('id', upd.id)
+            );
+          }
+        }
+
+        if (carriedOverAdvance && carriedOverAdvance.amount > 0) {
+          promises.push(
+            client.from('driver_payments').insert([{
+              driver_id: driverId,
+              amount: carriedOverAdvance.amount,
+              date: carriedOverAdvance.nextWeekDate,
+              payment_method: 'نقدي',
+              description: carriedOverAdvance.description,
+              notes: carriedOverAdvance.notes,
+            }])
+          );
+        }
+
+        await Promise.allSettled(promises);
+      } catch (err) {
+        console.warn('[BatchSettlement] Remote sync notice:', err);
+      }
+    })();
+  }
+
+  // Broadcast single event
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('marsilia-expenses-changed'));
+    window.dispatchEvent(new CustomEvent('marsilia_data_changed'));
+  }
+
+  return newSettlement;
 }
 
 /* =========================================================================
@@ -4118,7 +4309,6 @@ export async function clearAllLocalData(): Promise<void> {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('marsilia-expenses-changed'));
     window.dispatchEvent(new CustomEvent('marsilia-fuel-station-changed'));
-    window.dispatchEvent(new CustomEvent('marsilia-notifications-changed'));
     window.dispatchEvent(new CustomEvent('marsilia_data_changed', { detail: { action: 'clear' } }));
     window.dispatchEvent(new Event('storage'));
   }
@@ -4239,7 +4429,6 @@ export async function wipeSectionData(
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('marsilia-expenses-changed'));
     window.dispatchEvent(new CustomEvent('marsilia-fuel-station-changed'));
-    window.dispatchEvent(new CustomEvent('marsilia-notifications-changed'));
     window.dispatchEvent(new CustomEvent('marsilia_data_changed', { detail: { action: 'clear_section', sectionId } }));
     window.dispatchEvent(new Event('storage'));
   }

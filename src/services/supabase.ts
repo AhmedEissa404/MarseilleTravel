@@ -1365,4 +1365,53 @@ create policy "Allow all for external_weekly_settlements" on external_weekly_set
 create index if not exists idx_external_weekly_settlements_updated on external_weekly_settlements(updated_at desc);
 
 COMMENT ON TABLE external_weekly_settlements IS 'كشف حساب وتصفية تشغيل سيارات الخارج الأسبوعي';
+
+-- ==============================================================================
+-- 18. فهارس تسريع الأداء والاستعلامات (Database Performance Optimization Indexes)
+-- تسرع عمليات البحث والتصفية بحسب التواريخ والسائقين والسيارات
+-- ==============================================================================
+create index if not exists idx_operations_date_driver on operations(date desc, driver_id);
+create index if not exists idx_operations_date_vehicle on operations(date desc, vehicle_id);
+create index if not exists idx_operations_type_date on operations(operation_type, date desc);
+create index if not exists idx_operations_is_settled on operations(is_settled, date desc);
+
+create index if not exists idx_driver_expenses_date_driver on driver_expenses(date desc, driver_id);
+create index if not exists idx_driver_expenses_status on driver_expenses(status, is_paid);
+
+create index if not exists idx_driver_payments_date_driver on driver_payments(date desc, driver_id);
+
+create index if not exists idx_weekly_settlements_driver_dates on weekly_settlements(driver_id, start_date desc, end_date desc);
+
+create index if not exists idx_wallet_transactions_date on wallet_transactions(date desc);
+
+create index if not exists idx_maintenance_date_vehicle on maintenance(date desc, vehicle_id);
+create index if not exists idx_fuel_station_payments_date on fuel_station_payments(date desc);
+create index if not exists idx_fuel_station_oil_date on fuel_station_oil_entries(date desc, vehicle_id);
+create index if not exists idx_student_dispatch_date on student_dispatch_records(date desc);
 `;
+
+export const SUPABASE_PERFORMANCE_INDEXES_SQL = `
+-- ==============================================================================
+-- فهارس تسريع الأداء والاستعلامات (Database Performance Indexes)
+-- شغّل هذا الكود في Supabase SQL Editor لتحسين سرعة الجداول بدون التأثير على أي بيانات
+-- ==============================================================================
+create index if not exists idx_operations_date_driver on operations(date desc, driver_id);
+create index if not exists idx_operations_date_vehicle on operations(date desc, vehicle_id);
+create index if not exists idx_operations_type_date on operations(operation_type, date desc);
+create index if not exists idx_operations_is_settled on operations(is_settled, date desc);
+
+create index if not exists idx_driver_expenses_date_driver on driver_expenses(date desc, driver_id);
+create index if not exists idx_driver_expenses_status on driver_expenses(status, is_paid);
+
+create index if not exists idx_driver_payments_date_driver on driver_payments(date desc, driver_id);
+
+create index if not exists idx_weekly_settlements_driver_dates on weekly_settlements(driver_id, start_date desc, end_date desc);
+
+create index if not exists idx_wallet_transactions_date on wallet_transactions(date desc);
+
+create index if not exists idx_maintenance_date_vehicle on maintenance(date desc, vehicle_id);
+create index if not exists idx_fuel_station_payments_date on fuel_station_payments(date desc);
+create index if not exists idx_fuel_station_oil_date on fuel_station_oil_entries(date desc, vehicle_id);
+create index if not exists idx_student_dispatch_date on student_dispatch_records(date desc);
+`.trim();
+

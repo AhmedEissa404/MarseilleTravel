@@ -1288,6 +1288,140 @@ export function StudentDispatchIcon({ className = 'w-14 h-14', ...props }: IconP
   );
 }
 
+// 14. حجز الرحلات (حافلة سياحية فاخرة تنطلق نحو الوجهة الساحلية مع تذكرة وتقويم الحجز المؤكد ودبوس الموقع الذهبي)
+export function TripBookingIcon({ className = 'w-14 h-14', ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 120 120"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      {...props}
+    >
+      <defs>
+        <linearGradient id="tbNavy" x1="0" y1="0" x2="1" y2="1">
+          <stop stopColor="#1E3A5F" />
+          <stop offset="1" stopColor="#0B1E36" />
+        </linearGradient>
+        <linearGradient id="tbGold" x1="0" y1="0" x2="1" y2="1">
+          <stop stopColor="#F59E0B" />
+          <stop offset="1" stopColor="#D97706" />
+        </linearGradient>
+        <linearGradient id="tbGlass" x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="#38BDF8" stopOpacity="0.9" />
+          <stop offset="1" stopColor="#0284C7" stopOpacity="0.95" />
+        </linearGradient>
+        <linearGradient id="tbSunset" x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="#FEF3C7" />
+          <stop offset="1" stopColor="#E2E8F0" />
+        </linearGradient>
+        <filter id="tbShadow" x="-10%" y="-10%" width="125%" height="130%">
+          <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" floodColor="#0F172A" floodOpacity="0.15" />
+        </filter>
+      </defs>
+
+      {/* Scenic Travel Horizon Backdrop */}
+      <g filter="url(#tbShadow)">
+        <ellipse cx="60" cy="50" rx="44" ry="34" fill="url(#tbSunset)" />
+        {/* Coastal Dunes / Mountains in Distance */}
+        <path d="M22 66 Q40 48 58 64 Q76 46 98 66 Z" fill="#CBD5E1" opacity="0.6" />
+        <path d="M30 68 Q52 54 74 67 Q88 56 100 68 Z" fill="#94A3B8" opacity="0.5" />
+        {/* Golden Sun on Horizon */}
+        <circle cx="78" cy="38" r="8" fill="url(#tbGold)" />
+      </g>
+
+      {/* Booking Calendar Ticket / Voucher Badge at Top Left */}
+      <g filter="url(#tbShadow)">
+        <rect x="18" y="14" width="34" height="40" rx="4" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.5" />
+        {/* Calendar Red/Navy Top Strip */}
+        <path d="M18 18 C18 15.8 19.8 14 22 14 L48 14 C50.2 14 52 15.8 52 18 L52 24 L18 24 Z" fill="url(#tbNavy)" />
+        {/* Calendar Binders */}
+        <rect x="24" y="11" width="3" height="6" rx="1.5" fill="#F59E0B" />
+        <rect x="43" y="11" width="3" height="6" rx="1.5" fill="#F59E0B" />
+        {/* Confirmed Trip Green Checkmark Badge */}
+        <circle cx="35" cy="36" r="10" fill="#ECFDF5" stroke="#10B981" strokeWidth="1.5" />
+        <path d="M30 36 L33.5 39.5 L40 33" stroke="#059669" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        {/* Booking lines */}
+        <rect x="23" y="47" width="24" height="2" rx="1" fill="#94A3B8" />
+      </g>
+
+      {/* Golden Destination Map Pin */}
+      <g filter="url(#tbShadow)">
+        <path
+          d="M94 20 C88.5 20 84 24.5 84 30 C84 38 94 47 94 47 C94 47 104 38 104 30 C104 24.5 99.5 20 94 20 Z"
+          fill="url(#tbGold)"
+        />
+        <circle cx="94" cy="29" r="3.5" fill="#FFFFFF" />
+      </g>
+
+      {/* S-Highway Path */}
+      <path
+        d="M10 88 C32 88 44 76 68 76 C88 76 98 84 114 84"
+        stroke="#334155"
+        strokeWidth="4"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <path
+        d="M14 88 C34 88 44 76 68 76 C88 76 98 84 110 84"
+        stroke="#F8FAFC"
+        strokeWidth="1.2"
+        strokeDasharray="3 3"
+        fill="none"
+      />
+
+      {/* High-Deck VIP Tourism Bus in Foreground */}
+      <g filter="url(#tbShadow)">
+        {/* Ground shadow */}
+        <ellipse cx="64" cy="106" rx="42" ry="4" fill="#0F172A" fillOpacity="0.22" />
+
+        {/* Bus Body */}
+        <path
+          d="M20 74 C20 66 26 58 36 57 L90 57 C98 57 103 62 105 69 L106 97 C106 100 104 102 101 102 L26 102 C22.7 102 20 99.3 20 96 Z"
+          fill="url(#tbNavy)"
+        />
+
+        {/* Aerodynamic Roof & Luggage AC Pod */}
+        <path d="M38 54 C42 53 76 53 84 54 L86 57 L36 57 Z" fill="#334155" />
+        <rect x="52" y="52" width="22" height="4" rx="2" fill="#475569" />
+
+        {/* Panoramic Side Windows */}
+        <rect x="32" y="62" width="14" height="11" rx="1.5" fill="url(#tbGlass)" />
+        <rect x="49" y="62" width="14" height="11" rx="1.5" fill="url(#tbGlass)" />
+        <rect x="66" y="62" width="14" height="11" rx="1.5" fill="url(#tbGlass)" />
+        {/* Front Curved Windshield */}
+        <path d="M83 62 L98 63 C100 66 101 70 99 73 L83 73 Z" fill="url(#tbGlass)" />
+
+        {/* Passenger Silhouettes */}
+        <circle cx="39" cy="67" r="2.2" fill="#0B1E36" opacity="0.6" />
+        <circle cx="56" cy="67" r="2.2" fill="#0B1E36" opacity="0.6" />
+        <circle cx="73" cy="67" r="2.2" fill="#0B1E36" opacity="0.6" />
+
+        {/* Golden Tourism Speed Stripe */}
+        <path d="M20 80 L102 80 L103 83 L20 83 Z" fill="url(#tbGold)" />
+
+        {/* Lower Luggage Compartment Doors Handles */}
+        <line x1="34" y1="91" x2="44" y2="91" stroke="#94A3B8" strokeWidth="1.2" strokeLinecap="round" />
+        <line x1="52" y1="91" x2="62" y2="91" stroke="#94A3B8" strokeWidth="1.2" strokeLinecap="round" />
+        <line x1="70" y1="91" x2="80" y2="91" stroke="#94A3B8" strokeWidth="1.2" strokeLinecap="round" />
+
+        {/* Headlight & Indicator */}
+        <circle cx="102" cy="89" r="2.5" fill="#FEF08A" />
+        <rect x="103" y="93" width="2" height="3" rx="0.8" fill="#F59E0B" />
+
+        {/* Wheels */}
+        <circle cx="36" cy="101" r="7" fill="#0B132B" />
+        <circle cx="36" cy="101" r="3.5" fill="#CBD5E1" />
+        <circle cx="36" cy="101" r="1.5" fill="#0B132B" />
+
+        <circle cx="86" cy="101" r="7" fill="#0B132B" />
+        <circle cx="86" cy="101" r="3.5" fill="#CBD5E1" />
+        <circle cx="86" cy="101" r="1.5" fill="#0B132B" />
+      </g>
+    </svg>
+  );
+}
+
 
 
 
