@@ -3,7 +3,6 @@ import {
   TripBooking,
   ExternalTripFleet,
   ClientStatementSummary,
-  TripBookingStatus,
 } from '../types/tripBooking';
 import { Driver, Vehicle } from '../types';
 import { getDrivers, getVehicles } from '../services/database';
@@ -16,11 +15,9 @@ import {
   deleteExternalTripFleet,
   computeClientStatement,
   formatDateDMY,
-  generateDateRange,
   isDateWithinTrip,
   getArabicDayName,
   exportTripBookingsToExcel,
-  SUPABASE_TRIP_BOOKINGS_SQL,
 } from '../services/tripBookingService';
 import {
   printTripBookingsTable,
@@ -28,33 +25,22 @@ import {
   printFleetSchedule,
 } from '../utils/printTripBookings';
 import TripBookingModal from './TripBookingModal';
-import { formatCurrency, formatNumber } from '../utils/arabic';
+import { formatNumber } from '../utils/arabic';
 import {
   Car,
   Calendar,
   Search,
   Plus,
-  Filter,
   Printer,
   Download,
   Trash2,
   Edit2,
-  CheckCircle2,
-  Clock,
-  UserCheck,
-  ChevronRight,
-  ChevronLeft,
-  Copy,
-  Check,
-  Database,
   FileSpreadsheet,
   Users,
-  AlertCircle,
-  TrendingUp,
 } from 'lucide-react';
 
 export default function TripBookingView() {
-  const [activeTab, setActiveTab] = useState<'bookings' | 'calendar' | 'clients' | 'fleet' | 'sql'>('bookings');
+  const [activeTab, setActiveTab] = useState<'bookings' | 'calendar' | 'clients' | 'fleet'>('bookings');
 
   // Core Data
   const [bookings, setBookings] = useState<TripBooking[]>([]);
@@ -73,20 +59,34 @@ export default function TripBookingView() {
   const [editingBooking, setEditingBooking] = useState<TripBooking | null>(null);
   const [bookingInitialDate, setBookingInitialDate] = useState<string>('');
 
-  // Calendar Schedule State
-  const getTodayISO = () => new Date().toISOString().split('T')[0];
-  const [calendarStartDate, setCalendarStartDate] = useState<string>(() => {
+  // Calendar Schedule State - Default to full current month
+  const getCurrentMonthStr = () => {
     const today = new Date();
-    today.setDate(today.getDate() - 3); // show 3 days back to present
-    return today.toISOString().split('T')[0];
-  });
-  const [calendarDaysCount, setCalendarDaysCount] = useState<number>(15);
+    const y = today.getFullYear();
+    const m = String(today.getMonth() + 1).padStart(2, '0');
+    return `${y}-${m}`;
+  };
+
+  const getMonthDateRange = (monthStr: string) => {
+    const [yStr, mStr] = monthStr.split('-');
+    const year = parseInt(yStr, 10);
+    const month = parseInt(mStr, 10);
+    const lastDay = new Date(year, month, 0).getDate();
+    return {
+      start: `${year}-${String(month).padStart(2, '0')}-01`,
+      end: `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`,
+    };
+  };
+
+  const currentMonthStr = getCurrentMonthStr();
+  const initialMonthRange = getMonthDateRange(currentMonthStr);
+  const [scheduleMonth, setScheduleMonth] = useState<string>(currentMonthStr);
+  const [scheduleStartDate, setScheduleStartDate] = useState<string>(initialMonthRange.start);
+  const [scheduleEndDate, setScheduleEndDate] = useState<string>(initialMonthRange.end);
+  const [scheduleVehicleFilter, setScheduleVehicleFilter] = useState<string>('all');
 
   // Client Statements State
   const [selectedClient, setSelectedClient] = useState<string>('');
-
-  // SQL Copy State
-  const [isSqlCopied, setIsSqlCopied] = useState<boolean>(false);
 
   // Load Data
   const loadAllData = async () => {
@@ -212,10 +212,34 @@ export default function TripBookingView() {
     return list;
   }, [companyVehicles, companyDrivers, externalFleet]);
 
-  // Calendar dates
+  // Calendar dates based on scheduleStartDate and scheduleEndDate
   const calendarDates = useMemo(() => {
-    return generateDateRange(calendarStartDate, calendarDaysCount);
-  }, [calendarStartDate, calendarDaysCount]);
+    if (!scheduleStartDate || !scheduleEndDate || scheduleStartDate > scheduleEndDate) {
+      return [];
+    }
+    const dates: string[] = [];
+    const [sy, sm, sd] = scheduleStartDate.split('-').map(Number);
+    const [ey, em, ed] = scheduleEndDate.split('-').map(Number);
+    const current = new Date(sy, sm - 1, sd);
+    const end = new Date(ey, em - 1, ed);
+
+    while (current <= end) {
+      const yStr = current.getFullYear();
+      const mStr = String(current.getMonth() + 1).padStart(2, '0');
+      const dStr = String(current.getDate()).padStart(2, '0');
+      dates.push(`${yStr}-${mStr}-${dStr}`);
+      current.setDate(current.getDate() + 1);
+    }
+    return dates;
+  }, [scheduleStartDate, scheduleEndDate]);
+
+  // Filtered fleet for schedule
+  const displayedFleetForSchedule = useMemo(() => {
+    if (scheduleVehicleFilter === 'all') return allFleetForSchedule;
+    return allFleetForSchedule.filter(
+      (v) => v.id === scheduleVehicleFilter || v.name === scheduleVehicleFilter
+    );
+  }, [allFleetForSchedule, scheduleVehicleFilter]);
 
   // Availability matrix: date -> vehicleName -> { isBooked, route, bookingId }
   const availabilityMatrix = useMemo(() => {
@@ -292,52 +316,45 @@ export default function TripBookingView() {
     await loadAllData();
   };
 
-  const handleCopySql = () => {
-    navigator.clipboard.writeText(SUPABASE_TRIP_BOOKINGS_SQL);
-    setIsSqlCopied(true);
-    setTimeout(() => setIsSqlCopied(false), 2500);
+  const handleScheduleMonthChange = (monthStr: string) => {
+    setScheduleMonth(monthStr);
+    if (monthStr) {
+      const range = getMonthDateRange(monthStr);
+      setScheduleStartDate(range.start);
+      setScheduleEndDate(range.end);
+    }
   };
 
-  // Shift Calendar Date
-  const handleShiftCalendar = (days: number) => {
-    const [y, m, d] = calendarStartDate.split('-').map(Number);
-    const date = new Date(y, m - 1, d);
-    date.setDate(date.getDate() + days);
-    const yStr = date.getFullYear();
-    const mStr = String(date.getMonth() + 1).padStart(2, '0');
-    const dStr = String(date.getDate()).padStart(2, '0');
-    setCalendarStartDate(`${yStr}-${mStr}-${dStr}`);
+  const handleResetToCurrentMonth = () => {
+    const currentM = getCurrentMonthStr();
+    setScheduleMonth(currentM);
+    const range = getMonthDateRange(currentM);
+    setScheduleStartDate(range.start);
+    setScheduleEndDate(range.end);
   };
 
   return (
     <div className="max-w-7xl mx-auto py-4 sm:py-6 space-y-6" dir="rtl">
       {/* Top Header */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center shadow-md">
-            <Car className="w-6 h-6" />
+          <div className="w-10 h-10 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center shadow-xs">
+            <Car className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-              <span>حجز وتشغيل الرحلات</span>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold border border-amber-200">
-                سياحة ورحلات خاصة
-              </span>
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+              حجز وتشغيل الرحلات
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 font-medium">
-              جدول تشغيل الرحلات اليومية، كشف شغل العربيات، ومطابقات حسابات العملاء والوسطاء
-            </p>
           </div>
         </div>
 
-        {/* Quick Main Action */}
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <button
             onClick={() => handleOpenAddModal()}
-            className="flex-1 sm:flex-none px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
+            className="flex-1 sm:flex-none px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs transition cursor-pointer"
           >
             <Plus className="w-4 h-4 text-amber-400" />
-            <span>تسجيل حجز رحلة جديدة</span>
+            <span>حجز رحلة جديدة</span>
           </button>
         </div>
       </div>
@@ -348,12 +365,12 @@ export default function TripBookingView() {
           onClick={() => setActiveTab('bookings')}
           className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 cursor-pointer ${
             activeTab === 'bookings'
-              ? 'bg-slate-900 text-white shadow-sm'
+              ? 'bg-slate-900 text-white shadow-xs'
               : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
           }`}
         >
           <FileSpreadsheet className="w-4 h-4" />
-          <span>جدول حجوزات الرحلات</span>
+          <span>حجوزات الرحلات</span>
           <span className="px-1.5 py-0.2 rounded-md bg-white/20 text-xs">
             {bookings.length}
           </span>
@@ -363,24 +380,24 @@ export default function TripBookingView() {
           onClick={() => setActiveTab('calendar')}
           className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 cursor-pointer ${
             activeTab === 'calendar'
-              ? 'bg-slate-900 text-white shadow-sm'
+              ? 'bg-slate-900 text-white shadow-xs'
               : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
           }`}
         >
           <Calendar className="w-4 h-4" />
-          <span>جدول شغل العربيات (المصفوفة)</span>
+          <span>جدول شغل العربيات</span>
         </button>
 
         <button
           onClick={() => setActiveTab('clients')}
           className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 cursor-pointer ${
             activeTab === 'clients'
-              ? 'bg-slate-900 text-white shadow-sm'
+              ? 'bg-slate-900 text-white shadow-xs'
               : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
           }`}
         >
-          <TrendingUp className="w-4 h-4" />
-          <span>كشف حساب العملاء والوسطاء</span>
+          <Users className="w-4 h-4" />
+          <span>كشف حساب العملاء</span>
           {clientOptions.length > 0 && (
             <span className="px-1.5 py-0.2 rounded-md bg-amber-500 text-slate-950 text-xs font-bold">
               {clientOptions.length}
@@ -392,29 +409,17 @@ export default function TripBookingView() {
           onClick={() => setActiveTab('fleet')}
           className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 cursor-pointer ${
             activeTab === 'fleet'
-              ? 'bg-slate-900 text-white shadow-sm'
+              ? 'bg-slate-900 text-white shadow-xs'
               : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
           }`}
         >
-          <Users className="w-4 h-4" />
+          <Car className="w-4 h-4" />
           <span>سائقي وسيارات الخارج</span>
           {externalFleet.length > 0 && (
             <span className="px-1.5 py-0.2 rounded-md bg-slate-200 text-slate-800 text-xs">
               {externalFleet.length}
             </span>
           )}
-        </button>
-
-        <button
-          onClick={() => setActiveTab('sql')}
-          className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 cursor-pointer ${
-            activeTab === 'sql'
-              ? 'bg-slate-900 text-white shadow-sm'
-              : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <Database className="w-4 h-4 text-emerald-600" />
-          <span>كود SQL لـ Supabase</span>
         </button>
       </div>
 
@@ -676,56 +681,73 @@ export default function TripBookingView() {
         </div>
       )}
 
-      {/* TAB 2: CALENDAR SCHEDULE MATRIX (Matching Pages 9-18 of the PDF) */}
+      {/* TAB 2: CALENDAR SCHEDULE MATRIX */}
       {activeTab === 'calendar' && (
         <div className="space-y-4">
           <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
+              {/* Month Filter - Defaults to Current Month */}
               <div className="flex items-center gap-2">
                 <label className="text-xs font-bold text-slate-700 whitespace-nowrap">
-                  يبدأ من يوم:
+                  الشهر:
                 </label>
                 <input
-                  type="date"
-                  value={calendarStartDate}
-                  onChange={(e) => setCalendarStartDate(e.target.value)}
-                  className="px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold bg-slate-50 focus:bg-white"
+                  type="month"
+                  value={scheduleMonth}
+                  onChange={(e) => handleScheduleMonthChange(e.target.value)}
+                  className="px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold bg-slate-50 focus:bg-white focus:outline-none"
                 />
               </div>
 
+              {/* Reset to Current Month */}
+              <button
+                type="button"
+                onClick={handleResetToCurrentMonth}
+                className="px-3 py-1.5 text-xs font-bold rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition cursor-pointer"
+              >
+                الشهر الحالي
+              </button>
+
+              {/* Custom Date Range */}
               <div className="flex items-center gap-1.5">
-                <button
-                  onClick={() => handleShiftCalendar(-7)}
-                  className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700"
-                  title="أسبوع للخلف"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => setCalendarStartDate(getTodayISO())}
-                  className="px-2.5 py-1 text-xs font-bold rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700"
-                >
-                  اليوم
-                </button>
-                <button
-                  onClick={() => handleShiftCalendar(7)}
-                  className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700"
-                  title="أسبوع للأمام"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
+                <span className="text-xs text-slate-500 font-bold">من:</span>
+                <input
+                  type="date"
+                  value={scheduleStartDate}
+                  onChange={(e) => {
+                    setScheduleStartDate(e.target.value);
+                    setScheduleMonth('');
+                  }}
+                  className="px-2 py-1 border border-slate-300 rounded-lg text-xs font-bold bg-slate-50 focus:bg-white"
+                />
+                <span className="text-xs text-slate-500 font-bold">إلى:</span>
+                <input
+                  type="date"
+                  value={scheduleEndDate}
+                  onChange={(e) => {
+                    setScheduleEndDate(e.target.value);
+                    setScheduleMonth('');
+                  }}
+                  className="px-2 py-1 border border-slate-300 rounded-lg text-xs font-bold bg-slate-50 focus:bg-white"
+                />
               </div>
 
+              {/* Vehicle Filter */}
               <div className="flex items-center gap-2">
-                <label className="text-xs font-bold text-slate-700">المدة المعروضة:</label>
+                <label className="text-xs font-bold text-slate-700 whitespace-nowrap">
+                  السيارة:
+                </label>
                 <select
-                  value={calendarDaysCount}
-                  onChange={(e) => setCalendarDaysCount(parseInt(e.target.value, 10))}
-                  className="px-2.5 py-1.5 border border-slate-300 rounded-xl text-xs font-bold bg-slate-50"
+                  value={scheduleVehicleFilter}
+                  onChange={(e) => setScheduleVehicleFilter(e.target.value)}
+                  className="px-2.5 py-1.5 border border-slate-300 rounded-xl text-xs font-bold bg-slate-50 focus:bg-white focus:outline-none"
                 >
-                  <option value={10}>10 أيام</option>
-                  <option value={15}>15 يوم</option>
-                  <option value={30}>شهر كامل (30 يوم)</option>
+                  <option value="all">جميع السيارات ({allFleetForSchedule.length})</option>
+                  {allFleetForSchedule.map((veh) => (
+                    <option key={veh.id} value={veh.id}>
+                      {veh.name} {veh.driverName ? `(${veh.driverName})` : ''}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
@@ -733,7 +755,7 @@ export default function TripBookingView() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() =>
-                  printFleetSchedule(calendarDates, allFleetForSchedule, availabilityMatrix)
+                  printFleetSchedule(calendarDates, displayedFleetForSchedule, availabilityMatrix)
                 }
                 className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-xs cursor-pointer"
               >
@@ -755,7 +777,7 @@ export default function TripBookingView() {
                     <th className="py-3 px-3 text-center border border-slate-800 w-20">
                       اليوم
                     </th>
-                    {allFleetForSchedule.map((veh) => (
+                    {displayedFleetForSchedule.map((veh) => (
                       <th
                         key={veh.id}
                         className="py-3 px-2 text-center border border-slate-800 min-w-[120px]"
@@ -771,67 +793,74 @@ export default function TripBookingView() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
-                  {calendarDates.map((dateStr) => {
-                    const dayName = getArabicDayName(dateStr);
-                    const isFriday = dayName === 'الجمعة';
-                    const isThursday = dayName === 'الخميس';
-                    const isToday = dateStr === getTodayISO();
+                  {calendarDates.length === 0 ? (
+                    <tr>
+                      <td colSpan={displayedFleetForSchedule.length + 2} className="py-8 text-center text-slate-400 font-bold">
+                        يرجى تحديد فترة زمنية صحيحة لعرض جدول شغل العربيات.
+                      </td>
+                    </tr>
+                  ) : (
+                    calendarDates.map((dateStr) => {
+                      const dayName = getArabicDayName(dateStr);
+                      const isFriday = dayName === 'الجمعة';
+                      const isToday = dateStr === new Date().toISOString().split('T')[0];
 
-                    return (
-                      <tr
-                        key={dateStr}
-                        className={`${
-                          isToday
-                            ? 'bg-amber-50/70 font-semibold'
-                            : isFriday
-                            ? 'bg-slate-50/90'
-                            : 'hover:bg-slate-50/50'
-                        } transition-colors`}
-                      >
-                        <td className="py-2.5 px-3 text-center font-mono font-bold text-slate-900 border border-slate-200 sticky right-0 bg-white shadow-xs z-10 whitespace-nowrap">
-                          {formatDateDMY(dateStr)}
-                        </td>
-                        <td
-                          className={`py-2.5 px-3 text-center font-bold border border-slate-200 ${
-                            isFriday ? 'text-amber-700' : 'text-slate-700'
-                          }`}
+                      return (
+                        <tr
+                          key={dateStr}
+                          className={`${
+                            isToday
+                              ? 'bg-amber-50/70 font-semibold'
+                              : isFriday
+                              ? 'bg-slate-50/90'
+                              : 'hover:bg-slate-50/50'
+                          } transition-colors`}
                         >
-                          {dayName}
-                        </td>
-                        {allFleetForSchedule.map((veh) => {
-                          const status = availabilityMatrix[dateStr]?.[veh.name];
-                          const isBooked = Boolean(status?.isBooked);
+                          <td className="py-2.5 px-3 text-center font-mono font-bold text-slate-900 border border-slate-200 sticky right-0 bg-white shadow-xs z-10 whitespace-nowrap">
+                            {formatDateDMY(dateStr)}
+                          </td>
+                          <td
+                            className={`py-2.5 px-3 text-center font-bold border border-slate-200 ${
+                              isFriday ? 'text-amber-700' : 'text-slate-700'
+                            }`}
+                          >
+                            {dayName}
+                          </td>
+                          {displayedFleetForSchedule.map((veh) => {
+                            const status = availabilityMatrix[dateStr]?.[veh.name];
+                            const isBooked = Boolean(status?.isBooked);
 
-                          return (
-                            <td
-                              key={`${dateStr}_${veh.id}`}
-                              className="py-2 px-2 text-center border border-slate-200 text-xs"
-                            >
-                              {isBooked ? (
-                                <button
-                                  type="button"
-                                  onClick={() => status?.booking && handleEditBooking(status.booking)}
-                                  className="w-full px-2 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-900 font-bold border border-rose-300 transition text-[11px] block truncate shadow-2xs"
-                                  title={`محجوزة لـ: ${status?.route || ''} (اضغط للتعديل)`}
-                                >
-                                  {status?.route || 'محجوزة'}
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenAddModal(dateStr)}
-                                  className="w-full px-2 py-1.5 rounded-lg text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 border border-transparent hover:border-emerald-200 font-semibold transition text-[11px] block"
-                                  title={`العربية فاضية يوم ${dayName} ${formatDateDMY(dateStr)} - اضغط للحجز`}
-                                >
-                                  فاضية
-                                </button>
-                              )}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    );
-                  })}
+                            return (
+                              <td
+                                key={`${dateStr}_${veh.id}`}
+                                className="py-2 px-2 text-center border border-slate-200 text-xs"
+                              >
+                                {isBooked ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => status?.booking && handleEditBooking(status.booking)}
+                                    className="w-full px-2 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-900 font-bold border border-rose-300 transition text-[11px] block truncate shadow-2xs cursor-pointer"
+                                    title={`محجوزة لـ: ${status?.route || ''} (اضغط للتعديل)`}
+                                  >
+                                    {status?.route || 'محجوزة'}
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenAddModal(dateStr)}
+                                    className="w-full px-2 py-1.5 rounded-lg text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 border border-transparent hover:border-emerald-200 font-semibold transition text-[11px] block cursor-pointer"
+                                    title={`العربية فاضية يوم ${dayName} ${formatDateDMY(dateStr)} - اضغط للحجز`}
+                                  >
+                                    فاضية
+                                  </button>
+                                )}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>
@@ -1015,42 +1044,34 @@ export default function TripBookingView() {
 
       {/* TAB 4: EXTERNAL TRIP FLEET */}
       {activeTab === 'fleet' && (
-        <div className="space-y-5">
+        <div className="space-y-4">
           <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex items-center justify-between">
-            <div>
-              <h2 className="text-base font-bold text-slate-900">
-                سائقي وسيارات الرحلات الخارجية
-              </h2>
-              <p className="text-xs text-slate-500">
-                إضافة سيارات وسائقين من خارج الشركة للعمل في مشاوير السياحة والرحلات الخاصة دون خلطهم بالجامعات
-              </p>
-            </div>
+            <h2 className="text-base font-bold text-slate-900">
+              سائقي وسيارات الرحلات الخارجية
+            </h2>
             <button
               onClick={() => handleOpenAddModal()}
-              className="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition"
+              className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4 text-amber-400" />
               <span>إضافة سائق خارجي</span>
             </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {externalFleet.length === 0 ? (
-              <div className="col-span-full bg-white border border-slate-200 rounded-2xl p-8 text-center text-slate-400">
-                لم يتم تسجيل أي سيارات خارجية بعد. يمكنك إضافة سائق خارجي بسهولة من خلال نافذة حجز الرحلة أو هذا الزر.
+              <div className="col-span-full bg-white border border-slate-200 rounded-2xl p-8 text-center text-slate-400 font-medium">
+                لم يتم تسجيل أي سيارات خارجية بعد.
               </div>
             ) : (
               externalFleet.map((ext) => (
                 <div
                   key={ext.id}
-                  className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs space-y-3 relative hover:border-slate-400 transition"
+                  className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs space-y-2 relative hover:border-slate-400 transition"
                 >
                   <div className="flex items-start justify-between">
                     <div>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200">
-                        سائق خارجي للرحلات
-                      </span>
-                      <h3 className="text-base font-black text-slate-900 mt-1">
+                      <h3 className="text-base font-black text-slate-900">
                         {ext.driverName}
                       </h3>
                       {ext.driverPhone && (
@@ -1061,7 +1082,7 @@ export default function TripBookingView() {
                     </div>
                     <button
                       onClick={() => handleDeleteExternalFleet(ext.id)}
-                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
+                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
                       title="حذف"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -1081,56 +1102,6 @@ export default function TripBookingView() {
                 </div>
               ))
             )}
-          </div>
-        </div>
-      )}
-
-      {/* TAB 5: SUPABASE SQL QUERY (Safe, Non-Destructive) */}
-      {activeTab === 'sql' && (
-        <div className="space-y-4">
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-              <div>
-                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <Database className="w-5 h-5 text-emerald-600" />
-                  <span>استعلام SQL مخصص لقسم حجز الرحلات (Supabase Migration)</span>
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  هذا الاستعلام آمن تماماً وينشئ جداول قسم الرحلات فقط دون المساس بأي بيانات موجودة مسبقاً
-                </p>
-              </div>
-
-              <button
-                onClick={handleCopySql}
-                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-xs transition cursor-pointer"
-              >
-                {isSqlCopied ? (
-                  <>
-                    <Check className="w-4 h-4 text-emerald-400" />
-                    <span>تم النسخ بنجاح!</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-4 h-4 text-amber-400" />
-                    <span>نسخ كود SQL بالكامل</span>
-                  </>
-                )}
-              </button>
-            </div>
-
-            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 space-y-1">
-              <p className="font-bold">تعليمات سريعة لتشغيل الكود في Supabase:</p>
-              <ol className="list-decimal list-inside space-y-0.5 text-[11px]">
-                <li>اضغط على زر <strong>"نسخ كود SQL بالكامل"</strong> بالأعلى.</li>
-                <li>افتح لوحة تحكم مشروعك في <strong>Supabase</strong> ثم انتقل إلى قسم <strong>SQL Editor</strong>.</li>
-                <li>ألصق الكود واضغط <strong>Run</strong>.</li>
-                <li>النظام يعمل حالياً بكل كفاءة محلياً (Offline) وسيقوم بالمزامنة تلقائياً بمجرد تشغيل الكود في Supabase.</li>
-              </ol>
-            </div>
-
-            <pre className="p-4 bg-slate-950 text-emerald-300 font-mono text-xs rounded-xl overflow-x-auto max-h-[450px] leading-relaxed border border-slate-800" dir="ltr">
-              {SUPABASE_TRIP_BOOKINGS_SQL}
-            </pre>
           </div>
         </div>
       )}

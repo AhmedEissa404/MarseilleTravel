@@ -39,6 +39,9 @@ import {
   formatOwedAmount,
   parseOilJerricans,
   toArabicDigits,
+  isActualOperation,
+  isFuelOnlyDay,
+  isMaintenanceDay,
 } from '../utils/arabic';
 import { exportElementToPdf } from '../utils/pdfExport';
 import { printOfficialReport, printExactSummaryReport } from '../utils/printReport';
@@ -899,8 +902,13 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
       });
       const vehiclesDriven = Array.from(vehicleIdSet).map((vId) => vehiclesMap.get(vId)?.name || 'غير محدد');
 
-      const uniOpsCount = dOps.filter((o) => o.operation_type === 'university').length;
-      const tripOpsCount = dOps.filter((o) => o.operation_type === 'trip').length;
+      const actualOps = dOps.filter(isActualOperation);
+      const actualUniOps = dOps.filter((o) => o.operation_type === 'university' && isActualOperation(o));
+      const actualTripOps = dOps.filter((o) => o.operation_type === 'trip' && isActualOperation(o));
+
+      const uniOpsCount = actualUniOps.length;
+      const tripOpsCount = actualTripOps.length;
+      const totalOpsCount = actualOps.length;
 
       const totalDriverPay = dOps.reduce((sum, o) => sum + (Number(o.driver_amount) || 0), 0);
       const totalTolls = dOps.reduce((sum, o) => sum + (Number(o.toll_amount) || 0), 0);
@@ -910,13 +918,15 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
       const totalEntitled = totalDriverPayWithTolls + totalReimbursedExpenses;
       const totalAdvancesPaid = dPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
       const remainingBalance = totalEntitled - totalAdvancesPaid;
+      const hasWorked = actualOps.length > 0 || totalDriverPayWithTolls > 0;
 
       return {
         driver,
         vehiclesDriven,
         uniOpsCount,
         tripOpsCount,
-        totalOpsCount: dOps.length,
+        totalOpsCount,
+        hasWorked,
         totalDriverPay,
         totalTolls,
         totalDriverPayWithTolls,
@@ -928,7 +938,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
         expenses: dExpenses,
         payments: dPayments,
       };
-    }).filter((d) => d.totalOpsCount > 0 || d.totalReimbursedExpenses > 0 || d.totalAdvancesPaid > 0);
+    }).filter((d) => d.hasWorked || d.totalReimbursedExpenses > 0 || d.totalAdvancesPaid > 0);
   }, [drivers, filteredOps, filteredExpenses, filteredPayments, vehiclesMap]);
 
   const displayedDriverAuditList = useMemo(() => {
@@ -1207,13 +1217,89 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
       } else if (activeTab === 'drivers') {
         const driversToPrint =
           selectedDriverId === 'all'
-            ? displayedDriverAuditList
+            ? displayedDriverAuditList.filter((d) => d.hasWorked)
             : displayedDriverAuditList.filter((d) => d.driver.id === selectedDriverId);
+
+        if (driversToPrint.length === 0) {
+          alert('لا يوجد أي سائقين قاموا بتشغيلات خلال هذه الفترة.');
+          return;
+        }
 
         const totalPay = driversToPrint.reduce((s, d) => s + d.totalDriverPayWithTolls, 0);
         const totalExp = driversToPrint.reduce((s, d) => s + d.totalReimbursedExpenses, 0);
         const totalPaid = driversToPrint.reduce((s, d) => s + d.totalAdvancesPaid, 0);
         const totalRem = driversToPrint.reduce((s, d) => s + d.remainingBalance, 0);
+
+        const isSingleDriver = selectedDriverId !== 'all' && driversToPrint.length === 1;
+        const singleDriver = isSingleDriver ? driversToPrint[0] : null;
+
+        const tablesToInclude: any[] = [
+          {
+            title: selectedDriverId === 'all' ? `حسابات السائقين (${driversToPrint.length} سائق)` : 'ملخص الحساب',
+            columns: [
+              { header: 'م', width: '25px', align: 'center', render: (_: any, i: number) => String(i + 1) },
+              { header: 'السائق', align: 'right', render: (d: any) => d.driver.name },
+              { header: 'السيارات', align: 'right', render: (d: any) => d.vehiclesDriven.join(' • ') },
+              { header: 'عدد التشغيلات', align: 'center', render: (d: any) => `${d.totalOpsCount} تشغيلة` },
+              { header: 'القبض (شغل + كارتة)', align: 'left', render: (d: any) => formatCurrency(d.totalDriverPayWithTolls) },
+              { header: 'مصاريف', align: 'left', render: (d: any) => formatCurrency(d.totalReimbursedExpenses) },
+              { header: 'الإجمالي', align: 'left', render: (d: any) => formatCurrency(d.totalEntitled) },
+              { header: 'السلف', align: 'left', render: (d: any) => formatCurrency(d.totalAdvancesPaid) },
+              { header: 'المتبقي', align: 'left', render: (d: any) => formatOwedAmount(d.remainingBalance) },
+            ],
+            rows: driversToPrint,
+            footerCells: [
+              { colSpan: 4, content: 'الإجمالي:', align: 'right' },
+              { content: formatCurrency(totalPay), align: 'left' },
+              { content: formatCurrency(totalExp), align: 'left' },
+              { content: formatCurrency(totalPay + totalExp), align: 'left' },
+              { content: formatCurrency(totalPaid), align: 'left' },
+              { content: formatOwedAmount(totalRem), align: 'left' },
+            ],
+          },
+        ];
+
+        if (singleDriver && singleDriver.operations.length > 0) {
+          tablesToInclude.push({
+            title: `بيان تشغيلات السائق (${singleDriver.totalOpsCount} تشغيلة)`,
+            columns: [
+              { header: 'م', width: '25px', align: 'center', render: (_: any, i: number) => String(i + 1) },
+              { header: 'اليوم والتاريخ', align: 'center', render: (op: any) => `${getArabicDayName(op.date)} ${op.date}` },
+              { header: 'السيارة', align: 'right', render: (op: any) => vehiclesMap.get(op.vehicle_id)?.name || '—' },
+              { header: 'النوع', align: 'center', render: (op: any) => (op.operation_type === 'university' ? 'جامعة' : 'مشوار') },
+              {
+                header: 'المكان / البيان',
+                align: 'right',
+                render: (op: any) => {
+                  if (isMaintenanceDay(op)) return 'صيانة';
+                  if (isFuelOnlyDay(op)) return '-';
+                  return op.description || (op.operation_type === 'university' ? 'الجامعة' : 'مشوار');
+                },
+              },
+              {
+                header: 'قبض السائق',
+                align: 'left',
+                render: (op: any) =>
+                  (isMaintenanceDay(op) || isFuelOnlyDay(op)) && !op.driver_amount ? '—' : formatCurrency(op.driver_amount),
+              },
+              {
+                header: 'الكارتة',
+                align: 'left',
+                render: (op: any) =>
+                  (isMaintenanceDay(op) || isFuelOnlyDay(op)) && !op.toll_amount ? '—' : formatCurrency(op.toll_amount),
+              },
+              {
+                header: 'الإجمالي',
+                align: 'left',
+                render: (op: any) => {
+                  const tot = (Number(op.driver_amount) || 0) + (Number(op.toll_amount) || 0);
+                  return (isMaintenanceDay(op) || isFuelOnlyDay(op)) && tot === 0 ? '—' : formatCurrency(tot);
+                },
+              },
+            ],
+            rows: singleDriver.operations,
+          });
+        }
 
         await printOfficialReport({
           title:
@@ -1221,37 +1307,16 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               ? 'كشف حساب السائقين'
               : `كشف حساب السائق: ${driversToPrint[0]?.driver.name || ''}`,
           period: periodLabel,
+          metaItems: [
+            { label: 'عدد السائقين', value: `${driversToPrint.length} سائق` },
+          ],
           summaryCards: [
             { label: 'إجمالي التشغيل والكارتة', value: formatCurrency(totalPay) },
             { label: ' مصاريف السائقين', value: formatCurrency(totalExp) },
             { label: 'إجمالي السلف', value: formatCurrency(totalPaid) },
             { label: 'الصافي', value: formatOwedAmount(totalRem), highlight: true },
           ],
-          tables: [
-            {
-              title: 'حسابات السائقين',
-              columns: [
-                { header: 'م', width: '25px', align: 'center', render: (_, i) => String(i + 1) },
-                { header: 'السائق', align: 'right', render: (d) => d.driver.name },
-                { header: 'السيارات', align: 'right', render: (d) => d.vehiclesDriven.join(' • ') },
-                { header: 'عدد التشغيلات', align: 'center', render: (d) => `${d.totalOpsCount} تشغيلة` },
-                { header: 'القبض (شغل + كارتة)', align: 'left', render: (d) => formatCurrency(d.totalDriverPayWithTolls) },
-                { header: 'مصاريف', align: 'left', render: (d) => formatCurrency(d.totalReimbursedExpenses) },
-                { header: 'الإجمالي', align: 'left', render: (d) => formatCurrency(d.totalEntitled) },
-                { header: 'السلف', align: 'left', render: (d) => formatCurrency(d.totalAdvancesPaid) },
-                { header: 'المتبقي', align: 'left', render: (d) => formatOwedAmount(d.remainingBalance) },
-              ],
-              rows: driversToPrint,
-              footerCells: [
-                { colSpan: 4, content: 'الإجمالي:', align: 'right' },
-                { content: formatCurrency(totalPay), align: 'left' },
-                { content: formatCurrency(totalExp), align: 'left' },
-                { content: formatCurrency(totalPay + totalExp), align: 'left' },
-                { content: formatCurrency(totalPaid), align: 'left' },
-                { content: formatOwedAmount(totalRem), align: 'left' },
-              ],
-            },
-          ],
+          tables: tablesToInclude,
         });
       } else if (activeTab === 'maintenance') {
         const effectiveVehId = targetVehId || (selectedVehicleId !== 'all' ? selectedVehicleId : null);
@@ -2515,7 +2580,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 <div className="p-4 border-b border-slate-100">
                   <h4 className="font-bold text-slate-800 text-xs mb-3 flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-blue-500" />
-                    <span>تشغيلات السائق ({item.operations.length} تشغيلة):</span>
+                    <span>تشغيلات السائق ({item.totalOpsCount} تشغيلة):</span>
                   </h4>
 
                   <div className="overflow-x-auto">
@@ -2543,29 +2608,65 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                           item.operations.map((op) => {
                             const v = vehiclesMap.get(op.vehicle_id);
                             const payWithToll = (Number(op.driver_amount) || 0) + (Number(op.toll_amount) || 0);
+                            const isMaint = isMaintenanceDay(op);
+                            const isFuelOnly = isFuelOnlyDay(op);
                             return (
-                              <tr key={op.id} className="hover:bg-slate-50/70 transition">
+                              <tr
+                                key={op.id}
+                                className={`transition ${
+                                  isMaint
+                                    ? 'bg-rose-50/70 hover:bg-rose-100/70 text-rose-800'
+                                    : isFuelOnly
+                                    ? 'bg-amber-50/40 hover:bg-amber-50/70'
+                                    : 'hover:bg-slate-50/70'
+                                }`}
+                              >
                                 <td className="py-2.5 px-3 font-mono text-slate-600">{op.date}</td>
                                 <td className="py-2.5 px-3 font-bold text-slate-900">{v?.name || '—'}</td>
                                 <td className="py-2.5 px-3">
                                   <span
-                                    className={`px-2 py-0.5 rounded text-3xs font-bold ${op.operation_type === 'university'
-                                      ? 'bg-orange-50 text-orange-700 border border-orange-200'
-                                      : 'bg-blue-50 text-blue-700 border border-blue-200'
-                                      }`}
+                                    className={`px-2 py-0.5 rounded text-3xs font-bold border ${
+                                      isMaint
+                                        ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                        : isFuelOnly
+                                        ? 'bg-amber-100 text-amber-800 border-amber-300'
+                                        : op.operation_type === 'university'
+                                        ? 'bg-orange-50 text-orange-700 border border-orange-200'
+                                        : 'bg-blue-50 text-blue-700 border border-blue-200'
+                                    }`}
                                   >
-                                    {op.operation_type === 'university' ? 'جامعة' : 'مشوار'}
+                                    {isMaint ? 'صيانة' : isFuelOnly ? 'تفويل فقط' : op.operation_type === 'university' ? 'جامعة' : 'مشوار'}
                                   </span>
                                 </td>
-                                <td className="py-2.5 px-3 text-slate-800">{op.description || '—'}</td>
+                                <td className="py-2.5 px-3 text-slate-800">
+                                  {(() => {
+                                    if (isMaint) {
+                                      return (
+                                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-black text-rose-700 bg-rose-100 border border-rose-300">
+                                          صيانة
+                                        </span>
+                                      );
+                                    }
+                                    if (isFuelOnly) {
+                                      return <span className="font-bold text-slate-500 text-base">-</span>;
+                                    }
+                                    return op.description || '—';
+                                  })()}
+                                </td>
                                 <td className="py-2.5 px-3 font-mono text-slate-600">
-                                  {formatCurrency(op.operation_amount)}
+                                  {isFuelOnly ? '—' : isMaint && !op.operation_amount ? '—' : formatCurrency(op.operation_amount)}
                                 </td>
                                 <td className="py-2.5 px-3 font-mono font-bold text-slate-900 bg-amber-50/40">
-                                  <div>{formatCurrency(payWithToll)}</div>
-                                  <div className="text-[10px] text-slate-500 font-normal">
-                                    قبض: {formatNumber(op.driver_amount)} + كارتة: {formatNumber(op.toll_amount)}
-                                  </div>
+                                  {(isMaint || isFuelOnly) && payWithToll === 0 ? (
+                                    <span className="text-slate-400 font-mono text-xs">—</span>
+                                  ) : (
+                                    <>
+                                      <div>{formatCurrency(payWithToll)}</div>
+                                      <div className="text-[10px] text-slate-500 font-normal">
+                                        قبض: {formatNumber(op.driver_amount)} + كارتة: {formatNumber(op.toll_amount)}
+                                      </div>
+                                    </>
+                                  )}
                                 </td>
                               </tr>
                             );

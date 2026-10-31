@@ -1,4 +1,13 @@
-import { formatDateArabic, getTodayString, formatCurrency, formatNumber, getArabicDayName } from './arabic';
+import {
+  formatDateArabic,
+  getTodayString,
+  formatCurrency,
+  formatNumber,
+  getArabicDayName,
+  isMaintenanceDay,
+  isFuelOnlyDay,
+  isActualOperation,
+} from './arabic';
 import { SIGNATURE_AHMED_SVG_HTML } from '../components/icons/SignatureAhmed';
 
 /**
@@ -311,10 +320,7 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
           <tbody>
             ${sortedRows
             .map((row, rIdx) => {
-              const isMaintRow =
-                (row?.operation_type !== undefined || row?.driver_amount !== undefined || row?.driverPay !== undefined) &&
-                typeof row?.description === 'string' &&
-                row.description.trim().includes('صيانة');
+              const isMaintRow = isMaintenanceDay(row);
               const cells = tbl.columns
                 .map((col) => {
                   let cellContent = '';
@@ -871,21 +877,22 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
     }
 
     table.report-table tbody tr.row-maintenance-crossed td {
-      background-color: #fff5f5 !important;
+      background-color: #fff1f2 !important;
       background-image: linear-gradient(
         to bottom,
-        transparent calc(50% - 0.5px),
-        rgba(239, 68, 68, 0.55) calc(50% - 0.5px),
-        rgba(239, 68, 68, 0.55) calc(50% + 0.5px),
-        transparent calc(50% + 0.5px)
+        transparent calc(50% - 1px),
+        #dc2626 calc(50% - 1px),
+        #dc2626 calc(50% + 1px),
+        transparent calc(50% + 1px)
       ) !important;
       color: #991b1b !important;
+      font-weight: 800 !important;
     }
 
     .maint-text-red {
       color: #dc2626 !important;
-      font-weight: 800 !important;
-      background-color: #fff5f5;
+      font-weight: 900 !important;
+      background-color: #fff1f2;
       padding: 0 4px;
     }
 

@@ -130,6 +130,57 @@ export function getTodayString(): string {
   return `${year}-${month}-${day}`;
 }
 
+/**
+ * Determines if an operation day is a maintenance day.
+ */
+export function isMaintenanceDay(op: any): boolean {
+  if (!op) return false;
+  if (op.isMaintenance === true || op.is_maintenance === true) return true;
+  if (op.operation_type === 'maintenance') return true;
+  const desc = String(op.description || '').trim();
+  const notes = String(op.notes || '').trim();
+  return desc.includes('صيانة') || notes.includes('صيانة');
+}
+
+/**
+ * Determines if a driver only fueled the vehicle on this day without an actual trip.
+ * Rule: Has fuel liters / oil, but has NO operation price written (operation_amount == 0)
+ * and NO driver pay / toll (driver_amount == 0 and toll_amount == 0).
+ */
+export function isFuelOnlyDay(op: any): boolean {
+  if (!op) return false;
+  if (isMaintenanceDay(op)) return false;
+
+  const opAmt = Number(op.operation_amount) || 0;
+  const drvAmt = Number(op.driver_amount) || 0;
+  const tollAmt = Number(op.toll_amount) || 0;
+
+  const hasFuelOrOil = (Number(op.fuel_liters) || 0) > 0 || Boolean(op.oil_liters && String(op.oil_liters).trim());
+  const hasNoPayOrToll = opAmt === 0 && drvAmt === 0 && tollAmt === 0;
+
+  return hasFuelOrOil && hasNoPayOrToll;
+}
+
+/**
+ * Determines if an operation is a real, paying trip (not maintenance and not fuel-only)
+ */
+export function isActualOperation(op: any): boolean {
+  if (!op) return false;
+  if (isMaintenanceDay(op)) return false;
+  if (isFuelOnlyDay(op)) return false;
+
+  const desc = String(op.description || '').trim();
+  if (/^[-—–\s_]+$/.test(desc) || desc === '-' || desc === '--') {
+    return false;
+  }
+
+  const opAmt = Number(op.operation_amount) || 0;
+  const drvAmt = Number(op.driver_amount) || 0;
+  const tollAmt = Number(op.toll_amount) || 0;
+
+  return opAmt > 0 || drvAmt > 0 || tollAmt > 0;
+}
+
 export function isDateThursday(dateStr: string): boolean {
   if (!dateStr) return false;
   try {
@@ -243,27 +294,6 @@ export function parseOilJerricans(val?: string | number | null): number {
   return 0;
 }
 
-/**
- * التحقق مما إذا كانت العملية تشغيلة/مشوار فعلي (وليست مجرد تفويل أو شرطة مكان فارغ أو بدون أجر)
- */
-export function isActualOperation(op: {
-  description?: string;
-  driver_amount?: number;
-  toll_amount?: number;
-  operation_amount?: number;
-}): boolean {
-  if (!op) return false;
-  const desc = (op.description || '').trim();
-  if (!desc || /^[-—–\s_]+$/.test(desc) || desc === '-' || desc === '--') {
-    return false;
-  }
-  const drv = Number(op.driver_amount) || 0;
-  const toll = Number(op.toll_amount) || 0;
-  if (drv <= 0 && toll <= 0) {
-    return false;
-  }
-  return true;
-}
 
 /**
  * Normalizes Arabic text for deduplication matching:

@@ -31,6 +31,9 @@ import {
   getArabicDayName,
   getCurrentWeekRange,
   formatOwedAmount,
+  isActualOperation,
+  isFuelOnlyDay,
+  isMaintenanceDay,
 } from '../utils/arabic';
 import { printOfficialReport } from '../utils/printReport';
 import { Printer, Check, X, RotateCcw, Undo2 } from 'lucide-react';
@@ -174,6 +177,11 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
   const universityOps = driverOps.filter((o) => o.operation_type === 'university');
   const tripOps = driverOps.filter((o) => o.operation_type === 'trip');
 
+  // Actual paying operations (excluding fuel-only days and maintenance days)
+  const actualUniversityOps = universityOps.filter(isActualOperation);
+  const actualTripOps = tripOps.filter(isActualOperation);
+  const totalActualTripsCount = actualUniversityOps.length + actualTripOps.length;
+
   // 1. جامعة (القبض + الكارتة)
   const totalUniPay = universityOps.reduce((sum, o) => sum + (o.driver_amount || 0), 0);
   const totalUniTolls = universityOps.reduce((sum, o) => sum + (o.toll_amount || 0), 0);
@@ -200,6 +208,9 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
     const dOps = allWeekOps.filter((o) => o.driver_id === drv.id);
     const dExp = allWeekExpenses.filter((e) => e.driver_id === drv.id && e.status !== 'rejected');
     const dPay = allWeekPayments.filter((p) => p.driver_id === drv.id);
+
+    // Actual operations count excluding fuel-only and maintenance
+    const actualDOps = dOps.filter(isActualOperation);
 
     const dUniPay = dOps
       .filter((o) => o.operation_type === 'university')
@@ -230,6 +241,9 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
 
     const assignedVeh = vehicles.find((v) => v.driver_id === drv.id);
 
+    // Has driver actually worked during this period?
+    const hasWorked = actualDOps.length > 0 || totalDriverPay > 0 || totalDriverTolls > 0;
+
     return {
       driver: drv,
       vehicle: assignedVeh,
@@ -239,7 +253,8 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
       grossDue: totalDriverGross,
       advances: totalDriverAdvances,
       netDue,
-      tripsCount: dOps.length,
+      tripsCount: actualDOps.length,
+      hasWorked,
       isSettled: isDrvSettled,
       settlement: drvSettlement,
     };
@@ -409,18 +424,39 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
           ...(universityOps.length > 0
             ? [
                 {
-                  title: `تشغيلات الجامعات (${universityOps.length} تشغيلة)`,
+                  title: `تشغيلات الجامعات (${actualUniversityOps.length} تشغيلة)`,
                   columns: [
                     { header: 'م', width: '25px', align: 'center' as const, render: (_: any, i: number) => String(i + 1) },
                     { header: 'اليوم والتاريخ', align: 'center' as const, render: (op: any) => `${getArabicDayName(op.date)} ${op.date}` },
-                    { header: 'الجامعة', align: 'right' as const, render: () => activeUniversity?.name || 'جامعة' },
+                    {
+                      header: 'الجامعة / المكان',
+                      align: 'right' as const,
+                      render: (op: any) => {
+                        if (isMaintenanceDay(op)) return 'صيانة';
+                        if (isFuelOnlyDay(op)) return '-';
+                        return op.description || activeUniversity?.name || 'الجامعة';
+                      },
+                    },
                     { header: ' الحساب', align: 'center' as const, render: (op: any) => (op.is_settled ? 'خالص ✔' : '—') },
-                    { header: 'قبض السائق', align: 'left' as const, render: (op: any) => formatCurrency(op.driver_amount) },
-                    { header: 'الكارتة', align: 'left' as const, render: (op: any) => formatCurrency(op.toll_amount) },
+                    {
+                      header: 'قبض السائق',
+                      align: 'left' as const,
+                      render: (op: any) =>
+                        (isMaintenanceDay(op) || isFuelOnlyDay(op)) && !op.driver_amount ? '—' : formatCurrency(op.driver_amount),
+                    },
+                    {
+                      header: 'الكارتة',
+                      align: 'left' as const,
+                      render: (op: any) =>
+                        (isMaintenanceDay(op) || isFuelOnlyDay(op)) && !op.toll_amount ? '—' : formatCurrency(op.toll_amount),
+                    },
                     {
                       header: 'الإجمالي (قبض + كارتة)',
                       align: 'left' as const,
-                      render: (op: any) => formatCurrency((Number(op.driver_amount) || 0) + (Number(op.toll_amount) || 0)),
+                      render: (op: any) => {
+                        const total = (Number(op.driver_amount) || 0) + (Number(op.toll_amount) || 0);
+                        return (isMaintenanceDay(op) || isFuelOnlyDay(op)) && total === 0 ? '—' : formatCurrency(total);
+                      },
                     },
                   ],
                   rows: universityOps,
@@ -442,17 +478,38 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
           ...(tripOps.length > 0
             ? [
                 {
-                  title: `المشاوير والرحلات الخارجية (${tripOps.length} مشوار)`,
+                  title: `المشاوير والرحلات الخارجية (${actualTripOps.length} مشوار)`,
                   columns: [
                     { header: 'م', width: '25px', align: 'center' as const, render: (_: any, i: number) => String(i + 1) },
                     { header: 'اليوم والتاريخ', align: 'center' as const, render: (op: any) => `${getArabicDayName(op.date)} ${op.date}` },
-                    { header: 'بيان المشوار', key: 'description', align: 'right' as const },
-                    { header: 'قبض السائق', align: 'left' as const, render: (op: any) => formatCurrency(op.driver_amount) },
-                    { header: 'الكارتة', align: 'left' as const, render: (op: any) => formatCurrency(op.toll_amount) },
+                    {
+                      header: 'بيان المشوار',
+                      align: 'right' as const,
+                      render: (op: any) => {
+                        if (isMaintenanceDay(op)) return 'صيانة';
+                        if (isFuelOnlyDay(op)) return '-';
+                        return op.description || 'مشوار';
+                      },
+                    },
+                    {
+                      header: 'قبض السائق',
+                      align: 'left' as const,
+                      render: (op: any) =>
+                        (isMaintenanceDay(op) || isFuelOnlyDay(op)) && !op.driver_amount ? '—' : formatCurrency(op.driver_amount),
+                    },
+                    {
+                      header: 'الكارتة',
+                      align: 'left' as const,
+                      render: (op: any) =>
+                        (isMaintenanceDay(op) || isFuelOnlyDay(op)) && !op.toll_amount ? '—' : formatCurrency(op.toll_amount),
+                    },
                     {
                       header: 'الإجمالي',
                       align: 'left' as const,
-                      render: (op: any) => formatCurrency((Number(op.driver_amount) || 0) + (Number(op.toll_amount) || 0)),
+                      render: (op: any) => {
+                        const total = (Number(op.driver_amount) || 0) + (Number(op.toll_amount) || 0);
+                        return (isMaintenanceDay(op) || isFuelOnlyDay(op)) && total === 0 ? '—' : formatCurrency(total);
+                      },
                     },
                   ],
                   rows: tripOps,
@@ -520,31 +577,46 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
   const handleExportManagerPdf = async () => {
     setIsExportingPdf(true);
     try {
+      // Exclude registered drivers who did NOT work during this period
+      const activeDriversToPrint = managerDriversSummary.filter((d) => d.hasWorked);
+
+      if (activeDriversToPrint.length === 0) {
+        alert('لا يوجد أي سائقين قاموا بتشغيلات خلال هذه الفترة.');
+        return;
+      }
+
+      const activeTotalPay = activeDriversToPrint.reduce((s, d) => s + d.totalPay, 0);
+      const activeTotalTolls = activeDriversToPrint.reduce((s, d) => s + d.totalTolls, 0);
+      const activeTotalExpenses = activeDriversToPrint.reduce((s, d) => s + d.totalExpenses, 0);
+      const activeTotalGross = activeDriversToPrint.reduce((s, d) => s + d.grossDue, 0);
+      const activeTotalAdvances = activeDriversToPrint.reduce((s, d) => s + d.advances, 0);
+      const activeTotalNetDue = activeDriversToPrint.reduce((s, d) => s + d.netDue, 0);
+
       await printOfficialReport({
         title: 'حساب السائقين الاسبوعي',
         period: `من ${formatArabicDate(startDate)} إلى ${formatArabicDate(endDate)}`,
-        metaItems: [{ label: 'عدد السائقين', value: `${managerDriversSummary.length} سائق` }],
+        metaItems: [{ label: 'عدد السائقين الفعليين', value: `${activeDriversToPrint.length} سائق` }],
         summaryCards: [
-          { label: 'إجمالي قبض السائقين', value: formatCurrency(managerTotalPay) },
-          { label: 'إجمالي الكارتات', value: formatCurrency(managerTotalTolls) },
-          ...(managerTotalExpenses > 0
-            ? [{ label: 'إجمالي المصاريف', value: formatCurrency(managerTotalExpenses) }]
+          { label: 'إجمالي قبض السائقين', value: formatCurrency(activeTotalPay) },
+          { label: 'إجمالي الكارتات', value: formatCurrency(activeTotalTolls) },
+          ...(activeTotalExpenses > 0
+            ? [{ label: 'إجمالي المصاريف', value: formatCurrency(activeTotalExpenses) }]
             : []),
-          { label: 'الإجمالي', value: formatCurrency(managerTotalGross) },
-          ...(managerTotalAdvances > 0
-            ? [{ label: 'إجمالي السلف', value: `-  ${formatCurrency(managerTotalAdvances)}` }]
+          { label: 'الإجمالي', value: formatCurrency(activeTotalGross) },
+          ...(activeTotalAdvances > 0
+            ? [{ label: 'إجمالي السلف', value: `-  ${formatCurrency(activeTotalAdvances)}` }]
             : []),
           {
-            label: managerTotalNetDue < 0 ? 'الصافي بعد الخصم (مطلوب من السائقين)' : 'الصافي بعد الخصم',
-            value: managerTotalNetDue < 0
-              ? `<span style="color: #dc2626; font-weight: 900;">-  ${formatCurrency(Math.abs(managerTotalNetDue))}</span>`
-              : formatCurrency(managerTotalNetDue),
+            label: activeTotalNetDue < 0 ? 'الصافي بعد الخصم (مطلوب من السائقين)' : 'الصافي بعد الخصم',
+            value: activeTotalNetDue < 0
+              ? `<span style="color: #dc2626; font-weight: 900;">-  ${formatCurrency(Math.abs(activeTotalNetDue))}</span>`
+              : formatCurrency(activeTotalNetDue),
             highlight: true,
           },
         ],
         tables: [
           {
-            title: 'حساب السائقين',
+            title: `حساب السائقين (${activeDriversToPrint.length} سائق)`,
             columns: [
               { header: 'م', width: '25px', align: 'center' as const, render: (_: any, i: number) => String(i + 1) },
               { header: 'السائق', align: 'right' as const, render: (r: any) => r.driver.name },
@@ -568,21 +640,21 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
                     : formatCurrency(r.netDue),
               },
             ],
-            rows: managerDriversSummary,
+            rows: activeDriversToPrint,
             footerCells: [
               { colSpan: 3, content: 'الإجمالي:', align: 'right' as const },
-              { content: formatCurrency(managerTotalPay), align: 'left' as const },
-              { content: formatCurrency(managerTotalTolls), align: 'left' as const },
-              { content: formatCurrency(managerTotalExpenses), align: 'left' as const },
-              { content: formatCurrency(managerTotalGross), align: 'left' as const },
+              { content: formatCurrency(activeTotalPay), align: 'left' as const },
+              { content: formatCurrency(activeTotalTolls), align: 'left' as const },
+              { content: formatCurrency(activeTotalExpenses), align: 'left' as const },
+              { content: formatCurrency(activeTotalGross), align: 'left' as const },
               {
-                content: managerTotalAdvances > 0 ? `<span style="color: #dc2626; font-weight: bold;">-  ${formatCurrency(managerTotalAdvances)}</span>` : '—',
+                content: activeTotalAdvances > 0 ? `<span style="color: #dc2626; font-weight: bold;">-  ${formatCurrency(activeTotalAdvances)}</span>` : '—',
                 align: 'left' as const,
               },
               {
-                content: managerTotalNetDue < 0
-                  ? `<span style="color: #dc2626; font-weight: 900;">-  ${formatCurrency(Math.abs(managerTotalNetDue))}</span>`
-                  : formatCurrency(managerTotalNetDue),
+                content: activeTotalNetDue < 0
+                  ? `<span style="color: #dc2626; font-weight: 900;">-  ${formatCurrency(Math.abs(activeTotalNetDue))}</span>`
+                  : formatCurrency(activeTotalNetDue),
                 align: 'left' as const,
               },
             ],
@@ -918,8 +990,19 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
                       driverOps.map((op) => {
                         const dayTotal = (op.driver_amount || 0) + (op.toll_amount || 0);
                         const veh = vehicles.find((v) => v.id === op.vehicle_id);
+                        const isMaint = isMaintenanceDay(op);
+                        const isFuelOnly = isFuelOnlyDay(op);
                         return (
-                          <tr key={op.id} className="hover:bg-slate-50/70 transition">
+                          <tr
+                            key={op.id}
+                            className={`transition ${
+                              isMaint
+                                ? 'bg-rose-50/70 hover:bg-rose-100/70 text-rose-800'
+                                : isFuelOnly
+                                ? 'bg-amber-50/40 hover:bg-amber-50/70'
+                                : 'hover:bg-slate-50/70'
+                            }`}
+                          >
                             <td className="py-2.5 px-3.5 whitespace-nowrap text-slate-600 font-mono">
                               {formatArabicDate(op.date)}
                             </td>
@@ -937,8 +1020,22 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
                               )}
                             </td>
                             <td className="py-2.5 px-3.5">
-                              <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                                {op.operation_type === 'university' ? 'جامعة' : 'رحلة / خارجي'}
+                              <span
+                                className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${
+                                  isMaint
+                                    ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                    : isFuelOnly
+                                    ? 'bg-amber-100 text-amber-800 border-amber-300'
+                                    : 'bg-slate-100 text-slate-700 border-slate-200'
+                                }`}
+                              >
+                                {isMaint
+                                  ? 'صيانة'
+                                  : isFuelOnly
+                                  ? 'تفويل فقط'
+                                  : op.operation_type === 'university'
+                                  ? 'جامعة'
+                                  : 'رحلة / خارجي'}
                               </span>
                             </td>
                             <td className="py-2.5 px-3.5 text-slate-700 whitespace-nowrap">
@@ -946,8 +1043,24 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
                             </td>
                             <td className="py-2.5 px-3.5 text-slate-800">
                               {(() => {
+                                if (isMaint) {
+                                  return (
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-black text-rose-700 bg-rose-100 border border-rose-300">
+                                      صيانة
+                                    </span>
+                                  );
+                                }
+                                if (isFuelOnly) {
+                                  return <span className="font-bold text-slate-500 text-base">-</span>;
+                                }
                                 const desc = (op.description || '').trim();
-                                const isUniv = !desc || desc === 'الجامعة' || desc === 'جامعة' || desc === 'الجامعه' || desc === 'جامعه' || desc === 'تشغيل مارسيليا';
+                                const isUniv =
+                                  !desc ||
+                                  desc === 'الجامعة' ||
+                                  desc === 'جامعة' ||
+                                  desc === 'الجامعه' ||
+                                  desc === 'جامعه' ||
+                                  desc === 'تشغيل مارسيليا';
                                 if (!isUniv && op.operation_type === 'university') {
                                   return (
                                     <span className="text-red-600 font-bold">
@@ -959,13 +1072,17 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
                               })()}
                             </td>
                             <td className="py-2.5 px-3.5 font-mono font-bold text-slate-900">
-                              {formatCurrency(op.driver_amount)}
+                              {(isMaint || isFuelOnly) && !op.driver_amount ? '—' : formatCurrency(op.driver_amount)}
                             </td>
                             <td className="py-2.5 px-3.5 font-mono text-slate-600">
-                              {op.toll_amount ? formatCurrency(op.toll_amount) : '0 ج.م'}
+                              {(isMaint || isFuelOnly) && !op.toll_amount
+                                ? '—'
+                                : op.toll_amount
+                                ? formatCurrency(op.toll_amount)
+                                : '0 ج.م'}
                             </td>
                             <td className="py-2.5 px-3.5 font-mono font-bold text-slate-900">
-                              {formatCurrency(dayTotal)}
+                              {(isMaint || isFuelOnly) && dayTotal === 0 ? '—' : formatCurrency(dayTotal)}
                             </td>
                           </tr>
                         );
