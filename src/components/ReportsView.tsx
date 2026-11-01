@@ -4234,10 +4234,10 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               </div>
 
               {/* Signatures */}
-              <div className="pt-4 border-t border-slate-300 grid grid-cols-2 gap-8 text-xs text-center font-bold">
+              <div className="pt-4 border-t border-slate-300 grid grid-cols-2 gap-8 text-xs text-center font-normal">
                 {/* 1. يمين التقرير: الاعتماد والتوقيع لأحمد فوق النقط مباشرة */}
                 <div className="flex flex-col items-center">
-                  <span className="block text-slate-800 mb-1.5 font-bold">الاعتماد والتوقيع</span>
+                  <span className="block text-slate-800 mb-1.5 font-normal">الاعتماد والتوقيع</span>
                   <div className="relative flex flex-col items-center justify-end w-44 h-12 pb-1">
                     {/* SVG Signature overlapping the dotted line */}
                     <div className="absolute -bottom-1 w-36 h-12 pointer-events-none select-none z-10 transition-transform duration-200 hover:scale-105">
@@ -4250,7 +4250,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
                 {/* 2. يسار التقرير (الناحية الثانية): الإدارة وتكون فاضية على النقط */}
                 <div className="flex flex-col items-center">
-                  <span className="block text-slate-800 mb-1.5 font-bold">الإدارة</span>
+                  <span className="block text-slate-800 mb-1.5 font-normal">الإدارة</span>
                   <div className="relative flex flex-col items-center justify-end w-44 h-12 pb-1">
                     <div className="w-40 border-b-2 border-dotted border-slate-400"></div>
                   </div>

@@ -897,14 +897,14 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
 
     table.report-table tfoot tr {
       background-color: #f1f5f9;
-      font-weight: 900;
+      font-weight: 700;
       border-top: 2px solid #94a3b8;
     }
 
     table.report-table tfoot td {
       padding: 6px 6px;
       color: #000000;
-      font-weight: 900;
+      font-weight: 700;
       border: 1px solid #94a3b8;
       font-size: 10.5px;
     }
@@ -917,7 +917,7 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
       padding-top: 14px;
       border-top: 1px dashed #94a3b8;
       font-size: 11px;
-      font-weight: 700;
+      font-weight: normal;
       color: #334155;
       page-break-inside: avoid;
     }
@@ -930,7 +930,7 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
 
     .signature-title {
       font-size: 11px;
-      font-weight: 700;
+      font-weight: normal;
       margin-bottom: 6px;
       color: #1e293b;
     }
@@ -1731,7 +1731,7 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
       padding-top: 14px;
       border-top: 1.5px dashed #cbd5e1;
       font-size: 11px;
-      font-weight: 800;
+      font-weight: normal;
       color: #0f172a;
       page-break-inside: avoid !important;
       break-inside: avoid !important;
@@ -1745,8 +1745,8 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
       position: relative;
     }
     .signature-title {
-      font-size: 12px;
-      font-weight: 900;
+      font-size: 11.5px;
+      font-weight: normal;
       color: #0f172a;
       margin-bottom: 4px;
     }

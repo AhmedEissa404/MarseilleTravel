@@ -169,7 +169,7 @@ export async function exportElementToPdf(
       padding-top: 14px;
       border-top: 1px dashed #94a3b8;
       font-size: 11px;
-      font-weight: 700;
+      font-weight: normal;
       color: #334155;
       page-break-inside: avoid;
     }
@@ -180,7 +180,7 @@ export async function exportElementToPdf(
     }
     .signature-title {
       font-size: 11px;
-      font-weight: 700;
+      font-weight: normal;
       margin-bottom: 6px;
       color: #1e293b;
     }

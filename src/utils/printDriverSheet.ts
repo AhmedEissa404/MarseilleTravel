@@ -101,7 +101,7 @@ export function buildDriverSheetHtml(
       </table>
 
       <!-- Signatures -->
-      <div style="display: flex; justify-content: space-between; margin-top: 18px; padding-top: 8px; border-top: 1px dashed #cbd5e1; font-size: 10.5px; font-weight: 700; color: #475569; page-break-inside: avoid;">
+      <div style="display: flex; justify-content: space-between; margin-top: 18px; padding-top: 8px; border-top: 1px dashed #cbd5e1; font-size: 10.5px; font-weight: normal; color: #475569; page-break-inside: avoid;">
         <div style="text-align: center; width: 30%;">
           <div>توقيع السائق</div>
           <div style="margin-top: 32px; border-bottom: 1.5px dotted #94a3b8;"></div>

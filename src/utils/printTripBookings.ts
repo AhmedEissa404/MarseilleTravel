@@ -136,6 +136,9 @@ export function printTripBookingsTable(bookings: TripBooking[], title = 'جدو�
             justify-content: space-between;
             margin-top: 24px;
             padding-top: 10px;
+            font-size: 11px;
+            font-weight: normal;
+            color: #334155;
           }
         </style>
       </head>
@@ -207,10 +210,10 @@ export function printTripBookingsTable(bookings: TripBooking[], title = 'جدو�
         </table>
 
         <div class="signatures">
-          <div><strong>مسؤول التشغيل:</strong> ........................................</div>
+          <div><span>مسؤول التشغيل:</span> ........................................</div>
           <div style="text-align: center;">
-            <strong>اعتماد الإدارة:</strong><br/>
-            <div style="display:inline-block; margin-top: 4px;">${SIGNATURE_AHMED_SVG_HTML}</div>
+            <span>اعتماد الإدارة:</span><br/>
+            <div style="display:inline-block; margin-top: 4px; width: 130px; height: 48px;">${SIGNATURE_AHMED_SVG_HTML}</div>
           </div>
         </div>
 
@@ -359,6 +362,9 @@ export function printClientStatement(stmt: ClientStatementSummary): void {
             margin-top: 30px;
             padding-top: 15px;
             border-top: 1px solid #e2e8f0;
+            font-size: 11px;
+            font-weight: normal;
+            color: #334155;
           }
         </style>
       </head>
@@ -432,11 +438,11 @@ export function printClientStatement(stmt: ClientStatementSummary): void {
 
         <div class="signatures">
           <div>
-            <div><strong>المستلم / المحاسب:</strong> ........................................</div>
+            <div><span>المستلم / المحاسب:</span> ........................................</div>
           </div>
           <div style="text-align: center;">
-            <strong>المدير المالي والتشغيلي:</strong><br/>
-            <div style="display:inline-block; margin-top: 6px;">${SIGNATURE_AHMED_SVG_HTML}</div>
+            <span>المدير المالي والتشغيلي:</span><br/>
+            <div style="display:inline-block; margin-top: 6px; width: 130px; height: 48px;">${SIGNATURE_AHMED_SVG_HTML}</div>
           </div>
         </div>
 
