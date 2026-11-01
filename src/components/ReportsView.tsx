@@ -1131,9 +1131,17 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               title: 'جدول تشغيلات السيارة',
               columns: [
                 { header: 'م', width: '25px', align: 'center' as const, render: (_: any, i: number) => toArabicDigits(i + 1) },
-                { header: 'التاريخ', align: 'center' as const, render: (op: any) => formatDateArabic(op.date, true) },
+                {
+                  header: 'اليوم والتاريخ',
+                  align: 'right' as const,
+                  render: (op: any) =>
+                    `<span style="font-weight: 800; color: #000000;">${getArabicDayName(op.date)}</span> <span style="font-size: 9.5px; font-weight: 600; color: #475569; margin-right: 4px; font-family: monospace;">${toArabicDigits(formatDateArabic(op.date, false))}</span>`,
+                },
                 { header: 'السائق', align: 'right' as const, render: (op: any) => driversMap.get(op.driver_id)?.name || '—' },
                 { header: 'المكان', key: 'description', align: 'right' as const },
+                { header: 'سعر التشغيلة', align: 'left' as const, render: (op: any) => toArabicDigits(formatCurrency(op.operation_amount)) },
+                { header: 'الكارتة', align: 'left' as const, render: (op: any) => (Number(op.toll_amount) > 0 ? toArabicDigits(formatCurrency(op.toll_amount)) : '—') },
+                { header: 'قبض السائق', align: 'left' as const, render: (op: any) => (Number(op.driver_amount) > 0 ? toArabicDigits(formatCurrency(op.driver_amount)) : '—') },
                 {
                   header: 'السولار',
                   align: 'center' as const,
@@ -1151,25 +1159,15 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                     return cans > 0 ? `${toArabicDigits(cans)} چركن` : '—';
                   },
                 },
-                { header: 'سعر التشغيلة', align: 'left' as const, render: (op: any) => toArabicDigits(formatCurrency(op.operation_amount)) },
-                {
-                  header: 'قبض السائق + الكارتة',
-                  align: 'left' as const,
-                  render: (op: any) => {
-                    const payWithToll = (Number(op.driver_amount) || 0) + (Number(op.toll_amount) || 0);
-                    return `${toArabicDigits(formatCurrency(payWithToll))} (قبض: ${toArabicDigits(formatNumber(op.driver_amount))} + كارتة: ${toArabicDigits(formatNumber(op.toll_amount))})`;
-                  },
-                },
-                { header: 'صافي التشغيلة', align: 'left' as const, render: (op: any) => toArabicDigits(formatCurrency(op.net_operation)) },
               ],
               rows: item.operations,
               footerCells: [
-                { colSpan: 4, content: 'إجمالي شغل السيارة:', align: 'right' as const },
-                { content: `${toArabicDigits(formatNumber(item.fuelLiters))} لتر`, align: 'center' as const },
-                { content: item.oilCans > 0 ? `${toArabicDigits(item.oilCans)} چركن` : '—', align: 'center' as const },
+                { colSpan: 4, content: 'الإجمالي:', align: 'right' as const },
                 { content: toArabicDigits(formatCurrency(item.totalRevenue)), align: 'left' as const },
-                { content: toArabicDigits(formatCurrency(item.totalDriverPayWithTolls)), align: 'left' as const },
-                { content: toArabicDigits(formatCurrency(item.totalNetOps)), align: 'left' as const },
+                { content: item.totalTolls > 0 ? toArabicDigits(formatCurrency(item.totalTolls)) : '—', align: 'left' as const },
+                { content: item.totalDriverPay > 0 ? toArabicDigits(formatCurrency(item.totalDriverPay)) : '—', align: 'left' as const },
+                { content: item.fuelLiters > 0 ? `${toArabicDigits(formatNumber(item.fuelLiters))} لتر` : '—', align: 'center' as const },
+                { content: item.oilCans > 0 ? `${toArabicDigits(item.oilCans)} چركن` : '—', align: 'center' as const },
               ],
               emptyMessage: 'لا توجد تشغيلات مسجلة لهذه السيارة',
             },
@@ -2172,22 +2170,15 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                           <th className="py-2.5 px-3 w-10 text-center font-mono">م</th>
                           <th className="py-2.5 px-3">اليوم والتاريخ</th>
                           <th className="py-2.5 px-3">السائق</th>
-                          <th className="py-2.5 px-3">مكان الرحلة / خط السير</th>
+                          <th className="py-2.5 px-3">المكان</th>
+                          <th className="py-2.5 px-3 font-mono">سعر التشغيلة</th>
+                          <th className="py-2.5 px-3 font-mono">الكارتة</th>
+                          <th className="py-2.5 px-3 font-mono">قبض السائق</th>
                           <th className="py-2.5 px-3 font-mono text-center">السولار</th>
                           <th className="py-2.5 px-3 font-mono text-center">الزيت</th>
-                          <th className="py-2.5 px-3 font-mono">سعر التشغيلة</th>
-                          <th className="py-2.5 px-3 font-mono bg-amber-50/70 border-x border-amber-200/80 text-amber-950">
-                            قبض السائق والكارتة
-                            <span className="block text-[10px] font-normal text-amber-800">
-                              (تضاف الكارتة للقبض اليومي)
-                            </span>
-                          </th>
-                          <th className="py-2.5 px-3 font-mono font-bold text-emerald-800">
-                            صافي التشغيلة
-                          </th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-slate-100 whitespace-nowrap">
                         {item.operations.length === 0 ? (
                           <tr>
                             <td colSpan={9} className="py-6 text-center text-slate-400 text-xs">
@@ -2198,9 +2189,10 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                           item.operations.map((op, idx) => {
                             const d = driversMap.get(op.driver_id);
                             const dayName = getArabicDayName(op.date);
+                            const dateStr = formatDateArabic(op.date, false);
                             const driverPay = Number(op.driver_amount) || 0;
                             const toll = Number(op.toll_amount) || 0;
-                            const driverPayWithToll = driverPay + toll;
+                            const rev = Number(op.operation_amount) || 0;
 
                             let oilCans = 0;
                             if (op.oil_liters !== undefined && op.oil_liters !== null && op.oil_liters !== '') {
@@ -2209,44 +2201,34 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                             }
 
                             return (
-                              <tr key={op.id} className="hover:bg-slate-50/80 transition">
-                                <td className="py-2.5 px-3 text-center font-mono text-slate-400 font-bold text-2xs">
+                              <tr key={op.id} className="hover:bg-slate-50 transition">
+                                <td className="py-2 px-3 text-center font-mono text-slate-400 font-bold text-2xs">
                                   {toArabicDigits(idx + 1)}
                                 </td>
-                                <td className="py-2.5 px-3 font-mono text-slate-800 whitespace-nowrap">
-                                  <span className="font-bold text-slate-900 block">{dayName}</span>
-                                  <span className="text-3xs text-slate-500 font-mono">{toArabicDigits(formatDateArabic(op.date, false))}</span>
+                                <td className="py-2 px-3 font-mono whitespace-nowrap">
+                                  <span className="font-bold text-slate-900">{dayName}</span>
+                                  <span className="text-3xs text-slate-500 font-normal mr-1.5">{toArabicDigits(dateStr)}</span>
                                 </td>
-                                <td className="py-2.5 px-3 font-bold text-slate-900 whitespace-nowrap">
+                                <td className="py-2 px-3 font-bold text-slate-900 whitespace-nowrap">
                                   {d?.name || '—'}
                                 </td>
-                                <td className="py-2.5 px-3 text-slate-800 max-w-xs truncate">
+                                <td className="py-2 px-3 text-slate-800 max-w-xs truncate">
                                   {op.description || '—'}
                                 </td>
-                                <td className="py-2.5 px-3 font-mono text-center text-slate-700 whitespace-nowrap">
+                                <td className="py-2 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">
+                                  {toArabicDigits(formatCurrency(rev))}
+                                </td>
+                                <td className="py-2 px-3 font-mono text-slate-700 whitespace-nowrap">
+                                  {toll > 0 ? toArabicDigits(formatCurrency(toll)) : '—'}
+                                </td>
+                                <td className="py-2 px-3 font-mono text-slate-700 whitespace-nowrap">
+                                  {driverPay > 0 ? toArabicDigits(formatCurrency(driverPay)) : '—'}
+                                </td>
+                                <td className="py-2 px-3 font-mono text-center text-slate-700 whitespace-nowrap">
                                   {op.fuel_liters && Number(op.fuel_liters) > 0 ? `${toArabicDigits(formatNumber(op.fuel_liters))} لتر` : '—'}
                                 </td>
-                                <td className="py-2.5 px-3 font-mono text-center text-slate-700 whitespace-nowrap">
+                                <td className="py-2 px-3 font-mono text-center text-slate-700 whitespace-nowrap">
                                   {oilCans > 0 ? `${toArabicDigits(oilCans)} چركن` : '—'}
-                                </td>
-                                <td className="py-2.5 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">
-                                  {toArabicDigits(formatCurrency(op.operation_amount))}
-                                </td>
-
-                                {/* مدمج: قبض السائق والكارتة معاً */}
-                                <td className="py-2.5 px-3 font-mono whitespace-nowrap bg-amber-50/40 border-x border-amber-200/50">
-                                  <div className="font-bold text-slate-900">
-                                    {toArabicDigits(formatCurrency(driverPayWithToll))}
-                                  </div>
-                                  {(driverPay > 0 || toll > 0) && (
-                                    <div className="text-[10px] text-slate-500 font-mono">
-                                      قبض: {toArabicDigits(formatNumber(driverPay))} + كارتة: {toArabicDigits(formatNumber(toll))}
-                                    </div>
-                                  )}
-                                </td>
-
-                                <td className="py-2.5 px-3 font-mono font-black text-emerald-700 bg-emerald-50/20 whitespace-nowrap">
-                                  {toArabicDigits(formatCurrency(op.net_operation))}
                                 </td>
                               </tr>
                             );
@@ -2256,28 +2238,25 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
                       {/* Footer Totals */}
                       {item.operations.length > 0 && (
-                        <tfoot className="bg-slate-100 font-bold border-t-2 border-slate-300 text-slate-900">
+                        <tfoot className="bg-slate-100 font-bold border-t-2 border-slate-300 text-slate-900 text-xs whitespace-nowrap">
                           <tr>
                             <td colSpan={4} className="py-2.5 px-3 text-slate-700 font-bold">
-                              إجمالي شغل السيارة:
-                            </td>
-                            <td className="py-2.5 px-3 font-mono font-bold text-center text-slate-900">
-                              {toArabicDigits(formatNumber(item.fuelLiters))} لتر
-                            </td>
-                            <td className="py-2.5 px-3 font-mono font-bold text-center text-slate-900">
-                              {item.oilCans > 0 ? `${toArabicDigits(item.oilCans)} چركن` : '—'}
+                              الإجمالي:
                             </td>
                             <td className="py-2.5 px-3 font-mono font-black text-slate-950">
                               {toArabicDigits(formatCurrency(item.totalRevenue))}
                             </td>
-                            <td className="py-2.5 px-3 font-mono font-black text-slate-950 bg-amber-100/50 border-x border-amber-300">
-                              <div>{toArabicDigits(formatCurrency(item.totalDriverPayWithTolls))}</div>
-                              <div className="text-[10px] text-slate-600 font-normal">
-                                قبض: {toArabicDigits(formatCurrency(item.totalDriverPay))} | كارتات: {toArabicDigits(formatCurrency(item.totalTolls))}
-                              </div>
+                            <td className="py-2.5 px-3 font-mono font-bold text-slate-900">
+                              {item.totalTolls > 0 ? toArabicDigits(formatCurrency(item.totalTolls)) : '—'}
                             </td>
-                            <td className="py-2.5 px-3 font-mono font-black text-emerald-800 bg-emerald-100/40">
-                              {toArabicDigits(formatCurrency(item.totalNetOps))}
+                            <td className="py-2.5 px-3 font-mono font-bold text-slate-900">
+                              {item.totalDriverPay > 0 ? toArabicDigits(formatCurrency(item.totalDriverPay)) : '—'}
+                            </td>
+                            <td className="py-2.5 px-3 font-mono font-bold text-center text-slate-900">
+                              {item.fuelLiters > 0 ? `${toArabicDigits(formatNumber(item.fuelLiters))} لتر` : '—'}
+                            </td>
+                            <td className="py-2.5 px-3 font-mono font-bold text-center text-slate-900">
+                              {item.oilCans > 0 ? `${toArabicDigits(item.oilCans)} چركن` : '—'}
                             </td>
                           </tr>
                         </tfoot>
@@ -3837,32 +3816,32 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       ) : (
                         summaryData.operations.map((op, idx) => (
                           <tr key={op.id} className="hover:bg-slate-50 transition">
-                            <td className="py-2.5 px-3 text-center font-mono text-slate-400 font-bold text-2xs">
+                            <td className="py-2 px-3 text-center font-mono text-slate-400 font-bold text-2xs">
                               {idx + 1}
                             </td>
-                            <td className="py-2.5 px-3 font-mono">
-                              <span className="font-bold text-slate-900 block">{getArabicDayName(op.date)}</span>
-                              <span className="text-3xs text-slate-500">{formatDateArabic(op.date, false)}</span>
+                            <td className="py-2 px-3 font-mono whitespace-nowrap">
+                              <span className="font-bold text-slate-900">{getArabicDayName(op.date)}</span>
+                              <span className="text-3xs text-slate-500 font-normal mr-1.5">{formatDateArabic(op.date, false)}</span>
                             </td>
-                            <td className="py-2.5 px-3 font-bold text-slate-900">
+                            <td className="py-2 px-3 font-bold text-slate-900 whitespace-nowrap">
                               {op.driverName}
                             </td>
-                            <td className="py-2.5 px-3 text-slate-800 max-w-xs truncate">
+                            <td className="py-2 px-3 text-slate-800 max-w-xs truncate">
                               {op.description || '—'}
                             </td>
-                            <td className="py-2.5 px-3 font-mono font-bold text-slate-900">
+                            <td className="py-2 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">
                               {formatCurrency(op.revenue)}
                             </td>
-                            <td className="py-2.5 px-3 font-mono text-slate-700">
+                            <td className="py-2 px-3 font-mono text-slate-700 whitespace-nowrap">
                               {op.toll > 0 ? formatCurrency(op.toll) : '—'}
                             </td>
-                            <td className="py-2.5 px-3 font-mono text-slate-700">
+                            <td className="py-2 px-3 font-mono text-slate-700 whitespace-nowrap">
                               {op.driverPay > 0 ? formatCurrency(op.driverPay) : '—'}
                             </td>
-                            <td className="py-2.5 px-3 font-mono text-center text-slate-700">
+                            <td className="py-2 px-3 font-mono text-center text-slate-700 whitespace-nowrap">
                               {op.liters > 0 ? `${formatNumber(op.liters)} لتر` : '—'}
                             </td>
-                            <td className="py-2.5 px-3 font-mono text-center text-slate-700">
+                            <td className="py-2 px-3 font-mono text-center text-slate-700 whitespace-nowrap">
                               {op.oilCans > 0 ? `${op.oilCans} جركن` : '—'}
                             </td>
                           </tr>

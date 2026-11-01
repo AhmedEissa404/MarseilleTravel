@@ -305,6 +305,23 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
             return 0;
           });
 
+      let footerRowHtml = '';
+      if (tbl.footerCells && tbl.footerCells.length > 0) {
+        footerRowHtml = `
+          <tr class="table-total-row" style="background-color: #f1f5f9; font-weight: 900; border-top: 2px solid #94a3b8; page-break-inside: avoid; break-inside: avoid;">
+            ${tbl.footerCells
+          .map(
+            (cell) => `
+              <td ${cell.colSpan ? `colspan="${cell.colSpan}"` : ''} style="text-align: ${cell.align || 'right'}; font-weight: 900; padding: 6px 6px; border: 1px solid #94a3b8; font-size: 10.5px; color: #000000;">
+                ${cell.content}
+              </td>
+            `
+          )
+          .join('')}
+          </tr>
+        `;
+      }
+
       if (sortedRows.length === 0) {
         tbody = `
           <tbody>
@@ -313,6 +330,7 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
                 ${tbl.emptyMessage || 'لا توجد بيانات مسجلة في هذه الفترة'}
               </td>
             </tr>
+            ${footerRowHtml}
           </tbody>
         `;
       } else {
@@ -342,26 +360,8 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
               return `<tr class="${isMaintRow ? 'row-maintenance-crossed' : ''}">${cells}</tr>`;
             })
             .join('')}
+            ${footerRowHtml}
           </tbody>
-        `;
-      }
-
-      let tfoot = '';
-      if (tbl.footerCells && tbl.footerCells.length > 0) {
-        tfoot = `
-          <tfoot>
-            <tr>
-              ${tbl.footerCells
-            .map(
-              (cell) => `
-                <td ${cell.colSpan ? `colspan="${cell.colSpan}"` : ''} style="text-align: ${cell.align || 'right'}; font-weight: bold;">
-                  ${cell.content}
-                </td>
-              `
-            )
-            .join('')}
-            </tr>
-          </tfoot>
         `;
       }
 
@@ -371,7 +371,6 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
           <table class="report-table">
             ${thead}
             ${tbody}
-            ${tfoot}
           </table>
           ${tbl.afterTableHtml ? `<div class="after-table-content">${tbl.afterTableHtml}</div>` : ''}
         </div>
@@ -980,11 +979,13 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
       table.report-table thead {
         display: table-header-group;
       }
-      table.report-table tfoot {
+      table.report-table tfoot,
+      tfoot {
         display: table-row-group !important;
         page-break-inside: avoid !important;
         break-inside: avoid !important;
       }
+      table.report-table tr.table-total-row,
       table.report-table tfoot tr {
         page-break-inside: avoid !important;
         break-inside: avoid !important;
@@ -1261,8 +1262,8 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
           <tr>
             <td style="text-align: center; font-weight: 800; color: #000000;">${idx + 1}</td>
             <td style="text-align: right; white-space: nowrap;">
-              <span style="font-weight: 800; color: #000000; display: block;">${dayName}</span>
-              <span style="font-size: 9.5px; font-weight: 700; color: #000000;">${dateStr}</span>
+              <span style="font-weight: 800; color: #000000;">${dayName}</span>
+              <span style="font-size: 9.5px; font-weight: 600; color: #475569; margin-right: 4px; font-family: monospace;">${dateStr}</span>
             </td>
             ${opts.isAll ? `<td style="text-align: right; font-weight: 800; color: #000000;">${op.vehicleName || '—'}</td>` : ''}
             <td style="text-align: right; font-weight: 800; color: #000000;">${op.driverName || '—'}</td>
@@ -1301,13 +1302,11 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
               <td style="text-align: left; font-family: monospace; font-weight: 800; color: #000000;">${formatCurrency(m.amount)}</td>
             </tr>
           `).join('')}
-        </tbody>
-        <tfoot>
-          <tr>
+          <tr class="table-total-row" style="background-color: #f1f5f9; font-weight: 900; border-top: 2px solid #94a3b8; page-break-inside: avoid; break-inside: avoid;">
             <td colspan="3" style="text-align: right; font-weight: 900; color: #000000;">إجمالي الصيانة:</td>
             <td style="text-align: left; font-weight: 900; font-family: monospace; color: #000000;">${formatCurrency(opts.totalMaintenance)}</td>
           </tr>
-        </tfoot>
+        </tbody>
       </table>
     </div>
   ` : '';
@@ -1350,10 +1349,8 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
               </td>
             </tr>
           `).join('')}
-        </tbody>
-        <tfoot>
-          <tr style="font-weight: 900;">
-            <td colspan="4" style="text-align: right; color: #000000;">الإجمالي لجميع السيارات:</td>
+          <tr class="table-total-row" style="background-color: #f1f5f9; font-weight: 900; border-top: 2px solid #94a3b8; page-break-inside: avoid; break-inside: avoid;">
+            <td colspan="4" style="text-align: right; color: #000000; font-weight: 900;">الإجمالي لجميع السيارات:</td>
             <td style="text-align: left; font-family: monospace; font-weight: 900; color: #000000;">${formatCurrency(opts.totalRevenue)}</td>
             <td style="text-align: left; font-family: monospace; font-weight: 800; color: #000000;">${formatCurrency(opts.totalDriverPay)}</td>
             <td style="text-align: left; font-family: monospace; font-weight: 800; color: #000000;">${formatCurrency(opts.totalTolls)}</td>
@@ -1362,7 +1359,7 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
             <td style="text-align: center; font-family: monospace; font-weight: 800; color: #000000;">${opts.totalOilCans} ج</td>
             <td style="text-align: left; font-family: monospace; font-weight: 900; color: #000000; background-color: #f1f5f9;">${formatCurrency(opts.profitToSplit)}</td>
           </tr>
-        </tfoot>
+        </tbody>
       </table>
     </div>
   ` : '';
@@ -1670,31 +1667,31 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
       white-space: nowrap;
     }
     table.report-table td {
-      padding: 5px 6px;
+      padding: 4px 6px;
       border: 1px solid #cbd5e1;
       color: #000000 !important;
       font-weight: 700;
       font-size: 10px;
+      line-height: 1.3;
     }
     table.report-table tbody tr:nth-child(even) {
       background: #f8fafc;
     }
-    table.report-table tfoot {
+    table.report-table tr.table-total-row td,
+    table.report-table tfoot td {
+      background: #f1f5f9 !important;
+      padding: 5px 6px !important;
+      font-weight: 900 !important;
+      font-size: 10.5px !important;
+      border: 1px solid #94a3b8 !important;
+      color: #000000 !important;
+    }
+    table.report-table tr.table-total-row,
+    table.report-table tfoot,
+    tfoot {
       display: table-row-group !important;
       page-break-inside: avoid !important;
       break-inside: avoid !important;
-    }
-    table.report-table tfoot tr {
-      page-break-inside: avoid !important;
-      break-inside: avoid !important;
-    }
-    table.report-table tfoot td {
-      background: #f1f5f9;
-      padding: 6px 6px;
-      font-weight: 900;
-      font-size: 10.5px;
-      border: 1px solid #94a3b8;
-      color: #000000;
     }
 
     /* SETTLEMENT RECEIPT */
@@ -1894,7 +1891,7 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
       <thead>
         <tr>
           <th style="width: 25px; text-align: center;">م</th>
-          <th style="width: 105px; text-align: center;">اليوم والتاريخ</th>
+          <th style="width: 110px; text-align: center; white-space: nowrap;">اليوم والتاريخ</th>
           <th style="text-align: right;">السائق</th>
           <th style="text-align: right;">المكان</th>
           <th style="text-align: left;">سعر التشغيلة</th>
@@ -1906,19 +1903,17 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
       </thead>
       <tbody>
         ${operationsHtml}
-      </tbody>
-      ${opts.operations.length > 0 ? `
-        <tfoot>
-          <tr style="font-weight: 800;">
-            <td colspan="4" style="text-align: right;">الإجمالي:</td>
-            <td style="text-align: left; font-family: monospace; font-weight: 900;">${formatCurrency(opts.totalRevenue)}</td>
-            <td style="text-align: left; font-family: monospace;">${formatCurrency(opts.totalTolls)}</td>
-            <td style="text-align: left; font-family: monospace;">${formatCurrency(opts.totalDriverPay)}</td>
-            <td style="text-align: center; font-family: monospace;">${formatNumber(opts.totalFuelLiters)} لتر</td>
-            <td style="text-align: center; font-family: monospace;">${opts.totalOilCans} جركن</td>
+        ${opts.operations.length > 0 ? `
+          <tr class="table-total-row" style="background-color: #f1f5f9; font-weight: 900; border-top: 2px solid #94a3b8; page-break-inside: avoid; break-inside: avoid;">
+            <td colspan="4" style="text-align: right; font-weight: 900; color: #000000;">الإجمالي:</td>
+            <td style="text-align: left; font-family: monospace; font-weight: 900; color: #000000;">${formatCurrency(opts.totalRevenue)}</td>
+            <td style="text-align: left; font-family: monospace; font-weight: 800; color: #000000;">${opts.totalTolls > 0 ? formatCurrency(opts.totalTolls) : '—'}</td>
+            <td style="text-align: left; font-family: monospace; font-weight: 800; color: #000000;">${opts.totalDriverPay > 0 ? formatCurrency(opts.totalDriverPay) : '—'}</td>
+            <td style="text-align: center; font-family: monospace; font-weight: 800; color: #000000;">${opts.totalFuelLiters > 0 ? `${formatNumber(opts.totalFuelLiters)} لتر` : '—'}</td>
+            <td style="text-align: center; font-family: monospace; font-weight: 800; color: #000000;">${opts.totalOilCans > 0 ? `${opts.totalOilCans} جركن` : '—'}</td>
           </tr>
-        </tfoot>
-      ` : ''}
+        ` : ''}
+      </tbody>
     </table>
   </div>
   ` : ''}

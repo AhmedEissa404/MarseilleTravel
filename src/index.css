@@ -24,6 +24,11 @@
   .print-only {
     display: block !important;
   }
+  tfoot {
+    display: table-row-group !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
   body {
     background: #ffffff !important;
     color: #000000 !important;
