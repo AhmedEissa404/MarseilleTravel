@@ -81,21 +81,18 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
         getDriverPayments(),
       ]);
 
-    const uniqueDrivers: Driver[] = [];
-    driversList.forEach((d) => {
-      const dNameNorm = normalizeArabicText(d.name);
-      if (!uniqueDrivers.some((u) => u.id === d.id || (dNameNorm && normalizeArabicText(u.name) === dNameNorm))) {
-        uniqueDrivers.push(d);
-      }
+    const seenDrv = new Set<string>();
+    const uniqueDrivers = driversList.filter((d) => {
+      if (!d.id || seenDrv.has(d.id)) return false;
+      seenDrv.add(d.id);
+      return true;
     });
 
-    const uniqueVehicles: Vehicle[] = [];
-    vehiclesList.forEach((v) => {
-      const vNameNorm = normalizeArabicText(v.name);
-      const vPlateNorm = normalizeArabicText(v.plate_number);
-      if (!uniqueVehicles.some((u) => u.id === v.id || (vNameNorm && normalizeArabicText(u.name) === vNameNorm) || (vPlateNorm && normalizeArabicText(u.plate_number) === vPlateNorm))) {
-        uniqueVehicles.push(v);
-      }
+    const seenVeh = new Set<string>();
+    const uniqueVehicles = vehiclesList.filter((v) => {
+      if (!v.id || seenVeh.has(v.id)) return false;
+      seenVeh.add(v.id);
+      return true;
     });
 
     setDrivers(uniqueDrivers);

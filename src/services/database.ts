@@ -184,10 +184,13 @@ export function isVehicleEqual(a?: Partial<Vehicle> | null, b?: Partial<Vehicle>
   if (a.id && b.id && a.id === b.id) return true;
   const plateA = normalizeArabicText(a.plate_number);
   const plateB = normalizeArabicText(b.plate_number);
-  if (plateA && plateB && plateA === plateB) return true;
   const nameA = normalizeArabicText(a.name);
   const nameB = normalizeArabicText(b.name);
-  return Boolean(nameA && nameB && nameA === nameB);
+  // Both name and plate must be non-empty and match identically to be considered the same vehicle
+  if (plateA && plateB && plateA === plateB && nameA && nameB && nameA === nameB) {
+    return true;
+  }
+  return false;
 }
 
 export function isUniversityEqual(a?: Partial<University> | null, b?: Partial<University> | null): boolean {
@@ -206,22 +209,13 @@ export function deduplicateDrivers(drivers: Driver[]): {
   const clean: Driver[] = [];
   const remap: Record<string, string> = {};
   const duplicatesToDelete: string[] = [];
+  const seenIds = new Set<string>();
 
   for (const drv of drivers) {
-    if (!drv || !drv.name || !drv.name.trim()) continue;
-    const existingIdx = clean.findIndex((c) => isDriverEqual(c, drv));
-    if (existingIdx === -1) {
-      clean.push({ ...drv });
-    } else {
-      const canonical = clean[existingIdx];
-      if (drv.id && canonical.id && drv.id !== canonical.id) {
-        remap[drv.id] = canonical.id;
-        duplicatesToDelete.push(drv.id);
-      }
-      if (!canonical.phone && drv.phone) canonical.phone = drv.phone;
-      if (!canonical.default_vehicle_id && drv.default_vehicle_id) canonical.default_vehicle_id = drv.default_vehicle_id;
-      if (!canonical.notes && drv.notes) canonical.notes = drv.notes;
-    }
+    if (!drv || !drv.id) continue;
+    if (seenIds.has(drv.id)) continue;
+    seenIds.add(drv.id);
+    clean.push({ ...drv });
   }
 
   return { clean, remap, duplicatesToDelete };
@@ -235,23 +229,13 @@ export function deduplicateVehicles(vehicles: Vehicle[]): {
   const clean: Vehicle[] = [];
   const remap: Record<string, string> = {};
   const duplicatesToDelete: string[] = [];
+  const seenIds = new Set<string>();
 
   for (const veh of vehicles) {
-    if (!veh || !veh.name || !veh.name.trim()) continue;
-    const existingIdx = clean.findIndex((c) => isVehicleEqual(c, veh));
-    if (existingIdx === -1) {
-      clean.push({ ...veh });
-    } else {
-      const canonical = clean[existingIdx];
-      if (veh.id && canonical.id && veh.id !== canonical.id) {
-        remap[veh.id] = canonical.id;
-        duplicatesToDelete.push(veh.id);
-      }
-      if (!canonical.plate_number && veh.plate_number) canonical.plate_number = veh.plate_number;
-      if (!canonical.driver_id && veh.driver_id) canonical.driver_id = veh.driver_id;
-      if (!canonical.university_id && veh.university_id) canonical.university_id = veh.university_id;
-      if (!canonical.notes && veh.notes) canonical.notes = veh.notes;
-    }
+    if (!veh || !veh.id) continue;
+    if (seenIds.has(veh.id)) continue;
+    seenIds.add(veh.id);
+    clean.push({ ...veh });
   }
 
   return { clean, remap, duplicatesToDelete };
@@ -265,20 +249,13 @@ export function deduplicateUniversities(unis: University[]): {
   const clean: University[] = [];
   const remap: Record<string, string> = {};
   const duplicatesToDelete: string[] = [];
+  const seenIds = new Set<string>();
 
   for (const u of unis) {
-    if (!u || !u.name || !u.name.trim()) continue;
-    const existingIdx = clean.findIndex((c) => isUniversityEqual(c, u));
-    if (existingIdx === -1) {
-      clean.push({ ...u });
-    } else {
-      const canonical = clean[existingIdx];
-      if (u.id && canonical.id && u.id !== canonical.id) {
-        remap[u.id] = canonical.id;
-        duplicatesToDelete.push(u.id);
-      }
-      if (!canonical.notes && u.notes) canonical.notes = u.notes;
-    }
+    if (!u || !u.id) continue;
+    if (seenIds.has(u.id)) continue;
+    seenIds.add(u.id);
+    clean.push({ ...u });
   }
 
   return { clean, remap, duplicatesToDelete };
@@ -288,27 +265,11 @@ export function isOperationEqual(a: Operation, b: Operation): boolean {
   if (a.id === b.id) return true;
   if (!a.date || !b.date) return false;
   if (a.date !== b.date) return false;
-
-  // For university operations, same driver on the same day is the same daily operation
-  if (
-    (a.operation_type === 'university' || !a.operation_type) &&
-    (b.operation_type === 'university' || !b.operation_type)
-  ) {
-    if (a.driver_id && b.driver_id && a.driver_id === b.driver_id) {
-      return true;
-    }
-  }
-
-  // Same date, same driver, same vehicle, and same operation and driver amounts
-  if (
-    a.driver_id === b.driver_id &&
-    a.vehicle_id === b.vehicle_id &&
-    Number(a.operation_amount) === Number(b.operation_amount) &&
-    Number(a.driver_amount) === Number(b.driver_amount)
-  ) {
-    return true;
-  }
-
+  if (a.vehicle_id !== b.vehicle_id) return false;
+  if (a.driver_id !== b.driver_id) return false;
+  if (Number(a.operation_amount) !== Number(b.operation_amount)) return false;
+  if (Number(a.driver_amount) !== Number(b.driver_amount)) return false;
+  if (Number(a.toll_amount || 0) !== Number(b.toll_amount || 0)) return false;
   return false;
 }
 
@@ -320,27 +281,13 @@ export function deduplicateOperations(operations: Operation[]): {
   const clean: Operation[] = [];
   const remap: Record<string, string> = {};
   const duplicatesToDelete: string[] = [];
+  const seenIds = new Set<string>();
 
   for (const op of operations) {
-    if (!op || !op.id || !op.date) continue;
-    const existingIdx = clean.findIndex((c) => isOperationEqual(c, op));
-    if (existingIdx === -1) {
-      clean.push({ ...op });
-    } else {
-      const canonical = clean[existingIdx];
-      if (op.id && canonical.id && op.id !== canonical.id) {
-        remap[op.id] = canonical.id;
-        duplicatesToDelete.push(op.id);
-      }
-      if (!canonical.notes && op.notes) canonical.notes = op.notes;
-      if (!canonical.description && op.description) canonical.description = op.description;
-      if ((!canonical.fuel_liters || canonical.fuel_liters === 0) && (op.fuel_liters && op.fuel_liters > 0)) {
-        canonical.fuel_liters = op.fuel_liters;
-      }
-      if (!canonical.oil_liters && op.oil_liters) canonical.oil_liters = op.oil_liters;
-      if (!canonical.oil_jerricans && op.oil_jerricans) canonical.oil_jerricans = op.oil_jerricans;
-      if (!canonical.is_settled && op.is_settled) canonical.is_settled = true;
-    }
+    if (!op || !op.id) continue;
+    if (seenIds.has(op.id)) continue;
+    seenIds.add(op.id);
+    clean.push({ ...op });
   }
 
   return { clean, remap, duplicatesToDelete };
@@ -595,55 +542,7 @@ export async function cleanAndDeduplicateAll(): Promise<{
   vehiclesRemoved: number;
   universitiesRemoved: number;
 }> {
-  if (isCleaningRunning) return { driversRemoved: 0, vehiclesRemoved: 0, universitiesRemoved: 0 };
-  isCleaningRunning = true;
-  try {
-    const localDrivers = getLocalRaw<Driver>(STORAGE_KEYS.DRIVERS) || [];
-    const drvRes = deduplicateDrivers(localDrivers);
-    let changed = false;
-    if (drvRes.clean.length !== localDrivers.length) {
-      setLocal(STORAGE_KEYS.DRIVERS, drvRes.clean, false);
-      changed = true;
-    }
-
-    const localVehicles = getLocalRaw<Vehicle>(STORAGE_KEYS.VEHICLES) || [];
-    const vehRes = deduplicateVehicles(localVehicles);
-    if (vehRes.clean.length !== localVehicles.length) {
-      setLocal(STORAGE_KEYS.VEHICLES, vehRes.clean, false);
-      changed = true;
-    }
-
-    const localUnis = getLocalRaw<University>(STORAGE_KEYS.UNIVERSITIES) || [];
-    const uniRes = deduplicateUniversities(localUnis);
-    if (uniRes.clean.length !== localUnis.length) {
-      setLocal(STORAGE_KEYS.UNIVERSITIES, uniRes.clean, false);
-      changed = true;
-    }
-
-    await applyIdRemappings(
-      drvRes.remap,
-      vehRes.remap,
-      uniRes.remap,
-      drvRes.duplicatesToDelete,
-      vehRes.duplicatesToDelete,
-      uniRes.duplicatesToDelete
-    );
-
-    if (changed && typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('marsilia_data_changed', { detail: { key: 'deduplicated' } }));
-    }
-
-    return {
-      driversRemoved: drvRes.duplicatesToDelete.length,
-      vehiclesRemoved: vehRes.duplicatesToDelete.length,
-      universitiesRemoved: uniRes.duplicatesToDelete.length,
-    };
-  } catch (err) {
-    console.warn('[Deduplication] Local cleanup error:', err);
-    return { driversRemoved: 0, vehiclesRemoved: 0, universitiesRemoved: 0 };
-  } finally {
-    isCleaningRunning = false;
-  }
+  return { driversRemoved: 0, vehiclesRemoved: 0, universitiesRemoved: 0 };
 }
 
 /**
@@ -1362,8 +1261,11 @@ export async function createVehicle(
 
   const currentVehicles = getLocal<Vehicle>(STORAGE_KEYS.VEHICLES);
   const existing = currentVehicles.find((v) => {
-    if (normName && normalizeArabicText(v.name) === normName) return true;
-    if (normPlate && normalizeArabicText(v.plate_number) === normPlate) return true;
+    const vName = normalizeArabicText(v.name);
+    const vPlate = normalizeArabicText(v.plate_number);
+    if (normPlate && vPlate && normPlate === vPlate && normName && vName && normName === vName) {
+      return true;
+    }
     return false;
   });
   if (existing) {
@@ -1386,7 +1288,7 @@ export async function createVehicle(
   };
 
   const list = getLocal<Vehicle>(STORAGE_KEYS.VEHICLES);
-  if (!list.some((v) => isVehicleEqual(v, newItem))) {
+  if (!list.some((v) => v.id === newItem.id)) {
     list.push(newItem);
     setLocal(STORAGE_KEYS.VEHICLES, list, true);
   }
@@ -1496,7 +1398,13 @@ export async function getOperations(filters?: {
       if (filters?.vehicle_id) query = query.eq('vehicle_id', filters.vehicle_id);
       if (filters?.driver_id) query = query.eq('driver_id', filters.driver_id);
       if (filters?.university_id) query = query.eq('university_id', filters.university_id);
-      if (filters?.operation_type) query = query.eq('operation_type', filters.operation_type);
+      if (filters?.operation_type) {
+        if (filters.operation_type === 'university') {
+          query = query.or('operation_type.eq.university,operation_type.is.null,operation_type.eq.');
+        } else {
+          query = query.eq('operation_type', filters.operation_type);
+        }
+      }
       if (sDate) query = query.gte('date', sDate);
       if (eDate) query = query.lte('date', eDate);
       if (limit !== undefined) query = query.range(offset, offset + limit - 1);
@@ -1545,7 +1453,13 @@ export async function getOperations(filters?: {
       if (filters?.vehicle_id && op.vehicle_id !== filters.vehicle_id) return false;
       if (filters?.driver_id && op.driver_id !== filters.driver_id) return false;
       if (filters?.university_id && op.university_id !== filters.university_id) return false;
-      if (filters?.operation_type && op.operation_type !== filters.operation_type) return false;
+      if (filters?.operation_type) {
+        if (filters.operation_type === 'university') {
+          if (op.operation_type && op.operation_type !== 'university') return false;
+        } else if (op.operation_type !== filters.operation_type) {
+          return false;
+        }
+      }
       if (sDate && op.date < sDate) return false;
       if (eDate && op.date > eDate) return false;
       return true;
@@ -4565,10 +4479,10 @@ export async function getFuelStationSettings(): Promise<FuelStationSettings> {
           station_name: data.station_name || localResult.station_name,
           opening_balance: Number(data.opening_balance) || 0,
           opening_balance_date: data.opening_balance_date || localResult.opening_balance_date,
-          fuel_price_per_liter: Number(data.fuel_price_per_liter) || 20.5,
+          fuel_price_per_liter: Number(data.fuel_price_per_liter) || localResult.fuel_price_per_liter || 20.5,
           smoke_price_per_liter: data.smoke_price_per_liter !== undefined ? Number(data.smoke_price_per_liter) : (localResult.smoke_price_per_liter ?? 0.20),
-          oil_price_per_jerrican: Number(data.oil_price_per_jerrican) || 0,
-          oil_price_small_jerrican: Number(data.oil_price_small_jerrican) || 0,
+          oil_price_per_jerrican: localResult.oil_price_per_jerrican || Number(data.oil_price_per_jerrican) || 0,
+          oil_price_small_jerrican: localResult.oil_price_small_jerrican || Number(data.oil_price_small_jerrican) || 0,
         };
         // If local has never been saved (empty date), adoption of remote is safe
         if (!localResult.opening_balance_date && remoteSettings.opening_balance_date) {
@@ -4626,10 +4540,10 @@ export async function saveFuelStationSettings(
       if (updated.smoke_price_per_liter !== undefined) {
         localStorage.setItem('marsilia_smoke_per_liter', String(updated.smoke_price_per_liter));
       }
-      if (updated.oil_price_per_jerrican !== undefined && updated.oil_price_per_jerrican > 0) {
+      if (updated.oil_price_per_jerrican !== undefined) {
         localStorage.setItem('marsilia_oil_can_price', String(updated.oil_price_per_jerrican));
       }
-      if (updated.oil_price_small_jerrican !== undefined && updated.oil_price_small_jerrican > 0) {
+      if (updated.oil_price_small_jerrican !== undefined) {
         localStorage.setItem('marsilia_oil_small_can_price', String(updated.oil_price_small_jerrican));
         localStorage.setItem('marsilia_oil_small_price', String(updated.oil_price_small_jerrican));
       }

@@ -60,24 +60,6 @@ export default function UniversitiesView() {
   // Notice Toast
   const [tableNotice, setTableNotice] = useState<string>('');
 
-  // Weekly Settlements Persistence (Thursday check)
-  const [settledWeeks, setSettledWeeks] = useState<Record<string, boolean>>(() => {
-    try {
-      const saved = localStorage.getItem('marsilia_settled_weeks');
-      return saved ? JSON.parse(saved) : {};
-    } catch {
-      return {};
-    }
-  });
-
-  const toggleWeekSettled = (weekKey: string) => {
-    setSettledWeeks((prev) => {
-      const next = { ...prev, [weekKey]: !prev[weekKey] };
-      localStorage.setItem('marsilia_settled_weeks', JSON.stringify(next));
-      return next;
-    });
-  };
-
   // INLINE ADD ROW STATE
   const [isInlineAdding, setIsInlineAdding] = useState(false);
   const [inlineDate, setInlineDate] = useState(getTodayString());
@@ -91,7 +73,6 @@ export default function UniversitiesView() {
   const [inlineTollAmount, setInlineTollAmount] = useState<number | ''>('');
   const [inlineOperationAmount, setInlineOperationAmount] = useState<number | ''>('');
   const [inlineNotes, setInlineNotes] = useState('');
-  const [inlineIsSettled, setInlineIsSettled] = useState(false);
 
   // INLINE EDIT ROW STATE
   const [editingOpId, setEditingOpId] = useState<string | null>(null);
@@ -106,7 +87,6 @@ export default function UniversitiesView() {
   const [editTollAmount, setEditTollAmount] = useState<number | ''>('');
   const [editOperationAmount, setEditOperationAmount] = useState<number | ''>('');
   const [editNotes, setEditNotes] = useState('');
-  const [editIsSettled, setEditIsSettled] = useState(false);
 
   // Vehicle Quick Add Modal
   const [isAddingVehicle, setIsAddingVehicle] = useState(false);
@@ -128,33 +108,8 @@ export default function UniversitiesView() {
       getOperations({ operation_type: 'university' }),
     ]);
 
-    // Guarantee absolute uniqueness in UI state
-    const uniqueVehicles: Vehicle[] = [];
-    vList.forEach((v) => {
-      const vNameNorm = normalizeArabicText(v.name);
-      const vPlateNorm = normalizeArabicText(v.plate_number);
-      const exists = uniqueVehicles.some((u) => {
-        if (u.id === v.id) return true;
-        if (vNameNorm && normalizeArabicText(u.name) === vNameNorm) return true;
-        if (vPlateNorm && normalizeArabicText(u.plate_number) === vPlateNorm) return true;
-        return false;
-      });
-      if (!exists) uniqueVehicles.push(v);
-    });
-
-    const uniqueDrivers: Driver[] = [];
-    dList.forEach((d) => {
-      const dNameNorm = normalizeArabicText(d.name);
-      const exists = uniqueDrivers.some((u) => {
-        if (u.id === d.id) return true;
-        if (dNameNorm && normalizeArabicText(u.name) === dNameNorm) return true;
-        return false;
-      });
-      if (!exists) uniqueDrivers.push(d);
-    });
-
-    setVehicles(uniqueVehicles);
-    setDrivers(uniqueDrivers);
+    setVehicles(vList);
+    setDrivers(dList);
     const cleanOps = deduplicateOperations(opList).clean;
     setOperations(cleanOps);
   };
@@ -184,6 +139,21 @@ export default function UniversitiesView() {
 
   // Filtered operations (only university operations)
   const isMaintenanceText = (text?: string) => Boolean(text && text.trim().includes('صيانة'));
+
+  const getWeekSaturdayDate = (thuDateStr: string): string => {
+    try {
+      const parts = thuDateStr.split('-');
+      if (parts.length !== 3) return thuDateStr;
+      const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+      d.setDate(d.getDate() - 5);
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    } catch {
+      return thuDateStr;
+    }
+  };
 
   // فحص هل مكان الرحلة هو "الجامعة" أم مكان مختلف (حاجة غير الجامعة تظهر باللون الأحمر)
   const isUniversityTrip = (text?: string): boolean => {
@@ -313,7 +283,6 @@ export default function UniversitiesView() {
           : ''
       );
       setInlineNotes(lastOp.notes || '');
-      setInlineIsSettled(false);
     } else {
       setInlineDate(getTodayString());
       setInlineDescription('الجامعة');
@@ -324,7 +293,6 @@ export default function UniversitiesView() {
       setInlineTollAmount('');
       setInlineOperationAmount('');
       setInlineNotes('');
-      setInlineIsSettled(false);
 
       const targetVehId = filterVehicleId !== 'all' ? filterVehicleId : vehicles[0]?.id || '';
       setInlineVehicleId(targetVehId);
@@ -420,7 +388,6 @@ export default function UniversitiesView() {
       toll_amount: tollAmt,
       operation_amount: opAmt,
       net_operation: net,
-      is_settled: inlineIsSettled,
       notes: inlineNotes.trim(),
     };
 
@@ -457,7 +424,6 @@ export default function UniversitiesView() {
     setEditTollAmount(op.toll_amount !== undefined && op.toll_amount !== null ? op.toll_amount : '');
     setEditOperationAmount(op.operation_amount !== undefined && op.operation_amount !== null ? op.operation_amount : '');
     setEditNotes(op.notes || '');
-    setEditIsSettled(Boolean(op.is_settled));
   };
 
   const handleEditVehicleSelect = (vId: string) => {
@@ -493,7 +459,6 @@ export default function UniversitiesView() {
       toll_amount: tollAmt,
       operation_amount: opAmt,
       net_operation: net,
-      is_settled: editIsSettled,
       notes: editNotes.trim(),
     };
 
@@ -511,26 +476,6 @@ export default function UniversitiesView() {
       await loadData();
     } finally {
       setIsSavingInline(false);
-    }
-  };
-
-  const handleToggleOperationSettled = async (op: Operation) => {
-    const newSettled = !op.is_settled;
-    setOperations((prev) =>
-      prev.map((item) => (item.id === op.id ? { ...item, is_settled: newSettled } : item))
-    );
-    try {
-      await updateOperation(op.id, { is_settled: newSettled });
-      const driverName = drivers.find((d) => d.id === op.driver_id)?.name || '';
-      setTableNotice(
-        newSettled
-          ? `تم تعليم حساب يوم ${formatArabicDate(op.date)}${driverName ? ` للسائق ${driverName}` : ''} كـ خالص ✔`
-          : `تم إلغاء حالة خالص ليوم ${formatArabicDate(op.date)}`
-      );
-      setTimeout(() => setTableNotice(''), 3000);
-    } catch (err) {
-      console.error('Error toggling operation settled status:', err);
-      await loadData();
     }
   };
 
@@ -620,7 +565,6 @@ export default function UniversitiesView() {
               { header: 'م', width: '25px', align: 'center', render: (_, i) => String(i + 1) },
               { header: 'اليوم والتاريخ', align: 'center', render: (op) => `${getArabicDayName(op.date)} ${op.date}` },
               { header: 'السائق', align: 'right', render: (op) => drivers.find((d) => d.id === op.driver_id)?.name || '' },
-              { header: ' الحساب', width: '65px', align: 'center', render: (op) => (op.is_settled ? 'خالص ✔' : '—') },
               { header: 'السيارة', align: 'right', render: (op) => vehicles.find((v) => v.id === op.vehicle_id)?.name || '' },
               {
                 header: 'مكان الرحلة',
@@ -673,7 +617,7 @@ export default function UniversitiesView() {
             ],
             rows: sortedOps,
             footerCells: [
-              { colSpan: 6, content: 'الإجمالي:', align: 'right' },
+              { colSpan: 5, content: 'الإجمالي:', align: 'right' },
               { content: `${totalFuelLiters} لتر`, align: 'center' },
               { content: totalOilJerricans > 0 ? `${totalOilJerricans} جركن` : '0 جركن', align: 'center' },
               { content: formatCurrency(totalOperationAmount), align: 'left' },
@@ -998,7 +942,6 @@ export default function UniversitiesView() {
                 <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-slate-900 bg-slate-200 font-black whitespace-nowrap border-b-2 border-slate-300 shadow-2xs">إجمالي السائق</th>
                 <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-slate-900 whitespace-nowrap border-b-2 border-slate-300 shadow-2xs">سعر التشغيلة</th>
                 <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-emerald-800 bg-emerald-100/60 whitespace-nowrap border-b-2 border-slate-300 shadow-2xs">صافي التشغيلة</th>
-                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-1.5 text-center whitespace-nowrap w-12 border-b-2 border-slate-300 shadow-2xs">الحساب</th>
                 <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-center whitespace-nowrap no-print border-b-2 border-slate-300 shadow-2xs">الإجراءات</th>
               </tr>
             </thead>
@@ -1204,30 +1147,6 @@ export default function UniversitiesView() {
                       : '—'}
                   </td>
 
-                  {/* Settlement Status (الحساب) */}
-                  <td className="py-2 px-1 whitespace-nowrap text-center w-12">
-                    <button
-                      type="button"
-                      onClick={() => setInlineIsSettled(!inlineIsSettled)}
-                      title={inlineIsSettled ? 'حساب هذا اليوم خالص (اضغط للإلغاء)' : 'تعليم حساب هذا اليوم خالص'}
-                      className="inline-flex items-center justify-center cursor-pointer p-0.5 rounded transition focus:outline-none"
-                    >
-                      <div
-                        className={`w-4.5 h-4.5 rounded flex items-center justify-center transition-all ${
-                          inlineIsSettled
-                            ? 'bg-slate-900 border border-slate-900 text-white shadow-2xs'
-                            : 'bg-white border border-slate-300 hover:border-slate-700 text-transparent'
-                        }`}
-                      >
-                        {inlineIsSettled ? (
-                          <Check className="w-3.5 h-3.5 stroke-[3]" />
-                        ) : (
-                          <span className="w-3.5 h-3.5" />
-                        )}
-                      </div>
-                    </button>
-                  </td>
-
                   {/* Inline Action Buttons */}
                   <td className="py-2 px-2 whitespace-nowrap text-center">
                     <div className="inline-flex items-center gap-1">
@@ -1254,7 +1173,7 @@ export default function UniversitiesView() {
 
               {paginatedOperations.length === 0 && !isInlineAdding ? (
                 <tr>
-                  <td colSpan={13} className="py-12 text-center text-slate-400 text-xs">
+                  <td colSpan={12} className="py-12 text-center text-slate-400 text-xs">
                    لا توجد تشغيلات مطابقة للبحث أو الفترة المحددة
                   </td>
                 </tr>
@@ -1263,13 +1182,53 @@ export default function UniversitiesView() {
                   const vehicle = vehicles.find((v) => v.id === op.vehicle_id);
                   const driver = drivers.find((d) => d.id === op.driver_id);
                   const isEditing = editingOpId === op.id;
-
                   // Show weekly settlement ONLY when Thursday is recorded (after the last row of that Thursday)
                   const currentWeekThu = getWeekThursdayDate(op.date);
                   const nextOp = paginatedOperations[idx + 1];
                   const showWeeklySettlement = isDateThursday(op.date) && (!nextOp || nextOp.date !== op.date);
-                  const weekSettlementKey = filterVehicleId !== 'all' ? `${filterVehicleId}_${currentWeekThu}` : currentWeekThu;
-                  const isWeekSettled = Boolean(settledWeeks[weekSettlementKey] ?? settledWeeks[currentWeekThu]);
+
+                  let weekOpsSummary: {
+                    fuel: number;
+                    oil: number;
+                    driverPay: number;
+                    toll: number;
+                    driverTotal: number;
+                    opAmount: number;
+                    netAmount: number;
+                    startDate: string;
+                  } | null = null;
+
+                  if (showWeeklySettlement) {
+                    const weekStartDate = getWeekSaturdayDate(currentWeekThu);
+                    const weekOperations = filteredOperations.filter((o) => {
+                      const inDateRange = o.date >= weekStartDate && o.date <= currentWeekThu;
+                      if (!inDateRange) return false;
+                      if (filterVehicleId !== 'all') return true;
+                      return op.vehicle_id ? o.vehicle_id === op.vehicle_id : true;
+                    });
+
+                    const fuel = weekOperations.reduce((s, o) => s + (Number(o.fuel_liters) || 0), 0);
+                    const oil = weekOperations.reduce((s, o) => s + parseOilJerricans(o.oil_liters), 0);
+                    const driverPay = weekOperations.reduce((s, o) => s + (Number(o.driver_amount) || 0), 0);
+                    const toll = weekOperations.reduce((s, o) => s + (Number(o.toll_amount) || 0), 0);
+                    const driverTotal = driverPay + toll;
+                    const opAmount = weekOperations.reduce((s, o) => s + (Number(o.operation_amount) || 0), 0);
+                    const netAmount = weekOperations.reduce((s, o) => {
+                      if (!o.operation_amount || Number(o.operation_amount) <= 0) return s;
+                      return s + (Number(o.operation_amount) - ((Number(o.driver_amount) || 0) + (Number(o.toll_amount) || 0)));
+                    }, 0);
+
+                    weekOpsSummary = {
+                      fuel,
+                      oil,
+                      driverPay,
+                      toll,
+                      driverTotal,
+                      opAmount,
+                      netAmount,
+                      startDate: weekStartDate,
+                    };
+                  }
 
                   const hasOp = op.operation_amount !== undefined && op.operation_amount !== null && Number(op.operation_amount) > 0;
                   const opNet = hasOp
@@ -1480,30 +1439,6 @@ export default function UniversitiesView() {
                               : '—'}
                           </td>
 
-                          {/* Settlement Status (الحساب) */}
-                          <td className="py-2 px-1 whitespace-nowrap text-center w-12">
-                            <button
-                              type="button"
-                              onClick={() => setEditIsSettled(!editIsSettled)}
-                              title={editIsSettled ? 'حساب هذا اليوم خالص (اضغط للإلغاء)' : 'تعليم حساب هذا اليوم خالص'}
-                              className="inline-flex items-center justify-center cursor-pointer p-0.5 rounded transition focus:outline-none"
-                            >
-                              <div
-                                className={`w-4.5 h-4.5 rounded flex items-center justify-center transition-all ${
-                                  editIsSettled
-                                    ? 'bg-slate-900 border border-slate-900 text-white shadow-2xs'
-                                    : 'bg-white border border-slate-300 hover:border-slate-700 text-transparent'
-                                }`}
-                              >
-                                {editIsSettled ? (
-                                  <Check className="w-3.5 h-3.5 stroke-[3]" />
-                                ) : (
-                                  <span className="w-3.5 h-3.5" />
-                                )}
-                              </div>
-                            </button>
-                          </td>
-
                           {/* Actions */}
                           <td className="py-2 px-2 whitespace-nowrap text-center">
                             <div className="inline-flex items-center gap-1">
@@ -1694,37 +1629,6 @@ export default function UniversitiesView() {
                             )}
                           </td>
 
-                          {/* Settlement Status (الحساب) */}
-                          <td className="py-2.5 px-1 text-center whitespace-nowrap w-12" style={maintStrikeStyle}>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleToggleOperationSettled(op);
-                              }}
-                              title={
-                                op.is_settled
-                                  ? 'حساب هذا اليوم خالص (اضغط للإلغاء)'
-                                  : 'حساب هذا اليوم غير خالص (اضغط للتعليم كـ خالص)'
-                              }
-                              className="inline-flex items-center justify-center cursor-pointer p-0.5 rounded transition focus:outline-none"
-                            >
-                              <div
-                                className={`w-4.5 h-4.5 rounded flex items-center justify-center transition-all ${
-                                  op.is_settled
-                                    ? 'bg-slate-900 border border-slate-900 text-white shadow-2xs'
-                                    : 'bg-white border border-slate-300 hover:border-slate-700 text-transparent'
-                                }`}
-                              >
-                                {op.is_settled ? (
-                                  <Check className="w-3.5 h-3.5 stroke-[3]" />
-                                ) : (
-                                  <span className="w-3.5 h-3.5" />
-                                )}
-                              </div>
-                            </button>
-                          </td>
-
                           {/* Actions */}
                           <td className="py-2.5 px-2.5 text-center whitespace-nowrap no-print">
                             <div className="inline-flex items-center gap-1">
@@ -1747,52 +1651,58 @@ export default function UniversitiesView() {
                         </tr>
                       )}
 
-                      {/* THURSDAY / WEEKLY SETTLEMENT ROW (Only appears when Thursday is recorded) */}
-                      {showWeeklySettlement && (
-                        <tr className="bg-slate-100 border-y border-slate-300 font-bold text-slate-900">
-                          <td colSpan={6} className="py-2.5 px-3">
+                      {/* Weekly Settlement Summary Row (سطر التصفية الأسبوعية) */}
+                      {showWeeklySettlement && weekOpsSummary && (
+                        <tr className="bg-amber-50/90 font-bold border-y-2 border-amber-300 text-slate-900 text-xs shadow-2xs">
+                          {/* Title / Description: colSpan={4} */}
+                          <td colSpan={4} className="py-2.5 px-3 whitespace-nowrap bg-amber-100/70 border-r-4 border-amber-500">
                             <div className="flex items-center gap-2">
-                              <span className="font-bold text-slate-900 text-xs">
-                                تقفيل الأسبوع (الخميس {formatArabicDate(currentWeekThu)})
+                              <span className="inline-block px-1.5 py-0.5 bg-amber-600 text-white text-[10px] font-black rounded">
+                                تصفية أسبوعية
+                              </span>
+                              <span className="font-extrabold text-slate-900">
+                                تصفية الأسبوع ({formatArabicDate(weekOpsSummary.startDate)} إلى {formatArabicDate(currentWeekThu)})
                               </span>
                             </div>
                           </td>
-                          {/* Driver pay sum for this week */}
-                          <td className="py-2.5 px-2.5 font-mono font-bold text-slate-800 whitespace-nowrap">
-                            {formatCurrency(
-                              filteredOperations
-                                .filter((o) => getWeekThursdayDate(o.date) === currentWeekThu)
-                                .reduce((s, o) => s + (Number(o.driver_amount) || 0), 0)
-                            )}
+
+                          {/* السولار */}
+                          <td className="py-2.5 px-2 text-center font-mono font-bold text-slate-900 bg-amber-50">
+                            {weekOpsSummary.fuel > 0 ? `${weekOpsSummary.fuel} لتر` : '—'}
                           </td>
-                          {/* Toll sum for this week */}
-                          <td className="py-2.5 px-2.5 font-mono font-bold text-slate-700 whitespace-nowrap">
-                            {formatCurrency(
-                              filteredOperations
-                                .filter((o) => getWeekThursdayDate(o.date) === currentWeekThu)
-                                .reduce((s, o) => s + (Number(o.toll_amount) || 0), 0)
-                            )}
+
+                          {/* الزيت */}
+                          <td className="py-2.5 px-2 text-center font-mono font-bold text-slate-900 bg-amber-50">
+                            {weekOpsSummary.oil > 0 ? `${weekOpsSummary.oil} جركن` : '—'}
                           </td>
-                          {/* Driver total (pay + toll) for this week */}
-                          <td className="py-2.5 px-2.5 font-mono font-black text-slate-900 bg-slate-200/70 whitespace-nowrap">
-                            {formatCurrency(
-                              filteredOperations
-                                .filter((o) => getWeekThursdayDate(o.date) === currentWeekThu)
-                                .reduce((s, o) => s + (Number(o.driver_amount) || 0) + (Number(o.toll_amount) || 0), 0)
-                            )}
+
+                          {/* قبض السائق */}
+                          <td className="py-2.5 px-2 font-mono font-bold text-slate-900 bg-amber-50">
+                            {weekOpsSummary.driverPay > 0 ? formatCurrency(weekOpsSummary.driverPay) : '—'}
                           </td>
-                          {/* Settlement Status Checkbox */}
-                          <td colSpan={4} className="py-2 px-3 text-left whitespace-nowrap">
-                            <label className="inline-flex items-center gap-2 px-3 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold cursor-pointer select-none">
-                              <input
-                                type="checkbox"
-                                checked={isWeekSettled}
-                                onChange={() => toggleWeekSettled(weekSettlementKey)}
-                                className="w-4 h-4 accent-slate-900 rounded border-slate-300 cursor-pointer"
-                              />
-                              <span>تقفيل حساب الأسبوع</span>
-                            </label>
+
+                          {/* الكارتة */}
+                          <td className="py-2.5 px-2 font-mono font-bold text-slate-700 bg-amber-50">
+                            {weekOpsSummary.toll > 0 ? formatCurrency(weekOpsSummary.toll) : '—'}
                           </td>
+
+                          {/* إجمالي السائق */}
+                          <td className="py-2.5 px-2 font-mono font-black text-sky-900 bg-sky-100/70">
+                            {formatCurrency(weekOpsSummary.driverTotal)}
+                          </td>
+
+                          {/* سعر التشغيلة */}
+                          <td className="py-2.5 px-2 font-mono font-black text-blue-950 bg-blue-100/60">
+                            {weekOpsSummary.opAmount > 0 ? formatCurrency(weekOpsSummary.opAmount) : '—'}
+                          </td>
+
+                          {/* صافي التشغيلة */}
+                          <td className={`py-2.5 px-2 font-mono font-black bg-emerald-100/70 ${weekOpsSummary.netAmount < 0 ? 'text-rose-600' : 'text-emerald-800'}`}>
+                            {formatCurrency(weekOpsSummary.netAmount)}
+                          </td>
+
+                          {/* الإجراءات */}
+                          <td className="py-2.5 px-2 text-center no-print bg-amber-50"></td>
                         </tr>
                       )}
                     </tbody>
@@ -1840,7 +1750,6 @@ export default function UniversitiesView() {
                   <td className={`py-3 px-3 font-mono font-black bg-emerald-100/40 ${totalNetAmount < 0 ? 'text-rose-600' : 'text-emerald-800'}`}>
                     {formatCurrency(totalNetAmount)}
                   </td>
-                  <td className="py-3 px-1 text-center w-12"></td>
                   <td className="py-3 px-3 no-print"></td>
                 </tr>
               </tfoot>

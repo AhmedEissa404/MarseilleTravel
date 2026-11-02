@@ -4,7 +4,6 @@ import {
   Operation,
   DriverExpense,
   DriverPayment,
-  WeeklySettlementRecord,
   Vehicle,
   University,
 } from '../types';
@@ -13,16 +12,8 @@ import {
   getOperations,
   getDriverExpenses,
   getDriverPayments,
-  createDriverPayment,
-  updateDriverPayment,
-  updateOperation,
-  getWeeklySettlements,
-  createWeeklySettlement,
-  deleteWeeklySettlement,
-  batchSettleDriverWeek,
   getVehicles,
   getUniversities,
-  updateDriverExpense,
 } from '../services/database';
 import {
   formatCurrency,
@@ -36,7 +27,7 @@ import {
   isMaintenanceDay,
 } from '../utils/arabic';
 import { printOfficialReport } from '../utils/printReport';
-import { Printer, Check, X, RotateCcw, Undo2 } from 'lucide-react';
+import { Printer } from 'lucide-react';
 
 interface WeeklySettlementViewProps {
   initialDriverId?: string;
@@ -65,16 +56,6 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
   const [allWeekExpenses, setAllWeekExpenses] = useState<DriverExpense[]>([]);
   const [allWeekPayments, setAllWeekPayments] = useState<DriverPayment[]>([]);
 
-  // Weekly Settlements History & Active Status
-  const [settlements, setSettlements] = useState<WeeklySettlementRecord[]>([]);
-
-  // Modal State for advance deduction & installment carry-over
-  const [advanceDeductAmount, setAdvanceDeductAmount] = useState<number>(0);
-  const [settlementNotes, setSettlementNotes] = useState<string>('');
-
-  const [settlementSuccessMsg, setSettlementSuccessMsg] = useState('');
-  const [isConfirmSettlementOpen, setIsConfirmSettlementOpen] = useState(false);
-  const [isSettling, setIsSettling] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
 
   const loadData = async () => {
@@ -97,11 +78,10 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
   }, []);
 
   const loadWeekData = async () => {
-    const [allOps, allExpenses, allPayments, allSettlements] = await Promise.all([
+    const [allOps, allExpenses, allPayments] = await Promise.all([
       getOperations({ start_date: startDate, end_date: endDate }),
       getDriverExpenses({ startDate, endDate }),
       getDriverPayments({ startDate, endDate }),
-      getWeeklySettlements(),
     ]);
 
     const filteredWeekExp = allExpenses.filter(
@@ -114,7 +94,6 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
     setAllWeekOps(allOps);
     setAllWeekExpenses(filteredWeekExp);
     setAllWeekPayments(filteredWeekPay);
-    setSettlements(allSettlements);
 
     if (selectedDriverId) {
       const dOps = allOps.filter((o) => o.driver_id === selectedDriverId);
@@ -157,21 +136,7 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
   const activeVehicle = vehicles.find((v) => v.driver_id === selectedDriverId);
   const activeUniversity = universities.find((u) => u.id === activeVehicle?.university_id);
 
-  const currentSettlement = settlements.find(
-    (s) => s.driver_id === selectedDriverId && s.start_date === startDate && s.end_date === endDate
-  );
-  const isSettled = Boolean(currentSettlement);
 
-  const getNextWeekStartDate = (currEnd: string) => {
-    try {
-      const d = new Date(currEnd);
-      d.setDate(d.getDate() + 1);
-      return d.toISOString().split('T')[0];
-    } catch {
-      return getTodayString();
-    }
-  };
-  const nextWeekStartDate = getNextWeekStartDate(endDate);
 
   // Operations breakdown for selected driver
   const universityOps = driverOps.filter((o) => o.operation_type === 'university');
@@ -233,11 +198,7 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
 
     const totalDriverGross = totalDriverPay + totalDriverTolls + totalDriverExpenses;
 
-    const drvSettlement = settlements.find(
-      (s) => s.driver_id === drv.id && s.start_date === startDate && s.end_date === endDate
-    );
-    const isDrvSettled = Boolean(drvSettlement);
-    const netDue = isDrvSettled ? 0 : totalDriverGross - totalDriverAdvances;
+    const netDue = totalDriverGross - totalDriverAdvances;
 
     const assignedVeh = vehicles.find((v) => v.driver_id === drv.id);
 
@@ -255,8 +216,6 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
       netDue,
       tripsCount: actualDOps.length,
       hasWorked,
-      isSettled: isDrvSettled,
-      settlement: drvSettlement,
     };
   });
 
@@ -279,115 +238,14 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
     setEndDate(currentEnd.toISOString().split('T')[0]);
   };
 
-  const handleFullSettlement = () => {
-    if (!selectedDriverId) return;
-    setAdvanceDeductAmount(totalAdvances);
-    setSettlementNotes('');
-    setIsConfirmSettlementOpen(true);
-  };
 
-  const handleConfirmFullSettlement = async () => {
-    if (!selectedDriverId || !activeDriver || isSettling) return;
-    setIsSettling(true);
-    try {
-      const deductAmt = totalAdvances > 0 ? Math.min(totalAdvances, Math.max(0, Number(advanceDeductAmount) || 0)) : 0;
-      const carriedOver = totalAdvances > 0 ? Math.max(0, totalAdvances - deductAmt) : 0;
-      const netPaid = totalGrossDue - deductAmt;
 
-      const opIdsToSettle = driverOps.filter((o) => !o.is_settled).map((o) => o.id);
-      const expIdsToPay = driverExpenses.filter((e) => !e.is_paid || e.status !== 'paid').map((e) => e.id);
 
-      const paymentUpdates: { id: string; amount: number; notes?: string }[] = [];
-      let carriedOverAdv: { amount: number; nextWeekDate: string; description: string; notes: string } | undefined;
 
-      if (carriedOver > 0) {
-        const dPayments = driverPayments.filter((p) => p.driver_id === selectedDriverId);
-        if (dPayments.length === 1) {
-          paymentUpdates.push({
-            id: dPayments[0].id,
-            amount: deductAmt,
-            notes: `${dPayments[0].notes || ''} [خُصم ${deductAmt} ج.م ورُحّل ${carriedOver} ج.م للأسبوع القادم]`.trim(),
-          });
-        } else if (dPayments.length > 1) {
-          let remainingToDeduct = deductAmt;
-          for (const p of dPayments) {
-            if (remainingToDeduct >= p.amount) {
-              remainingToDeduct -= p.amount;
-            } else if (remainingToDeduct > 0) {
-              paymentUpdates.push({
-                id: p.id,
-                amount: remainingToDeduct,
-                notes: `${p.notes || ''} [متبقي مخصوم جزئياً]`.trim(),
-              });
-              remainingToDeduct = 0;
-            } else {
-              paymentUpdates.push({
-                id: p.id,
-                amount: 0,
-                notes: `رُحّلت بالكامل للأسبوع القادم`,
-              });
-            }
-          }
-        }
 
-        carriedOverAdv = {
-          amount: carriedOver,
-          nextWeekDate: nextWeekStartDate,
-          description: `سلفة مرحلة من أسبوع (${startDate} إلى ${endDate})`,
-          notes: `متبقي سلفة (${carriedOver} ج.م) مرحل من تسوية الأسبوع السابق للسائق ${activeDriver.name}`,
-        };
-      }
 
-      // Single atomic batch operation!
-      await batchSettleDriverWeek({
-        driverId: selectedDriverId,
-        driverName: activeDriver.name,
-        startDate,
-        endDate,
-        operationIds: opIdsToSettle,
-        expenseIds: expIdsToPay,
-        paymentUpdates,
-        carriedOverAdvance: carriedOverAdv,
-        settlementRecord: {
-          driver_id: selectedDriverId,
-          start_date: startDate,
-          end_date: endDate,
-          settled_at: getTodayString(),
-          gross_due: totalGrossDue,
-          advances_deducted: deductAmt,
-          advances_carried_over: carriedOver,
-          net_paid: netPaid,
-          notes: settlementNotes || `تسوية أسبوعية للسائق ${activeDriver.name}`,
-        },
-      });
 
-      setSettlementSuccessMsg(
-        `تمت تصفية وتسوية حساب السائق ${activeDriver.name} بنجاح للأسبوع (${startDate} إلى ${endDate})` +
-          (carriedOver > 0 ? ` • تم ترحيل ${formatCurrency(carriedOver)} للأسبوع القادم.` : '')
-      );
-      setTimeout(() => setSettlementSuccessMsg(''), 7000);
-      setIsConfirmSettlementOpen(false);
-      await loadWeekData();
-    } catch (err) {
-      console.error('Error during full settlement:', err);
-    } finally {
-      setIsSettling(false);
-    }
-  };
 
-  const handleUndoSettlement = async () => {
-    if (!currentSettlement) return;
-    try {
-      await deleteWeeklySettlement(currentSettlement.id);
-      window.dispatchEvent(new CustomEvent('marsilia_data_changed'));
-      window.dispatchEvent(new CustomEvent('marsilia-expenses-changed'));
-      setSettlementSuccessMsg(`تم إلغاء تصفية الأسبوع وإعادة فتح الحساب بنجاح.`);
-      setTimeout(() => setSettlementSuccessMsg(''), 5000);
-      await loadWeekData();
-    } catch (err) {
-      console.error('Error undoing settlement:', err);
-    }
-  };
 
   const handleExportSinglePdf = async () => {
     if (!activeDriver) return;
@@ -437,7 +295,6 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
                         return op.description || activeUniversity?.name || 'الجامعة';
                       },
                     },
-                    { header: ' الحساب', align: 'center' as const, render: (op: any) => (op.is_settled ? 'خالص ✔' : '—') },
                     {
                       header: 'قبض السائق',
                       align: 'left' as const,
@@ -461,7 +318,7 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
                   ],
                   rows: universityOps,
                   footerCells: [
-                    { colSpan: 4, content: 'الإجمالي:', align: 'right' as const },
+                    { colSpan: 3, content: 'الإجمالي:', align: 'right' as const },
                     {
                       content: formatCurrency(universityOps.reduce((s: number, o: any) => s + (Number(o.driver_amount) || 0), 0)),
                       align: 'left' as const,
@@ -729,13 +586,6 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
         </div>
       </div>
 
-      {/* Success Banner */}
-      {settlementSuccessMsg && (
-        <div className="bg-slate-100 border border-slate-300 text-slate-800 px-3.5 py-2.5 rounded-md flex items-center gap-2 text-xs font-medium">
-          <span>{settlementSuccessMsg}</span>
-        </div>
-      )}
-
       {/* Date Range & Driver Selector Bar */}
       <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
         {viewMode === 'single' ? (
@@ -811,69 +661,14 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
               <div className="flex items-center gap-3">
                 <div className="text-right sm:text-left">
                   <span className="text-[10px] text-slate-500 block">
-                    {isSettled ? ' الحساب' : 'الصافي'}
+                    الصافي
                   </span>
-                  {isSettled ? (
-                    <div className="flex flex-col items-end">
-                      <span className="text-lg sm:text-xl font-black font-mono text-emerald-700">
-                        0 ج.م
-                      </span>
-                      <span className="text-[10px] text-emerald-600 font-bold">
-                        (خالص ومسوى للأسبوع)
-                      </span>
-                    </div>
-                  ) : (
-                    <span className={`text-lg sm:text-xl font-black font-mono ${netDueThursday < 0 ? 'text-rose-600' : 'text-slate-900'}`}>
-                      {netDueThursday < 0 ? `-  ${formatCurrency(Math.abs(netDueThursday))} (عليه)` : formatCurrency(netDueThursday)}
-                    </span>
-                  )}
+                  <span className={`text-lg sm:text-xl font-black font-mono ${netDueThursday < 0 ? 'text-rose-600' : 'text-slate-900'}`}>
+                    {netDueThursday < 0 ? `-  ${formatCurrency(Math.abs(netDueThursday))} (عليه)` : formatCurrency(netDueThursday)}
+                  </span>
                 </div>
-
-                {isSettled ? (
-                  <div className="flex items-center gap-2">
-                    <span className="px-3 py-2 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-md font-bold text-xs flex items-center gap-1.5 shadow-2xs">
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>حساب خالص ✔</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleUndoSettlement}
-                      className="px-2.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-slate-900 rounded-md text-xs font-semibold transition cursor-pointer flex items-center gap-1"
-                      title="إلغاء التصفية وإعادة فتح الحساب"
-                    >
-                      <Undo2 className="w-3.5 h-3.5" />
-                      <span>إلغاء التصفية</span>
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleFullSettlement}
-                    disabled={totalGrossDue === 0 && totalAdvances === 0}
-                    className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-md font-semibold text-xs flex items-center gap-1.5 transition cursor-pointer disabled:opacity-40 shadow-2xs"
-                  >
-                    <span>تم تخليص الحساب</span>
-                  </button>
-                )}
               </div>
             </div>
-
-            {/* Settled Details Banner if settled */}
-            {isSettled && currentSettlement && (
-              <div className="bg-emerald-50/90 border border-emerald-200 rounded-lg p-3 text-xs text-emerald-900 flex flex-wrap items-center justify-between gap-2 mb-4">
-                <div className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>
-                    <strong>تمت تصفية وتسوية حساب هذا الأسبوع:</strong> تم صرف صافي {formatCurrency(currentSettlement.net_paid)} نقداً للسائق بتاريخ {formatArabicDate(currentSettlement.settled_at)}.
-                  </span>
-                </div>
-                {currentSettlement.advances_carried_over > 0 && (
-                  <span className="px-2.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-xs">
-                    رُحّل {formatCurrency(currentSettlement.advances_carried_over)} سلفة للأسبوع القادم
-                  </span>
-                )}
-              </div>
-            )}
 
             {/* 4 Summary Boxes */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -929,7 +724,7 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
                   {formatCurrency(totalReimbursements)}
                 </p>
                 <div className="flex items-center justify-between pt-1.5 mt-2 border-t border-slate-200 text-[11px] text-slate-500">
-                  <span>{isSettled ? 'تمت تسويتها بالكامل' : 'مصاريف للسائق'}</span>
+                  <span>مصاريف للسائق</span>
                 </div>
               </div>
 
@@ -945,7 +740,7 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
                 </p>
                 <div className="flex items-center justify-between pt-1.5 mt-2 border-t border-slate-200 text-[11px] text-slate-600">
                   <span>السلف: <strong className={`font-mono ${totalAdvances > 0 ? 'text-rose-600 font-bold' : 'text-slate-900'}`}>{totalAdvances > 0 ? `-  ${formatCurrency(totalAdvances)}` : '0 ج.م'}</strong></span>
-                  <span>الصافي: <strong className={`font-mono font-bold ${isSettled ? 'text-emerald-700' : netDueThursday < 0 ? 'text-rose-600' : 'text-slate-900'}`}>{isSettled ? '0 ج.م (خالص ✔)' : netDueThursday < 0 ? `-  ${formatCurrency(Math.abs(netDueThursday))} (عليه)` : formatCurrency(netDueThursday)}</strong></span>
+                  <span>الصافي: <strong className={`font-mono font-bold ${netDueThursday < 0 ? 'text-rose-600' : 'text-slate-900'}`}>{netDueThursday < 0 ? `-  ${formatCurrency(Math.abs(netDueThursday))} (عليه)` : formatCurrency(netDueThursday)}</strong></span>
                 </div>
               </div>
             </div>
@@ -970,7 +765,6 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
                     <tr className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 text-[11px]">
                       <th className="py-2.5 px-3.5">التاريخ</th>
                       <th className="py-2.5 px-3.5">اليوم</th>
-                      <th className="py-2.5 px-3.5 text-center"> الحساب</th>
                       <th className="py-2.5 px-3.5">النوع</th>
                       <th className="py-2.5 px-3.5">السيارة</th>
                       <th className="py-2.5 px-3.5">المكان</th>
@@ -982,7 +776,7 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
                   <tbody className="divide-y divide-slate-100 font-medium">
                     {driverOps.length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="py-8 text-center text-slate-400">
+                        <td colSpan={8} className="py-8 text-center text-slate-400">
                           لا يوجد
                         </td>
                       </tr>
@@ -1008,16 +802,6 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
                             </td>
                             <td className="py-2.5 px-3.5 font-bold text-slate-900">
                               {getArabicDayName(op.date)}
-                            </td>
-                            <td className="py-2.5 px-3.5 text-center whitespace-nowrap">
-                              {op.is_settled ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                                  <Check className="w-3 h-3 text-emerald-600 stroke-[3]" />
-                                  <span>خالص</span>
-                                </span>
-                              ) : (
-                                <span className="text-slate-400 text-xs">—</span>
-                              )}
                             </td>
                             <td className="py-2.5 px-3.5">
                               <span
@@ -1092,7 +876,7 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
                   {driverOps.length > 0 && (
                     <tfoot>
                       <tr className="bg-slate-50 font-bold border-t border-slate-200">
-                        <td colSpan={6} className="py-2.5 px-3.5 text-slate-800">
+                        <td colSpan={5} className="py-2.5 px-3.5 text-slate-800">
                           الإجمالي
                         </td>
                         <td className="py-2.5 px-3.5 font-mono font-bold text-slate-900">
@@ -1256,12 +1040,7 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
                         )}
                       </td>
                       <td className="py-2.5 px-3 font-mono">
-                        {item.isSettled ? (
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-bold text-emerald-700">0 ج.م</span>
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">خالص ✔</span>
-                          </div>
-                        ) : item.netDue < 0 ? (
+                        {item.netDue < 0 ? (
                           <span className="text-rose-600 font-black">{`-  ${formatCurrency(Math.abs(item.netDue))} (عليه)`}</span>
                         ) : (
                           <span className="font-bold text-slate-900">{formatCurrency(item.netDue)}</span>
@@ -1317,196 +1096,7 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
         </div>
       )}
 
-      {/* Comprehensive Weekly Settlement Modal with Advance Installment Option */}
-      {isConfirmSettlementOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto" dir="rtl">
-            <div className="flex items-center justify-between border-b border-slate-150 pb-3">
-              <div>
-                <h3 className="text-base sm:text-lg font-bold text-slate-900">
-                  تسوية وتصفية حساب السائق: {activeDriver?.name}
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  الفترة: من {formatArabicDate(startDate)} إلى {formatArabicDate(endDate)}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsConfirmSettlementOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
 
-            {/* Financial Summary */}
-            <div className="grid grid-cols-2 gap-2.5 text-xs">
-              <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                <span className="text-slate-500 block text-[11px]">مستحقات الشغل والكارتات:</span>
-                <span className="font-bold font-mono text-slate-900 text-sm">
-                  {formatCurrency(totalUniversityWithTolls + totalTripsWithTolls)}
-                </span>
-              </div>
-              <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                <span className="text-slate-500 block text-[11px]">مصاريف مدفوعة من السائق:</span>
-                <span className="font-bold font-mono text-slate-900 text-sm">
-                  {formatCurrency(totalReimbursements)}
-                </span>
-              </div>
-              <div className="col-span-2 bg-slate-100/70 p-2.5 rounded-xl border border-slate-200 flex justify-between items-center">
-                <span className="text-slate-700 font-semibold text-xs">الإجمالي للسائق:</span>
-                <span className="font-bold font-mono text-slate-900 text-base">
-                  {formatCurrency(totalGrossDue)}
-                </span>
-              </div>
-            </div>
-
-            {/* Advances & Installment / Carry-over Section */}
-            <div className="bg-amber-50/60 border border-amber-200 rounded-xl p-3.5 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-amber-950 flex items-center gap-1.5">
-                  <span>سلف مسجلة على السائق هذا الأسبوع:</span>
-                </span>
-                <span className="font-bold font-mono text-amber-900 text-sm">
-                  {formatCurrency(totalAdvances)}
-                </span>
-              </div>
-
-              {totalAdvances > 0 ? (
-                <div className="space-y-2.5 pt-2 border-t border-amber-200/60">
-                  <label className="text-xs font-semibold text-slate-700 block">
-                    كم تريد أن تخصم من السلفة هذا الأسبوع؟
-                  </label>
-                  
-                  <div className="flex items-center gap-2">
-                    <div className="relative flex-1">
-                      <input
-                        type="number"
-                        min="0"
-                        max={totalAdvances}
-                        step="100"
-                        value={advanceDeductAmount}
-                        onChange={(e) => {
-                          const val = Math.min(totalAdvances, Math.max(0, Number(e.target.value) || 0));
-                          setAdvanceDeductAmount(val);
-                        }}
-                        className="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold font-mono text-slate-900 focus:border-slate-500 outline-hidden"
-                      />
-                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 font-bold pointer-events-none">
-                        ج.م
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => setAdvanceDeductAmount(totalAdvances)}
-                        className="px-2 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded text-[11px] font-semibold transition cursor-pointer"
-                      >
-                        خصم الكل
-                      </button>
-                      {totalAdvances >= 1000 && (
-                        <button
-                          type="button"
-                          onClick={() => setAdvanceDeductAmount(1000)}
-                          className="px-2 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded text-[11px] font-semibold transition cursor-pointer"
-                        >
-                          1000 ج.م
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => setAdvanceDeductAmount(0)}
-                        className="px-2 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded text-[11px] font-semibold transition cursor-pointer"
-                      >
-                        ترحيل الكل
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Carried over amount dynamic preview */}
-                  {totalAdvances - Number(advanceDeductAmount || 0) > 0 ? (
-                    <div className="bg-white/80 p-2.5 rounded-lg border border-amber-300 text-xs text-amber-950 space-y-1">
-                      <div className="flex items-center justify-between font-bold">
-                        <span>المتبقي للترحيل للأسبوع القادم:</span>
-                        <span className="text-amber-800 font-mono text-sm">
-                          {formatCurrency(totalAdvances - Number(advanceDeductAmount || 0))}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-amber-800 leading-relaxed">
-                        سيتم ترحيل هذا المبلغ تلقائياً كسلفة تبدأ في الأسبوع القادم من تاريخ <strong>{formatArabicDate(nextWeekStartDate)}</strong>.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="text-[11px] text-emerald-700 font-medium">
-                      سيتم خصم كامل السلفة هذا الأسبوع ولن يرحل أي متبقي.
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <p className="text-xs text-slate-500">
-                  لا توجد سلف مسجلة على السائق في هذا الأسبوع.
-                </p>
-              )}
-            </div>
-
-            {/* Net Amount to Pay */}
-            <div className="bg-slate-900 text-white rounded-xl p-3.5 flex items-center justify-between">
-              <div>
-                <span className="text-xs text-slate-300 block">الصافي المطلوب صرفه للسائق نقداً الآن:</span>
-                <span className="text-[11px] text-slate-400">
-                  ({totalGrossDue} مستحق - {totalAdvances > 0 ? Number(advanceDeductAmount || 0) : 0} مخصوم سلفة)
-                </span>
-              </div>
-              <span className="text-xl sm:text-2xl font-black font-mono text-emerald-400">
-                {formatCurrency(totalGrossDue - (totalAdvances > 0 ? Number(advanceDeductAmount || 0) : 0))}
-              </span>
-            </div>
-
-            {/* Optional Notes */}
-            <div>
-              <label className="text-xs font-semibold text-slate-700 block mb-1">
-                ملاحظات التسوية (اختياري):
-              </label>
-              <input
-                type="text"
-                placeholder="مثال: تم خصم 1000 من السلفة والباقي يرحل للأسبوع القادم..."
-                value={settlementNotes}
-                onChange={(e) => setSettlementNotes(e.target.value)}
-                className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:border-slate-400 outline-hidden"
-              />
-            </div>
-
-            {/* Actions */}
-            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-150">
-              <button
-                type="button"
-                onClick={() => setIsConfirmSettlementOpen(false)}
-                disabled={isSettling}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition cursor-pointer"
-              >
-                إلغاء
-              </button>
-
-              <button
-                type="button"
-                onClick={handleConfirmFullSettlement}
-                disabled={isSettling}
-                className="px-5 py-2 bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white rounded-lg text-xs font-bold transition cursor-pointer shadow-xs flex items-center gap-1.5 disabled:opacity-50"
-              >
-                {isSettling ? (
-                  <span>جاري التسوية...</span>
-                ) : (
-                  <>
-                    <Check className="w-4 h-4 text-emerald-400" />
-                    <span>تأكيد تصفير الحساب</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
