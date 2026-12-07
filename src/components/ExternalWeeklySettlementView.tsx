@@ -52,6 +52,8 @@ import {
   generateWeekPeriodTitle,
   getSavedWeeksArchive,
   saveCurrentWeekToArchive,
+  groupSavedWeeksByRange,
+  formatDateRangeLabel,
   deleteWeekFromArchive,
   createNewEmptyWeek,
   getMarsiliaCarsFromData,
@@ -255,6 +257,10 @@ export default function ExternalWeeklySettlementView() {
     const archivedWithoutCurrent = savedWeeks.filter((w) => w.id !== 'current');
     return [currentItem, ...archivedWithoutCurrent];
   }, [savedWeeks, data]);
+
+  // One chip per saved week, newest first. Duplicate saves of the same week
+  // collapse into one entry; nothing is deleted.
+  const savedWeekGroups = useMemo(() => groupSavedWeeksByRange(savedWeeks), [savedWeeks]);
 
   // Extract list of months available across all weeks (e.g. 2026-10)
   const availableMonths = useMemo(() => {
@@ -936,9 +942,9 @@ export default function ExternalWeeklySettlementView() {
                   className="bg-transparent text-slate-900 font-bold outline-none cursor-pointer text-xs max-w-[220px] truncate"
                 >
                   <option value="current">الأسبوع الحالي (النشط)</option>
-                  {savedWeeks.map((w) => (
+                  {savedWeekGroups.map((w) => (
                     <option key={w.id} value={w.id}>
-                      {w.period || w.title} ({toArabicDigits(w.totalCars)} سيارة - {formatCurrency(w.grandTotal)})
+                      {formatDateRangeLabel(w.startDate, w.endDate) || w.period || w.title} ({toArabicDigits(w.totalCars)} سيارة - {formatCurrency(w.grandTotal)})
                     </option>
                   ))}
                 </select>
@@ -956,6 +962,40 @@ export default function ExternalWeeklySettlementView() {
                 <Plus className="w-3.5 h-3.5" />
                 <span>بدء أسبوع جديد</span>
               </button>
+            </div>
+          </div>
+        )}
+
+        {/* Saved weeks: one chip per week, labelled with its own dates */}
+        {viewMode === 'single_week' && savedWeekGroups.length > 0 && (
+          <div className="p-3 bg-white border border-slate-200/90 rounded-2xl space-y-2">
+            <div className="flex items-center gap-1.5 text-xs font-black text-slate-700">
+              <Archive className="w-3.5 h-3.5 text-slate-500" />
+              <span>الأسابيع المحفوظة</span>
+              <span className="text-slate-400 font-bold">({toArabicDigits(savedWeekGroups.length)})</span>
+              <span className="text-slate-400 font-bold">— اضغط على أي أسبوع تفتحه</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {savedWeekGroups.map((w) => {
+                const isActive = selectedWeekId === w.id;
+                return (
+                  <button
+                    key={w.id}
+                    type="button"
+                    onClick={() => handleSelectArchivedWeek(w.id)}
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer flex flex-col items-start gap-0.5 ${
+                      isActive
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span className="font-black">{formatDateRangeLabel(w.startDate, w.endDate) || w.period}</span>
+                    <span className={isActive ? 'text-white/70' : 'text-slate-500'}>
+                      {toArabicDigits(w.totalCars)} سيارة · {formatCurrency(w.grandTotal)}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}

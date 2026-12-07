@@ -197,6 +197,8 @@ export interface SavedWeekArchiveItem {
   title: string;
   period: string;
   startDate?: string;
+  /** Last day of the week, so the saved list can be labelled «من ... إلى ...». */
+  endDate?: string;
   savedAt: string;
   totalOwners: number;
   totalCars: number;

@@ -57,6 +57,67 @@ export const DEFAULT_WEEK_DAYS: DayDefinition[] = [
 ];
 
 /**
+ * The exact first and last day of a saved week. Older records carry no explicit
+ * dates, but every one of them keeps its day list, and each day already holds its
+ * own full date, so the range can always be read back.
+ */
+export function getWeekDateRange(data: {
+  startDate?: string;
+  days?: DayDefinition[];
+}): { startDate: string; endDate: string } {
+  const dayToYmd = (day?: DayDefinition): string => {
+    if (!day) return '';
+    const full = (day as DayDefinition & { fullDate?: string }).fullDate;
+    if (!full) return '';
+    const match = full.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (!match) return '';
+    return `${match[3]}-${match[2].padStart(2, '0')}-${match[1].padStart(2, '0')}`;
+  };
+  const days = data.days || [];
+  const startDate = data.startDate || dayToYmd(days[0]);
+  const endDate = dayToYmd(days[days.length - 1]) || startDate;
+  return { startDate, endDate };
+}
+
+/** «من 31/10/2026 إلى 5/11/2026», the label he reads in the saved-weeks list. */
+export function formatDateRangeLabel(startDate?: string, endDate?: string): string {
+  const format = (ymd?: string): string => {
+    if (!ymd) return '';
+    const [y, m, d] = ymd.split('-');
+    if (!y || !m || !d) return ymd;
+    return `${d}/${m}/${y}`;
+  };
+  const from = format(startDate);
+  const to = format(endDate);
+  if (!from && !to) return '';
+  if (!to || from === to) return `من ${from}`;
+  return `من ${from} إلى ${to}`;
+}
+
+/**
+ * One entry per week. Some weeks were saved several times under different ids,
+ * which left duplicates of the same week in the archive; the newest copy of each
+ * week is the one shown. Nothing is deleted, in the browser or in the cloud.
+ */
+export function groupSavedWeeksByRange(items: SavedWeekArchiveItem[]): SavedWeekArchiveItem[] {
+  const byRange = new Map<string, SavedWeekArchiveItem>();
+  for (const item of items) {
+    if (!item || !item.id || item.id === 'current') continue;
+    const { startDate, endDate } = getWeekDateRange(
+      item.data ? { startDate: item.data.startDate || item.startDate, days: item.data.days } : { startDate: item.startDate }
+    );
+    const key = `${startDate}|${endDate}`;
+    const current = byRange.get(key);
+    const isNewer =
+      !current || new Date(item.savedAt || 0).getTime() > new Date(current.savedAt || 0).getTime();
+    if (isNewer) byRange.set(key, { ...item, startDate, endDate });
+  }
+  return Array.from(byRange.values()).sort((a, b) =>
+    (b.startDate || '').localeCompare(a.startDate || '')
+  );
+}
+
+/**
  * Builds standard 6-day work week (Saturday to Thursday) with explicit dates
  * calculated automatically from a given starting date (or current Saturday).
  */
@@ -688,11 +749,13 @@ export async function fetchAllExternalWeeklySettlementsFromSupabase(): Promise<S
         };
 
         const summary = calculateDynamicExternalSummary(weekData);
+        const range = getWeekDateRange(weekData);
         const item: SavedWeekArchiveItem = {
           id: row.id,
           title: weekData.title,
           period: weekData.period,
-          startDate: weekData.startDate,
+          startDate: range.startDate,
+          endDate: range.endDate,
           savedAt: row.updated_at || new Date().toISOString(),
           totalOwners: summary.totalOwners,
           totalCars: summary.totalCars,
@@ -733,11 +796,13 @@ export async function saveCurrentWeekToArchive(
       ? data.id
       : `week_${Date.now()}`;
 
+    const archiveRange = getWeekDateRange(data);
     const archiveItem: SavedWeekArchiveItem = {
       id: weekId,
       title: data.title || 'كشف حساب سيارات الخارج',
       period: data.period || 'أسبوع التشغيل',
-      startDate: data.startDate,
+      startDate: archiveRange.startDate,
+      endDate: archiveRange.endDate,
       savedAt: new Date().toISOString(),
       totalOwners: summary.totalOwners,
       totalCars: summary.totalCars,
