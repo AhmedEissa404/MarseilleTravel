@@ -14,6 +14,7 @@ import {
   getMonthDateRange,
 } from '../utils/arabic';
 import { printOfficialReport } from '../utils/printReport';
+import { computeWalletLedger, isCreditWalletTx } from '../services/walletLedger';
 import ConfirmModal from './ConfirmModal';
 import MarsiliaLogo from './MarsiliaLogo';
 import { ArrowUpRight, ArrowDownLeft, Calendar, ChevronDown, X, Printer, Lock } from 'lucide-react';
@@ -153,59 +154,17 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
     }
   };
 
-  // Helper to reliably recognize credit / incoming transactions in all formats
-  const isCreditTransaction = (tx: { type?: string }) => {
-    const val = (tx.type || '').trim().toLowerCase();
-    return (
-      val === 'in' ||
-      val === 'إضافة' ||
-      val === 'اضافة' ||
-      val === 'استلام' ||
-      val === 'إيداع' ||
-      val === 'ايداع' ||
-      val === 'قبض'
-    );
-  };
-
-  // 1. Sort transactions strictly by:
-  // - Primary: date ascending (top to bottom: e.g. 14 then 15 then 16)
-  // - Secondary: user entry priority (order_seq or order of entry)
-  const sortedTransactions = [...transactions].sort((a, b) => {
-    const cmpDate = (a.date || '').localeCompare(b.date || '');
-    if (cmpDate !== 0) return cmpDate;
-    if (typeof a.order_seq === 'number' && typeof b.order_seq === 'number') {
-      return a.order_seq - b.order_seq;
-    }
-    if (a.created_at && b.created_at && a.created_at !== b.created_at) {
-      return a.created_at.localeCompare(b.created_at);
-    }
-    return 0;
-  });
-
-  // 2. Compute progressive running balance forward in exact input order without negative numbers
-  let running = 0;
-  const computedWithBalances = sortedTransactions.map((t) => {
-    const amt = Number(t.amount) || 0;
-    const fee = Number(t.service_fee) || 0;
-    const isCredit = isCreditTransaction(t);
-    if (isCredit) {
-      running += (amt - fee);
-    } else {
-      running -= (amt + fee);
-    }
-    // The real running balance, negatives included: clamping to zero hid a real
-    // shortfall and made every balance after the first negative one wrong.
-    return {
-      ...t,
-      amount: amt,
-      service_fee: fee,
-      isCredit,
-      balanceAfter: running,
-    };
-  });
+  // Sort order and running balance come from the shared wallet ledger, so this screen
+  // and the reports can never disagree about a balance.
+  const ledger = computeWalletLedger(transactions);
+  const computedWithBalances = ledger.rows.map((t) => ({
+    ...t,
+    isCredit: isCreditWalletTx(t),
+    balanceAfter: t.balance_after,
+  }));
 
   // Current balance is the final running balance, including a negative one.
-  const currentBalance = running;
+  const currentBalance = ledger.balance;
 
   const inCount = computedWithBalances.filter((t) => t.isCredit).length;
   const outCount = computedWithBalances.filter((t) => !t.isCredit).length;

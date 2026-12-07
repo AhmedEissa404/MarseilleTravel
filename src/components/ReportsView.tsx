@@ -7,7 +7,7 @@ import {
   getMaintenanceRecords,
   getInvoices,
   getWalletTransactions,
-  getCurrentWalletBalance,
+  getWalletBalance,
   getDriverPayments,
   getHotelWorkRecords,
   getHotelFuelRecords,
@@ -201,7 +201,6 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
         maint,
         inv,
         wal,
-        bal,
         pay,
         hw,
         hf,
@@ -214,7 +213,6 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
         getMaintenanceRecords(),
         getInvoices(),
         getWalletTransactions(),
-        getCurrentWalletBalance(),
         getDriverPayments(),
         getHotelWorkRecords(),
         getHotelFuelRecords(),
@@ -228,7 +226,9 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
       setMaintenanceRecords(maint);
       setInvoices(inv);
       setWalletTransactions(wal);
-      setWalletBalance(bal);
+      // One source of truth: the header balance is the last row of the very list the
+      // table below prints, instead of a second fetch that could disagree with it.
+      setWalletBalance(getWalletBalance(wal));
       setDriverPayments(pay);
       setHotelWorkRecords(hw);
       setHotelFuelRecords(hf);

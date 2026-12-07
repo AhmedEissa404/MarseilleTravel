@@ -36,6 +36,7 @@ import {
 import { normalizeArabicText } from '../utils/arabic';
 import { toNumber } from '../utils/numbers';
 import { toLocalDateString } from '../utils/dates';
+import { computeWalletLedger, isCreditWalletTx, getWalletBalance } from './walletLedger';
 
 // Storage keys for local fallback when Supabase keys are not provided
 export const STORAGE_KEYS = {
@@ -2194,18 +2195,9 @@ export async function deleteInvoice(id: string): Promise<boolean> {
 /* =========================================================================
    WALLET TRANSACTIONS (Cumulative Running Balance)
    ========================================================================= */
-export function isCreditWalletTx(t: { type?: string }): boolean {
-  const val = (t.type || '').trim().toLowerCase();
-  return (
-    val === 'in' ||
-    val === 'إضافة' ||
-    val === 'اضافة' ||
-    val === 'استلام' ||
-    val === 'إيداع' ||
-    val === 'ايداع' ||
-    val === 'قبض'
-  );
-}
+// The rule itself lives in walletLedger.ts, together with the running-balance maths,
+// so the wallet screen, the reports and this layer cannot drift apart.
+export { isCreditWalletTx, getWalletBalance } from './walletLedger';
 
 function ensureWalletOrderSeq(list: WalletTransaction[]): WalletTransaction[] {
   let maxSeq = 0;
@@ -2269,20 +2261,9 @@ export async function getWalletTransactions(filters?: {
     return (a.order_seq || 0) - (b.order_seq || 0);
   });
 
-  let running = 0;
-  const mapped = sorted.map((tx) => {
-    const amt = toNumber(tx.amount);
-    const fee = toNumber(tx.service_fee);
-    const isCredit = isCreditWalletTx(tx);
-    if (isCredit) {
-      running += (amt - fee);
-    } else {
-      running -= (amt + fee);
-    }
-    // Never clamp: a negative wallet balance is real money owed, and clamping it to
-    // zero silently hid the debt and made every later balance wrong.
-    return { ...tx, amount: amt, service_fee: fee, balance_after: running };
-  });
+  // Balances are rebuilt from the rows by the one shared ledger helper. Never clamp:
+  // a negative balance is real money owed.
+  const mapped = computeWalletLedger(sorted).rows;
 
   let filtered = mapped;
   if (filters?.type) {
@@ -2314,7 +2295,9 @@ export async function createWalletTransaction(
   const amt = toNumber(item.amount);
   const fee = toNumber(item.service_fee);
   const isCredit = isCreditWalletTx(item);
-  const currentBalance = await getCurrentWalletBalance();
+  // The balance is computed from the rows already loaded here, instead of fetching the
+  // whole wallet again just to read one number.
+  const currentBalance = computeWalletLedger(rawList).balance;
   const newBalance = isCredit ? currentBalance + amt - fee : currentBalance - (amt + fee);
 
   const newItem: WalletTransaction = {
