@@ -608,11 +608,11 @@ export default function SettingsView() {
     reader.readAsText(file);
   };
 
-  const handleExecuteRestore = () => {
+  const handleExecuteRestore = async () => {
     if (!importPreview?.rawContent) return;
     setIsImporting(true);
     try {
-      const res = restoreBackupFromJson(importPreview.rawContent, importMode);
+      const res = await restoreBackupFromJson(importPreview.rawContent, importMode);
       setImportResult(res);
       refreshCounts();
       setShowConfirmRestoreModal(false);

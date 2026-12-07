@@ -4185,10 +4185,17 @@ export function downloadSectionBackupJson(
   };
 }
 
-export function restoreBackupFromJson(
+export async function restoreBackupFromJson(
   jsonContent: string,
   mode: 'replace' | 'merge' = 'replace'
-): { success: boolean; message: string; restoredCounts: Record<string, number> } {
+): Promise<{
+  success: boolean;
+  message: string;
+  restoredCounts: Record<string, number>;
+  uploadedCounts?: Record<string, number>;
+  failedTables?: string[];
+  synced: boolean;
+}> {
   try {
     const parsed = JSON.parse(jsonContent);
     const data = parsed.data || parsed;
@@ -4248,16 +4255,93 @@ export function restoreBackupFromJson(
       window.dispatchEvent(new Event('storage'));
     }
 
+    // The backup file is a copy of the cloud, so the restore has to reach the
+    // cloud as well. Restoring the browser copy alone leaves this device showing
+    // rows nobody else has, and the next cloud read drops them again.
+    const uploadPlan: Array<{ entity: string; table: string; label: string; list: any[] }> = [
+      { entity: 'universities', table: 'universities', label: 'الجامعات', list: data.universities || [] },
+      { entity: 'drivers', table: 'drivers', label: 'السائقين', list: data.drivers || [] },
+      { entity: 'vehicles', table: 'vehicles', label: 'السيارات', list: data.vehicles || [] },
+      { entity: 'operations', table: 'operations', label: 'التشغيلات', list: data.operations || [] },
+      { entity: 'driverExpenses', table: 'driver_expenses', label: 'مصاريف السائقين', list: data.driverExpenses || [] },
+      { entity: 'driverPayments', table: 'driver_payments', label: 'مدفوعات السائقين', list: data.driverPayments || [] },
+      { entity: 'maintenance', table: 'maintenance', label: 'الصيانة', list: data.maintenance || [] },
+      { entity: 'invoices', table: 'invoices', label: 'الفواتير', list: data.invoices || [] },
+      { entity: 'walletTransactions', table: 'wallet_transactions', label: 'المحفظة', list: data.walletTransactions || [] },
+      { entity: 'hotelWork', table: 'hotel_work', label: 'شغل الفنادق', list: data.hotelWork || [] },
+      { entity: 'hotelFuel', table: 'hotel_fuel', label: 'بنزين الفنادق', list: data.hotelFuel || [] },
+      { entity: 'hotelVehicleExpenses', table: 'hotel_vehicle_expenses', label: 'مصاريف سيارات الفنادق', list: data.hotelVehicleExpenses || [] },
+      { entity: 'fuelStationPayments', table: 'fuel_station_payments', label: 'حساب البنزينة', list: data.fuelStationPayments || [] },
+      { entity: 'fuelStationOil', table: 'fuel_station_oil_entries', label: 'الزيوت', list: data.fuelStationOil || [] },
+    ];
+
+    const uploadedCounts: Record<string, number> = {};
+    const failedTables: string[] = [];
+    const restoreClient = getSupabase();
+    const cloudAvailable = isSupabaseConfigured() && !!restoreClient && !isSupabaseConnectionOffline();
+
+    if (cloudAvailable && restoreClient) {
+      try {
+        for (const entry of uploadPlan) {
+          if (!Array.isArray(entry.list) || entry.list.length === 0) continue;
+          let uploaded = 0;
+          for (let i = 0; i < entry.list.length; i += 200) {
+            const batch = entry.list
+              .slice(i, i + 200)
+              .filter((row) => row && row.id)
+              .map((row) => {
+                const clean: Record<string, any> = {};
+                for (const [k, v] of Object.entries(row)) {
+                  if (v !== undefined) clean[k] = v;
+                }
+                return clean;
+              });
+            if (batch.length === 0) continue;
+            if (isTableMissing(entry.table)) {
+              failedTables.push(entry.label);
+              break;
+            }
+            const { error } = await restoreClient.from(entry.table).upsert(batch, { onConflict: 'id' });
+            if (error) {
+              if (isTableMissingError(error)) markTableMissing(entry.table);
+              failedTables.push(entry.label);
+              break;
+            }
+            uploaded += batch.length;
+          }
+          uploadedCounts[entry.entity] = uploaded;
+        }
+      } catch {
+        // The device copy is already restored; report the cloud side honestly
+        // instead of pretending the whole restore failed.
+        failedTables.push('السحابة');
+      }
+    }
+
+    const synced = cloudAvailable && failedTables.length === 0;
+    let message: string;
+    if (!cloudAvailable) {
+      message = `تم استرجاع ${totalRestored} سجلاً على هذا الجهاز فقط: مفيش اتصال بقاعدة البيانات، فالسحابة زي ما هي.`;
+    } else if (failedTables.length > 0) {
+      message = `تم استرجاع ${totalRestored} سجلاً على الجهاز، لكن ما اترفعش للسحابة: ${failedTables.join('، ')}. جرّب الاسترجاع تاني والسحابة متاحة.`;
+    } else {
+      message = `تم استرجاع ${totalRestored} سجلاً ورفعهم للسحابة. الحذف مش بيتم في السحابة: الاسترجاع بيكتب فوق الموجود.`;
+    }
+
     return {
       success: true,
-      message: `تم استرجاع ${totalRestored} سجلاً بنجاح!`,
+      message,
       restoredCounts,
+      uploadedCounts,
+      failedTables,
+      synced,
     };
   } catch (err: any) {
     return {
       success: false,
       message: `فشل استرجاع النسخة: ${err.message || 'الملف غير صالح أو تالف'}`,
       restoredCounts: {},
+      synced: false,
     };
   }
 }
