@@ -222,7 +222,6 @@ export default function Login() {
         className="order-1 w-full h-auto lg:order-none lg:absolute lg:inset-0 lg:w-full lg:h-full lg:object-contain"
         referrerPolicy="no-referrer"
       />
-      <div className="absolute inset-0 bg-slate-950/30" />
     </div>
   );
 }
