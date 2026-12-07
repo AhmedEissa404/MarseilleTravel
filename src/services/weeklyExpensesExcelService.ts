@@ -82,6 +82,10 @@ export interface ParsedWeeklyExpensesResult {
  * Parses an uploaded Excel or CSV file containing the weekly expenses & meetings table:
  * مصاريف | السبت وجنبه التاريخ | الأحد | ... | الخميس | الإجمالي
  */
+// Not called anywhere. No screen imports this today. It is the parser a future
+// spreadsheet reconciliation would use (sheet to app, read-only) if that work
+// takes the weekly expenses sheet first; until then it is kept only because
+// nothing in the repo is deleted, and reading it as live code would be a mistake.
 export async function parseWeeklyExpensesExcelFile(
   file: File | ArrayBuffer
 ): Promise<ParsedWeeklyExpensesResult> {
@@ -388,6 +392,8 @@ export function syncMatrixToDiscreteEntries(
 /**
  * Exports the current weekly expenses & meetings table to an Excel file with proper formatting
  */
+// Not called anywhere. The screen does not export through this routine. Kept
+// because nothing in the repo is deleted; reading it as live code would be a mistake.
 export function exportWeeklyExpensesToExcel(data: DynamicExternalWeeklyData): void {
   const days = data.days || DEFAULT_WEEK_DAYS;
   const matrix = data.expenses && data.expenses.length > 0
@@ -457,6 +463,8 @@ export function exportWeeklyExpensesToExcel(data: DynamicExternalWeeklyData): vo
 /**
  * Downloads a pre-formatted empty / sample Excel template for weekly expenses & meetings
  */
+// Not called anywhere. No screen offers this template download today. Kept
+// because nothing in the repo is deleted; reading it as live code would be a mistake.
 export function downloadWeeklyExpensesTemplate(days?: DayDefinition[]): void {
   const activeDays = days || DEFAULT_WEEK_DAYS;
 
