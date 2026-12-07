@@ -2936,6 +2936,9 @@ export interface BatchSettlementParams {
  * Eliminates sequential network loops, removes UI flickering ("رعشة"),
  * batches database requests via SQL IN (...) and updates local state in a single event.
  */
+// Not called anywhere. The live path is settleDriverWeek below (the settlement
+// approval added in 01ff8a8); this routine is kept only because nothing in the
+// repo is deleted, and reading it as live code would be a mistake.
 export async function batchSettleDriverWeek(
   params: BatchSettlementParams
 ): Promise<WeeklySettlementRecord & { synced?: boolean }> {
