@@ -71,24 +71,6 @@ function clearHash(): void {
   }
 }
 
-/**
- * Development-only shortcut used to look at the screens without a live database.
- * It is compiled out of the production bundle: import.meta.env.DEV is replaced
- * with `false` at build time, so the branch disappears.
- */
-function readDevAccess(): { email: string; sections: string[]; isAdmin: boolean } | null {
-  if (!import.meta.env.DEV) return null;
-  try {
-    const raw = localStorage.getItem('marsilia_dev_access');
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed.email !== 'string' || !Array.isArray(parsed.sections)) return null;
-    return { email: parsed.email, sections: parsed.sections, isAdmin: Boolean(parsed.isAdmin) };
-  } catch {
-    return null;
-  }
-}
-
 export function AccessProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AccessStatus>('loading');
   const [email, setEmail] = useState<string | null>(null);
@@ -142,20 +124,6 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    const dev = readDevAccess();
-    if (dev) {
-      applyRow(dev.email, {
-        email: dev.email,
-        role: dev.isAdmin ? 'admin' : 'staff',
-        sections: dev.sections,
-        active: true,
-        user_id: null,
-        display_name: null,
-        note: null,
-      }, 'cloud');
-      return;
-    }
-
     if (!isSupabaseConfigured()) {
       // No cloud project on this machine: the app runs on its own device data,
       // exactly as it always could. There is no remote data to protect here.

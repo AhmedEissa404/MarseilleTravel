@@ -278,19 +278,6 @@ export interface PeopleResult {
 }
 
 export async function listAppUsers(): Promise<PeopleResult> {
-  // Development-only sample rows, so the screen can be looked at without a live
-  // database. Compiled out of the production bundle.
-  if (import.meta.env.DEV) {
-    try {
-      const raw = localStorage.getItem('marsilia_dev_people');
-      if (raw) {
-        const rows = JSON.parse(raw) as AppUserRow[];
-        if (Array.isArray(rows)) return { ok: true, rows, message: '' };
-      }
-    } catch {
-      /* fall through to the real call */
-    }
-  }
   const client = getSupabase();
   if (!client) return { ok: false, rows: [], message: 'المنظومة غير مربوطة بقاعدة البيانات.' };
   try {
