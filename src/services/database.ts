@@ -2932,7 +2932,12 @@ export interface AuditLogResult {
  * short, reassuring list.
  */
 export async function getAuditLog(
-  options: { limit?: number; includeAdditions?: boolean } = {}
+  options: {
+    limit?: number;
+    includeAdditions?: boolean;
+    onlyDeletes?: boolean;
+    tables?: string[];
+  } = {}
 ): Promise<AuditLogResult> {
   const limit = Math.max(10, Math.min(500, options.limit ?? 50));
   const client = getActiveClient();
@@ -2967,8 +2972,13 @@ export async function getAuditLog(
       .select('*')
       .order('id', { ascending: false })
       .limit(limit + 1);
-    if (!options.includeAdditions) {
+    if (options.onlyDeletes) {
+      query = query.eq('action', 'delete');
+    } else if (!options.includeAdditions) {
       query = query.in('action', ['update', 'delete']);
+    }
+    if (options.tables && options.tables.length > 0) {
+      query = query.in('table_name', options.tables);
     }
     const { data, error } = await query;
 
@@ -3014,6 +3024,117 @@ export async function getAuditLog(
     }
     console.error('getAuditLog failed:', err);
     return { ok: false, entries: [], hasMore: false, message: 'حصل خطأ غير متوقع وأنا بقرأ السجل.' };
+  }
+}
+
+
+/**
+ * The records the trash may put back.
+ *
+ * Only rows that stand on their own. Bringing back a driver or a car without the
+ * records that pointed at it would leave those records orphaned, so that is
+ * deliberately not offered here.
+ */
+export const RESTORABLE_TABLES = [
+  'operations',
+  'driver_expenses',
+  'driver_payments',
+  'maintenance',
+  'wallet_transactions',
+  'hotel_work',
+  'hotel_fuel',
+  'hotel_vehicle_expenses',
+  'hotel_advances',
+  'fuel_station_payments',
+  'fuel_station_oil_entries',
+];
+
+const TABLE_STORAGE_KEYS: Record<string, string> = {
+  operations: STORAGE_KEYS.OPERATIONS,
+  driver_expenses: STORAGE_KEYS.DRIVER_EXPENSES,
+  driver_payments: STORAGE_KEYS.DRIVER_PAYMENTS,
+  maintenance: STORAGE_KEYS.MAINTENANCE,
+  wallet_transactions: STORAGE_KEYS.WALLET_TRANSACTIONS,
+  hotel_work: STORAGE_KEYS.HOTEL_WORK,
+  hotel_fuel: STORAGE_KEYS.HOTEL_FUEL,
+  hotel_vehicle_expenses: STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES,
+  hotel_advances: STORAGE_KEYS.HOTEL_ADVANCES,
+  fuel_station_payments: STORAGE_KEYS.FUEL_STATION_PAYMENTS,
+  fuel_station_oil_entries: STORAGE_KEYS.FUEL_STATION_OIL,
+};
+
+export interface RestoreResult {
+  ok: boolean;
+  message: string;
+}
+
+/**
+ * Puts a deleted record back exactly as it was.
+ *
+ * The row comes from the change log, which stored it whole at the moment of
+ * deletion. The read paths are untouched by this: nothing was ever hidden, the
+ * record simply stopped existing, and this makes it exist again. The insert is
+ * itself recorded, so a restore is as visible as the delete it answers.
+ */
+export async function restoreDeletedRow(entry: AuditEntry): Promise<RestoreResult> {
+  if (entry.action !== 'delete' || !entry.before_row) {
+    return { ok: false, message: 'السطر ده مش محذوف، مفيش حاجة أرجّعها.' };
+  }
+  if (!RESTORABLE_TABLES.includes(entry.table_name)) {
+    return { ok: false, message: 'النوع ده مش بيترجع من هنا.' };
+  }
+  const row = entry.before_row as Record<string, any>;
+  const id = row.id ? String(row.id) : '';
+  if (!id) {
+    return { ok: false, message: 'السطر ده مش فيه رقم، مش هينفع أرجّعه بأمان.' };
+  }
+
+  const client = getActiveClient();
+  if (!isSupabaseConfigured() || !client) {
+    return { ok: false, message: 'الاسترجاع محتاج اتصال بالسحابة.' };
+  }
+  if (isSupabaseConnectionOffline()) {
+    return { ok: false, message: 'مفيش اتصال بالسحابة دلوقتي، جرب تاني لما النت يرجع.' };
+  }
+
+  try {
+    const { data: existing, error: readError } = await client
+      .from(entry.table_name)
+      .select('id')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (readError && isNetworkOrFetchError(readError)) {
+      markSupabaseOffline();
+      return { ok: false, message: 'مفيش اتصال بالسحابة دلوقتي، جرب تاني لما النت يرجع.' };
+    }
+    if (existing) {
+      return { ok: false, message: 'السطر ده موجود بالفعل، مش محتاج استرجاع.' };
+    }
+
+    const { error } = await safeSupabaseInsert(entry.table_name, row);
+    if (error) {
+      console.warn('restore insert failed:', error);
+      return {
+        ok: false,
+        message: `الاسترجاع ما نجحش. السبب: ${error.message || 'خطأ غير معروف'}`,
+      };
+    }
+
+    const key = TABLE_STORAGE_KEYS[entry.table_name];
+    if (key) {
+      invalidateCache(key);
+      window.dispatchEvent(new CustomEvent('marsilia_data_changed', { detail: { key } }));
+    }
+
+    return { ok: true, message: 'رجع زي ما كان.' };
+  } catch (err) {
+    if (isNetworkOrFetchError(err)) {
+      markSupabaseOffline();
+      return { ok: false, message: 'مفيش اتصال بالسحابة دلوقتي، جرب تاني لما النت يرجع.' };
+    }
+    console.error('restoreDeletedRow failed:', err);
+    return { ok: false, message: 'حصل خطأ غير متوقع وأنا برجّع السطر.' };
   }
 }
 
