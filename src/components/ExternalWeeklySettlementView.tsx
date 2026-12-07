@@ -42,6 +42,7 @@ import {
 import {
   getStoredDynamicExternalWeeklyData,
   saveStoredDynamicExternalWeeklyData,
+  saveDynamicExternalWeeklyDataToSupabase,
   calculateOwnerTotals,
   calculateDynamicExternalSummary,
   convertDynamicToExternalWeeklyData,
@@ -135,6 +136,7 @@ export default function ExternalWeeklySettlementView() {
 
   // Cloud sync status indicator
   const [cloudStatus, setCloudStatus] = useState<'saved' | 'saving'>('saved');
+  const [weekConflict, setWeekConflict] = useState<{ remoteUpdatedAt: string } | null>(null);
 
   // Load from Supabase on mount
   useEffect(() => {
@@ -158,13 +160,37 @@ export default function ExternalWeeklySettlementView() {
       setData(getStoredDynamicExternalWeeklyData());
       setSavedWeeks(getSavedWeeksArchive());
     };
+    // Someone else saved this week after it was opened here. The save was
+    // refused so their work survives; say so and let him choose.
+    const handleConflict = (event: Event) => {
+      const detail = (event as CustomEvent).detail as { remoteUpdatedAt?: string } | undefined;
+      setWeekConflict({ remoteUpdatedAt: detail?.remoteUpdatedAt || '' });
+      setCloudStatus('saved');
+    };
     window.addEventListener('marsilia-external-weekly-changed', handleExternalChanged);
     window.addEventListener('marsilia-external-archive-changed', handleExternalChanged);
+    window.addEventListener('marsilia-external-weekly-conflict', handleConflict);
     return () => {
       window.removeEventListener('marsilia-external-weekly-changed', handleExternalChanged);
       window.removeEventListener('marsilia-external-archive-changed', handleExternalChanged);
+      window.removeEventListener('marsilia-external-weekly-conflict', handleConflict);
     };
   }, []);
+
+  const handleUseCloudWeek = async () => {
+    const remote = await fetchDynamicExternalWeeklyDataFromSupabase();
+    if (remote) setData(remote);
+    setWeekConflict(null);
+  };
+
+  const handleOverwriteCloudWeek = async () => {
+    const weekId = data.id && data.id !== 'current_week' ? data.id : 'current_week';
+    const res = await saveDynamicExternalWeeklyDataToSupabase(data, weekId, { force: true });
+    if (res.success) {
+      setWeekConflict(null);
+      setCloudStatus('saved');
+    }
+  };
 
   // Central auto-save wrapper: immediately updates React state and saves to localStorage/Supabase
   const updateDataAndAutoSave = (newData: DynamicExternalWeeklyData) => {
@@ -799,6 +825,35 @@ export default function ExternalWeeklySettlementView() {
 
   return (
     <div className="w-full space-y-6 pb-12 select-none" dir="rtl">
+      {weekConflict && (
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-2 text-amber-900">
+          <div className="font-black text-sm">فيه نسخة أحدث من الكشف ده على السحابة</div>
+          <div className="text-xs leading-6">
+            حد تاني حفظ الكشف بعد ما فتحته
+            {weekConflict.remoteUpdatedAt
+              ? ` (آخر حفظ: ${new Date(weekConflict.remoteUpdatedAt).toLocaleString('ar-EG')})`
+              : ''}
+            . اللي عندك اتحفظ على الجهاز بس ولسه ما اترفعش، عشان مايمسحش شغله.
+          </div>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <button
+              type="button"
+              onClick={handleUseCloudWeek}
+              className="px-3 py-1.5 rounded-lg text-xs font-black bg-white border border-amber-300 hover:bg-amber-100 transition cursor-pointer"
+            >
+              استخدم نسخة السحابة
+            </button>
+            <button
+              type="button"
+              onClick={handleOverwriteCloudWeek}
+              className="px-3 py-1.5 rounded-lg text-xs font-black bg-amber-600 text-white hover:bg-amber-700 transition cursor-pointer"
+            >
+              احفظ نسختي فوقها
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* 1. TOP HEADER & WEEK CONTROL BAR */}
       <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">

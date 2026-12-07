@@ -27,6 +27,23 @@ import {
 } from './supabase';
 import { toNumber } from '../utils/numbers';
 
+/**
+ * The updated_at stamp each week had when this device last read it from the
+ * cloud or wrote it there. A save compares the cloud stamp against that base:
+ * if the cloud moved on, someone else saved the week after this screen loaded
+ * it, and the save is refused instead of quietly erasing their work.
+ */
+const weekBaseStamp = new Map<string, string>();
+
+export function getWeekBaseStamp(weekId: string): string | undefined {
+  return weekBaseStamp.get(weekId);
+}
+
+export function rememberWeekBaseStamp(weekId: string, stamp?: string | null): void {
+  if (stamp) weekBaseStamp.set(weekId, stamp);
+  else weekBaseStamp.delete(weekId);
+}
+
 export const STORAGE_DYNAMIC_EXTERNAL_KEY = 'marsilia_dynamic_external_weekly_v2';
 export const STORAGE_EXTERNAL_ARCHIVE_KEY = 'marsilia_external_saved_weeks';
 
@@ -430,6 +447,9 @@ export async function fetchDynamicExternalWeeklyDataFromSupabase(
         updated_at: data.updated_at,
       };
 
+      // Remember which cloud version this screen is now editing on top of.
+      weekBaseStamp.set(weekId, data.updated_at || '');
+
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem(STORAGE_DYNAMIC_EXTERNAL_KEY, JSON.stringify(merged));
         window.dispatchEvent(new CustomEvent('marsilia-external-weekly-changed'));
@@ -447,14 +467,47 @@ export async function fetchDynamicExternalWeeklyDataFromSupabase(
  */
 export async function saveDynamicExternalWeeklyDataToSupabase(
   data: DynamicExternalWeeklyData,
-  weekId: string = 'current_week'
-): Promise<{ success: boolean; message: string }> {
+  weekId: string = 'current_week',
+  options: { force?: boolean } = {}
+): Promise<{ success: boolean; message: string; conflict?: boolean }> {
   const client = getSupabase();
   if (!isSupabaseConfigured() || !client) {
     return { success: false, message: 'قاعدة بيانات Supabase غير متصلة (تم الحفظ محلياً)' };
   }
   if (isTableMissing('external_weekly_settlements')) {
     return { success: false, message: 'جدول سيارات الخارج غير موجود في Supabase. يرجى تشغيل كود SQL' };
+  }
+
+  // A whole week lives in one row, so a blind upsert lets whoever saves last
+  // erase the other person's week. Read the cloud stamp first and refuse when
+  // the cloud copy has moved on since this screen loaded it.
+  if (!options.force) {
+    const baseStamp = weekBaseStamp.get(weekId);
+    if (baseStamp) {
+      const { data: remoteRow, error: remoteError } = await client
+        .from('external_weekly_settlements')
+        .select('updated_at')
+        .eq('id', weekId)
+        .maybeSingle();
+      if (!remoteError && remoteRow && remoteRow.updated_at) {
+        const remoteMs = Date.parse(remoteRow.updated_at);
+        const baseMs = Date.parse(baseStamp);
+        if (Number.isFinite(remoteMs) && Number.isFinite(baseMs) && remoteMs - baseMs > 5000) {
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(
+              new CustomEvent('marsilia-external-weekly-conflict', {
+                detail: { weekId, remoteUpdatedAt: remoteRow.updated_at, baseUpdatedAt: baseStamp },
+              })
+            );
+          }
+          return {
+            success: false,
+            conflict: true,
+            message: 'فيه حفظ أحدث على السحابة من الكشف ده. اللي عندك اتحفظ على الجهاز بس، ولسه ما اترفعش.',
+          };
+        }
+      }
+    }
   }
 
   try {
@@ -487,6 +540,7 @@ export async function saveDynamicExternalWeeklyDataToSupabase(
       return { success: false, message: error.message || 'خطأ أثناء الحفظ السحابي' };
     }
 
+    weekBaseStamp.set(weekId, payload.updated_at);
     return { success: true, message: 'تم الحفظ السحابي بنجاح!' };
   } catch (err: any) {
     return { success: false, message: err?.message || 'تعذر الاتصال بالسحابة' };
