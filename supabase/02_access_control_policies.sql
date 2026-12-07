@@ -21,6 +21,9 @@
 --   driver_expenses = مصاريف السائقين
 --   maintenance   = الصيانة
 --   weekly_settlements = الحسابات الأسبوعية
+--
+-- Note: the «تشغيل مارسيليا» screen writes to the `operations` table, so that
+-- table follows the universities section, not a section of its own.
 
 -- 1. Screens she can enter and save in --------------------------------------
 do $$
@@ -44,6 +47,7 @@ begin
     execute format(
       'create policy %I on public.%I for all using (public.can(%L)) with check (public.can(%L))',
       t || ' by section', t, case t
+        when 'operations' then 'universities'
         when 'driver_payments' then 'driver_expenses'
         when 'fuel_station_payments' then 'fuel_station'
         when 'fuel_station_oil_entries' then 'fuel_station'
@@ -51,6 +55,7 @@ begin
         else t
       end,
       case t
+        when 'operations' then 'universities'
         when 'driver_payments' then 'driver_expenses'
         when 'fuel_station_payments' then 'fuel_station'
         when 'fuel_station_oil_entries' then 'fuel_station'
@@ -72,6 +77,7 @@ create policy "vehicles read" on public.vehicles
   for select using (
     public.can('universities') or public.can('drivers')
     or public.can('fuel_station') or public.can('maintenance')
+    or public.can('driver_expenses') or public.can('weekly_settlements')
   );
 create policy "vehicles write" on public.vehicles
   for all using (public.can('drivers')) with check (public.can('drivers'));
@@ -84,6 +90,7 @@ create policy "drivers read" on public.drivers
   for select using (
     public.can('universities') or public.can('drivers') or public.can('driver_expenses')
     or public.can('maintenance') or public.can('weekly_settlements')
+    or public.can('fuel_station')
   );
 create policy "drivers write" on public.drivers
   for all using (public.can('drivers')) with check (public.can('drivers'));
