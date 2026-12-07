@@ -1,0 +1,367 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ACCESS_SECTION_GROUPS,
+  inviteAppUser,
+  isOwnerEmail,
+  listAppUsers,
+  removeAppUser,
+  saveAppUser,
+  sectionLabel,
+  type AppUserRow,
+} from '../services/accessControl';
+import { Check, Mail, Plus, Power, Trash2, X, UserCheck } from 'lucide-react';
+
+/**
+ * «الإيميل + الشاشات اللي تفتح».
+ *
+ * One row per email, one tick per screen. Nothing here mentions roles: the
+ * screen he sees is the email and the screens, and nothing else.
+ */
+
+interface Draft {
+  email: string;
+  sections: string[];
+  isNew: boolean;
+}
+
+const OWNER_PLACEHOLDER: AppUserRow = {
+  email: '',
+  role: 'admin',
+  sections: [],
+  active: true,
+  user_id: null,
+  display_name: null,
+  note: null,
+};
+
+function statusOf(row: AppUserRow): { label: string; tone: string } {
+  if (!row.active) return { label: 'موقوف', tone: 'bg-rose-50 text-rose-700 border-rose-200' };
+  if (!row.user_id) return { label: 'لسه ما دخلش', tone: 'bg-amber-50 text-amber-700 border-amber-200' };
+  return { label: 'مفعّل', tone: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+}
+
+function SectionPicker({
+  selected,
+  onToggle,
+}: {
+  selected: string[];
+  onToggle: (id: string) => void;
+}) {
+  return (
+    <div className="space-y-3">
+      {ACCESS_SECTION_GROUPS.map((group) => (
+        <div key={group.title}>
+          <div className="text-[11px] font-bold text-slate-400 mb-1.5">{group.title}</div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+            {group.sections.map((section) => {
+              const on = selected.includes(section.id);
+              return (
+                <button
+                  key={section.id}
+                  type="button"
+                  onClick={() => onToggle(section.id)}
+                  className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-xs font-semibold text-right transition cursor-pointer ${
+                    on
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'
+                  }`}
+                >
+                  <span
+                    className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
+                      on ? 'bg-white/20 border-white/40' : 'border-slate-300'
+                    }`}
+                  >
+                    {on && <Check className="w-3 h-3" />}
+                  </span>
+                  <span className="truncate">{section.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default function TeamAccessCard() {
+  const [rows, setRows] = useState<AppUserRow[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
+  const [busyEmail, setBusyEmail] = useState('');
+
+  const load = useCallback(async () => {
+    setIsLoading(true);
+    const result = await listAppUsers();
+    setRows(result.rows);
+    setLoadError(result.ok ? '' : result.message);
+    setIsLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const ownerRow = useMemo(() => rows.find((row) => isOwnerEmail(row.email)) || null, [rows]);
+  const otherRows = useMemo(() => rows.filter((row) => !isOwnerEmail(row.email)), [rows]);
+
+  const flash = (tone: 'ok' | 'bad', text: string) => {
+    setNotice({ tone, text });
+    window.setTimeout(() => setNotice(null), 4000);
+  };
+
+  const startNew = () => {
+    setDraft({ email: '', sections: [], isNew: true });
+    setNotice(null);
+  };
+
+  const startEdit = (row: AppUserRow) => {
+    setDraft({ email: row.email, sections: [...(row.sections || [])], isNew: false });
+    setNotice(null);
+  };
+
+  const toggleSection = (id: string) => {
+    setDraft((current) => {
+      if (!current) return current;
+      const has = current.sections.includes(id);
+      return { ...current, sections: has ? current.sections.filter((s) => s !== id) : [...current.sections, id] };
+    });
+  };
+
+  const handleSave = async () => {
+    if (!draft) return;
+    setSaving(true);
+    const result = await saveAppUser({ email: draft.email, sections: draft.sections });
+    setSaving(false);
+    if (!result.ok) {
+      flash('bad', result.message);
+      return;
+    }
+    setDraft(null);
+    flash('ok', 'تم الحفظ.');
+    await load();
+  };
+
+  const handleInvite = async (email: string) => {
+    setBusyEmail(email);
+    const result = await inviteAppUser(email);
+    setBusyEmail('');
+    flash(result.ok ? 'ok' : 'bad', result.message);
+  };
+
+  const handleToggleActive = async (row: AppUserRow) => {
+    setBusyEmail(row.email);
+    const result = await saveAppUser({
+      email: row.email,
+      sections: row.sections || [],
+      active: !row.active,
+    });
+    setBusyEmail('');
+    if (!result.ok) {
+      flash('bad', result.message);
+      return;
+    }
+    flash('ok', row.active ? 'تم إيقاف الحساب.' : 'تم تشغيل الحساب.');
+    await load();
+  };
+
+  const handleDelete = async (row: AppUserRow) => {
+    setBusyEmail(row.email);
+    const result = await removeAppUser(row.email);
+    setBusyEmail('');
+    if (!result.ok) {
+      flash('bad', result.message);
+      return;
+    }
+    flash('ok', 'تم الحذف.');
+    await load();
+  };
+
+  const renderRow = (row: AppUserRow, isOwner: boolean) => {
+    const status = statusOf(row);
+    const sections = row.sections || [];
+    return (
+      <div
+        key={row.email}
+        className="flex flex-col sm:flex-row sm:items-center gap-3 px-3.5 py-3 rounded-xl border border-slate-200 bg-white"
+      >
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-sm font-bold text-slate-900 truncate" dir="ltr">
+              {row.email}
+            </span>
+            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${status.tone}`}>
+              {status.label}
+            </span>
+            {isOwner && (
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded border border-slate-200 bg-slate-50 text-slate-600">
+                صاحب المنظومة
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {isOwner ? (
+              <span className="text-[11px] font-semibold text-slate-500">كل الشاشات</span>
+            ) : sections.length === 0 ? (
+              <span className="text-[11px] font-semibold text-slate-400">مفيش شاشات مفتوحة</span>
+            ) : (
+              sections.map((id) => (
+                <span
+                  key={id}
+                  className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200"
+                >
+                  {sectionLabel(id)}
+                </span>
+              ))
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {!isOwner && (
+            <>
+              <button
+                onClick={() => startEdit(row)}
+                className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+              >
+                تعديل
+              </button>
+              <button
+                onClick={() => handleToggleActive(row)}
+                disabled={busyEmail === row.email}
+                className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer disabled:opacity-50 flex items-center gap-1"
+                title={row.active ? 'إيقاف الحساب' : 'تشغيل الحساب'}
+              >
+                <Power className="w-3 h-3" />
+                <span>{row.active ? 'إيقاف' : 'تشغيل'}</span>
+              </button>
+              <button
+                onClick={() => handleInvite(row.email)}
+                disabled={busyEmail === row.email}
+                className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer disabled:opacity-50 flex items-center gap-1"
+                title="إرسال دعوة على الإيميل"
+              >
+                <Mail className="w-3 h-3" />
+                <span>دعوة</span>
+              </button>
+              <button
+                onClick={() => handleDelete(row)}
+                disabled={busyEmail === row.email}
+                className="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition cursor-pointer disabled:opacity-50"
+                title="حذف الإيميل"
+                aria-label="حذف الإيميل"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4" dir="rtl">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+            <UserCheck className="w-4 h-4 text-slate-500" />
+            <span>الإيميلات والشاشات اللي تفتح</span>
+          </h2>
+          <p className="text-[11px] sm:text-xs text-slate-500 mt-1 leading-relaxed">
+            كل إيميل بيفتح الشاشات المتعلمة جنبه وبس. اللي مش متعلم بيقفل.
+          </p>
+        </div>
+        {!draft && (
+          <button
+            onClick={startNew}
+            className="px-3 py-2 text-xs font-bold rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer flex items-center gap-1.5 shrink-0"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>إضافة إيميل</span>
+          </button>
+        )}
+      </div>
+
+      {notice && (
+        <div
+          className={`px-3 py-2 rounded-lg border text-xs font-semibold ${
+            notice.tone === 'ok'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+              : 'bg-rose-50 border-rose-200 text-rose-700'
+          }`}
+        >
+          {notice.text}
+        </div>
+      )}
+
+      {loadError && (
+        <div className="px-3 py-2 rounded-lg border bg-rose-50 border-rose-200 text-rose-700 text-xs font-semibold">
+          {loadError}
+        </div>
+      )}
+
+      {draft && (
+        <div className="rounded-xl border border-slate-300 bg-slate-50/60 p-3.5 space-y-3">
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 mb-1.5">الإيميل</label>
+            <input
+              type="email"
+              value={draft.email}
+              disabled={!draft.isNew}
+              onChange={(e) => setDraft({ ...draft, email: e.target.value })}
+              placeholder="name@example.com"
+              dir="ltr"
+              className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-[#ea8c16] rounded-lg text-sm text-slate-800 outline-none disabled:bg-slate-100 disabled:text-slate-500"
+            />
+          </div>
+
+          <div>
+            <div className="text-[11px] font-bold text-slate-600 mb-1.5">الشاشات اللي تفتح</div>
+            <SectionPicker selected={draft.sections} onToggle={toggleSection} />
+          </div>
+
+          <div className="flex items-center gap-2 pt-1">
+            <button
+              onClick={handleSave}
+              disabled={saving}
+              className="px-3 py-2 text-xs font-bold rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
+            >
+              <Check className="w-3.5 h-3.5" />
+              <span>{saving ? 'جاري الحفظ…' : 'حفظ'}</span>
+            </button>
+            <button
+              onClick={() => setDraft(null)}
+              className="px-3 py-2 text-xs font-bold rounded-lg border border-slate-200 text-slate-600 hover:bg-white transition cursor-pointer flex items-center gap-1.5"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>إلغاء</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {isLoading ? (
+        <div className="py-6 text-center text-xs font-bold text-slate-400">جاري التحميل…</div>
+      ) : (
+        <div className="space-y-2">
+          {ownerRow ? renderRow(ownerRow, true) : renderRow({ ...OWNER_PLACEHOLDER, email: 'marseilliatravel.a@gmail.com', role: 'admin' }, true)}
+          {otherRows.length === 0 ? (
+            <div className="py-4 text-center text-xs font-semibold text-slate-400">
+              لسه مفيش إيميلات تانية.
+            </div>
+          ) : (
+            otherRows.map((row) => renderRow(row, false))
+          )}
+        </div>
+      )}
+
+      <p className="text-[11px] text-slate-400 leading-relaxed pt-1 border-t border-slate-100">
+        لو وقفت حد، حسابه بيقف على طول. البيانات اللي على جهازه بتفضل زي ما هي لحد ما يفتح النت تاني.
+      </p>
+    </div>
+  );
+}

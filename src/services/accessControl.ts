@@ -1,0 +1,394 @@
+import { getSupabase } from './supabase';
+
+/**
+ * Per-person access control.
+ *
+ * The permissions themselves live in Supabase, in the `app_users` table: one row
+ * per email, holding the list of screens that email may open. The app only reads
+ * them. The database enforces them (row level security), so hiding a button here
+ * is convenience, not security.
+ *
+ * Everything that needs to know "who may open what" goes through this file, so
+ * the sidebar, the home tiles, the section guard and the admin screen can never
+ * disagree with each other.
+ */
+
+/** The owner. Written into the database rule as well, so no table mistake can lock him out. */
+export const OWNER_EMAIL = 'marseilliatravel.a@gmail.com';
+
+/** Where the last successful permission read is remembered, so a phone with no signal still opens. */
+export const ACCESS_CACHE_KEY = 'marsilia_access_cache';
+export const ACCESS_CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+export interface AccessSectionDef {
+  id: string;
+  label: string;
+}
+
+/**
+ * The screens that can be granted. Ordered the way he sees them in the app, not
+ * alphabetically, so the admin screen reads like the sidebar.
+ * `home` is not here: everybody who can sign in can open the home screen.
+ * `invoices` is not here: the screen is paused and has no button to open it.
+ */
+export const ACCESS_SECTION_GROUPS: { title: string; sections: AccessSectionDef[] }[] = [
+  {
+    title: 'التشغيل',
+    sections: [
+      { id: 'universities', label: 'تشغيل مارسيليا' },
+      { id: 'trip_booking', label: 'حجز الرحلات' },
+      { id: 'student_dispatch', label: 'حجز وتشغيل الطلاب' },
+      { id: 'external_weekly', label: 'سيارات الخارج' },
+    ],
+  },
+  {
+    title: 'الحسابات',
+    sections: [
+      { id: 'driver_expenses', label: 'مصاريف السائقين' },
+      { id: 'weekly_settlements', label: 'الحسابات الأسبوعية' },
+      { id: 'wallet', label: 'المحفظة' },
+      { id: 'fuel_station', label: 'حساب البنزينة' },
+    ],
+  },
+  {
+    title: 'الأسطول والتقارير',
+    sections: [
+      { id: 'drivers', label: 'السائقين والسيارات' },
+      { id: 'maintenance', label: 'الصيانة' },
+      { id: 'hotels', label: 'الفنادق' },
+      { id: 'reports', label: 'التقارير' },
+    ],
+  },
+  {
+    title: 'المنظومة',
+    sections: [{ id: 'settings', label: 'الإعدادات' }],
+  },
+];
+
+export const ALL_SECTION_IDS: string[] = ACCESS_SECTION_GROUPS.reduce<string[]>(
+  (acc, group) => acc.concat(group.sections.map((s) => s.id)),
+  []
+);
+
+export function sectionLabel(id: string): string {
+  for (const group of ACCESS_SECTION_GROUPS) {
+    const found = group.sections.find((s) => s.id === id);
+    if (found) return found.label;
+  }
+  if (id === 'home') return 'الرئيسية';
+  if (id === 'invoices') return 'الفواتير';
+  return id;
+}
+
+export type AppUserRole = 'admin' | 'staff';
+
+export interface AppUserRow {
+  email: string;
+  role: AppUserRole;
+  sections: string[];
+  active: boolean;
+  user_id: string | null;
+  display_name: string | null;
+  note: string | null;
+  created_at?: string | null;
+  last_seen_at?: string | null;
+}
+
+export function normalizeEmail(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+export function isOwnerEmail(email: string | null | undefined): boolean {
+  return normalizeEmail(email || '') === OWNER_EMAIL;
+}
+
+/** Everybody can open the home screen; everything else is a grant. */
+export function sectionsForAccess(row: AppUserRow | null): Set<string> {
+  if (!row) return new Set(['home']);
+  if (row.role === 'admin') return new Set(['home', ...ALL_SECTION_IDS]);
+  return new Set(['home', ...(row.sections || [])]);
+}
+
+// ---------------------------------------------------------------------------
+// Offline memory of the last known permissions
+// ---------------------------------------------------------------------------
+
+interface AccessCacheEntry {
+  email: string;
+  role: AppUserRole;
+  sections: string[];
+  savedAt: number;
+}
+
+export function readAccessCache(): AccessCacheEntry | null {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(ACCESS_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AccessCacheEntry;
+    if (!parsed || typeof parsed.email !== 'string' || !Array.isArray(parsed.sections)) return null;
+    if (typeof parsed.savedAt !== 'number') return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function writeAccessCache(email: string, role: AppUserRole, sections: string[]): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const entry: AccessCacheEntry = { email: normalizeEmail(email), role, sections: sections || [], savedAt: Date.now() };
+    localStorage.setItem(ACCESS_CACHE_KEY, JSON.stringify(entry));
+  } catch (err) {
+    console.warn('[Access] Could not remember permissions on this device:', err);
+  }
+}
+
+export function clearAccessCache(): void {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.removeItem(ACCESS_CACHE_KEY);
+  } catch {
+    /* nothing to do */
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Reading
+// ---------------------------------------------------------------------------
+
+export type LoadAccessResult =
+  | { ok: true; row: AppUserRow; source: 'cloud' | 'device' }
+  | { ok: false; reason: 'no-row' | 'inactive' | 'offline' | 'error'; message: string };
+
+function rowFromCache(entry: AccessCacheEntry): AppUserRow {
+  return {
+    email: entry.email,
+    role: entry.role === 'admin' ? 'admin' : 'staff',
+    sections: entry.sections || [],
+    active: true,
+    user_id: null,
+    display_name: null,
+    note: null,
+  };
+}
+
+/**
+ * Reads the permissions for one signed-in email.
+ *
+ * If the network is down, the last good answer for this same email is used,
+ * but only while it is fresh enough (30 days). A device that has never signed
+ * in has nothing to fall back on and stays shut.
+ */
+export async function loadMyAccess(email: string): Promise<LoadAccessResult> {
+  const target = normalizeEmail(email);
+  if (!target) return { ok: false, reason: 'error', message: 'لا يوجد بريد إلكتروني لهذا الحساب.' };
+
+  const client = getSupabase();
+  if (!client) {
+    return { ok: false, reason: 'error', message: 'المنظومة غير مربوطة بقاعدة البيانات على هذا الجهاز.' };
+  }
+
+  let row: AppUserRow | null = null;
+  let failureMessage = '';
+
+  try {
+    const { data, error } = await client
+      .from('app_users')
+      .select('email, role, sections, active, user_id, display_name, note, created_at, last_seen_at')
+      .eq('email', target)
+      .maybeSingle();
+
+    if (error) {
+      failureMessage = error.message || 'تعذر قراءة صلاحيات هذا الحساب.';
+    } else {
+      row = (data as AppUserRow | null) || null;
+    }
+  } catch (err: any) {
+    failureMessage = err?.message || 'تعذر الوصول إلى قاعدة البيانات.';
+  }
+
+  if (row) {
+    if (isOwnerEmail(target)) {
+      // The owner always opens everything, whatever the row says.
+      row = { ...row, role: 'admin', active: true };
+    }
+    if (!row.active) {
+      return { ok: false, reason: 'inactive', message: 'هذا الحساب موقوف. تواصل مع مسؤول المنظومة.' };
+    }
+    writeAccessCache(target, row.role, row.sections || []);
+    return { ok: true, row, source: 'cloud' };
+  }
+
+  // No row came back. Either the network failed, or this email was never given access.
+  const cached = readAccessCache();
+  if (cached && cached.email === target && Date.now() - cached.savedAt < ACCESS_CACHE_MAX_AGE_MS) {
+    return { ok: true, row: rowFromCache(cached), source: 'device' };
+  }
+
+  if (isOwnerEmail(target)) {
+    // The owner's row is seeded by the database. If it is missing, still let him in.
+    const ownerRow: AppUserRow = {
+      email: target,
+      role: 'admin',
+      sections: ALL_SECTION_IDS,
+      active: true,
+      user_id: null,
+      display_name: null,
+      note: null,
+    };
+    return { ok: true, row: ownerRow, source: 'device' };
+  }
+
+  if (failureMessage) {
+    return {
+      ok: false,
+      reason: 'offline',
+      message: 'مش قادرين نوصل للسحابة من الجهاز ده. افتح النت مرة واحدة وسجّل الدخول تاني.',
+    };
+  }
+
+  return { ok: false, reason: 'no-row', message: 'الإيميل ده مش متسجل في المنظومة. تواصل مع مسؤول المنظومة.' };
+}
+
+/**
+ * Touches last_seen_at so he can see who actually uses the system.
+ *
+ * A staff account may not write the people table, so this goes through a small
+ * database function that can only ever touch the caller's own row. Best effort:
+ * a failure here must never stop anybody from working.
+ */
+export async function touchLastSeen(_email: string): Promise<void> {
+  const client = getSupabase();
+  if (!client) return;
+  try {
+    await client.rpc('touch_last_seen');
+  } catch {
+    /* not important enough to report */
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Managing people (admin screen)
+// ---------------------------------------------------------------------------
+
+export interface PeopleResult {
+  ok: boolean;
+  rows: AppUserRow[];
+  message: string;
+}
+
+export async function listAppUsers(): Promise<PeopleResult> {
+  // Development-only sample rows, so the screen can be looked at without a live
+  // database. Compiled out of the production bundle.
+  if (import.meta.env.DEV) {
+    try {
+      const raw = localStorage.getItem('marsilia_dev_people');
+      if (raw) {
+        const rows = JSON.parse(raw) as AppUserRow[];
+        if (Array.isArray(rows)) return { ok: true, rows, message: '' };
+      }
+    } catch {
+      /* fall through to the real call */
+    }
+  }
+  const client = getSupabase();
+  if (!client) return { ok: false, rows: [], message: 'المنظومة غير مربوطة بقاعدة البيانات.' };
+  try {
+    const { data, error } = await client
+      .from('app_users')
+      .select('email, role, sections, active, user_id, display_name, note, created_at, last_seen_at')
+      .order('created_at', { ascending: true });
+    if (error) {
+      return { ok: false, rows: [], message: error.message || 'تعذر تحميل قائمة الإيميلات.' };
+    }
+    return { ok: true, rows: (data as AppUserRow[]) || [], message: '' };
+  } catch (err: any) {
+    return { ok: false, rows: [], message: err?.message || 'تعذر تحميل قائمة الإيميلات.' };
+  }
+}
+
+export async function saveAppUser(input: {
+  email: string;
+  sections: string[];
+  active?: boolean;
+  displayName?: string | null;
+}): Promise<{ ok: boolean; message: string }> {
+  const client = getSupabase();
+  if (!client) return { ok: false, message: 'المنظومة غير مربوطة بقاعدة البيانات.' };
+
+  const email = normalizeEmail(input.email);
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { ok: false, message: 'اكتب إيميل صحيح.' };
+  }
+  if (isOwnerEmail(email)) {
+    return { ok: false, message: 'إيميل صاحب المنظومة ثابت ومش بيتعدل من هنا.' };
+  }
+
+  const payload: Record<string, any> = {
+    email,
+    sections: input.sections,
+    active: input.active !== false,
+  };
+  if (input.displayName !== undefined) payload.display_name = input.displayName;
+
+  try {
+    const { error } = await client.from('app_users').upsert(payload, { onConflict: 'email' });
+    if (error) {
+      if (error.code === '42501' || /row-level security|permission denied/i.test(error.message || '')) {
+        return { ok: false, message: 'مش مسموح بتعديل الصلاحيات من الحساب ده.' };
+      }
+      return { ok: false, message: error.message || 'تعذر حفظ الإيميل.' };
+    }
+    return { ok: true, message: 'تم الحفظ.' };
+  } catch (err: any) {
+    return { ok: false, message: err?.message || 'تعذر حفظ الإيميل.' };
+  }
+}
+
+export async function removeAppUser(email: string): Promise<{ ok: boolean; message: string }> {
+  const client = getSupabase();
+  if (!client) return { ok: false, message: 'المنظومة غير مربوطة بقاعدة البيانات.' };
+  const target = normalizeEmail(email);
+  if (isOwnerEmail(target)) return { ok: false, message: 'إيميل صاحب المنظومة مش بيتحذف.' };
+  try {
+    const { error } = await client.from('app_users').delete().eq('email', target);
+    if (error) {
+      if (/وحيد/.test(error.message || '')) {
+        return { ok: false, message: 'مينفعش تشيل آخر مدير.' };
+      }
+      return { ok: false, message: error.message || 'تعذر حذف الإيميل.' };
+    }
+    return { ok: true, message: 'تم الحذف.' };
+  } catch (err: any) {
+    return { ok: false, message: err?.message || 'تعذر حذف الإيميل.' };
+  }
+}
+
+/**
+ * Sends the Supabase invitation email. The invitation itself has to be created
+ * with the project's secret key, which must never live in the browser, so it is
+ * done by a small server function (supabase/functions/invite-user). When that
+ * function is not deployed yet the row is still saved and the screen says so.
+ */
+export async function inviteAppUser(email: string): Promise<{ ok: boolean; message: string }> {
+  const client = getSupabase();
+  if (!client) return { ok: false, message: 'المنظومة غير مربوطة بقاعدة البيانات.' };
+  try {
+    const { data, error } = await client.functions.invoke('invite-user', {
+      body: { email: normalizeEmail(email), redirectTo: window.location.origin },
+    });
+    if (error) {
+      return {
+        ok: false,
+        message: 'الإيميل اتسجل، لكن لينك الدعوة محتاج تفعيل مرة واحدة من لوحة Supabase.',
+      };
+    }
+    const message = (data as any)?.message;
+    return { ok: true, message: typeof message === 'string' && message ? message : 'تم إرسال الدعوة.' };
+  } catch {
+    return {
+      ok: false,
+      message: 'الإيميل اتسجل، لكن لينك الدعوة محتاج تفعيل مرة واحدة من لوحة Supabase.',
+    };
+  }
+}

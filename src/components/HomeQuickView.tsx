@@ -16,6 +16,7 @@ import {
 } from './icons/HomeIllustrations';
 import { getPendingDriverExpensesCount } from '../services/database';
 import { marsiliaLogo } from '../assets/images';
+import { useAccess } from '../context/AccessContext';
 
 interface HomeQuickViewProps {
   onNavigate: (section: NavSection) => void;
@@ -31,6 +32,7 @@ interface CardItem {
 }
 
 export default function HomeQuickView({ onNavigate, onOpenExternalWeekly }: HomeQuickViewProps) {
+  const { can } = useAccess();
   const [pendingExpensesCount, setPendingExpensesCount] = useState<number>(0);
 
   useEffect(() => {
@@ -88,6 +90,17 @@ export default function HomeQuickView({ onNavigate, onOpenExternalWeekly }: Home
     { id: 'reports', title: 'التقارير', icon: SystemReportsIcon },
   ];
 
+  // Only the tiles this person can actually open. An empty row disappears with
+  // its divider instead of leaving a gap.
+  // A person with fewer screens gets fewer columns instead of one lonely tile in
+  // a row of four.
+  const columnsFor = (count: number) =>
+    count >= 4 || count === 1 ? 'sm:grid-cols-4' : 'sm:grid-cols-3';
+
+  const shownOperations = operationsCards.filter((card) => can(card.id));
+  const shownFinance = financeCards.filter((card) => can(card.id));
+  const shownFleet = fleetCards.filter((card) => can(card.id));
+
   const renderCard = (item: CardItem) => {
     const Icon = item.icon;
     return (
@@ -144,25 +157,31 @@ export default function HomeQuickView({ onNavigate, onOpenExternalWeekly }: Home
       {/* الحاوية الرئيسية مقسمة لمجموعات متناسقة (كل 4 كروت معاً) */}
       <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-6 shadow-xs space-y-6">
         {/* المجموعة الأولى: التشغيل وحجز الرحلات (4 كروت) */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-          {operationsCards.map(renderCard)}
-        </div>
+        {shownOperations.length > 0 && (
+          <div className={`grid grid-cols-2 ${columnsFor(shownOperations.length)} gap-3 sm:gap-4`}>
+            {shownOperations.map(renderCard)}
+          </div>
+        )}
 
         {/* فاصل بصري ناعم */}
-        <div className="border-t border-slate-100" />
+        {shownOperations.length > 0 && shownFinance.length > 0 && <div className="border-t border-slate-100" />}
 
         {/* المجموعة الثانية: الماليات والتسويات (4 كروت) */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-          {financeCards.map(renderCard)}
-        </div>
+        {shownFinance.length > 0 && (
+          <div className={`grid grid-cols-2 ${columnsFor(shownFinance.length)} gap-3 sm:gap-4`}>
+            {shownFinance.map(renderCard)}
+          </div>
+        )}
 
         {/* فاصل بصري ناعم */}
-        <div className="border-t border-slate-100" />
+        {shownFinance.length > 0 && shownFleet.length > 0 && <div className="border-t border-slate-100" />}
 
         {/* المجموعة الثالثة: الأسطول والفنادق والتقارير (4 كروت) */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-          {fleetCards.map(renderCard)}
-        </div>
+        {shownFleet.length > 0 && (
+          <div className={`grid grid-cols-2 ${columnsFor(shownFleet.length)} gap-3 sm:gap-4`}>
+            {shownFleet.map(renderCard)}
+          </div>
+        )}
       </div>
     </div>
   );

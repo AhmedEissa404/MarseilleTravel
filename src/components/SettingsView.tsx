@@ -46,6 +46,8 @@ import {
   ClearCacheResult,
 } from '../services/localCache';
 import ConfirmModal from './ConfirmModal';
+import TeamAccessCard from './TeamAccessCard';
+import { useAccess } from '../context/AccessContext';
 import {
   X,
   Calendar,
@@ -71,44 +73,7 @@ import {
 } from 'lucide-react';
 
 export default function SettingsView() {
-  const SETTINGS_PASSWORD = 'ivx-9856';
-  const [isUnlocked, setIsUnlocked] = useState<boolean>(() => {
-    try {
-      return sessionStorage.getItem('marsilia_settings_auth_unlocked') === 'true';
-    } catch {
-      return false;
-    }
-  });
-  const [passwordInput, setPasswordInput] = useState('');
-  const [passwordError, setPasswordError] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-
-  const handleUnlockSettings = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (passwordInput.trim() === SETTINGS_PASSWORD) {
-      setIsUnlocked(true);
-      setPasswordError(false);
-      try {
-        sessionStorage.setItem('marsilia_settings_auth_unlocked', 'true');
-      } catch {
-        // ignore
-      }
-    } else {
-      setPasswordError(true);
-    }
-  };
-
-  const handleLockSettings = () => {
-    setIsUnlocked(false);
-    setPasswordInput('');
-    setPasswordError(false);
-    try {
-      sessionStorage.removeItem('marsilia_settings_auth_unlocked');
-    } catch {
-      // ignore
-    }
-  };
-
+  const access = useAccess();
   const [counts, setCounts] = useState(() => getLocalDataCounts());
   const [isExporting, setIsExporting] = useState(false);
   const [exportSuccess, setExportSuccess] = useState<{ filename: string; totalRecords: number } | null>(null);
@@ -829,85 +794,6 @@ export default function SettingsView() {
     { label: 'المحفظة', count: counts.walletTransactions, color: 'text-teal-600 bg-teal-50 border-teal-200' },
   ];
 
-  if (!isUnlocked) {
-    return (
-      <div className="min-h-[500px] flex items-center justify-center p-4 select-none" dir="rtl">
-        <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 sm:p-8 space-y-6 text-center animate-in fade-in duration-200">
-          <div className="flex flex-col items-center justify-center gap-2">
-            <div className="w-16 h-16 rounded-full bg-[#ea8c16] shrink-0 shadow-xs flex items-center justify-center ring-2 ring-slate-200/90 overflow-hidden">
-              <img
-                src="/marsilia-logo.jpg"
-                alt="Marseille Travel Logo"
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = '/icon.svg';
-                }}
-              />
-            </div>
-            <div className="flex flex-col items-center leading-none mt-0.5">
-              <span className="text-sm font-black tracking-wider text-slate-900" style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
-                MARSEILLA
-              </span>
-              <span className="text-[9px] font-extrabold tracking-[0.28em] text-[#ea8c16] uppercase mt-0.5">
-                TRAVEL
-              </span>
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-
-          </div>
-
-          <form onSubmit={handleUnlockSettings} className="space-y-4 text-right">
-            <div>
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={passwordInput}
-                  onChange={(e) => {
-                    setPasswordInput(e.target.value);
-                    if (passwordError) setPasswordError(false);
-                  }}
-                  autoFocus
-                  placeholder=" كلمة المرور"
-                  dir="ltr"
-                  className={`w-full px-3.5 py-2.5 rounded-xl border text-sm font-mono tracking-wider text-slate-900 bg-slate-50/50 outline-none transition focus:bg-white ${
-                    passwordError
-                      ? 'border-rose-400 focus:border-rose-500 bg-rose-50/30'
-                      : 'border-slate-300 focus:border-slate-800'
-                  }`}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
-                  tabIndex={-1}
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
-            {passwordError && (
-              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs text-center font-medium animate-in fade-in">
-                كلمة المرور غير صحيحة، يرجى المحاولة مرة أخرى.
-              </div>
-            )}
-
-            <button
-              type="submit"
-              className="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-xl text-xs sm:text-sm font-bold transition shadow-2xs cursor-pointer"
-            >
-              تسجيل الدخول
-            </button>
-          </form>
-
-
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6 pb-12 select-none" dir="rtl">
       {/* Top Header */}
@@ -918,17 +804,10 @@ export default function SettingsView() {
           </h1>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleLockSettings}
-            className="px-3 py-2 text-xs font-semibold text-slate-700 hover:text-slate-950 bg-white hover:bg-slate-50 rounded-lg transition shadow-2xs cursor-pointer border border-slate-200 flex items-center gap-1.5"
-            title="قفل قسم الإعدادات"
-          >
-            <span>قفل الإعدادات</span>
-          </button>
-        </div>
       </div>
+
+      {/* Who may sign in, and which screens each email opens */}
+      {access.isAdmin && <TeamAccessCard />}
 
         {/* Quick Storage Status Strip */}
         <div className="mt-5 pt-4 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
