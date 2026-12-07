@@ -153,6 +153,11 @@ drop policy if exists "app_users admin delete" on public.app_users;
 create policy "app_users admin delete" on public.app_users
   for delete using (public.is_admin());
 
+-- 5b. The table has to be usable by a signed-in person ---------------------
+-- Supabase normally grants this on new tables by itself, but the app cannot read
+-- the permissions it is meant to obey without it, so it is written out here.
+grant select, insert, update, delete on public.app_users to authenticated;
+
 -- 6. His row ---------------------------------------------------------------
 -- An admin does not need sections listed; is_admin() short-circuits.
 insert into public.app_users (email, role, sections, active, display_name)

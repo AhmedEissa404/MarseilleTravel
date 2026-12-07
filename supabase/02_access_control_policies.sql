@@ -74,43 +74,59 @@ end $$;
 -- 2. The car and driver registry -------------------------------------------
 -- Her screens print car and driver names, so reading the registry is allowed to
 -- the sections that show those names. Editing it stays with the registry screen.
-alter table public.vehicles enable row level security;
-drop policy if exists "Allow all for vehicles" on public.vehicles;
-drop policy if exists "vehicles read" on public.vehicles;
-drop policy if exists "vehicles write" on public.vehicles;
-create policy "vehicles read" on public.vehicles
-  for select using (
-    public.can('universities') or public.can('drivers')
-    or public.can('fuel_station') or public.can('maintenance')
-    or public.can('driver_expenses') or public.can('weekly_settlements')
-  );
-create policy "vehicles write" on public.vehicles
-  for all using (public.can('drivers')) with check (public.can('drivers'));
+do $$
+begin
+  if to_regclass('public.vehicles') is null then
+    raise notice 'vehicles is not in this database; skipped.';
+  else
+    execute 'alter table public.vehicles enable row level security';
+    execute 'drop policy if exists "Allow all for vehicles" on public.vehicles';
+    execute 'drop policy if exists "vehicles read" on public.vehicles';
+    execute 'drop policy if exists "vehicles write" on public.vehicles';
+    execute 'create policy "vehicles read" on public.vehicles for select using (
+      public.can(''universities'') or public.can(''drivers'')
+      or public.can(''fuel_station'') or public.can(''maintenance'')
+      or public.can(''driver_expenses'') or public.can(''weekly_settlements'')
+    )';
+    execute 'create policy "vehicles write" on public.vehicles for all using (public.can(''drivers'')) with check (public.can(''drivers''))';
+  end if;
 
-alter table public.drivers enable row level security;
-drop policy if exists "Allow all for drivers" on public.drivers;
-drop policy if exists "drivers read" on public.drivers;
-drop policy if exists "drivers write" on public.drivers;
-create policy "drivers read" on public.drivers
-  for select using (
-    public.can('universities') or public.can('drivers') or public.can('driver_expenses')
-    or public.can('maintenance') or public.can('weekly_settlements')
-    or public.can('fuel_station')
-  );
-create policy "drivers write" on public.drivers
-  for all using (public.can('drivers')) with check (public.can('drivers'));
+  if to_regclass('public.drivers') is null then
+    raise notice 'drivers is not in this database; skipped.';
+  else
+    execute 'alter table public.drivers enable row level security';
+    execute 'drop policy if exists "Allow all for drivers" on public.drivers';
+    execute 'drop policy if exists "drivers read" on public.drivers';
+    execute 'drop policy if exists "drivers write" on public.drivers';
+    execute 'create policy "drivers read" on public.drivers for select using (
+      public.can(''universities'') or public.can(''drivers'') or public.can(''driver_expenses'')
+      or public.can(''maintenance'') or public.can(''weekly_settlements'')
+      or public.can(''fuel_station'')
+    )';
+    execute 'create policy "drivers write" on public.drivers for all using (public.can(''drivers'')) with check (public.can(''drivers''))';
+  end if;
+end $$;
 
 -- 3. Weekly settlements: she reads, only an admin writes --------------------
 -- Nothing writes here today. When closing a week is built, that is a money
 -- commitment and it stays with the admin unless he decides otherwise.
-alter table public.weekly_settlements enable row level security;
-drop policy if exists "Allow all for weekly_settlements" on public.weekly_settlements;
-drop policy if exists "weekly_settlements read" on public.weekly_settlements;
-drop policy if exists "weekly_settlements admin write" on public.weekly_settlements;
-create policy "weekly_settlements read" on public.weekly_settlements
-  for select using (public.can('weekly_settlements'));
-create policy "weekly_settlements admin write" on public.weekly_settlements
-  for all using (public.is_admin()) with check (public.is_admin());
+-- This table is not in every database yet (the weekly screen reads operations
+-- and payments, not this table), so it is skipped when absent instead of
+-- stopping the file here.
+do $$
+begin
+  if to_regclass('public.weekly_settlements') is null then
+    raise notice 'weekly_settlements is not in this database; skipped.';
+    return;
+  end if;
+
+  execute 'alter table public.weekly_settlements enable row level security';
+  execute 'drop policy if exists "Allow all for weekly_settlements" on public.weekly_settlements';
+  execute 'drop policy if exists "weekly_settlements read" on public.weekly_settlements';
+  execute 'drop policy if exists "weekly_settlements admin write" on public.weekly_settlements';
+  execute 'create policy "weekly_settlements read" on public.weekly_settlements for select using (public.can(''weekly_settlements''))';
+  execute 'create policy "weekly_settlements admin write" on public.weekly_settlements for all using (public.is_admin()) with check (public.is_admin())';
+end $$;
 
 -- 4. Everything else: admin only -------------------------------------------
 do $$
