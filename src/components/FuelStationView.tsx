@@ -1602,7 +1602,7 @@ export default function FuelStationView() {
                   المبلغ المدفوع
                 </label>
                 <input
-                  type="number"
+                  type="number" min="0"
                   step="any"
                   required
             
@@ -1778,7 +1778,7 @@ export default function FuelStationView() {
                     سعر الجركن ({oilSize === 'small' ? 'صغير' : 'كبير'})
                   </label>
                   <input
-                    type="number"
+                    type="number" min="0"
                     step="any"
                     placeholder="0"
                     value={oilPrice}
@@ -1874,7 +1874,7 @@ export default function FuelStationView() {
                     </button>
                   </div>
                   <input
-                    type="number"
+                    type="number" min="0"
                     step="any"
                     required
                     placeholder="0"
@@ -1906,7 +1906,7 @@ export default function FuelStationView() {
                     سعر لتر السولار
                   </label>
                   <input
-                    type="number"
+                    type="number" min="0"
                     step="0.05"
                     required
                     value={editFuelPrice}
@@ -1919,7 +1919,7 @@ export default function FuelStationView() {
                     دخان لكل لتر
                   </label>
                   <input
-                    type="number"
+                    type="number" min="0"
                     step="0.05"
                     value={editSmokePrice}
                     onChange={(e) => setEditSmokePrice(e.target.value === '' ? '' : Number(e.target.value))}
@@ -1934,7 +1934,7 @@ export default function FuelStationView() {
                     سعر جركن الزيت (كبير)
                   </label>
                   <input
-                    type="number"
+                    type="number" min="0"
                     step="any"
                     placeholder="0"
                     value={editOilPrice}
@@ -1947,7 +1947,7 @@ export default function FuelStationView() {
                     سعر جركن الزيت (صغير)
                   </label>
                   <input
-                    type="number"
+                    type="number" min="0"
                     step="any"
                     placeholder="0"
                     value={editSmallOilPrice}

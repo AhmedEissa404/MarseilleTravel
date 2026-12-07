@@ -432,6 +432,11 @@ export default function UniversitiesView() {
     const drvAmt = Number(inlineDriverAmount) || 0;
     const tollAmt = Number(inlineTollAmount) || 0;
     const opAmt = Number(inlineOperationAmount) || 0;
+    if (drvAmt < 0 || tollAmt < 0 || opAmt < 0) {
+      setTableNotice('المبالغ مش بينفع تكون بالسالب');
+      setTimeout(() => setTableNotice(''), 3500);
+      return;
+    }
     const hasOp = inlineOperationAmount !== '' && opAmt > 0;
     const net = hasOp ? opAmt - (drvAmt + tollAmt) : 0;
 
@@ -514,6 +519,11 @@ export default function UniversitiesView() {
     const drvAmt = Number(editDriverAmount) || 0;
     const tollAmt = Number(editTollAmount) || 0;
     const opAmt = Number(editOperationAmount) || 0;
+    if (drvAmt < 0 || tollAmt < 0 || opAmt < 0) {
+      setTableNotice('المبالغ مش بينفع تكون بالسالب');
+      setTimeout(() => setTableNotice(''), 3500);
+      return;
+    }
     const hasOp = editOperationAmount !== '' && opAmt > 0;
     const net = hasOp ? opAmt - (drvAmt + tollAmt) : 0;
 
@@ -962,7 +972,7 @@ export default function UniversitiesView() {
               <span className="font-semibold text-slate-600">لتر السولار:</span>
               <div className="flex items-center gap-1">
                 <input
-                  type="number"
+                  type="number" min="0"
                   step="0.05"
                   value={fuelPricePerLiter || ''}
                   onChange={(e) => {
@@ -980,7 +990,7 @@ export default function UniversitiesView() {
               <span className="font-semibold text-slate-600">دخان:</span>
               <div className="flex items-center gap-1">
                 <input
-                  type="number"
+                  type="number" min="0"
                   step="0.05"
                   value={smokePricePerLiter || ''}
                   onChange={(e) => {
@@ -1006,7 +1016,7 @@ export default function UniversitiesView() {
               <span className="font-semibold text-slate-600">جركن كبير:</span>
               <div className="flex items-center gap-1">
                 <input
-                  type="number"
+                  type="number" min="0"
                   step="50"
                   value={oilPriceLargeCan || ''}
                   onChange={(e) => {
@@ -1024,7 +1034,7 @@ export default function UniversitiesView() {
               <span className="font-semibold text-slate-600">جركن صغير:</span>
               <div className="flex items-center gap-1">
                 <input
-                  type="number"
+                  type="number" min="0"
                   step="50"
                   value={oilPriceSmallCan || ''}
                   onChange={(e) => {
@@ -1146,7 +1156,7 @@ export default function UniversitiesView() {
                   {/* Fuel Liters */}
                   <td className="py-2 px-2 whitespace-nowrap text-center">
                     <input
-                      type="number"
+                      type="number" min="0"
                       step="0.5"
                       value={inlineFuelLiters}
                       onChange={(e) => setInlineFuelLiters(e.target.value === '' ? '' : Number(e.target.value))}
@@ -1199,7 +1209,7 @@ export default function UniversitiesView() {
                   {/* Driver Pay */}
                   <td className="py-2 px-2 whitespace-nowrap">
                     <input
-                      type="number"
+                      type="number" min="0"
                       value={inlineDriverAmount}
                       onChange={(e) => setInlineDriverAmount(e.target.value === '' ? '' : Number(e.target.value))}
                       onKeyDown={(e) => {
@@ -1215,7 +1225,7 @@ export default function UniversitiesView() {
                   {/* Toll */}
                   <td className="py-2 px-2 whitespace-nowrap">
                     <input
-                      type="number"
+                      type="number" min="0"
                       value={inlineTollAmount}
                       onChange={(e) => setInlineTollAmount(e.target.value === '' ? '' : Number(e.target.value))}
                       onKeyDown={(e) => {
@@ -1238,7 +1248,7 @@ export default function UniversitiesView() {
                   {/* Operation Amount */}
                   <td className="py-2 px-2 whitespace-nowrap">
                     <input
-                      type="number"
+                      type="number" min="0"
                       value={inlineOperationAmount}
                       onChange={(e) => setInlineOperationAmount(e.target.value === '' ? '' : Number(e.target.value))}
                       onKeyDown={(e) => {
@@ -1438,7 +1448,7 @@ export default function UniversitiesView() {
                           {/* Fuel */}
                           <td className="py-2 px-2 whitespace-nowrap text-center">
                             <input
-                              type="number"
+                              type="number" min="0"
                               step="0.5"
                               value={editFuelLiters}
                               onChange={(e) => setEditFuelLiters(e.target.value === '' ? '' : Number(e.target.value))}
@@ -1491,7 +1501,7 @@ export default function UniversitiesView() {
                           {/* Driver Pay */}
                           <td className="py-2 px-2 whitespace-nowrap">
                             <input
-                              type="number"
+                              type="number" min="0"
                               value={editDriverAmount}
                               onChange={(e) => setEditDriverAmount(e.target.value === '' ? '' : Number(e.target.value))}
                               onKeyDown={(e) => {
@@ -1507,7 +1517,7 @@ export default function UniversitiesView() {
                           {/* Toll */}
                           <td className="py-2 px-2 whitespace-nowrap">
                             <input
-                              type="number"
+                              type="number" min="0"
                               value={editTollAmount}
                               onChange={(e) => setEditTollAmount(e.target.value === '' ? '' : Number(e.target.value))}
                               onKeyDown={(e) => {
@@ -1530,7 +1540,7 @@ export default function UniversitiesView() {
                           {/* Operation Amount */}
                           <td className="py-2 px-2 whitespace-nowrap">
                             <input
-                              type="number"
+                              type="number" min="0"
                               value={editOperationAmount}
                               onChange={(e) => setEditOperationAmount(e.target.value === '' ? '' : Number(e.target.value))}
                               onKeyDown={(e) => {
