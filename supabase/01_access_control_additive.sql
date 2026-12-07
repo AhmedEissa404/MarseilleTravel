@@ -156,7 +156,7 @@ create policy "app_users admin delete" on public.app_users
 -- 6. His row ---------------------------------------------------------------
 -- An admin does not need sections listed; is_admin() short-circuits.
 insert into public.app_users (email, role, sections, active, display_name)
-values ('marseilliatravel.a@gmail.com', 'admin', '{}', true, 'أحمد عيسى')
+values ('marseilliatravel.a@gmail.com', 'admin', '{}', true, null)
 on conflict (email) do update
   set role = 'admin',
       active = true;
