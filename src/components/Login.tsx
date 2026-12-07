@@ -219,7 +219,7 @@ export default function Login() {
       <img
         src={vanLogin}
         alt="Marseilla Travel buses at sunset"
-        className="order-1 w-full h-auto lg:order-none lg:absolute lg:inset-0 lg:w-full lg:h-full lg:object-contain"
+        className="order-1 w-full h-auto lg:order-none lg:absolute lg:inset-0 lg:w-full lg:h-full lg:object-cover lg:object-top"
         referrerPolicy="no-referrer"
       />
     </div>
