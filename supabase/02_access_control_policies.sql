@@ -41,6 +41,11 @@ begin
     'fuel_station_settings'
   ]
   loop
+    -- A table that is not there yet is skipped, not an error: this file has to be
+    -- runnable on a project that has not created every table.
+    if to_regclass(format('public.%I', t)) is null then
+      continue;
+    end if;
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists %I on public.%I', 'Allow all for ' || t, t);
     execute format('drop policy if exists %I on public.%I', t || ' by section', t);
@@ -123,6 +128,9 @@ begin
     'sync_logs'
   ]
   loop
+    if to_regclass(format('public.%I', t)) is null then
+      continue;
+    end if;
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists %I on public.%I', 'Allow all for ' || t, t);
     execute format('drop policy if exists %I on public.%I', t || ' admin only', t);
