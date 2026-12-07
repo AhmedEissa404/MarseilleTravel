@@ -40,6 +40,9 @@ export default function UniversitiesView() {
 
   // Filtering State
   const [filterVehicleId, setFilterVehicleId] = useState<string>('all');
+  // Operations saved before a driver was assigned. Kept as an explicit filter so
+  // they cannot be forgotten: the chip only exists while one of them exists.
+  const [showUnassignedOnly, setShowUnassignedOnly] = useState(false);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
@@ -172,6 +175,7 @@ export default function UniversitiesView() {
 
   const filteredOperations = operations.filter((op) => {
     if (op.operation_type !== 'university') return false;
+    if (showUnassignedOnly && op.driver_id) return false;
     if (filterVehicleId !== 'all' && op.vehicle_id && op.vehicle_id !== filterVehicleId) return false;
     if (startDate && op.date < startDate) return false;
     if (endDate && op.date > endDate) return false;
@@ -368,11 +372,6 @@ export default function UniversitiesView() {
 
   const handleSaveInlineAdd = async () => {
     if (isSavingInline) return;
-    if (!inlineDriverId) {
-      setTableNotice('اختر السائق أولاً: التشغيلة بدون سائق لا تظهر في حساب أي سائق');
-      setTimeout(() => setTableNotice(''), 4000);
-      return;
-    }
     const drvAmt = Number(inlineDriverAmount) || 0;
     const tollAmt = Number(inlineTollAmount) || 0;
     const opAmt = Number(inlineOperationAmount) || 0;
@@ -411,7 +410,9 @@ export default function UniversitiesView() {
       setTableNotice(
         queued
           ? 'تم الحفظ على الجهاز فقط — لم يصل للسحابة بعد، هيتبعت لوحده أول ما النت يرجع'
-          : 'تم حفظ التشغيلة بنجاح في الجدول'
+          : !inlineDriverId
+            ? 'تم حفظ التشغيلة كـ«غير معيّن» — حدد السائق قبل تسوية حسابه'
+            : 'تم حفظ التشغيلة بنجاح في الجدول'
       );
       setTimeout(() => setTableNotice(''), 3500);
     } catch (err) {
@@ -578,7 +579,7 @@ export default function UniversitiesView() {
             columns: [
               { header: 'م', width: '25px', align: 'center', render: (_, i) => String(i + 1) },
               { header: 'اليوم والتاريخ', align: 'center', render: (op) => `${getArabicDayName(op.date)} ${op.date}` },
-              { header: 'السائق', align: 'right', render: (op) => drivers.find((d) => d.id === op.driver_id)?.name || '' },
+              { header: 'السائق', align: 'right', render: (op) => drivers.find((d) => d.id === op.driver_id)?.name || 'غير معيّن' },
               { header: 'السيارة', align: 'right', render: (op) => vehicles.find((v) => v.id === op.vehicle_id)?.name || '' },
               {
                 header: 'مكان الرحلة',
@@ -706,6 +707,35 @@ export default function UniversitiesView() {
                 {operations.length}
               </span>
             </button>
+            {(() => {
+              const unassignedCount = operations.filter(
+                (op) => op.operation_type === 'university' && !op.driver_id
+              ).length;
+              if (unassignedCount === 0 && !showUnassignedOnly) return null;
+              return (
+                <button
+                  onClick={() => {
+                    setShowUnassignedOnly((prev) => !prev);
+                    setCurrentPage(1);
+                  }}
+                  title="تشغيلات محفوظة بدون سائق — حدد السائق قبل تسوية حسابه"
+                  className={`px-3 py-1.5 rounded-md font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 border ${
+                    showUnassignedOnly
+                      ? 'bg-amber-500 text-white border-amber-500 shadow-2xs'
+                      : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
+                  }`}
+                >
+                  <span>غير معيّن</span>
+                  <span
+                    className={`text-[10px] px-1.5 py-0.2 rounded font-mono ${
+                      showUnassignedOnly ? 'bg-amber-600 text-white' : 'bg-amber-200 text-amber-900'
+                    }`}
+                  >
+                    {unassignedCount}
+                  </span>
+                </button>
+              );
+            })()}
             {vehicles.map((v) => {
               const count = operations.filter((op) => op.vehicle_id === v.id).length;
               const isSelected = filterVehicleId === v.id;
@@ -1502,7 +1532,16 @@ export default function UniversitiesView() {
                             className="py-2.5 px-2.5 font-bold text-slate-900 whitespace-nowrap"
                             style={maintStrikeStyle}
                           >
-                            <span>{driver?.name || ''}</span>
+                            {driver?.name ? (
+                              <span>{driver.name}</span>
+                            ) : (
+                              <span
+                                className="inline-flex items-center rounded-md bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.5 text-[10px] font-bold"
+                                title="التشغيلة محفوظة بدون سائق — لا تدخل في حساب أي سائق حتى تحدد السائق"
+                              >
+                                غير معيّن
+                              </span>
+                            )}
                           </td>
 
                           {/* Destination / Description */}

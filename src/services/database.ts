@@ -1493,7 +1493,9 @@ export async function getTrips(): Promise<Operation[]> {
 export async function createOperation(
   item: Omit<Operation, 'id' | 'net_operation' | 'created_at'>
 ): Promise<Operation> {
-  requireDriverId(item.driver_id, 'التشغيلة');
+  // An operation may be saved before a driver is assigned: it is then "غير معيّن",
+  // shown with a badge in the operations table, and excluded from every driver's
+  // settlement until someone assigns it.
   const opAmount = Number(item.operation_amount) || 0;
   const drvAmount = Number(item.driver_amount) || 0;
   const toll = Number(item.toll_amount) || 0;
@@ -1548,9 +1550,6 @@ export async function updateOperation(
   id: string,
   updates: Partial<Operation>
 ): Promise<Operation | null> {
-  if (updates.driver_id !== undefined) {
-    requireDriverId(updates.driver_id, 'التشغيلة');
-  }
   const list = getLocal<Operation>(STORAGE_KEYS.OPERATIONS);
   const current = list.find((o) => o.id === id);
 
