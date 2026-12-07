@@ -116,8 +116,31 @@ function setLocal<T>(key: string, data: T[], broadcast = true): void {
 // IN-MEMORY FAST QUERY CACHE (Prevents slow UI waits on repetitive Supabase calls)
 // -----------------------------------------------------------------------------
 const queryTimeCache: Record<string, { timestamp: number; data: any[] }> = {};
-const CACHE_TTL_MS = 45000; // 45 seconds fast memory cache for high performance
+const CACHE_TTL_MS = 45000; // 45 seconds, for lists that barely change
+// Money moves between screens and between tabs, and a stale total read seconds after
+// a write is worse than one extra fetch, so these lists get a much shorter life.
+const MONEY_CACHE_TTL_MS = 3000;
+const MONEY_CACHE_KEYS = new Set<string>([
+  STORAGE_KEYS.OPERATIONS,
+  STORAGE_KEYS.DRIVER_EXPENSES,
+  STORAGE_KEYS.DRIVER_PAYMENTS,
+  STORAGE_KEYS.WALLET_TRANSACTIONS,
+  STORAGE_KEYS.FUEL_STATION_PAYMENTS,
+  STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES,
+]);
+
+function cacheTtlFor(key: string): number {
+  return MONEY_CACHE_KEYS.has(key) ? MONEY_CACHE_TTL_MS : CACHE_TTL_MS;
+}
+
 let cachedPendingExpensesCount: { timestamp: number; count: number } | null = null;
+
+// Another tab writing to this browser's storage means every copy held here is old.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', () => {
+    invalidateCache();
+  });
+}
 
 export function invalidateCache(key?: string): void {
   cachedPendingExpensesCount = null;
@@ -132,7 +155,7 @@ export function invalidateCache(key?: string): void {
 
 function getCached<T>(key: string): T[] | null {
   const item = queryTimeCache[key];
-  if (item && Date.now() - item.timestamp < CACHE_TTL_MS) {
+  if (item && Date.now() - item.timestamp < cacheTtlFor(key)) {
     return [...item.data];
   }
   return null;
