@@ -1,12 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { WifiOff, AlertTriangle, X, CloudUpload, RefreshCw } from 'lucide-react';
 import {
   flushWriteQueue,
+  getQueuedWriteCount,
   getWriteQueueEventName,
   getWriteQueueSnapshot,
   retryFailedWrites,
   type WriteQueueSnapshot,
 } from '../services/supabase';
+import { QUEUED_SAVE_NOTICE } from '../services/database';
 
 export function useOnlineStatus() {
   const [isOnline, setIsOnline] = useState(
@@ -41,6 +43,11 @@ export const OfflineIndicator: React.FC = () => {
   const [syncErrors, setSyncErrors] = useState<SyncErrorMessage[]>([]);
   const [queue, setQueue] = useState<WriteQueueSnapshot>(() => getWriteQueueSnapshot());
   const [isRetrying, setIsRetrying] = useState(false);
+  // A save that only reached the device flashes here at the moment it happens,
+  // whatever screen the user is on, in the same words the screens use.
+  const [justQueued, setJustQueued] = useState(false);
+  const parkedCount = useRef(getQueuedWriteCount());
+  const flashTimer = useRef<number | null>(null);
 
   useEffect(() => {
     const handleSyncError = (e: any) => {
@@ -56,7 +63,16 @@ export const OfflineIndicator: React.FC = () => {
     };
 
     // Any queued write that lands (or fails) updates the panel immediately.
-    const refreshQueue = () => setQueue(getWriteQueueSnapshot());
+    const refreshQueue = () => {
+      setQueue(getWriteQueueSnapshot());
+      const count = getQueuedWriteCount();
+      if (count > parkedCount.current) {
+        parkedCount.current = count;
+        setJustQueued(true);
+        if (flashTimer.current) window.clearTimeout(flashTimer.current);
+        flashTimer.current = window.setTimeout(() => setJustQueued(false), 6000);
+      }
+    };
 
     window.addEventListener('marsilia_sync_error', handleSyncError);
     window.addEventListener(getWriteQueueEventName(), refreshQueue as EventListener);
@@ -69,6 +85,7 @@ export const OfflineIndicator: React.FC = () => {
       window.removeEventListener(getWriteQueueEventName(), refreshQueue as EventListener);
       window.removeEventListener('marsilia_sync_success', refreshQueue);
       window.removeEventListener('online', refreshQueue);
+      if (flashTimer.current) window.clearTimeout(flashTimer.current);
     };
   }, []);
 
@@ -96,6 +113,23 @@ export const OfflineIndicator: React.FC = () => {
 
   return (
     <aside aria-label="حالة الاتصال والمزامنة" className="fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-sm" dir="rtl">
+      {/* 0. The save that just happened only reached this device */}
+      {justQueued && (
+        <div className="flex items-start gap-2 rounded-xl bg-amber-800/95 text-white p-3 text-xs shadow-xl border border-amber-400/40 backdrop-blur-xs">
+          <CloudUpload className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
+          <div className="space-y-1 min-w-0">
+            <div className="font-bold text-[11px]">لسه ما وصلش للسحابة</div>
+            <div className="text-[10px] text-amber-200 leading-relaxed">{QUEUED_SAVE_NOTICE}</div>
+          </div>
+          <button
+            onClick={() => setJustQueued(false)}
+            className="text-amber-200 hover:text-white p-1 rounded-md transition cursor-pointer shrink-0"
+            aria-label="إغلاق التنبيه"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
       {/* 1. Network offline indicator */}
       {!isOnline && (
         <div className="flex items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-bold text-white shadow-lg border border-amber-400/40 animate-pulse">
