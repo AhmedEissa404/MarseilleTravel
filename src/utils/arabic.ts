@@ -1,23 +1,45 @@
 // Arabic Number & Date Utilities for Marsilia Travel
 
+// Building an Intl formatter is expensive, and these helpers run for every cell of
+// every table - thousands of times per screen. Build each formatter once and reuse
+// it, and remember the formatted date for each day instead of re-formatting it.
+const numberFormatter = new Intl.NumberFormat('ar-EG');
+const dayNameFormatter = new Intl.DateTimeFormat('ar-EG', { weekday: 'long' });
+const dateFormatterNoDay = new Intl.DateTimeFormat('ar-EG-u-nu-arab', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+});
+const dateFormatterWithDay = new Intl.DateTimeFormat('ar-EG-u-nu-arab', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+  weekday: 'long',
+});
+
+const dateCacheNoDay = new Map<string, string>();
+const dateCacheWithDay = new Map<string, string>();
+const dayNameCache = new Map<string, string>();
+
+const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
 export function formatCurrency(amount: number | null | undefined): string {
   if (amount === null || amount === undefined || isNaN(amount)) {
     return '0 ج.م';
   }
-  return `${new Intl.NumberFormat('ar-EG').format(amount)} ج.م`;
+  return `${numberFormatter.format(amount)} ج.م`;
 }
 
 export function formatNumber(value: number | null | undefined): string {
   if (value === null || value === undefined || isNaN(value)) {
     return '0';
   }
-  return new Intl.NumberFormat('ar-EG').format(value);
+  return numberFormatter.format(value);
 }
 
 export function toArabicDigits(value: string | number | null | undefined): string {
   if (value === null || value === undefined) return '';
-  const arabicDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-  return String(value).replace(/[0-9]/g, (d) => arabicDigits[Number(d)] ?? d);
+  return String(value).replace(/[0-9]/g, (d) => ARABIC_DIGITS[Number(d)] ?? d);
 }
 
 export function formatCurrencyArabic(amount: number | null | undefined): string {
@@ -34,34 +56,31 @@ export function formatNumberArabic(value: number | null | undefined): string {
  */
 export function formatArabicDate(dateStr: string, includeDayOfWeek: boolean = false): string {
   if (!dateStr) return '';
+  const key = String(dateStr);
+  const cache = includeDayOfWeek ? dateCacheWithDay : dateCacheNoDay;
+  const cached = cache.get(key);
+  if (cached !== undefined) return cached;
+
+  let result: string;
   try {
-    const cleanStr = String(dateStr).trim().split('T')[0];
+    const formatter = includeDayOfWeek ? dateFormatterWithDay : dateFormatterNoDay;
+    const cleanStr = key.trim().split('T')[0];
     const parts = cleanStr.includes('-') ? cleanStr.split('-') : cleanStr.split('/');
     if (parts.length === 3) {
       const year = parseInt(parts[0], 10);
       const month = parseInt(parts[1], 10) - 1;
       const day = parseInt(parts[2], 10);
-      const date = new Date(year, month, day);
-
-      const options: Intl.DateTimeFormatOptions = {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-        ...(includeDayOfWeek ? { weekday: 'long' } : {}),
-      };
-
-      return new Intl.DateTimeFormat('ar-EG-u-nu-arab', options).format(date);
+      result = formatter.format(new Date(year, month, day));
+    } else {
+      result = formatter.format(new Date(key));
     }
-    const date = new Date(dateStr);
-    return new Intl.DateTimeFormat('ar-EG-u-nu-arab', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      ...(includeDayOfWeek ? { weekday: 'long' } : {}),
-    }).format(date);
   } catch {
-    return dateStr;
+    result = key;
   }
+
+  if (cache.size > 5000) cache.clear();
+  cache.set(key, result);
+  return result;
 }
 
 export function formatVehicleName(vehicle?: { name?: string; plate_number?: string } | null): string {
@@ -76,13 +95,21 @@ export const formatDateArabic = formatArabicDate;
  */
 export function getArabicDayName(dateStr: string): string {
   if (!dateStr) return '';
+  const cached = dayNameCache.get(dateStr);
+  if (cached !== undefined) return cached;
+
+  let result: string;
   try {
     const parts = dateStr.split('-');
     const date = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-    return new Intl.DateTimeFormat('ar-EG', { weekday: 'long' }).format(date);
+    result = dayNameFormatter.format(date);
   } catch {
-    return '';
+    result = '';
   }
+
+  if (dayNameCache.size > 5000) dayNameCache.clear();
+  dayNameCache.set(dateStr, result);
+  return result;
 }
 
 /**

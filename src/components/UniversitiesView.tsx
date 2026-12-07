@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { getWriteQueueSnapshot } from '../services/supabase';
 import { toLocalDateString } from '../utils/dates';
 import {
@@ -43,6 +43,7 @@ export default function UniversitiesView() {
   // Operations saved before a driver was assigned. Kept as an explicit filter so
   // they cannot be forgotten: the chip only exists while one of them exists.
   const [showUnassignedOnly, setShowUnassignedOnly] = useState(false);
+  const [allRowsLimit, setAllRowsLimit] = useState(200);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
@@ -173,24 +174,66 @@ export default function UniversitiesView() {
     );
   };
 
-  const filteredOperations = operations.filter((op) => {
-    if (op.operation_type !== 'university') return false;
-    if (showUnassignedOnly && op.driver_id) return false;
-    if (filterVehicleId !== 'all' && op.vehicle_id && op.vehicle_id !== filterVehicleId) return false;
-    if (startDate && op.date < startDate) return false;
-    if (endDate && op.date > endDate) return false;
-    if (searchTerm) {
-      const term = searchTerm.toLowerCase();
-      const descMatch = (op.description || '').toLowerCase().includes(term);
-      const notesMatch = (op.notes || '').toLowerCase().includes(term);
-      const vehicle = vehicles.find((v) => v.id === op.vehicle_id);
-      const vehicleMatch = vehicle && `${vehicle.name} ${vehicle.plate_number}`.toLowerCase().includes(term);
-      const driver = drivers.find((d) => d.id === op.driver_id);
-      const driverMatch = driver && driver.name.toLowerCase().includes(term);
-      return descMatch || notesMatch || vehicleMatch || driverMatch;
+  // Lookup maps so the search box and the table rows do not scan the whole vehicle
+  // and driver lists for every row on every keystroke.
+  const vehiclesById = useMemo(() => new Map(vehicles.map((v) => [v.id, v])), [vehicles]);
+  const driversById = useMemo(() => new Map(drivers.map((d) => [d.id, d])), [drivers]);
+
+  const filteredOperations = useMemo(() => {
+    const term = searchTerm ? searchTerm.toLowerCase() : '';
+    const result = operations.filter((op) => {
+      if (op.operation_type !== 'university') return false;
+      if (showUnassignedOnly && op.driver_id) return false;
+      if (filterVehicleId !== 'all' && op.vehicle_id && op.vehicle_id !== filterVehicleId) return false;
+      if (startDate && op.date < startDate) return false;
+      if (endDate && op.date > endDate) return false;
+      if (term) {
+        const descMatch = (op.description || '').toLowerCase().includes(term);
+        const notesMatch = (op.notes || '').toLowerCase().includes(term);
+        const vehicle = op.vehicle_id ? vehiclesById.get(op.vehicle_id) : undefined;
+        const vehicleMatch = !!vehicle && `${vehicle.name} ${vehicle.plate_number}`.toLowerCase().includes(term);
+        const driver = op.driver_id ? driversById.get(op.driver_id) : undefined;
+        const driverMatch = !!driver && driver.name.toLowerCase().includes(term);
+        return descMatch || notesMatch || vehicleMatch || driverMatch;
+      }
+      return true;
+    });
+    return result.sort((a, b) => a.date.localeCompare(b.date));
+  }, [operations, showUnassignedOnly, filterVehicleId, startDate, endDate, searchTerm, vehiclesById, driversById]);
+
+  // One pass for the totals footer instead of six separate passes over the same rows.
+  const totals = useMemo(() => {
+    let fuelLiters = 0;
+    let oilJerricans = 0;
+    let driverAmount = 0;
+    let tollAmount = 0;
+    let operationAmount = 0;
+    let netAmount = 0;
+    for (const op of filteredOperations) {
+      fuelLiters += Number(op.fuel_liters) || 0;
+      oilJerricans += parseOilJerricans(op.oil_liters);
+      driverAmount += Number(op.driver_amount) || 0;
+      tollAmount += Number(op.toll_amount) || 0;
+      operationAmount += Number(op.operation_amount) || 0;
+      if (op.operation_amount && Number(op.operation_amount) > 0) {
+        netAmount +=
+          Number(op.operation_amount) -
+          ((Number(op.driver_amount) || 0) + (Number(op.toll_amount) || 0));
+      }
     }
-    return true;
-  }).sort((a, b) => a.date.localeCompare(b.date));
+    return { fuelLiters, oilJerricans, driverAmount, tollAmount, operationAmount, netAmount };
+  }, [filteredOperations]);
+
+  // How many operations each car has, and how many are still waiting for a driver.
+  const operationCounts = useMemo(() => {
+    const perVehicle = new Map<string, number>();
+    let unassigned = 0;
+    for (const op of operations) {
+      if (op.vehicle_id) perVehicle.set(op.vehicle_id, (perVehicle.get(op.vehicle_id) || 0) + 1);
+      if (op.operation_type === 'university' && !op.driver_id) unassigned += 1;
+    }
+    return { perVehicle, unassigned };
+  }, [operations]);
 
   const applyDatePreset = (preset: 'all' | 'current_month' | 'current_week' | 'last_30_days') => {
     setActiveDatePreset(preset);
@@ -229,23 +272,29 @@ export default function UniversitiesView() {
     }
   };
 
+  // Every time the filter changes, start the long list from the top again.
+  useEffect(() => {
+    setAllRowsLimit(200);
+  }, [operations, showUnassignedOnly, filterVehicleId, startDate, endDate, searchTerm, pageSize]);
+
   // Pagination calculation
   const totalPages = pageSize === 'all' ? 1 : Math.max(1, Math.ceil(filteredOperations.length / Number(pageSize)));
   const startIndex = pageSize === 'all' ? 0 : (currentPage - 1) * Number(pageSize);
   const endIndex = pageSize === 'all' ? filteredOperations.length : Math.min(filteredOperations.length, startIndex + Number(pageSize));
-  const paginatedOperations = pageSize === 'all' ? filteredOperations : filteredOperations.slice(startIndex, endIndex);
+  // With "كل التشغيلات" selected the table used to build a row for every operation
+  // ever recorded. It now draws the first 200 and offers the rest in batches.
+  const paginatedOperations =
+    pageSize === 'all'
+      ? filteredOperations.slice(0, allRowsLimit)
+      : filteredOperations.slice(startIndex, endIndex);
 
-  // Calculate totals matching user's formulas
-  const totalFuelLiters = filteredOperations.reduce((s, op) => s + (Number(op.fuel_liters) || 0), 0);
-  const totalOilJerricans = filteredOperations.reduce((s, op) => s + parseOilJerricans(op.oil_liters), 0);
-  const totalDriverAmount = filteredOperations.reduce((s, op) => s + (Number(op.driver_amount) || 0), 0);
-  const totalTollAmount = filteredOperations.reduce((s, op) => s + (Number(op.toll_amount) || 0), 0);
-  const totalOperationAmount = filteredOperations.reduce((s, op) => s + (Number(op.operation_amount) || 0), 0);
-  const totalNetAmount = filteredOperations.reduce((s, op) => {
-    if (!op.operation_amount || Number(op.operation_amount) <= 0) return s;
-    const net = Number(op.operation_amount) - ((Number(op.driver_amount) || 0) + (Number(op.toll_amount) || 0));
-    return s + net;
-  }, 0);
+  // Totals matching the user's formulas (computed once per filter change above)
+  const totalFuelLiters = totals.fuelLiters;
+  const totalOilJerricans = totals.oilJerricans;
+  const totalDriverAmount = totals.driverAmount;
+  const totalTollAmount = totals.tollAmount;
+  const totalOperationAmount = totals.operationAmount;
+  const totalNetAmount = totals.netAmount;
   const totalSolarCost = totalFuelLiters * effectiveFuelPriceWithSmoke;
   const totalSmokeCost = totalFuelLiters * smokePricePerLiter;
   const totalAllDriverWithTolls = totalDriverAmount + totalTollAmount;
@@ -708,9 +757,7 @@ export default function UniversitiesView() {
               </span>
             </button>
             {(() => {
-              const unassignedCount = operations.filter(
-                (op) => op.operation_type === 'university' && !op.driver_id
-              ).length;
+              const unassignedCount = operationCounts.unassigned;
               if (unassignedCount === 0 && !showUnassignedOnly) return null;
               return (
                 <button
@@ -737,7 +784,7 @@ export default function UniversitiesView() {
               );
             })()}
             {vehicles.map((v) => {
-              const count = operations.filter((op) => op.vehicle_id === v.id).length;
+              const count = operationCounts.perVehicle.get(v.id) || 0;
               const isSelected = filterVehicleId === v.id;
               return (
                 <button
@@ -1223,8 +1270,8 @@ export default function UniversitiesView() {
                 </tr>
               ) : (
                 paginatedOperations.map((op, idx) => {
-                  const vehicle = vehicles.find((v) => v.id === op.vehicle_id);
-                  const driver = drivers.find((d) => d.id === op.driver_id);
+                  const vehicle = op.vehicle_id ? vehiclesById.get(op.vehicle_id) : undefined;
+                  const driver = op.driver_id ? driversById.get(op.driver_id) : undefined;
                   const isEditing = editingOpId === op.id;
                   // Show weekly settlement ONLY when Thursday is recorded (after the last row of that Thursday)
                   const currentWeekThu = getWeekThursdayDate(op.date);
@@ -1761,6 +1808,18 @@ export default function UniversitiesView() {
                     </tbody>
                   );
                 })
+              )}
+              {pageSize === 'all' && filteredOperations.length > allRowsLimit && (
+                <tr className="no-print">
+                  <td colSpan={12} className="py-3 text-center">
+                    <button
+                      onClick={() => setAllRowsLimit((n) => n + 200)}
+                      className="px-4 py-1.5 rounded-md bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
+                    >
+                      عرض 200 تشغيلة أخرى (متبقي {filteredOperations.length - allRowsLimit})
+                    </button>
+                  </td>
+                </tr>
               )}
             </tbody>
             {filteredOperations.length > 0 && (
