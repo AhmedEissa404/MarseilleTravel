@@ -164,3 +164,20 @@ on conflict (email) do update
 -- 7. Check ----------------------------------------------------------------
 -- Should return one row with role = admin.
 select email, role, active, sections from public.app_users;
+
+-- 8. «آخر مرة دخل» -----------------------------------------------------------
+-- A person may not write the people table (only an admin may), but the app
+-- still needs to stamp the last time they used it. This function can only ever
+-- touch the caller's own row.
+create or replace function public.touch_last_seen()
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update public.app_users
+     set last_seen_at = now()
+   where email = public.current_email();
+$$;
+
+grant execute on function public.touch_last_seen() to authenticated;
