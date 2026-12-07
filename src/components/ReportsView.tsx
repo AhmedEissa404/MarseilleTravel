@@ -13,6 +13,7 @@ import {
   getHotelFuelRecords,
   getHotelVehicleExpenses,
   invalidateCache,
+  subscribeDataChanged,
 } from '../services/database';
 import { getSupabase, isSupabaseConfigured } from '../services/supabase';
 import {
@@ -248,7 +249,9 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
       loadAllData(true);
     };
 
-    window.addEventListener('marsilia_data_changed', handleDataChanged);
+    // One save fires several events; the reports read twelve tables, so the reload
+    // waits for the burst to finish instead of running once per event.
+    const unsubscribeDataChanged = subscribeDataChanged(null, handleDataChanged, { debounceMs: 400 });
     window.addEventListener('marsilia-expenses-changed', handleDataChanged);
     window.addEventListener('storage', handleDataChanged);
 
@@ -270,7 +273,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
     }
 
     return () => {
-      window.removeEventListener('marsilia_data_changed', handleDataChanged);
+      unsubscribeDataChanged();
       window.removeEventListener('marsilia-expenses-changed', handleDataChanged);
       window.removeEventListener('storage', handleDataChanged);
       if (realtimeChannel && client) {

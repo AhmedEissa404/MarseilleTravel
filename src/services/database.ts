@@ -168,6 +168,51 @@ function setCached<T>(key: string, data: T[]): void {
   };
 }
 
+/**
+ * Listens for the app's data-changed event and calls the handler once per burst.
+ *
+ * A single save fires several events (the local write, the sync result, the storage
+ * event), and screens that read many tables used to reload every one of them on each
+ * event. Passing keys narrows it to the tables a screen actually reads; passing null
+ * keeps it for everything, which is right for the dashboard and the reports.
+ */
+export function subscribeDataChanged(
+  keys: string[] | null,
+  handler: () => void,
+  options: { debounceMs?: number } = {}
+): () => void {
+  const debounceMs = options.debounceMs ?? 0;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  const run = () => {
+    if (debounceMs <= 0) {
+      handler();
+      return;
+    }
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = null;
+      handler();
+    }, debounceMs);
+  };
+
+  const listener = (event: Event) => {
+    const detail = (event as CustomEvent).detail as { key?: string } | undefined;
+    if (!keys || !detail || !detail.key) {
+      run();
+      return;
+    }
+    if (keys.includes(detail.key)) run();
+  };
+
+  if (typeof window === 'undefined') return () => {};
+  window.addEventListener('marsilia_data_changed', listener);
+  return () => {
+    if (timer) clearTimeout(timer);
+    window.removeEventListener('marsilia_data_changed', listener);
+  };
+}
+
 export function generateUUID(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     try {
