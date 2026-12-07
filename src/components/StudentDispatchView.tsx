@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { toLocalDateString } from '../utils/dates';
 import {
   StudentRegistration,
   DispatchLine,
@@ -28,7 +29,7 @@ export default function StudentDispatchView() {
   const getTomorrowString = () => {
     const d = new Date();
     d.setDate(d.getDate() + 1);
-    return d.toISOString().split('T')[0];
+    return toLocalDateString(d);
   };
 
   const [selectedDate, setSelectedDate] = useState<string>(getTomorrowString());

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { toNumber } from '../utils/numbers';
 import { WalletTransaction } from '../types';
 import {
   getWalletTransactions,
@@ -192,19 +193,19 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
     } else {
       running -= (amt + fee);
     }
-    // Prevent any negative numbers as requested
-    const safeBalance = Math.max(0, running);
+    // The real running balance, negatives included: clamping to zero hid a real
+    // shortfall and made every balance after the first negative one wrong.
     return {
       ...t,
       amount: amt,
       service_fee: fee,
       isCredit,
-      balanceAfter: safeBalance,
+      balanceAfter: running,
     };
   });
 
-  // Current balance is the final balance (or 0 if empty / never negative)
-  const currentBalance = Math.max(0, running);
+  // Current balance is the final running balance, including a negative one.
+  const currentBalance = running;
 
   const inCount = computedWithBalances.filter((t) => t.isCredit).length;
   const outCount = computedWithBalances.filter((t) => !t.isCredit).length;
@@ -238,12 +239,12 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
       const sortedForPrint = [...listWithBalances];
       const totalFilteredIn = sortedForPrint
         .filter((t) => t.isCredit)
-        .reduce((sum, t) => sum + (t.amount || 0) - (t.service_fee || 0), 0);
+        .reduce((sum, t) => sum + toNumber(t.amount) - (t.service_fee || 0), 0);
       const totalFilteredOut = sortedForPrint
         .filter((t) => !t.isCredit)
-        .reduce((sum, t) => sum + (t.amount || 0) + (t.service_fee || 0), 0);
+        .reduce((sum, t) => sum + toNumber(t.amount) + (t.service_fee || 0), 0);
       const totalFilteredFees = sortedForPrint
-        .reduce((sum, t) => sum + (t.service_fee || 0), 0);
+        .reduce((sum, t) => sum + toNumber(t.service_fee), 0);
 
       await printOfficialReport({
         title: `محفظة فودافون كاش - احمد `,
@@ -1145,12 +1146,12 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
 //       const sortedForPrint = [...listWithBalances];
 //       const totalFilteredIn = sortedForPrint
 //         .filter((t) => t.isCredit)
-//         .reduce((sum, t) => sum + (t.amount || 0) - (t.service_fee || 0), 0);
+//         .reduce((sum, t) => sum + toNumber(t.amount) - (t.service_fee || 0), 0);
 //       const totalFilteredOut = sortedForPrint
 //         .filter((t) => !t.isCredit)
-//         .reduce((sum, t) => sum + (t.amount || 0) + (t.service_fee || 0), 0);
+//         .reduce((sum, t) => sum + toNumber(t.amount) + (t.service_fee || 0), 0);
 //       const totalFilteredFees = sortedForPrint
-//         .reduce((sum, t) => sum + (t.service_fee || 0), 0);
+//         .reduce((sum, t) => sum + toNumber(t.service_fee), 0);
 
 //       await printOfficialReport({
 //         title: `محفظة فودافون كاش - احمد `,

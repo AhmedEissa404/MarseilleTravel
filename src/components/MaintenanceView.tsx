@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { toNumber } from '../utils/numbers';
 import { MaintenanceRecord, Vehicle, Driver } from '../types';
 import {
   getMaintenanceRecords,
@@ -185,7 +186,7 @@ export default function MaintenanceView() {
   // Selected vehicle object and its records
   const activeVehicle = vehicles.find((v) => v.id === selectedVehicleId);
   const activeVehicleRecords = records.filter((r) => r.vehicle_id === selectedVehicleId);
-  const activeVehicleTotal = activeVehicleRecords.reduce((sum, item) => sum + (item.amount || 0), 0);
+  const activeVehicleTotal = activeVehicleRecords.reduce((sum, item) => sum + toNumber(item.amount), 0);
   const activeVehicleDriver = drivers.find((d) => d.id === activeVehicle?.driver_id);
 
   // PDF Export for active vehicle
@@ -301,7 +302,7 @@ export default function MaintenanceView() {
             ) : (
               filteredVehicles.map((v) => {
                 const vehRecords = records.filter((r) => r.vehicle_id === v.id);
-                const vehTotal = vehRecords.reduce((s, r) => s + (r.amount || 0), 0);
+                const vehTotal = vehRecords.reduce((s, r) => s + toNumber(r.amount), 0);
                 const assignedDriver = drivers.find((d) => d.id === v.driver_id);
                 const lastService = vehRecords[vehRecords.length - 1];
 
@@ -538,7 +539,7 @@ export default function MaintenanceView() {
                         إجمالي صيانة {activeVehicle.name} ({filteredActiveRecords.length} عملية)
                       </td>
                       <td className="py-3 px-3.5 font-mono font-black text-emerald-300">
-                        {formatCurrency(filteredActiveRecords.reduce((s, r) => s + (r.amount || 0), 0))}
+                        {formatCurrency(filteredActiveRecords.reduce((s, r) => s + toNumber(r.amount), 0))}
                       </td>
                       <td className="no-print"></td>
                     </tr>

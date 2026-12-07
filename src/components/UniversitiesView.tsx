@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import { getWriteQueueSnapshot } from '../services/supabase';
+import { toLocalDateString } from '../utils/dates';
 import {
   Vehicle,
   Driver,
@@ -210,15 +212,15 @@ export default function UniversitiesView() {
       startSat.setDate(now.getDate() - diffToSat);
       const endFri = new Date(startSat);
       endFri.setDate(startSat.getDate() + 6);
-      setStartDate(startSat.toISOString().split('T')[0]);
-      setEndDate(endFri.toISOString().split('T')[0]);
+      setStartDate(toLocalDateString(startSat));
+      setEndDate(toLocalDateString(endFri));
       return;
     }
     if (preset === 'last_30_days') {
       const past = new Date(now);
       past.setDate(now.getDate() - 30);
-      setStartDate(past.toISOString().split('T')[0]);
-      setEndDate(now.toISOString().split('T')[0]);
+      setStartDate(toLocalDateString(past));
+      setEndDate(toLocalDateString(now));
       return;
     }
   };
@@ -366,6 +368,11 @@ export default function UniversitiesView() {
 
   const handleSaveInlineAdd = async () => {
     if (isSavingInline) return;
+    if (!inlineDriverId) {
+      setTableNotice('اختر السائق أولاً: التشغيلة بدون سائق لا تظهر في حساب أي سائق');
+      setTimeout(() => setTableNotice(''), 4000);
+      return;
+    }
     const drvAmt = Number(inlineDriverAmount) || 0;
     const tollAmt = Number(inlineTollAmount) || 0;
     const opAmt = Number(inlineOperationAmount) || 0;
@@ -400,10 +407,17 @@ export default function UniversitiesView() {
       } else {
         await loadData();
       }
-      setTableNotice('تم حفظ التشغيلة بنجاح في الجدول');
+      const queued = getWriteQueueSnapshot().pending > 0;
+      setTableNotice(
+        queued
+          ? 'تم الحفظ على الجهاز فقط — لم يصل للسحابة بعد، هيتبعت لوحده أول ما النت يرجع'
+          : 'تم حفظ التشغيلة بنجاح في الجدول'
+      );
       setTimeout(() => setTableNotice(''), 3500);
     } catch (err) {
       console.error('Error saving inline add:', err);
+      setTableNotice(err instanceof Error ? err.message : 'تعذر حفظ التشغيلة');
+      setTimeout(() => setTableNotice(''), 4000);
       await loadData();
     } finally {
       setIsSavingInline(false);

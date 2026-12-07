@@ -1,13 +1,14 @@
 import { TripBooking, ClientStatementSummary } from '../types/tripBooking';
+import { toNumber } from './numbers';
 import { formatDateDMY } from '../services/tripBookingService';
 import { SIGNATURE_AHMED_SVG_HTML } from '../components/icons/SignatureAhmed';
 import { formatCurrency, formatNumber } from './arabic';
 
 export function printTripBookingsTable(bookings: TripBooking[], title = 'جدول حجوزات وتشغيل الرحلات'): void {
   const totalVehicles = bookings.reduce((sum, b) => sum + (b.vehiclesCount || 1), 0);
-  const totalAmount = bookings.reduce((sum, b) => sum + (b.totalAmount || 0), 0);
-  const totalDeposit = bookings.reduce((sum, b) => sum + (b.depositAmount || 0), 0);
-  const totalRemaining = bookings.reduce((sum, b) => sum + (b.remainingAmount || 0), 0);
+  const totalAmount = bookings.reduce((sum, b) => sum + toNumber(b.totalAmount), 0);
+  const totalDeposit = bookings.reduce((sum, b) => sum + toNumber(b.depositAmount), 0);
+  const totalRemaining = bookings.reduce((sum, b) => sum + toNumber(b.remainingAmount), 0);
 
   const rowsHtml = bookings
     .map((b, idx) => {

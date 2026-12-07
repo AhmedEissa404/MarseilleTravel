@@ -117,6 +117,229 @@ export function resetSupabaseOffline(): void {
   missingTables.clear();
 }
 
+// -----------------------------------------------------------------------------
+// DURABLE WRITE QUEUE
+//
+// Every write goes to Supabase first and falls back to localStorage when the
+// network is down. Before this queue existed the fallback was silent: the caller
+// got a normal-looking result, the UI said "تم", and the edit was lost or later
+// overwritten by a refresh. Now a write that cannot reach Supabase is parked here,
+// replayed automatically when the connection comes back, and reported to the UI.
+// -----------------------------------------------------------------------------
+export const WRITE_QUEUE_STORAGE_KEY = 'marsilia_write_queue';
+const WRITE_QUEUE_MAX_ATTEMPTS = 25;
+const WRITE_QUEUE_EVENT = 'marsilia_write_queue_changed';
+
+export type QueuedWriteOp = 'insert' | 'update' | 'delete';
+
+export interface QueuedWrite {
+  id: string;
+  table: string;
+  op: QueuedWriteOp;
+  payload?: Record<string, any>;
+  targetId?: string;
+  createdAt: string;
+  attempts: number;
+  lastError?: string;
+}
+
+export interface WriteQueueSnapshot {
+  pending: number;
+  failed: number;
+  lastError: string | null;
+  entries: QueuedWrite[];
+}
+
+let flushingWriteQueue = false;
+
+export function isFlushingWriteQueue(): boolean {
+  return flushingWriteQueue;
+}
+
+function readWriteQueue(): QueuedWrite[] {
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const raw = localStorage.getItem(WRITE_QUEUE_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as QueuedWrite[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistWriteQueue(list: QueuedWrite[]): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(WRITE_QUEUE_STORAGE_KEY, JSON.stringify(list));
+    }
+  } catch (err) {
+    console.warn('[WriteQueue] Could not persist queue:', err);
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(WRITE_QUEUE_EVENT, { detail: buildSnapshot(list) }));
+  }
+}
+
+function buildSnapshot(list: QueuedWrite[]): WriteQueueSnapshot {
+  const failed = list.filter((e) => e.attempts >= WRITE_QUEUE_MAX_ATTEMPTS);
+  return {
+    pending: list.length - failed.length,
+    failed: failed.length,
+    lastError: list.length > 0 ? list[list.length - 1].lastError || null : null,
+    entries: list,
+  };
+}
+
+export function getWriteQueueSnapshot(): WriteQueueSnapshot {
+  return buildSnapshot(readWriteQueue());
+}
+
+export function getWriteQueueEventName(): string {
+  return WRITE_QUEUE_EVENT;
+}
+
+/**
+ * Park a write that could not reach Supabase so it can be replayed later.
+ * Repeated edits to the same row collapse into one entry, and a queued delete
+ * replaces any queued insert/update for that row.
+ */
+export function enqueueWrite(entry: {
+  table: string;
+  op: QueuedWriteOp;
+  payload?: Record<string, any>;
+  targetId?: string;
+  error?: any;
+}): void {
+  if (flushingWriteQueue) return;
+  const queue = readWriteQueue();
+  const lastError =
+    entry.error?.message || entry.error?.details || (entry.error ? String(entry.error) : 'تعذر الوصول للسحابة');
+
+  const sameRow = (e: QueuedWrite) =>
+    e.table === entry.table &&
+    (entry.op === 'insert'
+      ? e.op === 'insert' && !!entry.payload?.id && e.payload?.id === entry.payload?.id
+      : entry.targetId !== undefined && entry.targetId === e.targetId);
+
+  let next = queue.filter((e) => !sameRow(e));
+
+  if (entry.op !== 'delete' && entry.targetId !== undefined) {
+    next = next.filter((e) => !(e.table === entry.table && e.op === 'delete' && e.targetId === entry.targetId));
+  }
+
+  next.push({
+    id: `wq_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    table: entry.table,
+    op: entry.op,
+    payload: entry.payload,
+    targetId: entry.targetId,
+    createdAt: new Date().toISOString(),
+    attempts: 0,
+    lastError,
+  });
+
+  persistWriteQueue(next);
+  console.warn(`[WriteQueue] Queued ${entry.op} on ${entry.table} (${lastError}).`);
+}
+
+/** Replay queued writes. Returns how many landed and how many are still pending. */
+export async function flushWriteQueue(): Promise<{ flushed: number; pending: number; failed: number }> {
+  if (flushingWriteQueue) {
+    const snapshot = getWriteQueueSnapshot();
+    return { flushed: 0, pending: snapshot.pending, failed: snapshot.failed };
+  }
+
+  const queue = readWriteQueue();
+  if (queue.length === 0) return { flushed: 0, pending: 0, failed: 0 };
+
+  const client = getSupabase();
+  if (!client) return { flushed: 0, pending: getWriteQueueSnapshot().pending, failed: getWriteQueueSnapshot().failed };
+
+  flushingWriteQueue = true;
+  let flushed = 0;
+  const remaining: QueuedWrite[] = [];
+
+  try {
+    for (const entry of queue) {
+      if (entry.attempts >= WRITE_QUEUE_MAX_ATTEMPTS) {
+        remaining.push(entry);
+        continue;
+      }
+
+      let error: any = null;
+      try {
+        if (entry.op === 'insert') {
+          const res = await safeSupabaseInsert(entry.table, entry.payload || {});
+          error = res.error;
+        } else if (entry.op === 'update') {
+          if (!entry.targetId) {
+            error = new Error('معرّف السجل مفقود');
+          } else {
+            const res = await safeSupabaseUpdate(entry.table, entry.targetId, entry.payload || {});
+            error = res.error;
+          }
+        } else {
+          if (!entry.targetId) {
+            error = new Error('معرّف السجل مفقود');
+          } else {
+            const res = await safeSupabaseDelete(entry.table, entry.targetId);
+            error = res.error;
+          }
+        }
+      } catch (err) {
+        error = err;
+      }
+
+      if (!error) {
+        flushed += 1;
+        continue;
+      }
+
+      remaining.push({
+        ...entry,
+        attempts: entry.attempts + 1,
+        lastError: error?.message || error?.details || String(error),
+      });
+    }
+  } finally {
+    flushingWriteQueue = false;
+  }
+
+  persistWriteQueue(remaining);
+  if (flushed > 0 && typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('marsilia_sync_success', { detail: { operation: 'flush', flushed } }));
+    window.dispatchEvent(new CustomEvent('marsilia_data_changed', { detail: { key: 'write_queue' } }));
+  }
+
+  const snapshot = buildSnapshot(remaining);
+  return { flushed, pending: snapshot.pending, failed: snapshot.failed };
+}
+
+/** Reset the retry counter on entries that gave up, then try them again. */
+export async function retryFailedWrites(): Promise<{ flushed: number; pending: number; failed: number }> {
+  const queue = readWriteQueue().map((e) => ({ ...e, attempts: 0 }));
+  persistWriteQueue(queue);
+  return flushWriteQueue();
+}
+
+export function clearWriteQueue(): void {
+  persistWriteQueue([]);
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => {
+    void flushWriteQueue();
+  });
+  // A quiet periodic retry covers the case where the browser never fires
+  // "online" (captive portal, flaky mobile data).
+  window.setInterval(() => {
+    if (readWriteQueue().length > 0 && !flushingWriteQueue) {
+      void flushWriteQueue();
+    }
+  }, 30000);
+}
+
 export function isNetworkOrFetchError(error: any): boolean {
   if (!error) return false;
   const msg = typeof error.message === 'string' ? error.message : '';
@@ -326,6 +549,58 @@ export function isTableMissingError(error: any): boolean {
   );
 }
 
+
+/**
+ * Runs a Supabase select to completion, 1000 rows at a time.
+ *
+ * PostgREST caps a response at 1000 rows (Supabase's default max-rows). Reads that
+ * used a bare `.select('*')` therefore silently lost everything past the first
+ * thousand rows and the app presented a partial set as the whole thing. Pass the
+ * same builder you would have awaited; it is re-ranged per page.
+ */
+export async function runPagedQuery<T = any>(
+  query: any,
+  pageSize = 1000,
+  maxPages = 100
+): Promise<{ data: T[] | null; error: any }> {
+  if (!query) return { data: null, error: new Error('Supabase query unavailable') };
+  const rows: T[] = [];
+  for (let page = 0; page < maxPages; page++) {
+    const from = page * pageSize;
+    const { data, error } = await query.range(from, from + pageSize - 1);
+    if (error) return { data: null, error };
+    if (!Array.isArray(data) || data.length === 0) break;
+    rows.push(...(data as T[]));
+    if (data.length < pageSize) break;
+  }
+  return { data: rows, error: null };
+}
+
+/**
+ * Fetches every row of a table, page by page. `configure` is applied to each page's
+ * builder (filters and ordering), so it must not mutate anything.
+ */
+export async function fetchAllRows<T = any>(
+  table: string,
+  configure?: (query: any) => any,
+  pageSize = 1000
+): Promise<{ data: T[] | null; error: any }> {
+  const client = getSupabase();
+  if (!client) return { data: null, error: new Error('Supabase client unavailable') };
+  const rows: T[] = [];
+  for (let page = 0; page < 100; page++) {
+    let query: any = client.from(table).select('*');
+    if (configure) query = configure(query);
+    const from = page * pageSize;
+    const { data, error } = await query.range(from, from + pageSize - 1);
+    if (error) return { data: null, error };
+    if (!Array.isArray(data) || data.length === 0) break;
+    rows.push(...(data as T[]));
+    if (data.length < pageSize) break;
+  }
+  return { data: rows, error: null };
+}
+
 /**
  * Safe insert wrapper that automatically cleans undefined fields,
  * detects missing columns (PGRST204) or missing tables (PGRST205),
@@ -490,8 +765,9 @@ export async function safeSupabaseInsert<T = any>(
         if (repaired) continue;
 
         let fixedFk = false;
-        // Only null out optional foreign keys, never driver_id or vehicle_id on operations where they are required
-        const nullCandidateKeys = tableName === 'operations' ? ['university_id'] : ['university_id', 'driver_id', 'vehicle_id', 'wallet_transaction_id'];
+        // Only optional links may be dropped. Never null driver_id or vehicle_id: the
+        // row would then belong to nobody and disappear from that driver's account.
+        const nullCandidateKeys = ['university_id', 'wallet_transaction_id'];
         for (const fk of nullCandidateKeys) {
           if (currentPayload[fk] !== null && currentPayload[fk] !== undefined) {
             console.warn(`[Supabase] Foreign key issue on ${fk} in table ${tableName}. Retrying with null...`);
@@ -540,6 +816,7 @@ export async function safeSupabaseInsert<T = any>(
         }
         markSupabaseOffline();
         console.warn(`[Supabase] Network/fetch unreachable during insert. Switched to offline mode.`);
+        enqueueWrite({ table: tableName, op: 'insert', payload: currentPayload, error: res.error });
         return { data: null, error: res.error };
       }
 
@@ -558,6 +835,7 @@ export async function safeSupabaseInsert<T = any>(
         }
         markSupabaseOffline();
         console.warn(`[Supabase] Network error during insert.`);
+        enqueueWrite({ table: tableName, op: 'insert', payload: currentPayload, error: err });
       }
       return { data: null, error: err };
     }
@@ -638,6 +916,7 @@ export async function safeSupabaseUpdate<T = any>(
         }
         markSupabaseOffline();
         console.warn(`[Supabase] Network/fetch unreachable during update.`);
+        enqueueWrite({ table: tableName, op: 'update', payload: currentUpdates, targetId: id, error: res.error });
         return { data: null, error: res.error };
       }
 
@@ -650,6 +929,7 @@ export async function safeSupabaseUpdate<T = any>(
         }
         markSupabaseOffline();
         console.warn(`[Supabase] Network error during update.`);
+        enqueueWrite({ table: tableName, op: 'update', payload: currentUpdates, targetId: id, error: err });
       }
       return { data: null, error: err };
     }
@@ -712,6 +992,7 @@ export async function safeSupabaseDelete(
           continue;
         }
         markSupabaseOffline();
+        enqueueWrite({ table: tableName, op: 'delete', targetId: id, error: res.error });
       }
       return { success: false, error: res.error };
     } catch (err) {
@@ -721,6 +1002,7 @@ export async function safeSupabaseDelete(
           continue;
         }
         markSupabaseOffline();
+        enqueueWrite({ table: tableName, op: 'delete', targetId: id, error: err });
       }
       return { success: false, error: err };
     }
@@ -750,6 +1032,33 @@ alter table if exists vehicles drop constraint if exists vehicles_university_id_
 -- Make workshop column optional in maintenance
 alter table if exists maintenance alter column workshop drop not null;
 alter table if exists maintenance alter column workshop set default '';
+`;
+
+/**
+ * Migration that adds the weekly settlements table to a project created before it
+ * existed. Safe to run more than once.
+ */
+export const WEEKLY_SETTLEMENTS_SQL = `-- Run this once in the Supabase SQL Editor:
+create table if not exists weekly_settlements (
+  id text primary key default gen_random_uuid()::text,
+  driver_id text not null,
+  start_date date not null,
+  end_date date not null,
+  settled_at text default '',
+  gross_due numeric default 0,
+  advances_deducted numeric default 0,
+  advances_carried_over numeric default 0,
+  net_paid numeric default 0,
+  notes text default '',
+  created_at timestamp with time zone default timezone('utc'::text, now())
+);
+
+create index if not exists idx_weekly_settlements_driver on weekly_settlements(driver_id);
+create index if not exists idx_weekly_settlements_range on weekly_settlements(start_date, end_date);
+
+alter table if exists weekly_settlements enable row level security;
+drop policy if exists "Allow all for weekly_settlements" on weekly_settlements;
+create policy "Allow all for weekly_settlements" on weekly_settlements for all using (true) with check (true);
 `;
 
 /**
@@ -922,6 +1231,26 @@ create table if not exists driver_payments (
   notes text default '',
   created_at timestamp with time zone default timezone('utc'::text, now())
 );
+
+-- ==============================================================================
+-- 9.b جدول الحسابات الأسبوعية المحفوظة (weekly_settlements)
+-- ==============================================================================
+create table if not exists weekly_settlements (
+  id text primary key default gen_random_uuid()::text,
+  driver_id text not null,
+  start_date date not null,
+  end_date date not null,
+  settled_at text default '',
+  gross_due numeric default 0,
+  advances_deducted numeric default 0,
+  advances_carried_over numeric default 0,
+  net_paid numeric default 0,
+  notes text default '',
+  created_at timestamp with time zone default timezone('utc'::text, now())
+);
+
+create index if not exists idx_weekly_settlements_driver on weekly_settlements(driver_id);
+create index if not exists idx_weekly_settlements_range on weekly_settlements(start_date, end_date);
 
 -- ==============================================================================
 -- 10. جدول شغل الفنادق - حساب الأيام واليوميات والعمال (hotel_work)
@@ -1264,6 +1593,7 @@ alter table if exists maintenance enable row level security;
 alter table if exists invoices enable row level security;
 alter table if exists wallet_transactions enable row level security;
 alter table if exists driver_payments enable row level security;
+alter table if exists weekly_settlements enable row level security;
 alter table if exists hotel_work enable row level security;
 alter table if exists hotel_fuel enable row level security;
 alter table if exists hotel_vehicle_expenses enable row level security;
@@ -1300,6 +1630,9 @@ create policy "Allow all for wallet_transactions" on wallet_transactions for all
 
 drop policy if exists "Allow all for driver_payments" on driver_payments;
 create policy "Allow all for driver_payments" on driver_payments for all using (true) with check (true);
+
+drop policy if exists "Allow all for weekly_settlements" on weekly_settlements;
+create policy "Allow all for weekly_settlements" on weekly_settlements for all using (true) with check (true);
 
 drop policy if exists "Allow all for hotel_work" on hotel_work;
 create policy "Allow all for hotel_work" on hotel_work for all using (true) with check (true);

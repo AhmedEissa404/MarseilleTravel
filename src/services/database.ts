@@ -11,6 +11,7 @@ import {
   isNetworkOrFetchError,
   isSupabaseConnectionOffline,
   markSupabaseOffline,
+  runPagedQuery,
 } from './supabase';
 import {
   University,
@@ -33,6 +34,8 @@ import {
   FuelStationSettings,
 } from '../types';
 import { normalizeArabicText } from '../utils/arabic';
+import { toNumber } from '../utils/numbers';
+import { toLocalDateString } from '../utils/dates';
 
 // Storage keys for local fallback when Supabase keys are not provided
 export const STORAGE_KEYS = {
@@ -156,6 +159,16 @@ export function generateUUID(): string {
 
 function generateId(): string {
   return generateUUID();
+}
+
+/**
+ * A row with no driver belongs to nobody: it never appears in that driver's weekly
+ * account, so it is silently missing when the week is settled. Refuse to save one.
+ */
+function requireDriverId(driverId: string | undefined | null, label: string): void {
+  if (!driverId || !String(driverId).trim()) {
+    throw new Error(`اختر السائق أولاً: ${label} بدون سائق لا تظهر في حساب أي سائق`);
+  }
 }
 
 /**
@@ -911,10 +924,11 @@ export async function getUniversities(): Promise<University[]> {
   const client = getActiveClient();
   if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline() && !isTableMissing('universities')) {
     try {
-      const { data, error } = await client
+      const query = client
         .from('universities')
         .select('*')
         .order('name', { ascending: true });
+      const { data, error } = await runPagedQuery(query);
       if (!error && Array.isArray(data)) {
         const merged = mergeRemoteAndLocal<University>(data, STORAGE_KEYS.UNIVERSITIES, 'universities');
         const cleanUnis = deduplicateUniversities(merged).clean;
@@ -1059,10 +1073,11 @@ export async function getDrivers(): Promise<Driver[]> {
   const client = getActiveClient();
   if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline() && !isTableMissing('drivers')) {
     try {
-      const { data, error } = await client
+      const query = client
         .from('drivers')
         .select('*')
         .order('name', { ascending: true });
+      const { data, error } = await runPagedQuery(query);
       if (!error && Array.isArray(data)) {
         const merged = mergeRemoteAndLocal<Driver>(data, STORAGE_KEYS.DRIVERS, 'drivers');
         const cleanDrivers = deduplicateDrivers(merged).clean;
@@ -1222,10 +1237,11 @@ export async function getVehicles(): Promise<Vehicle[]> {
   const client = getActiveClient();
   if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline() && !isTableMissing('vehicles')) {
     try {
-      const { data, error } = await client
+      const query = client
         .from('vehicles')
         .select('*')
         .order('name', { ascending: true });
+      const { data, error } = await runPagedQuery(query);
       if (!error && Array.isArray(data)) {
         const merged = mergeRemoteAndLocal<Vehicle>(data, STORAGE_KEYS.VEHICLES, 'vehicles');
         const cleanVehicles = deduplicateVehicles(merged).clean;
@@ -1407,9 +1423,10 @@ export async function getOperations(filters?: {
       }
       if (sDate) query = query.gte('date', sDate);
       if (eDate) query = query.lte('date', eDate);
-      if (limit !== undefined) query = query.range(offset, offset + limit - 1);
+      const hasExplicitRange = limit !== undefined;
+      if (hasExplicitRange) query = query.range(offset, offset + limit - 1);
 
-      const { data, error } = await query;
+      const { data, error } = hasExplicitRange ? await query : await runPagedQuery(query);
       if (!error && Array.isArray(data)) {
         const normalizedData = data.map((op: any) => {
           const jerricans = op.oil_jerricans !== undefined && op.oil_jerricans !== null && op.oil_jerricans !== ''
@@ -1476,6 +1493,7 @@ export async function getTrips(): Promise<Operation[]> {
 export async function createOperation(
   item: Omit<Operation, 'id' | 'net_operation' | 'created_at'>
 ): Promise<Operation> {
+  requireDriverId(item.driver_id, 'التشغيلة');
   const opAmount = Number(item.operation_amount) || 0;
   const drvAmount = Number(item.driver_amount) || 0;
   const toll = Number(item.toll_amount) || 0;
@@ -1530,6 +1548,9 @@ export async function updateOperation(
   id: string,
   updates: Partial<Operation>
 ): Promise<Operation | null> {
+  if (updates.driver_id !== undefined) {
+    requireDriverId(updates.driver_id, 'التشغيلة');
+  }
   const list = getLocal<Operation>(STORAGE_KEYS.OPERATIONS);
   const current = list.find((o) => o.id === id);
 
@@ -1645,9 +1666,10 @@ export async function getDriverExpenses(filterArg?: string | {
       if (filters?.vehicle_id) query = query.eq('vehicle_id', filters.vehicle_id);
       if (sDate) query = query.gte('date', sDate);
       if (eDate) query = query.lte('date', eDate);
-      if (limit !== undefined) query = query.range(offset, offset + limit - 1);
+      const hasExplicitRange = limit !== undefined;
+      if (hasExplicitRange) query = query.range(offset, offset + limit - 1);
 
-      const { data, error } = await query;
+      const { data, error } = hasExplicitRange ? await query : await runPagedQuery(query);
       if (!error && Array.isArray(data)) {
         list = data;
         if (!filters?.driver_id && !filters?.vehicle_id && !sDate && !eDate) {
@@ -1692,6 +1714,7 @@ export async function getDriverExpenses(filterArg?: string | {
 export async function createDriverExpense(
   item: Omit<DriverExpense, 'id' | 'created_at'>
 ): Promise<DriverExpense> {
+  requireDriverId(item.driver_id, 'المصروف');
   const newItem: DriverExpense = {
     ...item,
     status: item.status || 'pending',
@@ -1853,7 +1876,7 @@ export async function getMaintenanceRecords(filters?: {
       if (filters?.startDate) query = query.gte('date', filters.startDate);
       if (filters?.endDate) query = query.lte('date', filters.endDate);
 
-      const { data, error } = await query;
+      const { data, error } = await runPagedQuery(query);
       if (!error && Array.isArray(data)) {
         if (!filters?.vehicle_id && !filters?.startDate && !filters?.endDate) {
           list = mergeRemoteAndLocal<MaintenanceRecord>(data, STORAGE_KEYS.MAINTENANCE, 'maintenance');
@@ -2003,7 +2026,7 @@ export async function getInvoices(filters?: {
       if (filters?.status) query = query.eq('status', filters.status);
       if (filters?.vehicle_id) query = query.eq('vehicle_id', filters.vehicle_id);
 
-      const { data, error } = await query;
+      const { data, error } = await runPagedQuery(query);
       if (!error && Array.isArray(data)) {
         if (!filters?.status && !filters?.vehicle_id) {
           list = mergeRemoteAndLocal<Invoice>(data, STORAGE_KEYS.INVOICES, 'invoices');
@@ -2225,11 +2248,12 @@ export async function getWalletTransactions(filters?: {
   const client = getActiveClient();
   if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
     try {
-      const { data, error } = await client
+      const query = client
         .from('wallet_transactions')
         .select('*')
         .order('date', { ascending: true })
         .order('created_at', { ascending: true });
+      const { data, error } = await runPagedQuery(query);
       if (!error && Array.isArray(data)) {
         const merged = mergeRemoteAndLocal<WalletTransaction>(data, STORAGE_KEYS.WALLET_TRANSACTIONS, 'wallet_transactions');
         rawList = ensureWalletOrderSeq(merged);
@@ -2248,15 +2272,17 @@ export async function getWalletTransactions(filters?: {
 
   let running = 0;
   const mapped = sorted.map((tx) => {
-    const amt = Number(tx.amount) || 0;
-    const fee = Number(tx.service_fee) || 0;
+    const amt = toNumber(tx.amount);
+    const fee = toNumber(tx.service_fee);
     const isCredit = isCreditWalletTx(tx);
     if (isCredit) {
       running += (amt - fee);
     } else {
       running -= (amt + fee);
     }
-    return { ...tx, amount: amt, service_fee: fee, balance_after: Math.max(0, running) };
+    // Never clamp: a negative wallet balance is real money owed, and clamping it to
+    // zero silently hid the debt and made every later balance wrong.
+    return { ...tx, amount: amt, service_fee: fee, balance_after: running };
   });
 
   let filtered = mapped;
@@ -2278,7 +2304,7 @@ export async function getWalletTransactions(filters?: {
 export async function getCurrentWalletBalance(): Promise<number> {
   const txs = await getWalletTransactions();
   if (txs.length === 0) return 0;
-  return Math.max(0, txs[txs.length - 1].balance_after || 0);
+  return txs[txs.length - 1].balance_after ?? 0;
 }
 
 export async function createWalletTransaction(
@@ -2286,11 +2312,11 @@ export async function createWalletTransaction(
 ): Promise<WalletTransaction> {
   const rawList = ensureWalletOrderSeq(getLocal<WalletTransaction>(STORAGE_KEYS.WALLET_TRANSACTIONS, []));
   const maxSeq = rawList.reduce((max, t) => Math.max(max, t.order_seq || 0), 0);
-  const amt = Number(item.amount) || 0;
-  const fee = Number(item.service_fee) || 0;
+  const amt = toNumber(item.amount);
+  const fee = toNumber(item.service_fee);
   const isCredit = isCreditWalletTx(item);
   const currentBalance = await getCurrentWalletBalance();
-  const newBalance = Math.max(0, isCredit ? currentBalance + amt - fee : currentBalance - (amt + fee));
+  const newBalance = isCredit ? currentBalance + amt - fee : currentBalance - (amt + fee);
 
   const newItem: WalletTransaction = {
     ...item,
@@ -2418,7 +2444,7 @@ export async function getDriverPayments(filterArg?: string | {
       if (sDate) query = query.gte('date', sDate);
       if (eDate) query = query.lte('date', eDate);
 
-      const { data, error } = await query;
+      const { data, error } = await runPagedQuery(query);
       if (!error && data) {
         if (!filters?.driver_id && !sDate && !eDate) {
           list = mergeRemoteAndLocal<DriverPayment>(data, STORAGE_KEYS.DRIVER_PAYMENTS, 'driver_payments');
@@ -2462,7 +2488,8 @@ export async function createDriverPayment(
   item: Omit<DriverPayment, 'id' | 'created_at'>,
   _driverName?: string
 ): Promise<DriverPayment> {
-  const amt = Number(item.amount) || 0;
+  requireDriverId(item.driver_id, 'الدفعة');
+  const amt = toNumber(item.amount);
 
   const newItem: DriverPayment = {
     ...item,
@@ -2559,17 +2586,75 @@ export async function deleteDriverPayment(id: string): Promise<boolean> {
    WEEKLY SETTLEMENT PERSISTENCE & HISTORY
    ========================================================================= */
 export async function getWeeklySettlements(): Promise<WeeklySettlementRecord[]> {
-  return getLocal<WeeklySettlementRecord>(STORAGE_KEYS.WEEKLY_SETTLEMENTS, []);
+  const cached = getCached<WeeklySettlementRecord>(STORAGE_KEYS.WEEKLY_SETTLEMENTS);
+  if (cached) return cached;
+
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline() && !isTableMissing('weekly_settlements')) {
+    try {
+      const { data, error } = await runPagedQuery<WeeklySettlementRecord>(
+        client.from('weekly_settlements').select('*').order('settled_at', { ascending: false })
+      );
+      if (!error && Array.isArray(data)) {
+        const merged = mergeRemoteAndLocal<WeeklySettlementRecord>(
+          data,
+          STORAGE_KEYS.WEEKLY_SETTLEMENTS,
+          'weekly_settlements'
+        );
+        setCached(STORAGE_KEYS.WEEKLY_SETTLEMENTS, merged);
+        return merged;
+      }
+      if (isNetworkOrFetchError(error)) {
+        markSupabaseOffline();
+        console.warn('[Supabase] Offline/unreachable during getWeeklySettlements. Using local storage.');
+      } else if (isTableMissingError(error)) {
+        markTableMissing('weekly_settlements');
+        console.warn('[Supabase] Table "weekly_settlements" missing. Run the SQL in the Supabase setup screen.');
+      } else if (error) {
+        console.warn('Notice fetching weekly settlements from Supabase:', error.message || error);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+      console.warn('Offline fallback for weekly settlements:', err);
+    }
+  }
+
+  const localList = getLocal<WeeklySettlementRecord>(STORAGE_KEYS.WEEKLY_SETTLEMENTS, []);
+  setCached(STORAGE_KEYS.WEEKLY_SETTLEMENTS, localList);
+  return localList;
 }
 
+/**
+ * Saves a weekly settlement to Supabase and to the device.
+ *
+ * The settlement is the record of money paid to a driver, so it is written to the
+ * cloud first and only mirrored locally. When the write cannot reach Supabase the
+ * safe wrappers park it in the durable write queue, and `synced: false` tells the
+ * caller it must not report a clean save.
+ */
 export async function createWeeklySettlement(
   item: Omit<WeeklySettlementRecord, 'id' | 'created_at'>
-): Promise<WeeklySettlementRecord> {
+): Promise<WeeklySettlementRecord & { synced?: boolean }> {
   const newItem: WeeklySettlementRecord = {
     ...item,
     id: `settle_${item.driver_id}_${item.start_date}_${item.end_date}`,
     created_at: new Date().toISOString(),
   };
+
+  let synced = false;
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      const { data, error } = await safeSupabaseInsert<WeeklySettlementRecord>('weekly_settlements', newItem);
+      if (!error && data) {
+        synced = true;
+      } else if (error) {
+        console.warn('Supabase notice inserting weekly settlement:', error);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
 
   const list = getLocal<WeeklySettlementRecord>(STORAGE_KEYS.WEEKLY_SETTLEMENTS, []);
   // Remove any existing settlement for same driver and range
@@ -2578,10 +2663,19 @@ export async function createWeeklySettlement(
   );
   filtered.push(newItem);
   setLocal(STORAGE_KEYS.WEEKLY_SETTLEMENTS, filtered, true);
-  return newItem;
+  return { ...newItem, synced };
 }
 
 export async function deleteWeeklySettlement(id: string): Promise<boolean> {
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      await safeSupabaseDelete('weekly_settlements', id);
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+
   const list = getLocal<WeeklySettlementRecord>(STORAGE_KEYS.WEEKLY_SETTLEMENTS, []);
   const filtered = list.filter((s) => s.id !== id);
   setLocal(STORAGE_KEYS.WEEKLY_SETTLEMENTS, filtered, true);
@@ -2610,7 +2704,9 @@ export interface BatchSettlementParams {
  * Eliminates sequential network loops, removes UI flickering ("رعشة"),
  * batches database requests via SQL IN (...) and updates local state in a single event.
  */
-export async function batchSettleDriverWeek(params: BatchSettlementParams): Promise<WeeklySettlementRecord> {
+export async function batchSettleDriverWeek(
+  params: BatchSettlementParams
+): Promise<WeeklySettlementRecord & { synced?: boolean }> {
   const {
     driverId,
     startDate,
@@ -2667,6 +2763,7 @@ export async function batchSettleDriverWeek(params: BatchSettlementParams): Prom
     }
   }
 
+  let createdAdvance: DriverPayment | null = null;
   if (carriedOverAdvance && carriedOverAdvance.amount > 0) {
     const newAdv: DriverPayment = {
       id: generateId(),
@@ -2679,6 +2776,7 @@ export async function batchSettleDriverWeek(params: BatchSettlementParams): Prom
       created_at: new Date().toISOString(),
     };
     payments.unshift(newAdv);
+    createdAdvance = newAdv;
   }
   setLocal(STORAGE_KEYS.DRIVER_PAYMENTS, payments, false);
 
@@ -2700,51 +2798,64 @@ export async function batchSettleDriverWeek(params: BatchSettlementParams): Prom
   invalidateCache(STORAGE_KEYS.DRIVER_EXPENSES);
   invalidateCache(STORAGE_KEYS.DRIVER_PAYMENTS);
 
-  // 5. Async atomic batch push to Supabase in parallel
+  // 5. Push the settlement to Supabase and wait for the answer.
+  // The old version fired this off in the background and returned success no matter
+  // what happened, so a settlement could exist only on this device. Failures are now
+  // queued for automatic retry and reported through the write queue banner.
+  let synced = false;
   const client = getActiveClient();
   if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
-    (async () => {
-      try {
-        const promises: PromiseLike<any>[] = [];
+    try {
+      const remoteTasks: Promise<any>[] = [];
 
-        if (operationIds.length > 0) {
-          promises.push(
-            client.from('operations').update({ is_settled: true }).in('id', operationIds)
-          );
-        }
-
-        if (expenseIds.length > 0) {
-          promises.push(
-            client.from('driver_expenses').update({ is_paid: true, status: 'paid' }).in('id', expenseIds)
-          );
-        }
-
-        if (paymentUpdates && paymentUpdates.length > 0) {
-          for (const upd of paymentUpdates) {
-            promises.push(
-              client.from('driver_payments').update({ amount: upd.amount, notes: upd.notes }).eq('id', upd.id)
-            );
-          }
-        }
-
-        if (carriedOverAdvance && carriedOverAdvance.amount > 0) {
-          promises.push(
-            client.from('driver_payments').insert([{
-              driver_id: driverId,
-              amount: carriedOverAdvance.amount,
-              date: carriedOverAdvance.nextWeekDate,
-              payment_method: 'نقدي',
-              description: carriedOverAdvance.description,
-              notes: carriedOverAdvance.notes,
-            }])
-          );
-        }
-
-        await Promise.allSettled(promises);
-      } catch (err) {
-        console.warn('[BatchSettlement] Remote sync notice:', err);
+      if (operationIds.length > 0) {
+        remoteTasks.push(
+          (async () => {
+            const res = await client.from('operations').update({ is_settled: true }).in('id', operationIds);
+            if (res.error) {
+              // Retry row by row so a failed batch still lands (and gets queued).
+              for (const opId of operationIds) {
+                await safeSupabaseUpdate('operations', opId, { is_settled: true });
+              }
+            }
+          })()
+        );
       }
-    })();
+
+      if (expenseIds.length > 0) {
+        remoteTasks.push(
+          (async () => {
+            const res = await client
+              .from('driver_expenses')
+              .update({ is_paid: true, status: 'paid' })
+              .in('id', expenseIds);
+            if (res.error) {
+              for (const expId of expenseIds) {
+                await safeSupabaseUpdate('driver_expenses', expId, { is_paid: true, status: 'paid' });
+              }
+            }
+          })()
+        );
+      }
+
+      if (paymentUpdates && paymentUpdates.length > 0) {
+        for (const upd of paymentUpdates) {
+          remoteTasks.push(safeSupabaseUpdate('driver_payments', upd.id, { amount: upd.amount, notes: upd.notes }));
+        }
+      }
+
+      if (createdAdvance) {
+        remoteTasks.push(safeSupabaseInsert('driver_payments', createdAdvance));
+      }
+
+      remoteTasks.push(safeSupabaseInsert('weekly_settlements', newSettlement));
+
+      const results = await Promise.all(remoteTasks);
+      synced = results.every((r: any) => !r?.error);
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+      console.warn('[BatchSettlement] Remote sync notice:', err);
+    }
   }
 
   // Broadcast single event
@@ -2753,7 +2864,7 @@ export async function batchSettleDriverWeek(params: BatchSettlementParams): Prom
     window.dispatchEvent(new CustomEvent('marsilia_data_changed'));
   }
 
-  return newSettlement;
+  return { ...newSettlement, synced };
 }
 
 /* =========================================================================
@@ -2886,7 +2997,7 @@ export async function getHotelWorkRecords(filters?: {
       if (filters?.startDate) query = query.gte('start_date', filters.startDate);
       if (filters?.endDate) query = query.lte('end_date', filters.endDate);
 
-      const { data, error } = await query;
+      const { data, error } = await runPagedQuery(query);
       if (!error && Array.isArray(data)) {
         if (!filters?.hotel_name && !filters?.status && !filters?.startDate && !filters?.endDate) {
           list = mergeRemoteAndLocal<HotelWorkRecord>(data, STORAGE_KEYS.HOTEL_WORK, 'hotel_work');
@@ -3085,7 +3196,7 @@ export async function payHotelWorkRecord(
     paid_amount: newPaid,
     remaining_amount: newRemaining,
     status: newStatus,
-    payout_date: payoutDate || current.payout_date || new Date().toISOString().split('T')[0],
+    payout_date: payoutDate || current.payout_date || toLocalDateString(),
     notes: notes ? (current.notes ? `${current.notes} | ${notes}` : notes) : current.notes,
   };
 
@@ -3148,7 +3259,7 @@ export async function getHotelFuelRecords(filters?: {
       if (filters?.startDate) query = query.gte('date', filters.startDate);
       if (filters?.endDate) query = query.lte('date', filters.endDate);
 
-      const { data, error } = await query;
+      const { data, error } = await runPagedQuery(query);
       if (!error && Array.isArray(data)) {
         if (!filters?.hotel_name && !filters?.startDate && !filters?.endDate) {
           list = mergeRemoteAndLocal<HotelFuelRecord>(data, STORAGE_KEYS.HOTEL_FUEL, 'hotel_fuel');
@@ -3327,7 +3438,7 @@ export async function getHotelVehicleExpenses(filters?: {
       if (filters?.endDate) {
         query = query.lte('date', filters.endDate);
       }
-      const { data, error } = await query;
+      const { data, error } = await runPagedQuery(query);
       if (!error && Array.isArray(data)) {
         if (!filters?.hotel_name && !filters?.startDate && !filters?.endDate) {
           list = mergeRemoteAndLocal<HotelVehicleExpenseRecord>(data, STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES, 'hotel_vehicle_expenses');
@@ -3488,7 +3599,7 @@ export async function getHotelDriverAdvances(filters?: {
       if (filters?.startDate) query = query.gte('date', filters.startDate);
       if (filters?.endDate) query = query.lte('date', filters.endDate);
 
-      const { data, error } = await query;
+      const { data, error } = await runPagedQuery(query);
       if (!error && Array.isArray(data)) {
         if (!filters?.hotel_name && !filters?.startDate && !filters?.endDate) {
           list = mergeRemoteAndLocal<HotelDriverAdvance>(data, STORAGE_KEYS.HOTEL_ADVANCES, 'hotel_driver_advances');
@@ -4469,11 +4580,13 @@ export async function getFuelStationSettings(): Promise<FuelStationSettings> {
   const client = getActiveClient();
   if (client && isSupabaseConfigured() && !isSupabaseConnectionOffline()) {
     try {
-      const { data, error } = await client
+      const query = client
         .from('fuel_station_settings')
         .select('*')
         .eq('id', 'default')
         .maybeSingle();
+      // Single-row read: it must not be paged.
+      const { data, error } = await query;
       if (!error && data) {
         const remoteSettings: FuelStationSettings = {
           station_name: data.station_name || localResult.station_name,
@@ -4500,7 +4613,7 @@ export async function getFuelStationSettings(): Promise<FuelStationSettings> {
 
 export async function resetFuelStationAccount(
   newOpeningBalance: number = 0,
-  effectiveDate: string = new Date().toISOString().split('T')[0]
+  effectiveDate: string = toLocalDateString()
 ): Promise<FuelStationSettings> {
   const current = await getFuelStationSettings();
   const updated: FuelStationSettings = {
@@ -4603,10 +4716,11 @@ export async function getFuelStationPayments(): Promise<FuelStationPayment[]> {
   const client = getActiveClient();
   if (client && isSupabaseConfigured() && !isSupabaseConnectionOffline() && !isTableMissing('fuel_station_payments')) {
     try {
-      const { data, error } = await client
+      const query = client
         .from('fuel_station_payments')
         .select('*')
         .order('date', { ascending: false });
+      const { data, error } = await runPagedQuery(query);
 
       if (!error && Array.isArray(data)) {
         // Exclude any deleted IDs from Supabase data!
@@ -4745,10 +4859,11 @@ export async function getFuelStationOilEntries(): Promise<FuelStationOilEntry[]>
   const client = getActiveClient();
   if (client && isSupabaseConfigured() && !isSupabaseConnectionOffline() && !isTableMissing('fuel_station_oil_entries')) {
     try {
-      const { data, error } = await client
+      const query = client
         .from('fuel_station_oil_entries')
         .select('*')
         .order('date', { ascending: false });
+      const { data, error } = await runPagedQuery(query);
 
       if (!error && Array.isArray(data)) {
         const validRemote = data.filter((item: any) => !deletedIds.has(item.id));

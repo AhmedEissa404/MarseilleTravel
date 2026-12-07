@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { toNumber } from '../utils/numbers';
 import { DriverExpense, DriverPayment, Driver, Vehicle } from '../types';
 import {
   getDriverExpenses,
@@ -337,14 +338,14 @@ export default function DriverExpensesView() {
     return true;
   });
 
-  const totalExpenseAmount = filteredExpenses.reduce((sum, item) => sum + (item.amount || 0), 0);
+  const totalExpenseAmount = filteredExpenses.reduce((sum, item) => sum + toNumber(item.amount), 0);
   const totalUnpaidAmount = filteredExpenses
     .filter((item) => !checkIsPaid(item))
-    .reduce((sum, item) => sum + (item.amount || 0), 0);
+    .reduce((sum, item) => sum + toNumber(item.amount), 0);
   const totalPaidAmount = filteredExpenses
     .filter((item) => checkIsPaid(item))
-    .reduce((sum, item) => sum + (item.amount || 0), 0);
-  const totalAdvancesAmount = filteredPayments.reduce((sum, item) => sum + (item.amount || 0), 0);
+    .reduce((sum, item) => sum + toNumber(item.amount), 0);
+  const totalAdvancesAmount = filteredPayments.reduce((sum, item) => sum + toNumber(item.amount), 0);
 
   // PDF Export
   const handleExportPdf = async () => {

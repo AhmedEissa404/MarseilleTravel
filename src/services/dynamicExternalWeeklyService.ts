@@ -23,7 +23,9 @@ import {
   markTableMissing,
   safeSupabaseInsert,
   isSupabaseConnectionOffline,
+  runPagedQuery,
 } from './supabase';
+import { toNumber } from '../utils/numbers';
 
 export const STORAGE_DYNAMIC_EXTERNAL_KEY = 'marsilia_dynamic_external_weekly_v2';
 export const STORAGE_EXTERNAL_ARCHIVE_KEY = 'marsilia_external_saved_weeks';
@@ -607,10 +609,9 @@ export async function fetchAllExternalWeeklySettlementsFromSupabase(): Promise<S
   }
 
   try {
-    const { data: remoteRows, error } = await client
-      .from('external_weekly_settlements')
-      .select('*')
-      .order('updated_at', { ascending: false });
+    const { data: remoteRows, error } = await runPagedQuery(
+      client.from('external_weekly_settlements').select('*').order('updated_at', { ascending: false })
+    );
 
     if (!error && Array.isArray(remoteRows) && remoteRows.length > 0) {
       const existing = getSavedWeeksArchive();
@@ -1385,31 +1386,36 @@ export function convertDynamicToExternalWeeklyData(
   });
 
   const combinedEntries = [
-    ...(data.expensesList || []).map((e) => ({ ...e })),
-    ...(data.meetingsList || []).map((m) => ({ ...m })),
+    ...(data.expensesList || []).map((e) => ({ ...e, isMeeting: false })),
+    ...(data.meetingsList || []).map((m) => ({ ...m, isMeeting: true })),
   ];
 
   const expenseRows: ExpenseRow[] = [];
   if (combinedEntries.length > 0) {
-    const groupedDesc = new Map<string, Record<string, number>>();
+    // Group by type AND description: a meeting and an expense that happen to share
+    // a description are two different rows and must not merge.
+    const grouped = new Map<string, { description: string; isMeeting: boolean; dailyAmounts: Record<string, number> }>();
     combinedEntries.forEach((entry) => {
       const desc = entry.description;
-      if (!groupedDesc.has(desc)) {
+      const key = `${entry.isMeeting ? 'meeting' : 'expense'}::${desc}`;
+      if (!grouped.has(key)) {
         const dailyMap: Record<string, number> = {};
         days.forEach((d) => (dailyMap[d.key] = 0));
-        groupedDesc.set(desc, dailyMap);
+        grouped.set(key, { description: desc, isMeeting: entry.isMeeting, dailyAmounts: dailyMap });
       }
       const dayObj = days.find((d) => d.dayName === entry.dayName);
       const dayKey = dayObj ? dayObj.key : 'sat';
-      groupedDesc.get(desc)![dayKey] = (groupedDesc.get(desc)![dayKey] || 0) + Number(entry.amount || 0);
+      const group = grouped.get(key)!;
+      group.dailyAmounts[dayKey] = (group.dailyAmounts[dayKey] || 0) + toNumber(entry.amount);
     });
 
-    groupedDesc.forEach((dailyAmounts, desc) => {
-      const total = Object.values(dailyAmounts).reduce((a, b) => a + b, 0);
+    grouped.forEach((group) => {
+      const total = Object.values(group.dailyAmounts).reduce((a, b) => a + b, 0);
       expenseRows.push({
-        description: desc,
-        dailyAmounts,
+        description: group.description,
+        dailyAmounts: group.dailyAmounts,
         totalAmount: total,
+        isMeeting: group.isMeeting,
       });
     });
   } else if (data.expenses && data.expenses.length > 0) {
@@ -1418,6 +1424,7 @@ export function convertDynamicToExternalWeeklyData(
         description: e.description,
         dailyAmounts: e.dailyAmounts || {},
         totalAmount: e.totalAmount || 0,
+        isMeeting: e.isMeeting,
       });
     });
   }

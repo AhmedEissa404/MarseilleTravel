@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { toNumber } from '../utils/numbers';
+import { toLocalDateString } from '../utils/dates';
 import {
   TripBooking,
   ExternalTripFleet,
@@ -147,9 +149,9 @@ export default function TripBookingView() {
   const stats = useMemo(() => {
     const totalTrips = filteredBookings.length;
     const totalVehiclesCount = filteredBookings.reduce((sum, b) => sum + (b.vehiclesCount || 1), 0);
-    const totalAmount = filteredBookings.reduce((sum, b) => sum + (b.totalAmount || 0), 0);
-    const totalDeposit = filteredBookings.reduce((sum, b) => sum + (b.depositAmount || 0), 0);
-    const totalRemaining = filteredBookings.reduce((sum, b) => sum + (b.remainingAmount || 0), 0);
+    const totalAmount = filteredBookings.reduce((sum, b) => sum + toNumber(b.totalAmount), 0);
+    const totalDeposit = filteredBookings.reduce((sum, b) => sum + toNumber(b.depositAmount), 0);
+    const totalRemaining = filteredBookings.reduce((sum, b) => sum + toNumber(b.remainingAmount), 0);
 
     return {
       totalTrips,
@@ -803,7 +805,7 @@ export default function TripBookingView() {
                     calendarDates.map((dateStr) => {
                       const dayName = getArabicDayName(dateStr);
                       const isFriday = dayName === 'الجمعة';
-                      const isToday = dateStr === new Date().toISOString().split('T')[0];
+                      const isToday = dateStr === toLocalDateString();
 
                       return (
                         <tr

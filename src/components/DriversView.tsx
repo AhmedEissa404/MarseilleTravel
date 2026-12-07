@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { toNumber } from '../utils/numbers';
 import { Driver, Vehicle, University } from '../types';
 import {
   getDrivers,
@@ -112,11 +113,11 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
       const driverOps = allOps.filter((o) => o.driver_id === d.id);
       const totalUniversityPay = driverOps
         .filter((o) => o.operation_type === 'university')
-        .reduce((sum, o) => sum + (o.driver_amount || 0), 0);
+        .reduce((sum, o) => sum + toNumber(o.driver_amount), 0);
 
       const totalTripPay = driverOps
         .filter((o) => o.operation_type === 'trip')
-        .reduce((sum, o) => sum + (o.driver_amount || 0), 0);
+        .reduce((sum, o) => sum + toNumber(o.driver_amount), 0);
 
       // Only unpaid expenses are part of outstanding balance
       const driverExpenses = allExpenses.filter(
@@ -126,10 +127,10 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
           e.status !== 'paid' &&
           e.status !== 'approved'
       );
-      const totalExpenses = driverExpenses.reduce((sum, e) => sum + (e.amount || 0), 0);
+      const totalExpenses = driverExpenses.reduce((sum, e) => sum + toNumber(e.amount), 0);
 
       const driverPayments = allPayments.filter((p) => p.driver_id === d.id);
-      const totalPaid = driverPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
+      const totalPaid = driverPayments.reduce((sum, p) => sum + toNumber(p.amount), 0);
 
       const totalEntitled = totalUniversityPay + totalTripPay + totalExpenses;
       const balanceDue = totalEntitled - totalPaid;

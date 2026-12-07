@@ -45,6 +45,12 @@ export interface ExpenseRow {
   description: string;
   dailyAmounts: Record<string, number>;
   totalAmount: number;
+  /**
+   * Explicit row type. Set by the user (or by the Excel import), never re-derived
+   * from the description text, so renaming a row cannot silently move it between
+   * the expenses table and the meetings table.
+   */
+  isMeeting?: boolean;
 }
 
 export interface LineCarCountRow {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { toLocalDateString } from '../utils/dates';
 import {
   Printer,
   Plus,
@@ -104,7 +105,7 @@ export default function ExternalWeeklySettlementView() {
     const daysUntilNextSat = (6 - day + 7) % 7 || 7;
     const nextSat = new Date(today);
     nextSat.setDate(today.getDate() + daysUntilNextSat);
-    return nextSat.toISOString().split('T')[0];
+    return toLocalDateString(nextSat);
   });
   const [newWeekMode, setNewWeekMode] = useState<'copy' | 'empty'>('copy');
 
@@ -303,7 +304,7 @@ export default function ExternalWeeklySettlementView() {
       if (parts.length === 3) {
         const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
         d.setDate(d.getDate() + 7);
-        setNewWeekStartDate(d.toISOString().split('T')[0]);
+        setNewWeekStartDate(toLocalDateString(d));
       }
     }
     setIsNewWeekModalOpen(true);

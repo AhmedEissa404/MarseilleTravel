@@ -1,4 +1,6 @@
 import * as XLSX from 'xlsx';
+import { toNumber } from '../utils/numbers';
+import { toLocalDateString } from '../utils/dates';
 import {
   DayDefinition,
   DynamicExpenseItem,
@@ -318,8 +320,8 @@ export async function parseWeeklyExpensesExcelFile(
     throw new Error('لم يتم العثور على بنود مصاريف أو مبالغ صالحة في الجدول. يرجى التأكد من كتابة المبالغ أمام الأيام.');
   }
 
-  const totalExpensesOnly = expensesList.reduce((sum, e) => sum + (e.amount || 0), 0);
-  const totalMeetingsOnly = meetingsList.reduce((sum, m) => sum + (m.amount || 0), 0);
+  const totalExpensesOnly = expensesList.reduce((sum, e) => sum + toNumber(e.amount), 0);
+  const totalMeetingsOnly = meetingsList.reduce((sum, m) => sum + toNumber(m.amount), 0);
   const grandTotal = totalExpensesOnly + totalMeetingsOnly;
 
   const expensesCount = matrixRows.filter((r) => !r.isMeeting).length;
@@ -448,7 +450,7 @@ export function exportWeeklyExpensesToExcel(data: DynamicExternalWeeklyData): vo
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, 'جدول المصاريف والمقابلات');
 
-  const fileName = `مصاريف_ومقابلات_سيارات_الخارج_${new Date().toISOString().slice(0, 10)}.xlsx`;
+  const fileName = `مصاريف_ومقابلات_سيارات_الخارج_${toLocalDateString()}.xlsx`;
   XLSX.writeFile(workbook, fileName);
 }
 
@@ -518,8 +520,14 @@ export function convertDiscreteEntriesToMatrix(
     if (!grouped.has(desc)) {
       const dailyAmounts: Record<string, number> = {};
       days.forEach((d) => (dailyAmounts[d.key] = 0));
+      // Explicit type wins. The description check only applies to old records that
+      // were saved before the type was stored.
+      const explicitMeeting =
+        entry.isMeeting !== undefined
+          ? entry.isMeeting
+          : desc.includes('مقابل') || desc.includes('مقابله');
       grouped.set(desc, {
-        isMeeting: entry.isMeeting || desc.includes('مقابل') || desc.includes('مقابله'),
+        isMeeting: explicitMeeting,
         dailyAmounts,
       });
     }

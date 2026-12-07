@@ -14,6 +14,7 @@ import {
   safeSupabaseInsert,
   safeSupabaseUpdate,
   safeSupabaseDelete,
+  runPagedQuery,
 } from './supabase';
 import * as XLSX from 'xlsx';
 
@@ -154,10 +155,9 @@ export async function getTripBookings(): Promise<TripBooking[]> {
   }
 
   try {
-    const { data, error } = await client
-      .from('trip_bookings')
-      .select('*')
-      .order('trip_start_date', { ascending: false });
+    const { data, error } = await runPagedQuery(
+      client.from('trip_bookings').select('*').order('trip_start_date', { ascending: false })
+    );
 
     if (error) {
       if (isTableMissingError(error)) {
@@ -281,10 +281,9 @@ export async function getExternalTripFleet(): Promise<ExternalTripFleet[]> {
   }
 
   try {
-    const { data, error } = await client
-      .from('trip_external_fleet')
-      .select('*')
-      .order('created_at', { ascending: false });
+    const { data, error } = await runPagedQuery(
+      client.from('trip_external_fleet').select('*').order('created_at', { ascending: false })
+    );
 
     if (error) {
       if (isTableMissingError(error)) {

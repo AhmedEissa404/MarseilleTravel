@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { toNumber } from '../utils/numbers';
+import { toLocalDateString } from '../utils/dates';
 import {
   Driver,
   Operation,
@@ -148,21 +150,21 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
   const totalActualTripsCount = actualUniversityOps.length + actualTripOps.length;
 
   // 1. جامعة (القبض + الكارتة)
-  const totalUniPay = universityOps.reduce((sum, o) => sum + (o.driver_amount || 0), 0);
-  const totalUniTolls = universityOps.reduce((sum, o) => sum + (o.toll_amount || 0), 0);
+  const totalUniPay = universityOps.reduce((sum, o) => sum + toNumber(o.driver_amount), 0);
+  const totalUniTolls = universityOps.reduce((sum, o) => sum + toNumber(o.toll_amount), 0);
   const totalUniversityWithTolls = totalUniPay + totalUniTolls;
 
   // 2. مشاوير (القبض + الكارتة)
-  const totalTripPay = tripOps.reduce((sum, o) => sum + (o.driver_amount || 0), 0);
-  const totalTripTolls = tripOps.reduce((sum, o) => sum + (o.toll_amount || 0), 0);
+  const totalTripPay = tripOps.reduce((sum, o) => sum + toNumber(o.driver_amount), 0);
+  const totalTripTolls = tripOps.reduce((sum, o) => sum + toNumber(o.toll_amount), 0);
   const totalTripsWithTolls = totalTripPay + totalTripTolls;
 
   // 3. مصاريف (من جيبه)
-  const totalReimbursements = driverExpenses.reduce((sum, e) => sum + (e.amount || 0), 0);
+  const totalReimbursements = driverExpenses.reduce((sum, e) => sum + toNumber(e.amount), 0);
 
   // إجمالي الكارتات والسلف
   const totalTolls = totalUniTolls + totalTripTolls;
-  const totalAdvances = driverPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
+  const totalAdvances = driverPayments.reduce((sum, p) => sum + toNumber(p.amount), 0);
 
   // 4. مجموعهم
   const totalGrossDue = totalUniversityWithTolls + totalTripsWithTolls + totalReimbursements;
@@ -179,22 +181,22 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
 
     const dUniPay = dOps
       .filter((o) => o.operation_type === 'university')
-      .reduce((s, o) => s + (o.driver_amount || 0), 0);
+      .reduce((s, o) => s + toNumber(o.driver_amount), 0);
     const dUniTolls = dOps
       .filter((o) => o.operation_type === 'university')
-      .reduce((s, o) => s + (o.toll_amount || 0), 0);
+      .reduce((s, o) => s + toNumber(o.toll_amount), 0);
 
     const dTripPay = dOps
       .filter((o) => o.operation_type === 'trip')
-      .reduce((s, o) => s + (o.driver_amount || 0), 0);
+      .reduce((s, o) => s + toNumber(o.driver_amount), 0);
     const dTripTolls = dOps
       .filter((o) => o.operation_type === 'trip')
-      .reduce((s, o) => s + (o.toll_amount || 0), 0);
+      .reduce((s, o) => s + toNumber(o.toll_amount), 0);
 
     const totalDriverPay = dUniPay + dTripPay;
     const totalDriverTolls = dUniTolls + dTripTolls;
-    const totalDriverExpenses = dExp.reduce((s, e) => s + (e.amount || 0), 0);
-    const totalDriverAdvances = dPay.reduce((s, p) => s + (p.amount || 0), 0);
+    const totalDriverExpenses = dExp.reduce((s, e) => s + toNumber(e.amount), 0);
+    const totalDriverAdvances = dPay.reduce((s, p) => s + toNumber(p.amount), 0);
 
     const totalDriverGross = totalDriverPay + totalDriverTolls + totalDriverExpenses;
 
@@ -234,8 +236,8 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
     const currentEnd = new Date(endDate);
     currentEnd.setDate(currentEnd.getDate() + dayShift);
 
-    setStartDate(currentStart.toISOString().split('T')[0]);
-    setEndDate(currentEnd.toISOString().split('T')[0]);
+    setStartDate(toLocalDateString(currentStart));
+    setEndDate(toLocalDateString(currentEnd));
   };
 
 

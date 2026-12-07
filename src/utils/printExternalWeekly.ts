@@ -14,6 +14,7 @@ import {
   calculateMarsiliaMatrixSummary,
   INITIAL_MARSEILLE_FLEET_CARS,
 } from '../services/dynamicExternalWeeklyService';
+import { toNumber } from './numbers';
 
 /**
  * Builds the detailed table configuration for an individual contractor
@@ -230,7 +231,10 @@ export function renderAllContractors2x2Html(data: ExternalWeeklyData): string {
 export async function printExternalMasterReport(data: ExternalWeeklyData): Promise<void> {
   const { stats, days } = data;
 
-  const isMeetingText = (desc: string) => /مقابل/.test(desc || '');
+  // The row's explicit type wins. The text check only covers rows saved before the
+  // type was stored, so renaming a row cannot move it to the other table.
+  const isMeetingRow = (row: { description?: string; isMeeting?: boolean }) =>
+    row.isMeeting !== undefined ? row.isMeeting : /مقابل/.test(row.description || '');
 
   const grandTotalExternalWithExpenses = (stats.totalExternalAmount || 0) + (stats.totalExpenses || 0);
 
@@ -345,7 +349,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
     { content: '-', align: 'center' as const },
     { content: `${toArabicDigits(stats.totalExternalCars)} سيارة`, align: 'center' as const },
     ...days.map((d) => {
-      const dayTotal = data.externalOwners.reduce((sum, o) => sum + (o.dailyCounts[d.key] || 0), 0);
+      const dayTotal = data.externalOwners.reduce((sum, o) => sum + toNumber(o.dailyCounts[d.key]), 0);
       return {
         content: dayTotal > 0 ? `${toArabicDigits(dayTotal)}` : '-',
         align: 'center' as const,
@@ -367,7 +371,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
   // Table 3: جدول مصاريف التشغيل الأسبوعية (تبدأ في الصفحة الثانية)
   // تم تصغير عمود المصاريف وتكبير أعمدة الأيام لتكون مرنة ومريحة
   // =========================================================================
-  const expenseOnlyRows = data.expenseRows.filter((r) => !isMeetingText(r.description));
+  const expenseOnlyRows = data.expenseRows.filter((r) => !isMeetingRow(r));
   const expenseOnlyTotal = expenseOnlyRows.reduce((sum, r) => sum + r.totalAmount, 0);
 
   const table3Config: TableConfig = {
@@ -403,7 +407,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
     footerCells: [
       { colSpan: 2, content: 'إجمالي مصاريف التشغيل', align: 'right' as const },
       ...days.map((d) => {
-        const daySum = expenseOnlyRows.reduce((s, r) => s + (r.dailyAmounts[d.key] || 0), 0);
+        const daySum = expenseOnlyRows.reduce((s, r) => s + toNumber(r.dailyAmounts[d.key]), 0);
         return {
           content: daySum > 0 ? `${toArabicDigits(daySum.toLocaleString('ar-EG'))}` : '-',
           align: 'center' as const,
@@ -417,7 +421,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
   // Table 4: جدول المقابلات الأسبوعية منفصلة (على الصفحة الثانية مع المصاريف)
   // تم تصغير عمود المقابلات وتكبير أعمدة الأيام لتكون مرنة ومريحة
   // =========================================================================
-  const meetingOnlyRows = data.expenseRows.filter((r) => isMeetingText(r.description));
+  const meetingOnlyRows = data.expenseRows.filter((r) => isMeetingRow(r));
   const meetingOnlyTotal = meetingOnlyRows.reduce((sum, r) => sum + r.totalAmount, 0);
 
   const table4Config: TableConfig = {
@@ -453,7 +457,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
     footerCells: [
       { colSpan: 2, content: 'إجمالي المقابلات', align: 'right' as const },
       ...days.map((d) => {
-        const daySum = meetingOnlyRows.reduce((s, r) => s + (r.dailyAmounts[d.key] || 0), 0);
+        const daySum = meetingOnlyRows.reduce((s, r) => s + toNumber(r.dailyAmounts[d.key]), 0);
         return {
           content: daySum > 0 ? `${toArabicDigits(daySum.toLocaleString('ar-EG'))}` : '-',
           align: 'center' as const,
@@ -1034,7 +1038,7 @@ export async function printExternalContractorsSummaryReport(data: ExternalWeekly
     { content: '-', align: 'center' as const },
     { content: `${toArabicDigits(stats.totalExternalCars)} سيارة`, align: 'center' as const },
     ...days.map((d) => {
-      const dayTotal = data.externalOwners.reduce((sum, o) => sum + (o.dailyCounts[d.key] || 0), 0);
+      const dayTotal = data.externalOwners.reduce((sum, o) => sum + toNumber(o.dailyCounts[d.key]), 0);
       return {
         content: dayTotal > 0 ? `${toArabicDigits(dayTotal)}` : '-',
         align: 'center' as const,
@@ -1370,7 +1374,7 @@ export async function printConsolidatedMonthlyReport(
     const expFooters = [
       { colSpan: 2, content: 'إجمالي مصاريف التشغيل', align: 'right' as const },
       ...weeksList.map((w) => {
-        const sum = expenseOnlyRows.reduce((acc, r) => acc + (r.weeklyAmounts?.[w.id] || 0), 0);
+        const sum = expenseOnlyRows.reduce((acc, r) => acc + toNumber(r.weeklyAmounts?.[w.id]), 0);
         return { content: sum > 0 ? `${toArabicDigits(sum.toLocaleString('ar-EG'))}` : '-', align: 'center' as const };
       }),
       { content: `${toArabicDigits(expenseOnlyTotal.toLocaleString('ar-EG'))} ج.م`, align: 'center' as const },
@@ -1410,7 +1414,7 @@ export async function printConsolidatedMonthlyReport(
     const meetFooters = [
       { colSpan: 2, content: 'إجمالي المقابلات', align: 'right' as const },
       ...weeksList.map((w) => {
-        const sum = meetingOnlyRows.reduce((acc, r) => acc + (r.weeklyAmounts?.[w.id] || 0), 0);
+        const sum = meetingOnlyRows.reduce((acc, r) => acc + toNumber(r.weeklyAmounts?.[w.id]), 0);
         return { content: sum > 0 ? `${toArabicDigits(sum.toLocaleString('ar-EG'))}` : '-', align: 'center' as const };
       }),
       { content: `${toArabicDigits(meetingOnlyTotal.toLocaleString('ar-EG'))} ج.م`, align: 'center' as const },

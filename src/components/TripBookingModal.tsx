@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { toLocalDateString } from '../utils/dates';
 import {
   TripBooking,
   TripVehicleAssignment,
@@ -33,7 +34,7 @@ export default function TripBookingModal({
   onAddExternalFleet,
   initialDate,
 }: TripBookingModalProps) {
-  const getTodayStr = () => new Date().toISOString().split('T')[0];
+  const getTodayStr = () => toLocalDateString();
 
   const [tripStartDate, setTripStartDate] = useState<string>(getTodayStr());
   const [tripEndDate, setTripEndDate] = useState<string>(getTodayStr());

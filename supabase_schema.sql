@@ -162,6 +162,26 @@ create table if not exists driver_payments (
 );
 
 -- ==============================================================================
+-- 9.b جدول الحسابات الأسبوعية المحفوظة (weekly_settlements)
+-- ==============================================================================
+create table if not exists weekly_settlements (
+  id text primary key default gen_random_uuid()::text,
+  driver_id text not null,
+  start_date date not null,
+  end_date date not null,
+  settled_at text default '',
+  gross_due numeric default 0,
+  advances_deducted numeric default 0,
+  advances_carried_over numeric default 0,
+  net_paid numeric default 0,
+  notes text default '',
+  created_at timestamp with time zone default timezone('utc'::text, now())
+);
+
+create index if not exists idx_weekly_settlements_driver on weekly_settlements(driver_id);
+create index if not exists idx_weekly_settlements_range on weekly_settlements(start_date, end_date);
+
+-- ==============================================================================
 -- 10. جدول شغل الفنادق - حساب الأيام واليوميات والعمال (hotel_work)
 -- ==============================================================================
 create table if not exists hotel_work (
@@ -503,6 +523,7 @@ alter table if exists maintenance enable row level security;
 alter table if exists invoices enable row level security;
 alter table if exists wallet_transactions enable row level security;
 alter table if exists driver_payments enable row level security;
+alter table if exists weekly_settlements enable row level security;
 alter table if exists hotel_work enable row level security;
 alter table if exists hotel_fuel enable row level security;
 alter table if exists hotel_vehicle_expenses enable row level security;
@@ -539,6 +560,9 @@ create policy "Allow all for wallet_transactions" on wallet_transactions for all
 
 drop policy if exists "Allow all for driver_payments" on driver_payments;
 create policy "Allow all for driver_payments" on driver_payments for all using (true) with check (true);
+
+drop policy if exists "Allow all for weekly_settlements" on weekly_settlements;
+create policy "Allow all for weekly_settlements" on weekly_settlements for all using (true) with check (true);
 
 drop policy if exists "Allow all for hotel_work" on hotel_work;
 create policy "Allow all for hotel_work" on hotel_work for all using (true) with check (true);
