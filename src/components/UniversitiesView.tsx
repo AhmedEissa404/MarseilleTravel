@@ -446,6 +446,12 @@ export default function UniversitiesView() {
       notes: inlineNotes.trim(),
     };
 
+    if (!inlineDriverId) {
+      setTableNotice('اختر السائق أولاً — مش بينفع تحفظ تشغيلة من غير سائق');
+      setTimeout(() => setTableNotice(''), 3500);
+      return;
+    }
+
     setIsSavingInline(true);
     try {
       const created = await createOperation(opData);
@@ -459,9 +465,7 @@ export default function UniversitiesView() {
       setTableNotice(
         queued
           ? 'تم الحفظ على الجهاز فقط — لم يصل للسحابة بعد، هيتبعت لوحده أول ما النت يرجع'
-          : !inlineDriverId
-            ? 'تم حفظ التشغيلة كـ«غير معيّن» — حدد السائق قبل تسوية حسابه'
-            : 'تم حفظ التشغيلة بنجاح في الجدول'
+          : 'تم حفظ التشغيلة بنجاح في الجدول'
       );
       setTimeout(() => setTableNotice(''), 3500);
     } catch (err) {
@@ -526,6 +530,12 @@ export default function UniversitiesView() {
       notes: editNotes.trim(),
     };
 
+    if (!editDriverId) {
+      setTableNotice('اختر السائق أولاً — السطر من غير سائق مش بينفع يتحفظ');
+      setTimeout(() => setTableNotice(''), 3500);
+      return;
+    }
+
     setIsSavingInline(true);
     try {
       await updateOperation(opId, opData);
@@ -537,6 +547,8 @@ export default function UniversitiesView() {
       setTimeout(() => setTableNotice(''), 3500);
     } catch (err) {
       console.error('Error saving inline edit:', err);
+      setTableNotice(err instanceof Error ? err.message : 'تعذر حفظ التعديل');
+      setTimeout(() => setTableNotice(''), 4000);
       await loadData();
     } finally {
       setIsSavingInline(false);

@@ -583,11 +583,10 @@ export function mergeRemoteAndLocal<T extends { id: string }>(
 
     for (const locDrv of rawLocal) {
       if (!locDrv || !locDrv.name || !locDrv.name.trim()) continue;
-      const matchedRemote = cleanRemote.find((rem) => isDriverEqual(rem, locDrv));
+      // Match on the id only. Two drivers can share a name, and matching on the
+      // name used to rewrite one person's operations onto the other's account.
+      const matchedRemote = cleanRemote.find((rem) => rem.id === locDrv.id);
       if (matchedRemote) {
-        if (locDrv.id !== matchedRemote.id) {
-          localRemap[locDrv.id] = matchedRemote.id;
-        }
         if (!matchedRemote.phone && locDrv.phone) matchedRemote.phone = locDrv.phone;
         if (!matchedRemote.default_vehicle_id && locDrv.default_vehicle_id) matchedRemote.default_vehicle_id = locDrv.default_vehicle_id;
         if (!matchedRemote.notes && locDrv.notes) matchedRemote.notes = locDrv.notes;
@@ -638,11 +637,10 @@ export function mergeRemoteAndLocal<T extends { id: string }>(
 
     for (const locVeh of rawLocal) {
       if (!locVeh || !locVeh.name || !locVeh.name.trim()) continue;
-      const matchedRemote = cleanRemote.find((rem) => isVehicleEqual(rem, locVeh));
+      // Id only: two cars can share a name, and a name match moved one car's
+      // work onto the other.
+      const matchedRemote = cleanRemote.find((rem) => rem.id === locVeh.id);
       if (matchedRemote) {
-        if (locVeh.id !== matchedRemote.id) {
-          localRemap[locVeh.id] = matchedRemote.id;
-        }
         if (!matchedRemote.plate_number && locVeh.plate_number) matchedRemote.plate_number = locVeh.plate_number;
         if (!matchedRemote.driver_id && locVeh.driver_id) matchedRemote.driver_id = locVeh.driver_id;
         if (!matchedRemote.university_id && locVeh.university_id) matchedRemote.university_id = locVeh.university_id;
@@ -694,11 +692,9 @@ export function mergeRemoteAndLocal<T extends { id: string }>(
 
     for (const locUni of rawLocal) {
       if (!locUni || !locUni.name || !locUni.name.trim()) continue;
-      const matchedRemote = cleanRemote.find((rem) => isUniversityEqual(rem, locUni));
+      // Id only, same reason as drivers and cars.
+      const matchedRemote = cleanRemote.find((rem) => rem.id === locUni.id);
       if (matchedRemote) {
-        if (locUni.id !== matchedRemote.id) {
-          localRemap[locUni.id] = matchedRemote.id;
-        }
         if (!matchedRemote.notes && locUni.notes) matchedRemote.notes = locUni.notes;
       } else {
         unsyncedUnis.push(locUni);
@@ -1494,9 +1490,9 @@ export async function getTrips(): Promise<Operation[]> {
 export async function createOperation(
   item: Omit<Operation, 'id' | 'net_operation' | 'created_at'>
 ): Promise<Operation> {
-  // An operation may be saved before a driver is assigned: it is then "غير معيّن",
-  // shown with a badge in the operations table, and excluded from every driver's
-  // settlement until someone assigns it.
+  // A row with no driver never appears in anyone's settlement, so it is refused
+  // at the door instead of being saved into a corner.
+  requireDriverId(item.driver_id, 'التشغيلة');
   const opAmount = Number(item.operation_amount) || 0;
   const drvAmount = Number(item.driver_amount) || 0;
   const toll = Number(item.toll_amount) || 0;
@@ -1555,6 +1551,7 @@ export async function updateOperation(
   const current = list.find((o) => o.id === id);
 
   const merged = { ...current, ...updates };
+  requireDriverId(merged.driver_id, 'التشغيلة');
   const opAmount = Number(merged.operation_amount) || 0;
   const drvAmount = Number(merged.driver_amount) || 0;
   const toll = Number(merged.toll_amount) || 0;
