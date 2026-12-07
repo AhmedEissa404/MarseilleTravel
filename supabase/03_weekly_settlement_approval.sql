@@ -134,6 +134,11 @@ begin
 
   v_settlement_id := gen_random_uuid()::text;
 
+  -- Everything this approval writes carries the settlement's id, so the change
+  -- log can show it as one approval instead of a handful of loose row edits.
+  perform set_config('marsille.audit_reason', 'settlement', true);
+  perform set_config('marsille.audit_group', v_settlement_id, true);
+
   -- Mark the week's operations as settled.
   if coalesce(array_length(p_operation_ids, 1), 0) > 0 then
     update public.operations

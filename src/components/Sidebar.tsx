@@ -18,6 +18,7 @@ export type NavSection =
   | 'wallet'
   | 'weekly_settlements'
   | 'external_weekly'
+  | 'audit_log'
   | 'settings';
 
 interface SidebarProps {
@@ -110,6 +111,7 @@ export default function Sidebar({
     // الفواتير والمطالبات موقوفة مؤقتاً
     // { id: 'invoices', label: 'الفواتير والمطالبات' },
     { id: 'reports', label: 'التقارير' },
+    { id: 'audit_log', label: 'سجل التعديلات' },
   ];
 
   // 3. قسم الفنادق (تحت خالص بعد التقارير بفاصل مستقل) - بدون أيقونات

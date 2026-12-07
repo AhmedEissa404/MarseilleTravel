@@ -2898,6 +2898,125 @@ export async function settleDriverWeek(
   }
 }
 
+/* =========================================================================
+   THE CHANGE LOG
+   ========================================================================= */
+
+export interface AuditEntry {
+  id: number;
+  at: string;
+  actor_email: string;
+  table_name: string;
+  row_id: string;
+  action: 'insert' | 'update' | 'delete';
+  before_row: Record<string, any> | null;
+  after_row: Record<string, any> | null;
+  changed_columns: string[] | null;
+  reason: string;
+  group_id: string;
+}
+
+export interface AuditLogResult {
+  ok: boolean;
+  message?: string;
+  entries: AuditEntry[];
+  hasMore: boolean;
+}
+
+/**
+ * Reads the change log, newest first.
+ *
+ * The log lives only in the cloud: it is written by database triggers, so a
+ * copy on this device would be a different record and would invite the reader to
+ * trust it. When it cannot be read the screen says so instead of showing a
+ * short, reassuring list.
+ */
+export async function getAuditLog(
+  options: { limit?: number; includeAdditions?: boolean } = {}
+): Promise<AuditLogResult> {
+  const limit = Math.max(10, Math.min(500, options.limit ?? 50));
+  const client = getActiveClient();
+  if (!isSupabaseConfigured() || !client) {
+    return {
+      ok: false,
+      entries: [],
+      hasMore: false,
+      message: 'سجل التعديلات محتاج الاتصال بالسحابة، وربط السحابة مش متظبط على الجهاز ده.',
+    };
+  }
+  if (isSupabaseConnectionOffline()) {
+    return {
+      ok: false,
+      entries: [],
+      hasMore: false,
+      message: 'مفيش اتصال بالسحابة دلوقتي. السجل بيتقرأ من السحابة، جرب تاني لما النت يرجع.',
+    };
+  }
+  if (isTableMissing('audit_log')) {
+    return {
+      ok: false,
+      entries: [],
+      hasMore: false,
+      message: 'قاعدة البيانات لسه محتاجة ملف إعداد اسمه 04_audit_log.sql. شغّله في Supabase مرة واحدة وبعدها السجل هيبان.',
+    };
+  }
+
+  try {
+    let query = client
+      .from('audit_log')
+      .select('*')
+      .order('id', { ascending: false })
+      .limit(limit + 1);
+    if (!options.includeAdditions) {
+      query = query.in('action', ['update', 'delete']);
+    }
+    const { data, error } = await query;
+
+    if (error) {
+      if (isTableMissingError(error)) {
+        markTableMissing('audit_log');
+        return {
+          ok: false,
+          entries: [],
+          hasMore: false,
+          message:
+            'قاعدة البيانات لسه محتاجة ملف إعداد اسمه 04_audit_log.sql. شغّله في Supabase مرة واحدة وبعدها السجل هيبان.',
+        };
+      }
+      if (isNetworkOrFetchError(error)) {
+        markSupabaseOffline();
+        return {
+          ok: false,
+          entries: [],
+          hasMore: false,
+          message: 'مفيش اتصال بالسحابة دلوقتي. السجل بيتقرأ من السحابة، جرب تاني لما النت يرجع.',
+        };
+      }
+      return {
+        ok: false,
+        entries: [],
+        hasMore: false,
+        message: `مش قادر أقرأ السجل. السبب: ${error.message || 'خطأ غير معروف'}`,
+      };
+    }
+
+    const rows = (data || []) as AuditEntry[];
+    return { ok: true, entries: rows.slice(0, limit), hasMore: rows.length > limit };
+  } catch (err) {
+    if (isNetworkOrFetchError(err)) {
+      markSupabaseOffline();
+      return {
+        ok: false,
+        entries: [],
+        hasMore: false,
+        message: 'مفيش اتصال بالسحابة دلوقتي. السجل بيتقرأ من السحابة، جرب تاني لما النت يرجع.',
+      };
+    }
+    console.error('getAuditLog failed:', err);
+    return { ok: false, entries: [], hasMore: false, message: 'حصل خطأ غير متوقع وأنا بقرأ السجل.' };
+  }
+}
+
 export async function deleteWeeklySettlement(id: string): Promise<boolean> {
   const client = getActiveClient();
   if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
