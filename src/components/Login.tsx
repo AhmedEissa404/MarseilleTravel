@@ -225,7 +225,7 @@ export default function Login() {
         />
 
         {/* Gradient overlays for lighting & text contrast */}
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-slate-950/75" />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/45 via-slate-950/25 to-slate-950/72" />
         <div className="absolute inset-0 bg-amber-950/15 mix-blend-multiply" />
 
         {/* Content overlaid on the photo */}
