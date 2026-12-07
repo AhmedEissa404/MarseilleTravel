@@ -121,6 +121,7 @@ export interface DriverPayment {
   wallet_transaction_id?: string;
   description?: string;
   notes?: string;
+  settlement_id?: string;
   created_at?: string;
 }
 
@@ -135,6 +136,9 @@ export interface WeeklySettlementRecord {
   advances_carried_over: number;
   net_paid: number;
   notes?: string;
+  settled_by?: string;
+  carried_payment_id?: string;
+  approved_at?: string;
   created_at?: string;
 }
 

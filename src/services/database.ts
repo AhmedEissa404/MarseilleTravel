@@ -2713,6 +2713,191 @@ export async function createWeeklySettlement(
   return { ...newItem, synced };
 }
 
+/* =========================================================================
+   APPROVING A WEEK
+   ========================================================================= */
+
+export interface SettleDriverWeekInput {
+  driverId: string;
+  startDate: string;
+  endDate: string;
+  operationIds: string[];
+  expenseIds: string[];
+  paymentUpdates: { id: string; amount: number; notes?: string }[];
+  grossDue: number;
+  advancesDeducted: number;
+  carriedOver: number;
+  netPaid: number;
+  notes?: string;
+  nextWeekDate: string;
+  settledAt: string;
+}
+
+export interface SettleDriverWeekResult {
+  ok: boolean;
+  message: string;
+  settlement?: WeeklySettlementRecord;
+  carriedPaymentId?: string;
+  counts?: { operations: number; expenses: number; payments: number };
+}
+
+/**
+ * Approves one driver's week.
+ *
+ * This is the moment money stops being provisional: the week's operations are
+ * marked settled, its expenses marked paid, what is left over is carried into
+ * the next week as a named advance, and the settlement row is written. All of
+ * it happens inside one database transaction (settle_driver_week), so a
+ * half-approved week cannot exist.
+ *
+ * Nothing is written on this device unless the cloud confirms it. A settlement
+ * that exists only in this browser is a settlement nobody can prove, so a
+ * missing connection is reported as a refusal, never as a quiet local save.
+ */
+export async function settleDriverWeek(
+  input: SettleDriverWeekInput
+): Promise<SettleDriverWeekResult> {
+  const client = getActiveClient();
+  if (!isSupabaseConfigured() || !client) {
+    return {
+      ok: false,
+      message: 'الموافقة على التصفية محتاجة الاتصال بالسحابة، وربط السحابة مش متظبط على الجهاز ده.',
+    };
+  }
+  if (isSupabaseConnectionOffline()) {
+    return {
+      ok: false,
+      message: 'مفيش اتصال بالسحابة دلوقتي. التصفية مش بتتحفظ على الجهاز لوحده، جرب تاني لما النت يرجع.',
+    };
+  }
+
+  try {
+    const { data, error } = await client.rpc('settle_driver_week', {
+      p_driver_id: input.driverId,
+      p_start_date: input.startDate,
+      p_end_date: input.endDate,
+      p_operation_ids: input.operationIds,
+      p_expense_ids: input.expenseIds,
+      p_payment_updates: input.paymentUpdates,
+      p_gross_due: input.grossDue,
+      p_advances_deducted: input.advancesDeducted,
+      p_carried_over: input.carriedOver,
+      p_net_paid: input.netPaid,
+      p_notes: input.notes || '',
+      p_next_week_date: input.nextWeekDate,
+      p_settled_at: input.settledAt,
+    });
+
+    if (error) {
+      const raw = `${error.code || ''} ${error.message || ''}`;
+      if (/PGRST202|Could not find the function|schema cache/i.test(raw)) {
+        return {
+          ok: false,
+          message:
+            'قاعدة البيانات لسه محتاجة ملف إعداد واحد اسمه 03_weekly_settlement_approval.sql. شغّله في Supabase مرة واحدة، وبعدها التصفية هتشتغل.',
+        };
+      }
+      if (raw.includes('متصفّى قبل كده')) {
+        return { ok: false, message: error.message || 'الأسبوع ده متصفّى قبل كده.' };
+      }
+      if (isNetworkOrFetchError(error)) {
+        markSupabaseOffline();
+        return {
+          ok: false,
+          message: 'الاتصال بالسحابة اتقطع قبل ما التصفية تتسجل. مفيش حاجة اتغيرت، جرب تاني.',
+        };
+      }
+      console.warn('settle_driver_week failed:', error);
+      return {
+        ok: false,
+        message: `التصفية ما اتحفظتش. السبب: ${error.message || 'خطأ غير معروف'}`,
+      };
+    }
+
+    const payload = (data || {}) as {
+      settlement?: WeeklySettlementRecord;
+      carried_payment_id?: string;
+      operations_updated?: number;
+      expenses_updated?: number;
+      payments_updated?: number;
+    };
+    const settlement = payload.settlement;
+    if (!settlement) {
+      return {
+        ok: false,
+        message: 'السحابة ردت من غير تسوية محفوظة، فمفيش حاجة اتسجلت. جرب تاني.',
+      };
+    }
+
+    // The cloud is the record now; mirror it here so the screens agree with it.
+    const settlements = getLocal<WeeklySettlementRecord>(
+      STORAGE_KEYS.WEEKLY_SETTLEMENTS,
+      []
+    ).filter(
+      (s) =>
+        !(
+          s.driver_id === settlement.driver_id &&
+          s.start_date === settlement.start_date &&
+          s.end_date === settlement.end_date
+        )
+    );
+    settlements.push(settlement);
+    setLocal(STORAGE_KEYS.WEEKLY_SETTLEMENTS, settlements, true);
+
+    if (input.operationIds.length > 0) {
+      const ops = getLocal<Operation>(STORAGE_KEYS.OPERATIONS, []);
+      const opSet = new Set(input.operationIds);
+      let touched = false;
+      for (const op of ops) {
+        if (opSet.has(op.id) && !op.is_settled) {
+          op.is_settled = true;
+          touched = true;
+        }
+      }
+      if (touched) setLocal(STORAGE_KEYS.OPERATIONS, ops, false);
+    }
+
+    if (input.expenseIds.length > 0) {
+      const exps = getLocal<DriverExpense>(STORAGE_KEYS.DRIVER_EXPENSES, []);
+      const expSet = new Set(input.expenseIds);
+      let touched = false;
+      for (const exp of exps) {
+        if (expSet.has(exp.id) && (!exp.is_paid || exp.status !== 'paid')) {
+          exp.is_paid = true;
+          exp.status = 'paid';
+          touched = true;
+        }
+      }
+      if (touched) setLocal(STORAGE_KEYS.DRIVER_EXPENSES, exps, false);
+    }
+
+    invalidateCache(STORAGE_KEYS.WEEKLY_SETTLEMENTS);
+    invalidateCache(STORAGE_KEYS.DRIVER_PAYMENTS);
+
+    return {
+      ok: true,
+      settlement,
+      carriedPaymentId: payload.carried_payment_id,
+      counts: {
+        operations: payload.operations_updated || 0,
+        expenses: payload.expenses_updated || 0,
+        payments: payload.payments_updated || 0,
+      },
+      message: 'اتسجلت التصفية في السحابة.',
+    };
+  } catch (err) {
+    if (isNetworkOrFetchError(err)) {
+      markSupabaseOffline();
+      return {
+        ok: false,
+        message: 'الاتصال بالسحابة اتقطع قبل ما التصفية تتسجل. مفيش حاجة اتغيرت، جرب تاني.',
+      };
+    }
+    console.error('settle_driver_week threw:', err);
+    return { ok: false, message: 'حصل خطأ غير متوقع والتصفية ما اتحفظتش. جرب تاني.' };
+  }
+}
+
 export async function deleteWeeklySettlement(id: string): Promise<boolean> {
   const client = getActiveClient();
   if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {

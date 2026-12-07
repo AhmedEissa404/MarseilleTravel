@@ -8,6 +8,7 @@ import {
   DriverPayment,
   Vehicle,
   University,
+  WeeklySettlementRecord,
 } from '../types';
 import {
   getDrivers,
@@ -16,6 +17,8 @@ import {
   getDriverPayments,
   getVehicles,
   getUniversities,
+  getWeeklySettlements,
+  settleDriverWeek,
   STORAGE_KEYS,
   subscribeDataChanged,
 } from '../services/database';
@@ -26,18 +29,25 @@ import {
   getArabicDayName,
   getCurrentWeekRange,
   formatOwedAmount,
+  toArabicDigits,
   isActualOperation,
   isFuelOnlyDay,
   isMaintenanceDay,
 } from '../utils/arabic';
 import { printOfficialReport } from '../utils/printReport';
-import { Printer } from 'lucide-react';
+import { Printer, ShieldCheck, History } from 'lucide-react';
+import ConfirmModal from './ConfirmModal';
+import { useAccess } from '../context/AccessContext';
 
 interface WeeklySettlementViewProps {
   initialDriverId?: string;
+  readOnly?: boolean;
 }
 
-export default function WeeklySettlementView({ initialDriverId }: WeeklySettlementViewProps) {
+export default function WeeklySettlementView({
+  initialDriverId,
+  readOnly = false,
+}: WeeklySettlementViewProps) {
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [universities, setUniversities] = useState<University[]>([]);
@@ -62,6 +72,24 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
 
   const [isExportingPdf, setIsExportingPdf] = useState(false);
 
+  // Approving a week, and the history of weeks already approved.
+  const [settlements, setSettlements] = useState<WeeklySettlementRecord[]>([]);
+  const [settleBusy, setSettleBusy] = useState(false);
+  const [confirmSettle, setConfirmSettle] = useState(false);
+  const [settleMessage, setSettleMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  // Approving is the owner's call; the database enforces it too, this just
+  // avoids offering a button that would refuse.
+  const access = useAccess();
+
+  const loadSettlements = async () => {
+    try {
+      const rows = await getWeeklySettlements();
+      setSettlements(rows);
+    } catch (err) {
+      console.warn('Could not load saved settlements:', err);
+    }
+  };
+
   const loadData = async () => {
     const [drvs, vehs, unis] = await Promise.all([
       getDrivers(),
@@ -71,6 +99,7 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
     setDrivers(drvs);
     setVehicles(vehs);
     setUniversities(unis);
+    await loadSettlements();
 
     if (!selectedDriverId && drvs.length > 0) {
       setSelectedDriverId(drvs[0].id);
@@ -182,6 +211,60 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
   // 4. مجموعهم
   const totalGrossDue = totalUniversityWithTolls + totalTripsWithTolls + totalReimbursements;
   const netDueThursday = totalGrossDue - totalAdvances;
+
+  // What is left over when he owes the company becomes an advance on the week
+  // that follows, so next week's statement opens with it instead of starting
+  // from zero and hiding the difference.
+  const carriedOver = netDueThursday < 0 ? Math.abs(netDueThursday) : 0;
+  const nextWeekStart = (() => {
+    if (!endDate) return endDate;
+    const d = new Date(`${endDate}T12:00:00`);
+    do {
+      d.setDate(d.getDate() + 1);
+    } while (d.getDay() !== 6); // Saturday starts the week
+    return toLocalDateString(d);
+  })();
+
+  const driverSettlements = settlements.filter((s) => s.driver_id === selectedDriverId);
+  const existingSettlement = driverSettlements.find(
+    (s) => s.start_date === startDate && s.end_date === endDate
+  );
+  const hasWeekWork =
+    driverOps.length > 0 || driverExpenses.length > 0 || driverPayments.length > 0;
+
+  const handleApproveSettlement = async () => {
+    if (!activeDriver) return;
+    setConfirmSettle(false);
+    setSettleBusy(true);
+    setSettleMessage(null);
+    try {
+      const result = await settleDriverWeek({
+        driverId: activeDriver.id,
+        startDate,
+        endDate,
+        operationIds: driverOps.filter((o) => !o.is_settled).map((o) => o.id),
+        expenseIds: driverExpenses
+          .filter((e) => !e.is_paid || e.status !== 'paid')
+          .map((e) => e.id),
+        // This screen does not edit payments; corrections happen on the
+        // payments screen before the week is approved.
+        paymentUpdates: [],
+        grossDue: totalGrossDue,
+        advancesDeducted: totalAdvances,
+        carriedOver,
+        netPaid: netDueThursday,
+        notes: '',
+        nextWeekDate: nextWeekStart,
+        settledAt: '',
+      });
+      setSettleMessage({ kind: result.ok ? 'ok' : 'error', text: result.message });
+      if (result.ok) {
+        await Promise.all([loadWeekData(), loadSettlements()]);
+      }
+    } finally {
+      setSettleBusy(false);
+    }
+  };
 
   // Calculate manager table for all drivers
   const managerDriversSummary = drivers.map((drv) => {
@@ -759,6 +842,124 @@ export default function WeeklySettlementView({ initialDriverId }: WeeklySettleme
                 </div>
               </div>
             </div>
+          </div>
+
+          {/* Approving the week */}
+          <div
+            className={`rounded-lg border p-4 shadow-2xs ${
+              existingSettlement ? 'bg-emerald-50/70 border-emerald-200' : 'bg-white border-slate-200'
+            }`}
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-slate-700" />
+                  <span>تصفية الأسبوع</span>
+                </h3>
+                {existingSettlement ? (
+                  <p className="text-[11px] text-emerald-800 mt-1 font-bold leading-relaxed">
+                    الأسبوع ده متصفّى ومتسجل في السحابة
+                    {existingSettlement.settled_at ? ` بتاريخ ${existingSettlement.settled_at}` : ''}
+                    {existingSettlement.settled_by ? ` — اعتمده ${existingSettlement.settled_by}` : ''}.
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
+                    {carriedOver > 0
+                      ? `عليه ${formatCurrency(carriedOver)} وهتتحوّل سلفة على أسبوع ${formatArabicDate(nextWeekStart)}.`
+                      : netDueThursday > 0
+                        ? `المطلوب دفعه للسواق ${formatCurrency(netDueThursday)}.`
+                        : 'مفيش مبلغ مستحق في الأسبوع ده.'}
+                    {' '}الاعتماد بيقفل عمليات الأسبوع، بيعلّم مصاريفه مدفوعة، وبيعمل سجل الأسبوع في خطوة واحدة.
+                  </p>
+                )}
+                {settleMessage && (
+                  <p
+                    className={`text-[11px] mt-1.5 font-bold leading-relaxed ${
+                      settleMessage.kind === 'ok' ? 'text-emerald-700' : 'text-rose-600'
+                    }`}
+                  >
+                    {settleMessage.text}
+                  </p>
+                )}
+              </div>
+
+              {!existingSettlement && !access.isAdmin && (
+                <span className="text-[11px] font-bold text-slate-500 shrink-0">
+                  اعتماد التصفية على حساب المدير بس.
+                </span>
+              )}
+
+              {!existingSettlement && access.isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmSettle(true)}
+                  disabled={settleBusy || !hasWeekWork || readOnly}
+                  title={!hasWeekWork ? 'مفيش شغل مسجل في الأسبوع ده' : undefined}
+                  className={`px-3.5 py-2 rounded-md text-xs font-bold transition shrink-0 ${
+                    settleBusy || !hasWeekWork || readOnly
+                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                      : 'bg-slate-900 hover:bg-slate-800 text-white cursor-pointer'
+                  }`}
+                >
+                  {settleBusy ? 'بيتصفّى…' : 'اعتماد تصفية الأسبوع'}
+                </button>
+              )}
+            </div>
+
+            {driverSettlements.length > 0 && (
+              <div className="mt-3 pt-3 border-t border-slate-200/80">
+                <div className="flex items-center gap-1.5 mb-1.5">
+                  <History className="w-3.5 h-3.5 text-slate-500" />
+                  <span className="text-[11px] font-bold text-slate-700">تصفيات سابقة</span>
+                </div>
+                <div className="space-y-1">
+                  {driverSettlements.slice(0, 6).map((s) => (
+                    <div
+                      key={s.id}
+                      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px] text-slate-600 font-mono"
+                    >
+                      <span className="font-bold text-slate-800">
+                        {formatArabicDate(s.start_date)} ← {formatArabicDate(s.end_date)}
+                      </span>
+                      <span>الإجمالي {formatCurrency(toNumber(s.gross_due))}</span>
+                      <span>السلف {formatCurrency(toNumber(s.advances_deducted))}</span>
+                      <span className={toNumber(s.net_paid) < 0 ? 'text-rose-600 font-bold' : 'text-slate-900 font-bold'}>
+                        الصافي {formatCurrency(toNumber(s.net_paid))}
+                      </span>
+                      {toNumber(s.advances_carried_over) > 0 && (
+                        <span className="text-amber-700 font-bold">
+                          مرحّل {formatCurrency(toNumber(s.advances_carried_over))}
+                        </span>
+                      )}
+                      <span className="text-slate-400">
+                        {s.settled_at ? formatArabicDate(s.settled_at.replace('T', ' ').slice(0, 10)) : ''}
+                        {s.settled_at && s.settled_at.length > 10 ? (
+                          <span dir="ltr"> {toArabicDigits(s.settled_at.replace('T', ' ').slice(11, 16))}</span>
+                        ) : null}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <ConfirmModal
+              isOpen={confirmSettle}
+              title="اعتماد تصفية الأسبوع"
+              message={
+                `هيتم اعتماد تصفية ${activeDriver?.name || ''} لأسبوع ${formatArabicDate(startDate)} إلى ${formatArabicDate(endDate)}. ` +
+                `العمليات هتتقفل، المصاريف هتتعلّم مدفوعة، والسجل هيتحفظ في السحابة.` +
+                (carriedOver > 0
+                  ? ` والباقي عليه ${formatCurrency(carriedOver)} هيتحوّل سلفة على أسبوع ${formatArabicDate(nextWeekStart)}.`
+                  : '') +
+                ' التصفية مش بتتكرر لنفس الأسبوع.'
+              }
+              confirmText="اعتماد"
+              cancelText="رجوع"
+              isDeleting={settleBusy}
+              onConfirm={handleApproveSettlement}
+              onCancel={() => setConfirmSettle(false)}
+            />
           </div>
 
           {/* Detailed Tables */}
