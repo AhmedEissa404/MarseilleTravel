@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Eye, EyeOff, Mail } from 'lucide-react';
 import MarsiliaLogo from './MarsiliaLogo';
-import { vanLogin, marsiliaLogo } from '../assets/images';
+import { loginHero, marsiliaLogo } from '../assets/images';
 import { getSupabase } from '../services/supabase';
 
 /**
@@ -90,7 +90,7 @@ export default function Login() {
   return (
     <div className="min-h-screen w-full flex flex-col lg:flex-row bg-slate-50 font-sans select-none" dir="rtl">
       {/* Right Side: Login Form (In RTL, this is on the right) */}
-      <div className="w-full lg:w-[48%] xl:w-[45%] flex flex-col justify-between p-6 sm:p-10 lg:p-12 xl:p-16 bg-white z-10 relative">
+      <div className="w-full lg:w-[48%] xl:w-[45%] flex-1 lg:flex-none flex flex-col justify-between p-6 sm:p-10 lg:p-12 xl:p-16 bg-white z-10 relative">
         {/* Center Content */}
         <div className="w-full max-w-md mx-auto my-auto py-6">
           {/* Company Brand Header */}
@@ -218,8 +218,8 @@ export default function Login() {
       {/* Left Side: Scenic Van Photo & Slogan */}
       <div className="hidden lg:flex lg:w-[52%] xl:w-[55%] relative overflow-hidden bg-slate-900">
         <img
-          src={vanLogin}
-          alt="Marseilla Travel Van"
+          src={loginHero}
+          alt="Marseilla Travel buses at night"
           className="absolute inset-0 w-full h-full object-cover object-center"
           referrerPolicy="no-referrer"
         />
