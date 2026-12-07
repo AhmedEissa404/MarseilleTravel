@@ -10,5 +10,7 @@
 [[headers]]
   for = "/*"
   [headers.values]
-    X-Frame-Options = "ALLOWALL"
-    Access-Control-Allow-Origin = "*"
+    # Nobody may frame the app (clickjacking), and the app's own files are not a
+    # public API: the browser talks to Supabase directly, not to these files.
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"
