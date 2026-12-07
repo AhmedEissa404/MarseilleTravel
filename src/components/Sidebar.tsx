@@ -32,6 +32,10 @@ interface SidebarProps {
   onCloseDesktop?: () => void;
   pendingExpensesCount?: number;
   onOpenExternalWeekly?: () => void;
+  /** Screens this person may open. Home is always allowed. */
+  allowedSections?: Set<string>;
+  /** Shown at the bottom of the sidebar: the name or email that is signed in. */
+  userLabel?: string;
 }
 
 export default function Sidebar({
@@ -46,6 +50,8 @@ export default function Sidebar({
   onCloseDesktop,
   pendingExpensesCount: propPendingCount,
   onOpenExternalWeekly,
+  allowedSections,
+  userLabel,
 }: SidebarProps) {
   const [internalPendingCount, setInternalPendingCount] = useState<number>(propPendingCount || 0);
 
@@ -110,6 +116,15 @@ export default function Sidebar({
   const bottomNavItems: SidebarNavItem[] = [
     { id: 'hotels', label: 'الفنادق' },
   ];
+
+  // Only the screens this person was given are drawn. The database refuses the
+  // rest anyway; this is what keeps the sidebar honest about it.
+  const visibleItems = (items: SidebarNavItem[]) =>
+    allowedSections ? items.filter((item) => item.id === 'home' || allowedSections.has(item.id)) : items;
+
+  const shownPrimary = visibleItems(primaryNavItems);
+  const shownSecondary = visibleItems(secondaryNavItems);
+  const shownBottom = visibleItems(bottomNavItems);
 
   const handleNav = (section: NavSection) => {
     onSelectSection(section);
@@ -242,19 +257,19 @@ export default function Sidebar({
         {/* Navigation Area */}
         <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
           {/* 1. الأقسام اليومية الشائعة */}
-          {primaryNavItems.map(renderNavItem)}
+          {shownPrimary.map(renderNavItem)}
 
           {/* خط فاصل أنيق بين الأقسام */}
-          <div className="my-2.5 pt-1 border-t border-slate-200" />
+          {shownSecondary.length > 0 && <div className="my-2.5 pt-1 border-t border-slate-200" />}
 
           {/* 2. باقي الأقسام */}
-          {secondaryNavItems.map(renderNavItem)}
+          {shownSecondary.map(renderNavItem)}
 
           {/* خط فاصل أنيق قبل الفنادق */}
-          <div className="my-2.5 pt-1 border-t border-slate-200" />
+          {shownBottom.length > 0 && <div className="my-2.5 pt-1 border-t border-slate-200" />}
 
           {/* 3. قسم الفنادق في الأسفل */}
-          {bottomNavItems.map(renderNavItem)}
+          {shownBottom.map(renderNavItem)}
         </nav>
 
         {/* User Identity at Bottom (Rounded Rectangle Card) */}
@@ -277,8 +292,8 @@ export default function Sidebar({
               </svg>
             </div>
             <div className="truncate">
-              <span className="block text-xs font-bold text-slate-900 truncate">
-                Ahmed Eissa
+              <span className="block text-xs font-bold text-slate-900 truncate" dir="auto">
+                {userLabel || 'مستخدم المنظومة'}
               </span>
             </div>
           </div>

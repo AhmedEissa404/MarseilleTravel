@@ -4,6 +4,8 @@ import Login from './components/Login';
 import Footer from './components/Footer';
 import HomeQuickView from './components/HomeQuickView';
 import OfflineIndicator from './components/OfflineIndicator';
+import { AccessProvider, useAccess } from './context/AccessContext';
+import { AccessRefused, FullScreenLoading, SetPasswordScreen } from './components/AccessScreens';
 import { formatDateArabic, getTodayString } from './utils/arabic';
 import { getPendingDriverExpensesCount } from './services/database';
 import { Settings, LogOut, PenLine, Home, Menu } from 'lucide-react';
@@ -22,7 +24,6 @@ const ReportsView = lazy(() => import('./components/ReportsView'));
 const SettingsView = lazy(() => import('./components/SettingsView'));
 const FuelStationView = lazy(() => import('./components/FuelStationView'));
 const ExternalWeeklySettlementView = lazy(() => import('./components/ExternalWeeklySettlementView'));
-const ManagerDashboardView = lazy(() => import('./components/ManagerDashboardView'));
 const StudentDispatchView = lazy(() => import('./components/StudentDispatchView'));
 const TripBookingView = lazy(() => import('./components/TripBookingView'));
 const CompanyDocumentModal = lazy(() => import('./components/CompanyDocumentModal'));
@@ -37,19 +38,11 @@ function SectionLoading() {
   );
 }
 
-export default function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    return localStorage.getItem('marsilia_auth') === 'true';
-  });
-
-  const [userRole, setUserRole] = useState<string>(() => {
-    return localStorage.getItem('marsilia_role') || (localStorage.getItem('marsilia_user') === 'manager' ? 'manager' : 'admin');
-  });
+function AppShell() {
+  const access = useAccess();
 
   const [currentSection, setCurrentSection] = useState<NavSection>(() => {
     try {
-      const isAuth = localStorage.getItem('marsilia_auth') === 'true';
-      if (!isAuth) return 'home';
       const saved = localStorage.getItem('marsilia_current_section');
       if (saved === 'trips') return 'universities';
       return (saved as NavSection) || 'home';
@@ -104,7 +97,6 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-
   const changeSection = (sec: NavSection) => {
     setCurrentSection(sec);
     try {
@@ -114,11 +106,26 @@ export default function App() {
     }
   };
 
+  // A screen this person may not open never stays on the page: a saved screen
+  // from a previous session falls back to the home screen.
+  useEffect(() => {
+    if (access.status !== 'ready' && access.status !== 'local') return;
+    if (!access.can(currentSection)) {
+      setCurrentSection('home');
+      try {
+        localStorage.setItem('marsilia_current_section', 'home');
+      } catch {
+        /* nothing to do */
+      }
+    }
+  }, [access, currentSection]);
+
   const toggleSidebarDesktop = () => {
     setIsSidebarOpenDesktop((prev) => !prev);
   };
 
   useEffect(() => {
+    if (access.status !== 'ready' && access.status !== 'local') return;
     let isMounted = true;
     const fetchPending = async () => {
       try {
@@ -142,28 +149,18 @@ export default function App() {
       window.removeEventListener('storage', handleUpdate);
       clearInterval(interval);
     };
-  }, []);
+  }, [access.status]);
 
-  const handleLoginSuccess = () => {
+  const handleLogout = async () => {
     try {
       localStorage.removeItem('marsilia_current_section');
-    } catch {}
-    const role = localStorage.getItem('marsilia_role') || (localStorage.getItem('marsilia_user') === 'manager' ? 'manager' : 'admin');
-    setUserRole(role);
-    setCurrentSection('home');
-    setIsAuthenticated(true);
-  };
-
-  const handleLogout = () => {
-    try {
+      // The old client-side gate is gone. These three keys are only cleaned up now.
       localStorage.removeItem('marsilia_auth');
       localStorage.removeItem('marsilia_user');
       localStorage.removeItem('marsilia_role');
-      localStorage.removeItem('marsilia_current_section');
     } catch {}
-    setUserRole('admin');
     setCurrentSection('home');
-    setIsAuthenticated(false);
+    await access.signOut();
   };
 
   const handleNavigateToWeekly = (driverId: string) => {
@@ -171,34 +168,24 @@ export default function App() {
     changeSection('weekly_settlements');
   };
 
-  if (!isAuthenticated) {
-    return <Login onLoginSuccess={handleLoginSuccess} />;
+  if (access.status === 'loading') {
+    return <FullScreenLoading />;
   }
 
-  if (userRole === 'manager') {
-    return (
-      <Suspense fallback={<SectionLoading />}>
-        <ManagerDashboardView onLogout={handleLogout} />
-      </Suspense>
-    );
+  if (access.status === 'signedOut') {
+    return <Login />;
+  }
+
+  if (access.status === 'denied') {
+    return <AccessRefused message={access.message} email={access.email} onSignOut={handleLogout} />;
+  }
+
+  if (access.mustSetPassword) {
+    return <SetPasswordScreen email={access.email} onSubmit={access.setPassword} />;
   }
 
   const todayFormatted = formatDateArabic(getTodayString());
 
-  // const sectionTitles: Record<NavSection, string> = {
-  //   home: 'الرئيسية',
-  //   universities: ' الجامعات',
-  //   trips: 'الرحلات والمشاوير',
-  //   drivers: 'السائقين والسيارات',
-  //   weekly_settlements: 'حسابات السائقين الأسبوعية',
-  //   driver_expenses: 'مصاريف السائقين',
-  //   hotels: 'تشغيل الفنادق والجاز',
-  //   maintenance: 'صيانة المركبات',
-  //   invoices: 'الفواتير',
-  //   wallet: 'المحفظة المالية',
-  //   reports: 'التقارير والمطابقات',
-  //   settings: 'إعدادات المنظومة والنسخ الاحتياطي',
-  // };
   const sectionTitles: Record<NavSection, string> = {
     home: 'الرئيسية',
     trip_booking: 'حجز الرحلات',
@@ -216,6 +203,11 @@ export default function App() {
     reports: 'التقارير',
     settings: 'الإعدادات',
   };
+
+  // What is actually drawn. The saved section may belong to someone else's
+  // permissions; this makes sure a screen never renders without a grant.
+  const activeSection: NavSection = access.can(currentSection) ? currentSection : 'home';
+
   return (
     <div className="min-h-screen bg-[#f8fafc] flex flex-col antialiased text-slate-800 font-sans overflow-x-hidden w-full max-w-full" dir="rtl">
       {/* Mobile Top Header (Light, Clean, Functional) */}
@@ -239,50 +231,53 @@ export default function App() {
             title="الصفحة الرئيسية"
             aria-label="الرئيسية"
             className={`p-1.5 rounded-md transition cursor-pointer ${
-              currentSection === 'home'
+              activeSection === 'home'
                 ? 'text-slate-900 bg-slate-100 font-bold'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
             <Home className="w-4 h-4" />
           </button>
-          {currentSection !== 'home' && sectionTitles[currentSection] && (
+          {activeSection !== 'home' && sectionTitles[activeSection] && (
             <>
               <div className="h-4 w-[1px] bg-slate-200" />
-              <span className="text-xs font-semibold text-slate-700">{sectionTitles[currentSection]}</span>
+              <span className="text-xs font-semibold text-slate-700">{sectionTitles[activeSection]}</span>
             </>
           )}
         </div>
 
         <div className="flex items-center gap-1.5">
           {/* Pen Button for blank document */}
-          <button
-            onClick={() => setIsFreeDocModalOpen(true)}
-            title="محرر وطباعة ورقة العمل"
-            className={`p-1.5 rounded-md transition cursor-pointer ${
-              isFreeDocModalOpen
-                ? 'text-slate-900 bg-slate-200'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
-            aria-label="محرر وطباعة"
-          >
-            <PenLine className="w-4 h-4" />
-          </button>
-
+          {access.isAdmin && (
+            <button
+              onClick={() => setIsFreeDocModalOpen(true)}
+              title="محرر وطباعة ورقة العمل"
+              className={`p-1.5 rounded-md transition cursor-pointer ${
+                isFreeDocModalOpen
+                  ? 'text-slate-900 bg-slate-200'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+              aria-label="محرر وطباعة"
+            >
+              <PenLine className="w-4 h-4" />
+            </button>
+          )}
 
           {/* Settings Icon Button */}
-          <button
-            onClick={() => changeSection('settings')}
-            title="إعدادات المنظومة"
-            className={`p-1.5 rounded-md transition cursor-pointer ${
-              currentSection === 'settings'
-                ? 'text-slate-900 bg-slate-200 font-bold'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
-            aria-label="الإعدادات"
-          >
-            <Settings className="w-4 h-4" />
-          </button>
+          {access.can('settings') && (
+            <button
+              onClick={() => changeSection('settings')}
+              title="إعدادات المنظومة"
+              className={`p-1.5 rounded-md transition cursor-pointer ${
+                activeSection === 'settings'
+                  ? 'text-slate-900 bg-slate-200 font-bold'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+              aria-label="الإعدادات"
+            >
+              <Settings className="w-4 h-4" />
+            </button>
+          )}
 
           {/* Logout Icon Button */}
           <button
@@ -300,7 +295,7 @@ export default function App() {
       <div className="flex flex-1 relative overflow-x-hidden w-full max-w-full">
         {/* Light Minimal Sidebar */}
         <Sidebar
-          currentSection={currentSection}
+          currentSection={activeSection}
           onSelectSection={(sec) => {
             changeSection(sec);
             if (sec !== 'weekly_settlements') {
@@ -316,6 +311,8 @@ export default function App() {
           onCloseDesktop={() => setIsSidebarOpenDesktop(false)}
           pendingExpensesCount={pendingExpensesCount}
           onOpenExternalWeekly={() => changeSection('external_weekly')}
+          allowedSections={access.sections}
+          userLabel={access.displayName || access.email || ''}
         />
 
         {/* Dynamic Content Area */}
@@ -329,17 +326,17 @@ export default function App() {
                 title="الصفحة الرئيسية"
                 aria-label="الرئيسية"
                 className={`p-1.5 rounded-md transition cursor-pointer ${
-                  currentSection === 'home'
+                  activeSection === 'home'
                     ? 'text-slate-900 bg-slate-100 font-bold'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
                 <Home className="w-4 h-4" />
               </button>
-              {currentSection !== 'home' && sectionTitles[currentSection] && (
+              {activeSection !== 'home' && sectionTitles[activeSection] && (
                 <>
                   <div className="h-4 w-[1px] bg-slate-200" />
-                  <span className="text-sm font-semibold text-slate-700">{sectionTitles[currentSection]}</span>
+                  <span className="text-sm font-semibold text-slate-700">{sectionTitles[activeSection]}</span>
                 </>
               )}
             </div>
@@ -354,33 +351,36 @@ export default function App() {
               <div className="h-4 w-[1px] bg-slate-200" />
 
               {/* Pen Button for blank document */}
-              <button
-                onClick={() => setIsFreeDocModalOpen(true)}
-                className={`p-1.5 rounded-md transition cursor-pointer ${
-                  isFreeDocModalOpen
-                    ? 'text-slate-900 bg-slate-200'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                }`}
-                title="محرر وطباعة ورقة العمل"
-                aria-label="محرر وطباعة"
-              >
-                <PenLine className="w-4 h-4" />
-              </button>
-
+              {access.isAdmin && (
+                <button
+                  onClick={() => setIsFreeDocModalOpen(true)}
+                  className={`p-1.5 rounded-md transition cursor-pointer ${
+                    isFreeDocModalOpen
+                      ? 'text-slate-900 bg-slate-200'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  }`}
+                  title="محرر وطباعة ورقة العمل"
+                  aria-label="محرر وطباعة"
+                >
+                  <PenLine className="w-4 h-4" />
+                </button>
+              )}
 
               {/* Settings Icon Button */}
-              <button
-                onClick={() => changeSection('settings')}
-                className={`p-1.5 rounded-md transition cursor-pointer ${
-                  currentSection === 'settings'
-                    ? 'text-slate-900 bg-slate-200 font-bold'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                }`}
-                title="إعدادات المنظومة"
-                aria-label="الإعدادات"
-              >
-                <Settings className="w-4 h-4" />
-              </button>
+              {access.can('settings') && (
+                <button
+                  onClick={() => changeSection('settings')}
+                  className={`p-1.5 rounded-md transition cursor-pointer ${
+                    activeSection === 'settings'
+                      ? 'text-slate-900 bg-slate-200 font-bold'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  }`}
+                  title="إعدادات المنظومة"
+                  aria-label="الإعدادات"
+                >
+                  <Settings className="w-4 h-4" />
+                </button>
+              )}
 
               {/* Logout Icon Button */}
               <button
@@ -395,9 +395,9 @@ export default function App() {
           </div>
 
           {/* View Content */}
-          <div className="flex-1 p-5 sm:p-7 max-w-7xl w-full mx-auto" key={`${currentSection}-${refreshTrigger}`}>
+          <div className="flex-1 p-5 sm:p-7 max-w-7xl w-full mx-auto" key={`${activeSection}-${refreshTrigger}`}>
             <Suspense fallback={<SectionLoading />}>
-            {currentSection === 'home' && (
+            {activeSection === 'home' && (
               <HomeQuickView
                 onNavigate={(sec) => {
                   changeSection(sec);
@@ -409,35 +409,35 @@ export default function App() {
               />
             )}
 
-            {currentSection === 'trip_booking' && <TripBookingView />}
+            {activeSection === 'trip_booking' && <TripBookingView />}
 
-            {currentSection === 'student_dispatch' && <StudentDispatchView />}
+            {activeSection === 'student_dispatch' && <StudentDispatchView />}
 
-            {currentSection === 'universities' && <UniversitiesView />}
+            {activeSection === 'universities' && <UniversitiesView />}
 
-            {currentSection === 'fuel_station' && <FuelStationView />}
+            {activeSection === 'fuel_station' && <FuelStationView />}
 
-            {currentSection === 'drivers' && (
+            {activeSection === 'drivers' && (
               <DriversView onNavigateToWeekly={handleNavigateToWeekly} />
             )}
 
-            {currentSection === 'weekly_settlements' && (
+            {activeSection === 'weekly_settlements' && (
               <WeeklySettlementView initialDriverId={selectedDriverForWeekly} />
             )}
 
-            {currentSection === 'external_weekly' && <ExternalWeeklySettlementView />}
+            {activeSection === 'external_weekly' && <ExternalWeeklySettlementView />}
 
-            {currentSection === 'driver_expenses' && <DriverExpensesView />}
+            {activeSection === 'driver_expenses' && <DriverExpensesView />}
 
-            {currentSection === 'hotels' && <HotelsView />}
+            {activeSection === 'hotels' && <HotelsView />}
 
-            {currentSection === 'maintenance' && <MaintenanceView />}
+            {activeSection === 'maintenance' && <MaintenanceView />}
 
-            {currentSection === 'wallet' && <WalletView />}
+            {activeSection === 'wallet' && <WalletView />}
 
-            {currentSection === 'reports' && <ReportsView />}
+            {activeSection === 'reports' && <ReportsView />}
 
-            {currentSection === 'settings' && <SettingsView />}
+            {activeSection === 'settings' && <SettingsView />}
             </Suspense>
           </div>
 
@@ -470,5 +470,13 @@ export default function App() {
         </Suspense>
       )}
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AccessProvider>
+      <AppShell />
+    </AccessProvider>
   );
 }

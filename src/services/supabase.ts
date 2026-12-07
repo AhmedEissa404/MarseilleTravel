@@ -362,8 +362,11 @@ function initSupabaseClient(): SupabaseClient | null {
   try {
     return createClient(config.url, config.anonKey, {
       auth: {
-        persistSession: false,
-        autoRefreshToken: false,
+        // The session has to survive a reload and a phone going to sleep,
+        // otherwise the user signs in again every time he opens the app.
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
       },
     });
   } catch (e) {
@@ -1057,8 +1060,6 @@ create index if not exists idx_weekly_settlements_driver on weekly_settlements(d
 create index if not exists idx_weekly_settlements_range on weekly_settlements(start_date, end_date);
 
 alter table if exists weekly_settlements enable row level security;
-drop policy if exists "Allow all for weekly_settlements" on weekly_settlements;
-create policy "Allow all for weekly_settlements" on weekly_settlements for all using (true) with check (true);
 `;
 
 /**
@@ -1603,60 +1604,10 @@ alter table if exists fuel_station_oil_entries enable row level security;
 alter table if exists sync_logs enable row level security;
 alter table if exists app_settings enable row level security;
 
--- السماح الكامل بالقراءة والإضافة والتعديل والحذف لكافة الجداول
-drop policy if exists "Allow all for universities" on universities;
-create policy "Allow all for universities" on universities for all using (true) with check (true);
-
-drop policy if exists "Allow all for drivers" on drivers;
-create policy "Allow all for drivers" on drivers for all using (true) with check (true);
-
-drop policy if exists "Allow all for vehicles" on vehicles;
-create policy "Allow all for vehicles" on vehicles for all using (true) with check (true);
-
-drop policy if exists "Allow all for operations" on operations;
-create policy "Allow all for operations" on operations for all using (true) with check (true);
-
-drop policy if exists "Allow all for driver_expenses" on driver_expenses;
-create policy "Allow all for driver_expenses" on driver_expenses for all using (true) with check (true);
-
-drop policy if exists "Allow all for maintenance" on maintenance;
-create policy "Allow all for maintenance" on maintenance for all using (true) with check (true);
-
-drop policy if exists "Allow all for invoices" on invoices;
-create policy "Allow all for invoices" on invoices for all using (true) with check (true);
-
-drop policy if exists "Allow all for wallet_transactions" on wallet_transactions;
-create policy "Allow all for wallet_transactions" on wallet_transactions for all using (true) with check (true);
-
-drop policy if exists "Allow all for driver_payments" on driver_payments;
-create policy "Allow all for driver_payments" on driver_payments for all using (true) with check (true);
-
-drop policy if exists "Allow all for weekly_settlements" on weekly_settlements;
-create policy "Allow all for weekly_settlements" on weekly_settlements for all using (true) with check (true);
-
-drop policy if exists "Allow all for hotel_work" on hotel_work;
-create policy "Allow all for hotel_work" on hotel_work for all using (true) with check (true);
-
-drop policy if exists "Allow all for hotel_fuel" on hotel_fuel;
-create policy "Allow all for hotel_fuel" on hotel_fuel for all using (true) with check (true);
-
-drop policy if exists "Allow all for hotel_vehicle_expenses" on hotel_vehicle_expenses;
-create policy "Allow all for hotel_vehicle_expenses" on hotel_vehicle_expenses for all using (true) with check (true);
-
-drop policy if exists "Allow all for fuel_station_settings" on fuel_station_settings;
-create policy "Allow all for fuel_station_settings" on fuel_station_settings for all using (true) with check (true);
-
-drop policy if exists "Allow all for fuel_station_payments" on fuel_station_payments;
-create policy "Allow all for fuel_station_payments" on fuel_station_payments for all using (true) with check (true);
-
-drop policy if exists "Allow all for fuel_station_oil_entries" on fuel_station_oil_entries;
-create policy "Allow all for fuel_station_oil_entries" on fuel_station_oil_entries for all using (true) with check (true);
-
-drop policy if exists "Allow all for sync_logs" on sync_logs;
-create policy "Allow all for sync_logs" on sync_logs for all using (true) with check (true);
-
-drop policy if exists "Allow all for app_settings" on app_settings;
-create policy "Allow all for app_settings" on app_settings for all using (true) with check (true);
+-- الجداول هنا مقفولة (RLS مفعّل بدون أي سياسة).
+-- الوصول نفسه معرّف في ملفين منفصلين في مجلد supabase:
+--   01_access_control_additive.sql  ثم  02_access_control_policies.sql
+-- من غير تشغيلهم، التطبيق مش هيشوف أي بيانات.
 
 -- ==============================================================================
 -- تعليقات توضيحية للأعمدة الرئيسية (Database Column Comments)
@@ -1693,8 +1644,6 @@ create table if not exists external_weekly_settlements (
 
 -- سياسات الأمان والفهارس لجدول سيارات الخارج
 alter table if exists external_weekly_settlements enable row level security;
-drop policy if exists "Allow all for external_weekly_settlements" on external_weekly_settlements;
-create policy "Allow all for external_weekly_settlements" on external_weekly_settlements for all using (true) with check (true);
 create index if not exists idx_external_weekly_settlements_updated on external_weekly_settlements(updated_at desc);
 
 COMMENT ON TABLE external_weekly_settlements IS 'كشف حساب وتصفية تشغيل سيارات الخارج الأسبوعي';
