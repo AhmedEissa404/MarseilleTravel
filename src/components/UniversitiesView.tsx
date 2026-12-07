@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { getWriteQueueSnapshot } from '../services/supabase';
 import { toLocalDateString } from '../utils/dates';
 import {
   Vehicle,
@@ -15,6 +14,10 @@ import {
   updateOperation,
   deleteOperation,
   deduplicateOperations,
+  beginWrite,
+  writeOutcome,
+  savedNotice,
+  deletedNotice,
   STORAGE_KEYS,
   subscribeDataChanged,
 } from '../services/database';
@@ -459,6 +462,7 @@ export default function UniversitiesView() {
 
     setIsSavingInline(true);
     try {
+      const mark = beginWrite();
       const created = await createOperation(opData);
       setIsInlineAdding(false);
       if (created) {
@@ -466,13 +470,10 @@ export default function UniversitiesView() {
       } else {
         await loadData();
       }
-      const queued = getWriteQueueSnapshot().pending > 0;
       setTableNotice(
-        queued
-          ? 'تم الحفظ على الجهاز فقط — لم يصل للسحابة بعد، هيتبعت لوحده أول ما النت يرجع'
-          : 'تم حفظ التشغيلة بنجاح في الجدول'
+        savedNotice('تم حفظ التشغيلة بنجاح في الجدول', writeOutcome(mark))
       );
-      setTimeout(() => setTableNotice(''), 3500);
+      setTimeout(() => setTableNotice(''), 4000);
     } catch (err) {
       console.error('Error saving inline add:', err);
       setTableNotice(err instanceof Error ? err.message : 'تعذر حفظ التشغيلة');
@@ -542,14 +543,15 @@ export default function UniversitiesView() {
     }
 
     setIsSavingInline(true);
+    const mark = beginWrite();
     try {
       await updateOperation(opId, opData);
       setEditingOpId(null);
       setOperations((prev) =>
         prev.map((o) => (o.id === opId ? { ...o, ...opData } : o))
       );
-      setTableNotice('تم تحديث السطر وحفظ التعديلات');
-      setTimeout(() => setTableNotice(''), 3500);
+      setTableNotice(savedNotice('تم تحديث السطر وحفظ التعديلات', writeOutcome(mark)));
+      setTimeout(() => setTableNotice(''), 4000);
     } catch (err) {
       console.error('Error saving inline edit:', err);
       setTableNotice(err instanceof Error ? err.message : 'تعذر حفظ التعديل');
@@ -568,6 +570,7 @@ export default function UniversitiesView() {
     if (!opToDelete) return;
     const targetId = opToDelete.id;
     setIsDeletingOp(true);
+    const mark = beginWrite();
     // Optimistic removal
     setOperations((prev) => prev.filter((o) => o.id !== targetId));
     setOpToDelete(null);
@@ -575,6 +578,8 @@ export default function UniversitiesView() {
     try {
       await deleteOperation(targetId);
       await loadData();
+      setTableNotice(deletedNotice('تم حذف التشغيلة', writeOutcome(mark)));
+      setTimeout(() => setTableNotice(''), 4000);
     } catch (err) {
       console.error('Error deleting operation:', err);
       await loadData();

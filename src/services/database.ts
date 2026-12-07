@@ -12,6 +12,8 @@ import {
   isSupabaseConnectionOffline,
   markSupabaseOffline,
   runPagedQuery,
+  getQueuedWriteCount,
+  enqueueWrite,
 } from './supabase';
 import {
   University,
@@ -33,6 +35,40 @@ import {
   FuelStationOilEntry,
   FuelStationSettings,
 } from '../types';
+
+/* =========================================================================
+   WRITE OUTCOME
+   A write that cannot reach the cloud is saved on the device and parked in the
+   retry queue. It is not lost, but it is also not saved: the screen has to say
+   which of the two happened instead of showing «تم» for both.
+   ========================================================================= */
+
+/** Take this before a write, and hand it to writeOutcome right after it. */
+export function beginWrite(): number {
+  return getQueuedWriteCount();
+}
+
+export type WriteOutcome = 'cloud' | 'queued';
+
+/** Whether the write that just finished reached the cloud or was parked. */
+export function writeOutcome(marker: number): WriteOutcome {
+  return getQueuedWriteCount() > marker ? 'queued' : 'cloud';
+}
+
+export const QUEUED_SAVE_NOTICE =
+  'اتحفظ على الجهاز — لسه ما وصلش للسحابة، هيتعاد لوحده أول ما النت يرجع';
+export const QUEUED_DELETE_NOTICE =
+  'اتشال من عندك — لسه ما اتشالش من السحابة، هيتمسح لوحده أول ما النت يرجع';
+
+/** The line a screen shows after a save: the real success, or the queued truth. */
+export function savedNotice(successText: string, outcome: WriteOutcome): string {
+  return outcome === 'queued' ? QUEUED_SAVE_NOTICE : successText;
+}
+
+/** The line a screen shows after a delete. */
+export function deletedNotice(successText: string, outcome: WriteOutcome): string {
+  return outcome === 'queued' ? QUEUED_DELETE_NOTICE : successText;
+}
 import { normalizeArabicText } from '../utils/arabic';
 import { toNumber } from '../utils/numbers';
 import { toLocalDateString } from '../utils/dates';
@@ -1669,21 +1705,37 @@ export async function updateOperation(
   return index !== -1 ? list[index] : null;
 }
 
+/**
+ * Deletes an operation.
+ *
+ * Returns whether the cloud confirmed the delete. A delete that only happened
+ * on this device is parked in the retry queue, and the screen must not present
+ * it as done.
+ */
 export async function deleteOperation(id: string): Promise<boolean> {
   const list = getLocal<Operation>(STORAGE_KEYS.OPERATIONS);
   const filtered = list.filter((o) => o.id !== id);
   setLocal(STORAGE_KEYS.OPERATIONS, filtered, true);
 
   const client = getActiveClient();
+  let confirmed = true;
   if (isSupabaseConfigured() && client) {
-    try {
-      await safeSupabaseDelete('operations', id);
-    } catch (err) {
-      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    if (isSupabaseConnectionOffline()) {
+      // The cloud is unreachable right now: park the delete instead of losing it.
+      enqueueWrite({ table: 'operations', op: 'delete', targetId: id });
+      confirmed = false;
+    } else {
+      try {
+        const { success } = await safeSupabaseDelete('operations', id);
+        confirmed = success;
+      } catch (err) {
+        if (isNetworkOrFetchError(err)) markSupabaseOffline();
+        confirmed = false;
+      }
     }
   }
 
-  return true;
+  return confirmed;
 }
 
 /* =========================================================================
@@ -1874,11 +1926,19 @@ export async function deleteDriverExpense(id: string): Promise<boolean> {
   setLocal(STORAGE_KEYS.DRIVER_EXPENSES, filtered);
 
   const client = getActiveClient();
+  let confirmed = true;
   if (isSupabaseConfigured() && client) {
-    try {
-      await safeSupabaseDelete('driver_expenses', id);
-    } catch (err) {
-      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    if (isSupabaseConnectionOffline()) {
+      enqueueWrite({ table: 'driver_expenses', op: 'delete', targetId: id });
+      confirmed = false;
+    } else {
+      try {
+        const { success } = await safeSupabaseDelete('driver_expenses', id);
+        confirmed = success;
+      } catch (err) {
+        if (isNetworkOrFetchError(err)) markSupabaseOffline();
+        confirmed = false;
+      }
     }
   }
 
@@ -1886,7 +1946,7 @@ export async function deleteDriverExpense(id: string): Promise<boolean> {
     window.dispatchEvent(new CustomEvent('marsilia-expenses-changed'));
   }
 
-  return true;
+  return confirmed;
 }
 
 export async function getPendingDriverExpensesCount(): Promise<number> {
@@ -2441,18 +2501,26 @@ export async function updateWalletTransaction(
 
 export async function deleteWalletTransaction(id: string): Promise<boolean> {
   const client = getActiveClient();
-  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
-    try {
-      await safeSupabaseDelete('wallet_transactions', id);
-    } catch (err) {
-      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+  let confirmed = true;
+  if (isSupabaseConfigured() && client) {
+    if (isSupabaseConnectionOffline()) {
+      enqueueWrite({ table: 'wallet_transactions', op: 'delete', targetId: id });
+      confirmed = false;
+    } else {
+      try {
+        const { success } = await safeSupabaseDelete('wallet_transactions', id);
+        confirmed = success;
+      } catch (err) {
+        if (isNetworkOrFetchError(err)) markSupabaseOffline();
+        confirmed = false;
+      }
     }
   }
 
   const list = getLocal<WalletTransaction>(STORAGE_KEYS.WALLET_TRANSACTIONS);
   const filtered = list.filter((w) => w.id !== id);
   setLocal(STORAGE_KEYS.WALLET_TRANSACTIONS, filtered, true);
-  return true;
+  return confirmed;
 }
 
 /* =========================================================================
@@ -2615,18 +2683,26 @@ export async function updateDriverPayment(
 
 export async function deleteDriverPayment(id: string): Promise<boolean> {
   const client = getActiveClient();
-  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
-    try {
-      await safeSupabaseDelete('driver_payments', id);
-    } catch (err) {
-      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+  let confirmed = true;
+  if (isSupabaseConfigured() && client) {
+    if (isSupabaseConnectionOffline()) {
+      enqueueWrite({ table: 'driver_payments', op: 'delete', targetId: id });
+      confirmed = false;
+    } else {
+      try {
+        const { success } = await safeSupabaseDelete('driver_payments', id);
+        confirmed = success;
+      } catch (err) {
+        if (isNetworkOrFetchError(err)) markSupabaseOffline();
+        confirmed = false;
+      }
     }
   }
 
   const list = getLocal<DriverPayment>(STORAGE_KEYS.DRIVER_PAYMENTS, []);
   const filtered = list.filter((p) => p.id !== id);
   setLocal(STORAGE_KEYS.DRIVER_PAYMENTS, filtered, true);
-  return true;
+  return confirmed;
 }
 
 /* =========================================================================

@@ -70,9 +70,12 @@ export function getEffectiveSupabaseConfig(): {
     };
   }
 
-  const rawEnvUrl = import.meta.env.VITE_SUPABASE_URL || '';
+  // `import.meta.env` is only defined under Vite. Outside a bundler (the test
+  // runner, a plain node script) reading it directly throws, so read it safely.
+  const env = ((import.meta as any).env || {}) as Record<string, string | undefined>;
+  const rawEnvUrl = env.VITE_SUPABASE_URL || '';
   const cleanedEnvUrl = cleanSupabaseUrl(rawEnvUrl);
-  const envKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+  const envKey = (env.VITE_SUPABASE_ANON_KEY || '').trim();
   const placeholder = isPlaceholderConfig(cleanedEnvUrl, envKey);
 
   return {
@@ -199,6 +202,33 @@ export function getWriteQueueEventName(): string {
   return WRITE_QUEUE_EVENT;
 }
 
+const WRITE_QUEUE_SEQ_KEY = 'marsilia_write_queue_seq';
+
+/**
+ * How many writes this browser has had to park in the retry queue, ever.
+ *
+ * A write that moves this number did not reach the cloud: it is saved on the
+ * device and will be replayed. Screens read it before a save and after it, so
+ * they can say that instead of «تم».
+ */
+export function getQueuedWriteCount(): number {
+  try {
+    if (typeof localStorage === 'undefined') return 0;
+    return Number(localStorage.getItem(WRITE_QUEUE_SEQ_KEY) || 0) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function bumpQueuedWriteCount(): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(WRITE_QUEUE_SEQ_KEY, String(getQueuedWriteCount() + 1));
+  } catch {
+    // Storage refused: the queue itself could not be written either, so there is nothing to report.
+  }
+}
+
 /**
  * Park a write that could not reach Supabase so it can be replayed later.
  * Repeated edits to the same row collapse into one entry, and a queued delete
@@ -239,6 +269,7 @@ export function enqueueWrite(entry: {
     lastError,
   });
 
+  bumpQueuedWriteCount();
   persistWriteQueue(next);
   console.warn(`[WriteQueue] Queued ${entry.op} on ${entry.table} (${lastError}).`);
 }
