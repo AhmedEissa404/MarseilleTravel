@@ -18,17 +18,62 @@
 
 /* Custom Print / PDF Generator Styling */
 @media print {
+  @page {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+
   .no-print {
     display: none !important;
   }
   .print-only {
     display: block !important;
   }
+
+  /* Keep the coloured cells that tell the columns apart (driver pay, net, warnings).
+     Without this the browser drops every background colour and the table prints as
+     one flat block. */
+  html,
+  body,
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* The app is built around sticky bars and a sticky totals row. On paper they float
+     over the rows underneath instead of sitting at the edge of the page. */
+  .sticky,
+  [class*='sticky'] {
+    position: static !important;
+  }
+
+  /* The screen constrains width for the phone; paper is wider. */
+  html,
+  body,
+  #root {
+    overflow: visible !important;
+    max-width: none !important;
+    width: auto !important;
+  }
+
+  /* Repeat the header row on every printed page. */
+  thead {
+    display: table-header-group !important;
+  }
+
   tfoot {
     display: table-row-group !important;
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
+
+  tr,
+  img,
+  svg {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
   body {
     background: #ffffff !important;
     color: #000000 !important;

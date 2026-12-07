@@ -713,7 +713,7 @@ export default function UniversitiesView() {
         </div>
 
         {/* Actions: Print PDF (Icon only, wallet style) */}
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap no-print">
           <button
             type="button"
             onClick={handleExportPdf}
@@ -728,13 +728,13 @@ export default function UniversitiesView() {
       </div>
 
       {tableNotice && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold rounded-lg flex items-center gap-2">
+        <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold rounded-lg flex items-center gap-2 no-print">
           <span>{tableNotice}</span>
         </div>
       )}
 
       {/* Vehicle Selector Tabs & Filters */}
-      <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-2xs space-y-3">
+      <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-2xs space-y-3 no-print">
         {/* Vehicles Quick Selector */}
         <div>
           <div className="flex items-center justify-between mb-2">
@@ -914,7 +914,7 @@ export default function UniversitiesView() {
 
       {/* Main Operations Table */}
       <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs">
-        <div className="p-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="p-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs no-print">
           <div className="flex items-center gap-2">
             {/* <span className="font-bold text-slate-700">كشف تشغيل:</span> */}
             <span className="font-black text-slate-900">
@@ -1870,7 +1870,7 @@ export default function UniversitiesView() {
         </div>
 
         {/* Pagination Toolbar */}
-        <div className="p-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs select-none">
+        <div className="p-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs select-none no-print">
           <div className="flex items-center gap-1.5 text-slate-600">
             <span>عرض</span>
             <span className="font-bold text-slate-900 font-mono">
