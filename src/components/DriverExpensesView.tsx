@@ -12,6 +12,8 @@ import {
   deleteDriverPayment,
   getDrivers,
   getVehicles,
+  STORAGE_KEYS,
+  subscribeDataChanged,
 } from '../services/database';
 import {
   formatCurrency,
@@ -90,10 +92,14 @@ export default function DriverExpensesView() {
     loadData();
     const handleChanged = () => loadData();
     window.addEventListener('marsilia-expenses-changed', handleChanged);
-    window.addEventListener('marsilia_data_changed', handleChanged);
+    // Only the tables this screen reads.
+    const unsubscribeDataChanged = subscribeDataChanged(
+      [STORAGE_KEYS.DRIVER_EXPENSES, STORAGE_KEYS.DRIVER_PAYMENTS, STORAGE_KEYS.DRIVERS, STORAGE_KEYS.VEHICLES],
+      handleChanged
+    );
     return () => {
       window.removeEventListener('marsilia-expenses-changed', handleChanged);
-      window.removeEventListener('marsilia_data_changed', handleChanged);
+      unsubscribeDataChanged();
     };
   }, []);
 

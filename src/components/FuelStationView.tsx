@@ -21,6 +21,8 @@ import {
   createFuelStationOilEntry,
   updateFuelStationOilEntry,
   deleteFuelStationOilEntry,
+  STORAGE_KEYS,
+  subscribeDataChanged,
 } from '../services/database';
 import {
   formatCurrency,
@@ -135,10 +137,20 @@ export default function FuelStationView() {
 
     const handleUpdate = () => loadAllData();
     window.addEventListener('marsilia-fuel-station-changed', handleUpdate);
-    window.addEventListener('marsilia_data_changed', handleUpdate);
+    // Only the tables this screen reads.
+    const unsubscribeDataChanged = subscribeDataChanged(
+      [
+        STORAGE_KEYS.FUEL_STATION_PAYMENTS,
+        STORAGE_KEYS.FUEL_STATION_OIL,
+        STORAGE_KEYS.FUEL_STATION_SETTINGS,
+        STORAGE_KEYS.DRIVERS,
+        STORAGE_KEYS.VEHICLES,
+      ],
+      handleUpdate
+    );
     return () => {
       window.removeEventListener('marsilia-fuel-station-changed', handleUpdate);
-      window.removeEventListener('marsilia_data_changed', handleUpdate);
+      unsubscribeDataChanged();
     };
   }, []);
 

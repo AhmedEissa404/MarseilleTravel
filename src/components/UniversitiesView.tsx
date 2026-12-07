@@ -15,6 +15,8 @@ import {
   updateOperation,
   deleteOperation,
   deduplicateOperations,
+  STORAGE_KEYS,
+  subscribeDataChanged,
 } from '../services/database';
 import {
   formatCurrency,
@@ -126,8 +128,11 @@ export default function UniversitiesView() {
     const handleDataChanged = () => {
       loadData();
     };
-    window.addEventListener('marsilia_data_changed', handleDataChanged);
-    return () => window.removeEventListener('marsilia_data_changed', handleDataChanged);
+    // Only the tables this screen reads.
+    return subscribeDataChanged(
+      [STORAGE_KEYS.OPERATIONS, STORAGE_KEYS.DRIVERS, STORAGE_KEYS.VEHICLES, STORAGE_KEYS.UNIVERSITIES],
+      handleDataChanged
+    );
   }, []);
 
   useEffect(() => {

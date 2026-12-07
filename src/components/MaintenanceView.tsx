@@ -9,6 +9,8 @@ import {
   getVehicles,
   createVehicle,
   getDrivers,
+  STORAGE_KEYS,
+  subscribeDataChanged,
 } from '../services/database';
 import {
   formatCurrency,
@@ -68,8 +70,11 @@ export default function MaintenanceView() {
     const handleDataChanged = () => {
       loadData();
     };
-    window.addEventListener('marsilia_data_changed', handleDataChanged);
-    return () => window.removeEventListener('marsilia_data_changed', handleDataChanged);
+    // Only the tables this screen reads: a save elsewhere no longer reloads it.
+    return subscribeDataChanged(
+      [STORAGE_KEYS.MAINTENANCE, STORAGE_KEYS.VEHICLES, STORAGE_KEYS.DRIVERS],
+      handleDataChanged
+    );
   }, []);
 
   const handleOpenAdd = (preselectedVehId?: string) => {

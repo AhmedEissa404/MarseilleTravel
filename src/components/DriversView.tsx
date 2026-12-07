@@ -14,6 +14,8 @@ import {
   getOperations,
   getDriverExpenses,
   getDriverPayments,
+  STORAGE_KEYS,
+  subscribeDataChanged,
 } from '../services/database';
 import { formatCurrency, normalizeArabicText } from '../utils/arabic';
 import ConfirmModal from './ConfirmModal';
@@ -153,8 +155,17 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
   useEffect(() => {
     loadData();
     const handleUpdate = () => loadData();
-    window.addEventListener('marsilia_data_changed', handleUpdate);
-    return () => window.removeEventListener('marsilia_data_changed', handleUpdate);
+    // Only the tables this screen reads.
+    return subscribeDataChanged(
+      [
+        STORAGE_KEYS.DRIVERS,
+        STORAGE_KEYS.VEHICLES,
+        STORAGE_KEYS.DRIVER_EXPENSES,
+        STORAGE_KEYS.DRIVER_PAYMENTS,
+        STORAGE_KEYS.OPERATIONS,
+      ],
+      handleUpdate
+    );
   }, []);
 
   // Open Driver Modal
