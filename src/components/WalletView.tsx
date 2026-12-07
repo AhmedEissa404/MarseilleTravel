@@ -38,6 +38,9 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
   const [isPeriodPickerOpen, setIsPeriodPickerOpen] = useState(false);
   const [filterType, setFilterType] = useState<'all' | 'in' | 'out'>('all');
   const [searchTerm, setSearchTerm] = useState('');
+  // The table draws a page at a time: a year of movements would otherwise be
+  // thousands of rows in the browser at once, which is what makes it crawl.
+  const [visibleRows, setVisibleRows] = useState(200);
 
   // Modal State (Add & Edit)
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -558,6 +561,21 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
           </div>
         </div>
 
+        {listWithBalances.length > visibleRows && (
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-bold text-slate-700 no-print">
+            <span>
+              بيظهر أول {visibleRows} سطر من {listWithBalances.length}. الأرصدة والتقارير بتتحسب على كل الحركات.
+            </span>
+            <button
+              type="button"
+              onClick={() => setVisibleRows((count) => count + 200)}
+              className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white cursor-pointer transition"
+            >
+              عرض 200 كمان
+            </button>
+          </div>
+        )}
+
         <div className="overflow-x-auto">
           <table className="w-full text-right border-collapse text-xs">
             <thead>
@@ -579,7 +597,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
                   </td>
                 </tr>
               ) : (
-                listWithBalances.map((item) => {
+                listWithBalances.slice(0, visibleRows).map((item) => {
                   const isCredit = item.isCredit;
                   return (
                     <tr key={item.id} className="hover:bg-slate-50/70 transition">
