@@ -165,7 +165,7 @@ const MONEY_CACHE_KEYS = new Set<string>([
   STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES,
 ]);
 
-function cacheTtlFor(key: string): number {
+export function cacheTtlFor(key: string): number {
   return MONEY_CACHE_KEYS.has(key) ? MONEY_CACHE_TTL_MS : CACHE_TTL_MS;
 }
 
