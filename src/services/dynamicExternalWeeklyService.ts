@@ -325,9 +325,10 @@ export function calculateDynamicExternalSummary(data: DynamicExternalWeeklyData)
 
   if (data.expenses && data.expenses.length > 0) {
     data.expenses.forEach((item) => {
-      const isMeeting =
-        item.isMeeting ??
-        (item.description.includes('مقابل') || item.description.includes('مقابله'));
+      // The row's own type decides, and nothing else. A description that happens
+      // to contain the word «مقابل» used to move a row into the meetings column
+      // and change the report, which is a silent change to his numbers.
+      const isMeeting = Boolean(item.isMeeting);
       const amt = Number(item.totalAmount) || 0;
       if (isMeeting) {
         totalMeetingsOnly += amt;
@@ -1020,6 +1021,8 @@ export function consolidateWeeks(
       week.expenses.forEach((item) => {
         const desc = item.description.trim();
         if (!desc) return;
+        // Legacy weeks saved before the row carried its own type: the word is
+        // the only signal those rows have, so it is read here and only here.
         const isMeeting = Boolean(item.isMeeting) || desc.includes('مقابل') || desc.includes('مقابله');
         const amt = Number(item.totalAmount) || 0;
         if (!expensesMap.has(desc)) {
@@ -1043,6 +1046,8 @@ export function consolidateWeeks(
       allEntries.forEach((entry) => {
         const desc = entry.description.trim();
         if (!desc) return;
+        // Same as above: the explicit type first, the word only for weeks saved
+        // before the type existed.
         const isMeeting = entry.isMeeting || desc.includes('مقابل') || desc.includes('مقابله');
         const amt = Number(entry.amount) || 0;
         if (!expensesMap.has(desc)) {
