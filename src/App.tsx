@@ -1,29 +1,41 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import Sidebar, { NavSection } from './components/Sidebar';
 import Login from './components/Login';
 import Footer from './components/Footer';
 import HomeQuickView from './components/HomeQuickView';
-import UniversitiesView from './components/UniversitiesView';
-import DriversView from './components/DriversView';
-import DriverExpensesView from './components/DriverExpensesView';
-import MaintenanceView from './components/MaintenanceView';
-import WalletView from './components/WalletView';
-import WeeklySettlementView from './components/WeeklySettlementView';
-import HotelsView from './components/HotelsView';
-import ReportsView from './components/ReportsView';
-import SettingsView from './components/SettingsView';
-import FuelStationView from './components/FuelStationView';
 import OfflineIndicator from './components/OfflineIndicator';
-import CompanyDocumentModal from './components/CompanyDocumentModal';
-import SupabaseConnectModal from './components/SupabaseConnectModal';
-import ExternalWeeklySettlementModal from './components/ExternalWeeklySettlementModal';
-import ExternalWeeklySettlementView from './components/ExternalWeeklySettlementView';
-import ManagerDashboardView from './components/ManagerDashboardView';
-import StudentDispatchView from './components/StudentDispatchView';
-import TripBookingView from './components/TripBookingView';
 import { formatDateArabic, getTodayString } from './utils/arabic';
 import { getPendingDriverExpensesCount } from './services/database';
 import { Settings, LogOut, PenLine, Home, Menu } from 'lucide-react';
+
+// Every section is its own chunk: the app used to ship one 2.5 MB file, so opening
+// the home screen meant downloading the reports, the hotels and the settings code
+// too. Each view now loads the first time it is opened, and stays loaded after.
+const UniversitiesView = lazy(() => import('./components/UniversitiesView'));
+const DriversView = lazy(() => import('./components/DriversView'));
+const DriverExpensesView = lazy(() => import('./components/DriverExpensesView'));
+const MaintenanceView = lazy(() => import('./components/MaintenanceView'));
+const WalletView = lazy(() => import('./components/WalletView'));
+const WeeklySettlementView = lazy(() => import('./components/WeeklySettlementView'));
+const HotelsView = lazy(() => import('./components/HotelsView'));
+const ReportsView = lazy(() => import('./components/ReportsView'));
+const SettingsView = lazy(() => import('./components/SettingsView'));
+const FuelStationView = lazy(() => import('./components/FuelStationView'));
+const ExternalWeeklySettlementView = lazy(() => import('./components/ExternalWeeklySettlementView'));
+const ManagerDashboardView = lazy(() => import('./components/ManagerDashboardView'));
+const StudentDispatchView = lazy(() => import('./components/StudentDispatchView'));
+const TripBookingView = lazy(() => import('./components/TripBookingView'));
+const CompanyDocumentModal = lazy(() => import('./components/CompanyDocumentModal'));
+const SupabaseConnectModal = lazy(() => import('./components/SupabaseConnectModal'));
+
+function SectionLoading() {
+  return (
+    <div className="flex items-center justify-center gap-2 py-16 text-sm font-bold text-slate-500">
+      <span className="w-4 h-4 rounded-full border-2 border-slate-300 border-t-slate-700 animate-spin" />
+      <span>جاري التحميل…</span>
+    </div>
+  );
+}
 
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
@@ -165,7 +177,11 @@ export default function App() {
   }
 
   if (userRole === 'manager') {
-    return <ManagerDashboardView onLogout={handleLogout} />;
+    return (
+      <Suspense fallback={<SectionLoading />}>
+        <ManagerDashboardView onLogout={handleLogout} />
+      </Suspense>
+    );
   }
 
   const todayFormatted = formatDateArabic(getTodayString());
@@ -381,6 +397,7 @@ export default function App() {
 
           {/* View Content */}
           <div className="flex-1 p-5 sm:p-7 max-w-7xl w-full mx-auto" key={`${currentSection}-${refreshTrigger}`}>
+            <Suspense fallback={<SectionLoading />}>
             {currentSection === 'home' && (
               <HomeQuickView
                 onNavigate={(sec) => {
@@ -422,6 +439,7 @@ export default function App() {
             {currentSection === 'reports' && <ReportsView />}
 
             {currentSection === 'settings' && <SettingsView />}
+            </Suspense>
           </div>
 
           {/* Clean Muted Footer */}
@@ -433,23 +451,25 @@ export default function App() {
       <OfflineIndicator />
 
 
-      {/* Free Company Document & Official Sheet Modal */}
-      <CompanyDocumentModal
-        isOpen={isFreeDocModalOpen}
-        onClose={() => setIsFreeDocModalOpen(false)}
-      />
+      {/* Free Company Document & Official Sheet Modal - only loaded when opened */}
+      {isFreeDocModalOpen && (
+        <Suspense fallback={null}>
+          <CompanyDocumentModal
+            isOpen={isFreeDocModalOpen}
+            onClose={() => setIsFreeDocModalOpen(false)}
+          />
+        </Suspense>
+      )}
 
-      {/* Supabase Cloud Connection & Sync Modal */}
-      <SupabaseConnectModal
-        isOpen={isSupabaseModalOpen}
-        onClose={() => setIsSupabaseModalOpen(false)}
-      />
-
-      {/* External Weekly Cars Excel Settlement Modal (Direct Print - Zero DB Storage) */}
-      <ExternalWeeklySettlementModal
-        isOpen={isExternalWeeklyModalOpen}
-        onClose={() => setIsExternalWeeklyModalOpen(false)}
-      />
+      {/* Supabase Cloud Connection & Sync Modal - only loaded when opened */}
+      {isSupabaseModalOpen && (
+        <Suspense fallback={null}>
+          <SupabaseConnectModal
+            isOpen={isSupabaseModalOpen}
+            onClose={() => setIsSupabaseModalOpen(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

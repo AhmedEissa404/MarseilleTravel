@@ -15,6 +15,32 @@ export default defineConfig(() => {
         '@': path.resolve(import.meta.dirname, '.'),
       },
     },
+    build: {
+      // Keep the third-party libraries in their own files so a change to the app
+      // code does not force the browser to download the whole world again, and so
+      // the heavy ones (Excel, charts, PDF) only load with the screen that uses them.
+      rollupOptions: {
+        output: {
+          manualChunks(id: string) {
+            if (!id.includes('node_modules')) return;
+            if (id.includes('xlsx')) return 'vendor-excel';
+            // The whole chart family has to travel together, otherwise one of its
+            // helpers lands in the always-loaded vendor file and drags the charts in.
+            if (
+              /node_modules\/(recharts|react-smooth|victory-vendor|d3-[a-z]+|internmap|decimal\.js-light|fast-equals|tiny-invariant|eventemitter3)/.test(
+                id
+              )
+            ) {
+              return 'vendor-charts';
+            }
+            if (id.includes('jspdf') || id.includes('html2canvas')) return 'vendor-pdf';
+            if (id.includes('@supabase')) return 'vendor-supabase';
+            if (id.includes('lucide-react')) return 'vendor-icons';
+            return 'vendor';
+          },
+        },
+      },
+    },
     server: {
       host: '0.0.0.0',
       port: 3000,
