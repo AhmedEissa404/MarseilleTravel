@@ -64,7 +64,6 @@ export default function App() {
   const [pendingExpensesCount, setPendingExpensesCount] = useState<number>(0);
   const [isFreeDocModalOpen, setIsFreeDocModalOpen] = useState<boolean>(false);
   const [isSupabaseModalOpen, setIsSupabaseModalOpen] = useState<boolean>(false);
-  const [isExternalWeeklyModalOpen, setIsExternalWeeklyModalOpen] = useState<boolean>(false);
 
   useEffect(() => {
     const handleOpenSupabaseModal = () => setIsSupabaseModalOpen(true);

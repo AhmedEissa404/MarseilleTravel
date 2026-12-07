@@ -394,20 +394,6 @@ export function normalizeArabicText(text?: string | null): string {
 //   return toArabicDigits(formatNumber(value));
 // }
 
-// /**
-//  * Formats a YYYY-MM-DD string into an Arabic readable date with Arabic digits and weekday.
-//  * Example: '2026-10-01' -> 'الخميس، ١ أكتوبر ٢٠٢٦' (with day) or '١ أكتوبر ٢٠٢٦' (without day)
-//  */
-// export function formatArabicDate(dateStr: string, includeDayOfWeek: boolean = false): string {
-//   if (!dateStr) return '';
-//   try {
-//     const cleanStr = String(dateStr).trim().split('T')[0];
-//     const parts = cleanStr.includes('-') ? cleanStr.split('-') : cleanStr.split('/');
-//     if (parts.length === 3) {
-//       const year = parseInt(parts[0], 10);
-//       const month = parseInt(parts[1], 10) - 1;
-//       const day = parseInt(parts[2], 10);
-//       const date = new Date(year, month, day);
 
 //       const options: Intl.DateTimeFormatOptions = {
 //         year: 'numeric',
@@ -416,19 +402,6 @@ export function normalizeArabicText(text?: string | null): string {
 //         ...(includeDayOfWeek ? { weekday: 'long' } : {}),
 //       };
 
-//       return new Intl.DateTimeFormat('ar-EG-u-nu-arab', options).format(date);
-//     }
-//     const date = new Date(dateStr);
-//     return new Intl.DateTimeFormat('ar-EG-u-nu-arab', {
-//       year: 'numeric',
-//       month: 'long',
-//       day: 'numeric',
-//       ...(includeDayOfWeek ? { weekday: 'long' } : {}),
-//     }).format(date);
-//   } catch {
-//     return dateStr;
-//   }
-// }
 
 // export function formatVehicleName(vehicle?: { name?: string; plate_number?: string } | null): string {
 //   if (!vehicle) return '—';
@@ -437,19 +410,6 @@ export function normalizeArabicText(text?: string | null): string {
 
 // export const formatDateArabic = formatArabicDate;
 
-// /**
-//  * Returns the Arabic day name for a given date string (YYYY-MM-DD).
-//  */
-// export function getArabicDayName(dateStr: string): string {
-//   if (!dateStr) return '';
-//   try {
-//     const parts = dateStr.split('-');
-//     const date = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-//     return new Intl.DateTimeFormat('ar-EG', { weekday: 'long' }).format(date);
-//   } catch {
-//     return '';
-//   }
-// }
 
 // /**
 //  * Returns the Saturday and Thursday dates of the current active settlement week.
@@ -496,17 +456,6 @@ export function normalizeArabicText(text?: string | null): string {
 //   return `${year}-${month}-${day}`;
 // }
 
-// export function isDateThursday(dateStr: string): boolean {
-//   if (!dateStr) return false;
-//   try {
-//     const parts = dateStr.split('-');
-//     if (parts.length !== 3) return false;
-//     const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-//     return d.getDay() === 4;
-//   } catch {
-//     return false;
-//   }
-// }
 
 // export const ARABIC_MONTH_NAMES = [
 //   'يناير',
@@ -536,97 +485,6 @@ export function normalizeArabicText(text?: string | null): string {
 //   return { startDate, endDate };
 // }
 
-// export function getWeekThursdayDate(dateStr: string): string {
-//   if (!dateStr) return '';
-//   try {
-//     const parts = dateStr.split('-');
-//     if (parts.length !== 3) return dateStr;
-//     const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-//     const day = d.getDay();
-//     let diffToThursday = 0;
-//     if (day === 4) {
-//       diffToThursday = 0;
-//     } else if (day === 5) {
-//       diffToThursday = -1;
-//     } else if (day === 6) {
-//       diffToThursday = 5;
-//     } else {
-//       diffToThursday = 4 - day;
-//     }
-//     const thu = new Date(d);
-//     thu.setDate(d.getDate() + diffToThursday);
-//     const year = thu.getFullYear();
-//     const month = String(thu.getMonth() + 1).padStart(2, '0');
-//     const dayOfMonth = String(thu.getDate()).padStart(2, '0');
-//     return `${year}-${month}-${dayOfMonth}`;
-//   } catch {
-//     return dateStr;
-//   }
-// }
 
-// /**
-//  * تنسيق المبالغ:
-//  * إذا كان المبلغ سالباً، يُعرض بإشارة سالب مفصولة بمسافتين وببيان (عليه) لمنع التباس السالب كصفر إضافي في الطباعة.
-//  * وإذا كان موجباً أو صفراً، يُعرض المبلغ كالمعتاد بدون أي كلمة مثل "له".
-//  */
-// export function formatOwedAmount(amount: number | null | undefined): string {
-//   if (amount === null || amount === undefined || isNaN(amount)) {
-//     return '0 ج.م';
-//   }
-//   if (amount < 0) {
-//     return `-  ${formatCurrency(Math.abs(amount))} (عليه)`;
-//   }
-//   return formatCurrency(amount);
-// }
 
-// /**
-//  * تنسيق مبالغ السلف والمبالغ المستحقة على السائق بالسالب:
-//  * يضع مسافتين كاملتين بعد إشارة السالب (-  ...) لتجنب التباس السالب كصفر إضافي عند الطباعة
-//  */
-// export function formatNegativeAdvance(amount: number | null | undefined): string {
-//   if (amount === null || amount === undefined || isNaN(amount) || amount <= 0) {
-//     return '0 ج.م';
-//   }
-//   return `-  ${formatCurrency(amount)}`;
-// }
 
-// /**
-//  * استخراج عدد جراكن الزيت من أي نص أو رقم يدخله المستخدم
-//  * يدعم: "1", "2.5", "1 چركن", "1 جركن", الأرقام العربية (١، ٢، ...)
-//  */
-// export function parseOilJerricans(val?: string | number | null): number {
-//   if (val === undefined || val === null || val === '') return 0;
-//   if (typeof val === 'number') return isNaN(val) ? 0 : val;
-//   const str = String(val).trim();
-//   if (str === '-' || str === '—' || str === '0' || str === '--') return 0;
-//   // تحويل الأرقام العربية المشرقية (١، ٢، ٣) إلى أرقام قياسية
-//   const normalized = str.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
-//   const match = normalized.match(/(\d+(?:\.\d+)?)/);
-//   if (match) {
-//     const num = parseFloat(match[1]);
-//     return isNaN(num) ? 0 : num;
-//   }
-//   return 0;
-// }
-
-// /**
-//  * التحقق مما إذا كانت العملية تشغيلة/مشوار فعلي (وليست مجرد تفويل أو شرطة مكان فارغ أو بدون أجر)
-//  */
-// export function isActualOperation(op: {
-//   description?: string;
-//   driver_amount?: number;
-//   toll_amount?: number;
-//   operation_amount?: number;
-// }): boolean {
-//   if (!op) return false;
-//   const desc = (op.description || '').trim();
-//   if (!desc || /^[-—–\s_]+$/.test(desc) || desc === '-' || desc === '--') {
-//     return false;
-//   }
-//   const drv = Number(op.driver_amount) || 0;
-//   const toll = Number(op.toll_amount) || 0;
-//   if (drv <= 0 && toll <= 0) {
-//     return false;
-//   }
-//   return true;
-// }

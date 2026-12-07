@@ -1436,37 +1436,6 @@ export function TripBookingIcon({ className = 'w-14 h-14', ...props }: IconProps
 //   className?: string;
 // }
 
-// // 1. الجامعات (مبنى الجامعة العريق بالأعمدة + حافلة السفر الأنيقة في المقدمة)
-// export function UniversityBusIcon({ className = 'w-14 h-14', ...props }: IconProps) {
-//   return (
-//     <svg
-//       viewBox="0 0 120 120"
-//       fill="none"
-//       xmlns="http://www.w3.org/2000/svg"
-//       className={className}
-//       {...props}
-//     >
-//       <defs>
-//         <linearGradient id="uniBg" x1="60" y1="10" x2="60" y2="110" gradientUnits="userSpaceOnUse">
-//           <stop stopColor="#F1F5F9" />
-//           <stop offset="1" stopColor="#E2E8F0" />
-//         </linearGradient>
-//         <linearGradient id="navyGrad" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#1E3A5F" />
-//           <stop offset="1" stopColor="#0B1E36" />
-//         </linearGradient>
-//         <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#F59E0B" />
-//           <stop offset="1" stopColor="#B45309" />
-//         </linearGradient>
-//         <linearGradient id="busGlass" x1="0" y1="0" x2="0" y2="1">
-//           <stop stopColor="#38BDF8" stopOpacity="0.8" />
-//           <stop offset="1" stopColor="#0284C7" stopOpacity="0.9" />
-//         </linearGradient>
-//         <filter id="softShadow" x="-10%" y="-10%" width="120%" height="130%">
-//           <feDropShadow dx="0" dy="2" stdDeviation="2.5" floodColor="#0F172A" floodOpacity="0.12" />
-//         </filter>
-//       </defs>
 
 //       {/* University Building */}
 //       <g filter="url(#softShadow)">
@@ -1544,33 +1513,6 @@ export function TripBookingIcon({ className = 'w-14 h-14', ...props }: IconProps
 //   );
 // }
 
-// // 2. الرحلات والمشاوير (مسار الطريق + نقاط الموقع الذهبية والكحلية + حافلة سريعة)
-// export function TripsRoutesIcon({ className = 'w-14 h-14', ...props }: IconProps) {
-//   return (
-//     <svg
-//       viewBox="0 0 120 120"
-//       fill="none"
-//       xmlns="http://www.w3.org/2000/svg"
-//       className={className}
-//       {...props}
-//     >
-//       <defs>
-//         <linearGradient id="routeNavy" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#1E3A5F" />
-//           <stop offset="1" stopColor="#0F172A" />
-//         </linearGradient>
-//         <linearGradient id="routeGold" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#F59E0B" />
-//           <stop offset="1" stopColor="#D97706" />
-//         </linearGradient>
-//         <linearGradient id="busGlass2" x1="0" y1="0" x2="0" y2="1">
-//           <stop stopColor="#38BDF8" />
-//           <stop offset="1" stopColor="#0369A1" />
-//         </linearGradient>
-//         <filter id="routeShadow" x="-10%" y="-10%" width="125%" height="130%">
-//           <feDropShadow dx="0" dy="2" stdDeviation="2" floodColor="#0F172A" floodOpacity="0.15" />
-//         </filter>
-//       </defs>
 
 //       {/* Background Soft Route Cloud */}
 //       <path
@@ -1596,23 +1538,7 @@ export function TripBookingIcon({ className = 'w-14 h-14', ...props }: IconProps
 //         fill="none"
 //       />
 
-//       {/* Large Start Pin (Navy) */}
-//       <g filter="url(#routeShadow)">
-//         <path
-//           d="M26 22 C19.5 22 14 27.5 14 34 C14 43 26 53 26 53 C26 53 38 43 38 34 C38 27.5 32.5 22 26 22 Z"
-//           fill="url(#routeNavy)"
-//         />
-//         <circle cx="26" cy="33" r="4.5" fill="#FFFFFF" />
-//       </g>
 
-//       {/* Destination Pin (Gold) */}
-//       <g filter="url(#routeShadow)">
-//         <path
-//           d="M94 36 C89 36 85 40 85 45 C85 52 94 60 94 60 C94 60 103 52 103 45 C103 40 99 36 94 36 Z"
-//           fill="url(#routeGold)"
-//         />
-//         <circle cx="94" cy="44" r="3.2" fill="#FFFFFF" />
-//       </g>
 
 //       {/* Route Milestones / Dots */}
 //       <circle cx="28" cy="78" r="3.5" fill="url(#routeGold)" />
@@ -1622,15 +1548,6 @@ export function TripBookingIcon({ className = 'w-14 h-14', ...props }: IconProps
 //       <g filter="url(#routeShadow)">
 //         <ellipse cx="68" cy="88" rx="22" ry="3.5" fill="#0F172A" fillOpacity="0.2" />
 
-//         {/* Bus Body */}
-//         <path
-//           d="M48 70 C48 67 52 64 57 64 L82 64 C87 64 91 67 92 71 L93 80 C93 82 91 84 88 84 L51 84 C49 84 48 82 48 80 Z"
-//           fill="url(#routeNavy)"
-//         />
-//         {/* Bus Windows */}
-//         <rect x="58" y="67" width="7" height="5" rx="1" fill="url(#busGlass2)" />
-//         <rect x="67" y="67" width="7" height="5" rx="1" fill="url(#busGlass2)" />
-//         <path d="M76 67 L88 68 C89 70 89 72 88 74 L76 74 Z" fill="url(#busGlass2)" />
 
 //         {/* Gold stripe */}
 //         <line x1="50" y1="77" x2="88" y2="77" stroke="#F59E0B" strokeWidth="1.5" />
@@ -1638,44 +1555,7 @@ export function TripBookingIcon({ className = 'w-14 h-14', ...props }: IconProps
 //         {/* Headlight */}
 //         <circle cx="90" cy="80" r="1.5" fill="#FDE047" />
 
-//         {/* Wheels */}
-//         <circle cx="58" cy="84" r="4" fill="#0F172A" />
-//         <circle cx="58" cy="84" r="2" fill="#CBD5E1" />
-//         <circle cx="80" cy="84" r="4" fill="#0F172A" />
-//         <circle cx="80" cy="84" r="2" fill="#CBD5E1" />
-//       </g>
-//     </svg>
-//   );
-// }
 
-// // 3. الصيانة (واجهة الأتوبيس + مفتاح الصيانة الكحلي + الترس الذهبي)
-// export function MaintenanceBusIcon({ className = 'w-14 h-14', ...props }: IconProps) {
-//   return (
-//     <svg
-//       viewBox="0 0 120 120"
-//       fill="none"
-//       xmlns="http://www.w3.org/2000/svg"
-//       className={className}
-//       {...props}
-//     >
-//       <defs>
-//         <linearGradient id="mNavy" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#1E3A5F" />
-//           <stop offset="1" stopColor="#0B1A2F" />
-//         </linearGradient>
-//         <linearGradient id="mGold" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#F59E0B" />
-//           <stop offset="1" stopColor="#B45309" />
-//         </linearGradient>
-//         <linearGradient id="windshield" x1="0" y1="0" x2="0" y2="1">
-//           <stop stopColor="#1E293B" />
-//           <stop offset="0.6" stopColor="#38BDF8" stopOpacity="0.8" />
-//           <stop offset="1" stopColor="#0284C7" />
-//         </linearGradient>
-//         <filter id="mShadow" x="-10%" y="-10%" width="125%" height="130%">
-//           <feDropShadow dx="0" dy="3" stdDeviation="2.5" floodColor="#0F172A" floodOpacity="0.16" />
-//         </filter>
-//       </defs>
 
 //       {/* Bus Front Face */}
 //       <g filter="url(#mShadow)">
@@ -1721,14 +1601,6 @@ export function TripBookingIcon({ className = 'w-14 h-14', ...props }: IconProps
 //         <rect x="68" y="86" width="7" height="6" rx="2" fill="#0F172A" />
 //       </g>
 
-//       {/* Golden Gear in Background of Tool */}
-//       <g filter="url(#mShadow)">
-//         <path
-//           d="M86 64 L89 64 L90 67 L93 68 L95 66 L97 68 L96 71 L98 73 L101 73 L101 76 L98 77 L97 80 L99 82 L97 84 L94 83 L92 85 L92 88 L89 88 L88 85 L85 84 L83 86 L81 84 L83 81 L82 78 L79 78 L79 75 L82 74 L83 71 L81 69 L83 67 L86 68 Z"
-//           fill="url(#mGold)"
-//         />
-//         <circle cx="90" cy="76" r="4.5" fill="#FFFFFF" />
-//       </g>
 
 //       {/* Slanted Heavy Wrench */}
 //       <g filter="url(#mShadow)">
@@ -1744,121 +1616,12 @@ export function TripBookingIcon({ className = 'w-14 h-14', ...props }: IconProps
 //             fill="url(#mNavy)"
 //           />
 
-//           {/* Bottom Ring Head */}
-//           <circle cx="72.5" cy="83" r="6" fill="url(#mNavy)" />
-//           <circle cx="72.5" cy="83" r="2.8" fill="#F8FAFC" />
-//         </g>
-//       </g>
-//     </svg>
-//   );
-// }
 
-// // 4. مصاريف السائقين (فاتورة الحسابات + عجلة القيادة + محفظة السائق + عملة ذهبية)
-// export function DriverExpensesIcon({ className = 'w-14 h-14', ...props }: IconProps) {
-//   return (
-//     <svg
-//       viewBox="0 0 120 120"
-//       fill="none"
-//       xmlns="http://www.w3.org/2000/svg"
-//       className={className}
-//       {...props}
-//     >
-//       <defs>
-//         <linearGradient id="deNavy" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#1E3A5F" />
-//           <stop offset="1" stopColor="#0B1A2F" />
-//         </linearGradient>
-//         <linearGradient id="deGold" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#F59E0B" />
-//           <stop offset="1" stopColor="#D97706" />
-//         </linearGradient>
-//         <filter id="deShadow" x="-10%" y="-10%" width="125%" height="130%">
-//           <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" floodColor="#0F172A" floodOpacity="0.14" />
-//         </filter>
-//       </defs>
 
-//       {/* Steering Wheel in Background */}
-//       <g filter="url(#deShadow)">
-//         <circle cx="82" cy="40" r="18" stroke="#1E293B" strokeWidth="4.5" fill="none" />
-//         <circle cx="82" cy="40" r="5" fill="#1E293B" />
-//         <line x1="82" y1="22" x2="82" y2="35" stroke="#1E293B" strokeWidth="3" strokeLinecap="round" />
-//         <line x1="66" y1="46" x2="78" y2="42" stroke="#1E293B" strokeWidth="3" strokeLinecap="round" />
-//         <line x1="98" y1="46" x2="86" y2="42" stroke="#1E293B" strokeWidth="3" strokeLinecap="round" />
-//       </g>
 
-//       {/* Receipt Paper */}
-//       <g filter="url(#deShadow)">
-//         <path
-//           d="M24 24 L56 24 C57 24 58 25 58 26 L58 74 L54 71 L50 74 L46 71 L42 74 L38 71 L34 74 L30 71 L26 74 L22 71 L22 26 C22 25 23 24 24 24 Z"
-//           fill="#FFFFFF"
-//           stroke="#CBD5E1"
-//           strokeWidth="1.5"
-//         />
-//         {/* Receipt lines */}
-//         <line x1="28" y1="34" x2="52" y2="34" stroke="#1E293B" strokeWidth="2.5" strokeLinecap="round" />
-//         <line x1="28" y1="41" x2="48" y2="41" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" />
-//         <line x1="28" y1="47" x2="44" y2="47" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" />
-//         <line x1="28" y1="53" x2="50" y2="53" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" />
-//         <line x1="28" y1="62" x2="40" y2="62" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" />
-//       </g>
 
-//       {/* Driver Leather Wallet */}
-//       <g filter="url(#deShadow)">
-//         <rect x="52" y="58" width="46" height="34" rx="6" fill="url(#deNavy)" />
-//         {/* Wallet Flap / Trim */}
-//         <path d="M52 64 H98" stroke="#334155" strokeWidth="1.5" />
-//         {/* Golden Clasp */}
-//         <path d="M84 70 H98 V80 H84 C81.5 80 79.5 78 79.5 75 C79.5 72 81.5 70 84 70 Z" fill="url(#deNavy)" stroke="#334155" strokeWidth="1" />
-//         <circle cx="85" cy="75" r="2.2" fill="url(#deGold)" />
-//       </g>
 
-//       {/* Golden Coin in Foreground */}
-//       <g filter="url(#deShadow)">
-//         <circle cx="34" cy="80" r="12" fill="url(#deGold)" stroke="#B45309" strokeWidth="1" />
-//         <circle cx="34" cy="80" r="9.5" stroke="#FDE68A" strokeWidth="1" strokeDasharray="2 2" fill="none" />
-//         <text
-//           x="34"
-//           y="85"
-//           textAnchor="middle"
-//           fontSize="11"
-//           fontWeight="900"
-//           fill="#78350F"
-//           fontFamily="monospace"
-//         >
-//           $
-//         </text>
-//       </g>
-//     </svg>
-//   );
-// }
 
-// // 5. المحفظة (محفظة جلدية كحلية فاخرة + بطاقة بنكية بارزة + عملات ذهبية)
-// export function WalletCardsIcon({ className = 'w-14 h-14', ...props }: IconProps) {
-//   return (
-//     <svg
-//       viewBox="0 0 120 120"
-//       fill="none"
-//       xmlns="http://www.w3.org/2000/svg"
-//       className={className}
-//       {...props}
-//     >
-//       <defs>
-//         <linearGradient id="wNavy" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#1E3A5F" />
-//           <stop offset="1" stopColor="#0B1A2F" />
-//         </linearGradient>
-//         <linearGradient id="wGold" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#FBBF24" />
-//           <stop offset="1" stopColor="#D97706" />
-//         </linearGradient>
-//         <linearGradient id="wCard" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#334155" />
-//           <stop offset="1" stopColor="#0F172A" />
-//         </linearGradient>
-//         <filter id="wShadow" x="-10%" y="-10%" width="125%" height="130%">
-//           <feDropShadow dx="0" dy="3" stdDeviation="2.5" floodColor="#0F172A" floodOpacity="0.16" />
-//         </filter>
-//       </defs>
 
 //       {/* Credit Card emerging from wallet */}
 //       <g filter="url(#wShadow)">
@@ -1907,61 +1670,8 @@ export function TripBookingIcon({ className = 'w-14 h-14', ...props }: IconProps
 //         {/* Horizontal Seam */}
 //         <line x1="22" y1="60" x2="98" y2="60" stroke="#0B132B" strokeWidth="1.5" />
 
-//         {/* Wallet Center Strap / Lock */}
-//         <path
-//           d="M74 65 H98 V79 H74 C70.5 79 68 76.5 68 72 C68 67.5 70.5 65 74 65 Z"
-//           fill="#0B1E36"
-//           stroke="#1E3A5F"
-//           strokeWidth="1.5"
-//         />
-//         {/* Gold Clasp Button */}
-//         <circle cx="75" cy="72" r="3.2" fill="url(#wGold)" />
-//         <circle cx="75" cy="72" r="1.5" fill="#78350F" />
-//       </g>
 
-//       {/* Shiny Gold Coin at bottom left */}
-//       <g filter="url(#wShadow)">
-//         <circle cx="28" cy="84" r="13" fill="url(#wGold)" stroke="#B45309" strokeWidth="1" />
-//         <circle cx="28" cy="84" r="10.5" stroke="#FEF08A" strokeWidth="1" strokeDasharray="2 2" fill="none" />
-//         <text
-//           x="28"
-//           y="90"
-//           textAnchor="middle"
-//           fontSize="13"
-//           fontWeight="900"
-//           fill="#78350F"
-//           fontFamily="monospace"
-//         >
-//           $
-//         </text>
-//       </g>
-//     </svg>
-//   );
-// }
 
-// // 6. الحسابات الأسبوعية (التقويم المكتبي + الآلة الحاسبة الذكية وعلامة الصح)
-// export function WeeklySettlementsIcon({ className = 'w-14 h-14', ...props }: IconProps) {
-//   return (
-//     <svg
-//       viewBox="0 0 120 120"
-//       fill="none"
-//       xmlns="http://www.w3.org/2000/svg"
-//       className={className}
-//       {...props}
-//     >
-//       <defs>
-//         <linearGradient id="wsNavy" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#1E3A5F" />
-//           <stop offset="1" stopColor="#0F172A" />
-//         </linearGradient>
-//         <linearGradient id="wsGold" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#F59E0B" />
-//           <stop offset="1" stopColor="#B45309" />
-//         </linearGradient>
-//         <filter id="wsShadow" x="-10%" y="-10%" width="125%" height="130%">
-//           <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" floodColor="#0F172A" floodOpacity="0.14" />
-//         </filter>
-//       </defs>
 
 //       {/* Desk Calendar */}
 //       <g filter="url(#wsShadow)">
@@ -2018,38 +1728,7 @@ export function TripBookingIcon({ className = 'w-14 h-14', ...props }: IconProps
 //         <rect x="88" y="82" width="6" height="5" rx="1" fill="url(#wsGold)" />
 //       </g>
 
-//       {/* Settled Golden Check Badge */}
-//       <g filter="url(#wsShadow)">
-//         <circle cx="98" cy="88" r="9" fill="url(#wsGold)" stroke="#B45309" strokeWidth="1" />
-//         <path d="M94 88 L97 91 L103 85" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-//       </g>
-//     </svg>
-//   );
-// }
 
-// // 7. الفنادق (فندق 5 نجوم فاخر بالأشجار والشرفة والوسم الذهبي)
-// export function HotelsBuildingIcon({ className = 'w-14 h-14', ...props }: IconProps) {
-//   return (
-//     <svg
-//       viewBox="0 0 120 120"
-//       fill="none"
-//       xmlns="http://www.w3.org/2000/svg"
-//       className={className}
-//       {...props}
-//     >
-//       <defs>
-//         <linearGradient id="hNavy" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#1E3A5F" />
-//           <stop offset="1" stopColor="#0B1A2F" />
-//         </linearGradient>
-//         <linearGradient id="hGold" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#F59E0B" />
-//           <stop offset="1" stopColor="#B45309" />
-//         </linearGradient>
-//         <filter id="hShadow" x="-10%" y="-10%" width="125%" height="130%">
-//           <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" floodColor="#0F172A" floodOpacity="0.14" />
-//         </filter>
-//       </defs>
 
 //       {/* Palm Trees in Background */}
 //       {/* Left Palm */}
@@ -2098,52 +1777,8 @@ export function TripBookingIcon({ className = 'w-14 h-14', ...props }: IconProps
 //         <line x1="60" y1="75" x2="60" y2="86" stroke="#F59E0B" strokeWidth="1.5" />
 //       </g>
 
-//       {/* 5 Golden Stars Header Banner */}
-//       <g filter="url(#hShadow)">
-//         <rect x="44" y="28" width="32" height="9" rx="3" fill="url(#hNavy)" />
-//         {/* 5 Stars */}
-//         <polygon points="48,32.5 49,34 51,34 49.5,35 50,36.5 48,35.5 46,36.5 46.5,35 45,34 47,34" fill="url(#hGold)" />
-//         <polygon points="53,32.5 54,34 56,34 54.5,35 55,36.5 53,35.5 51,36.5 51.5,35 50,34 52,34" fill="url(#hGold)" />
-//         <polygon points="60,31.5 61,33 63,33 61.5,34 62,35.5 60,34.5 58,35.5 58.5,34 57,33 59,33" fill="url(#hGold)" />
-//         <polygon points="67,32.5 68,34 70,34 68.5,35 69,36.5 67,35.5 65,36.5 65.5,35 64,34 66,34" fill="url(#hGold)" />
-//         <polygon points="72,32.5 73,34 75,34 73.5,35 74,36.5 72,35.5 70,36.5 70.5,35 69,34 71,34" fill="url(#hGold)" />
-//       </g>
 
-//       {/* Golden Hospitality / Bed Badge in Foreground */}
-//       <g filter="url(#hShadow)">
-//         <circle cx="88" cy="85" r="11" fill="url(#hGold)" stroke="#B45309" strokeWidth="1" />
-//         {/* Bed Icon */}
-//         <rect x="81" y="84" width="14" height="4" rx="1" fill="#FFFFFF" />
-//         <rect x="81" y="80" width="4" height="4" rx="1" fill="#FFFFFF" />
-//         <rect x="82" y="88" width="2" height="2" fill="#FFFFFF" />
-//         <rect x="93" y="88" width="2" height="2" fill="#FFFFFF" />
-//       </g>
-//     </svg>
-//   );
-// }
 
-// export function SystemReportsIcon({ className = 'w-14 h-14', ...props }: IconProps) {
-//   return (
-//     <svg
-//       viewBox="0 0 120 120"
-//       fill="none"
-//       xmlns="http://www.w3.org/2000/svg"
-//       className={className}
-//       {...props}
-//     >
-//       <defs>
-//         <linearGradient id="repNavy" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#1E3A5F" />
-//           <stop offset="1" stopColor="#0B1A2F" />
-//         </linearGradient>
-//         <linearGradient id="repGold" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#F59E0B" />
-//           <stop offset="1" stopColor="#D97706" />
-//         </linearGradient>
-//         <filter id="repShadow" x="-10%" y="-10%" width="125%" height="130%">
-//           <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" floodColor="#0F172A" floodOpacity="0.14" />
-//         </filter>
-//       </defs>
 
 //       {/* Stacked Under Sheets */}
 //       <rect
@@ -2210,56 +1845,8 @@ export function TripBookingIcon({ className = 'w-14 h-14', ...props }: IconProps
 //           strokeLinecap="round"
 //         />
 
-//         {/* Glass Rim */}
-//         <circle cx="78" cy="74" r="14" fill="#FFFFFF" fillOpacity="0.3" stroke="url(#repGold)" strokeWidth="3.5" />
-//         <circle cx="78" cy="74" r="11" stroke="#0F2B48" strokeWidth="1.5" fill="none" />
-//         {/* Lens Light Reflection Glare */}
-//         <path d="M72 68 Q75 66 79 66" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" />
-//       </g>
-//     </svg>
-//   );
-// }
 
-// // 9. حساب البنزينة (محطة الوقود وطلمبة السولار والبنزين مع شاشة العداد والخرطوم)
-// export function FuelStationGasIcon({ className = 'w-14 h-14', ...props }: IconProps) {
-//   return (
-//     <svg
-//       viewBox="0 0 120 120"
-//       fill="none"
-//       xmlns="http://www.w3.org/2000/svg"
-//       className={className}
-//       {...props}
-//     >
-//       <defs>
-//         <linearGradient id="gasNavy" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#1E3A5F" />
-//           <stop offset="1" stopColor="#0B1E36" />
-//         </linearGradient>
-//         <linearGradient id="gasGold" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#F59E0B" />
-//           <stop offset="1" stopColor="#D97706" />
-//         </linearGradient>
-//         <linearGradient id="gasCanopy" x1="0" y1="0" x2="0" y2="1">
-//           <stop stopColor="#0F2B48" />
-//           <stop offset="1" stopColor="#08182B" />
-//         </linearGradient>
-//         <linearGradient id="gasScreen" x1="0" y1="0" x2="0" y2="1">
-//           <stop stopColor="#064E3B" />
-//           <stop offset="1" stopColor="#022C22" />
-//         </linearGradient>
-//         <filter id="gasShadow" x="-10%" y="-10%" width="120%" height="130%">
-//           <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" floodColor="#0F172A" floodOpacity="0.14" />
-//         </filter>
-//       </defs>
 
-//       {/* Gas Station Roof Canopy in Background */}
-//       <g filter="url(#gasShadow)">
-//         {/* Canopy Top */}
-//         <path d="M16 26 L104 26 L98 34 L22 34 Z" fill="url(#gasCanopy)" />
-//         <rect x="20" y="32" width="80" height="2.5" fill="url(#gasGold)" />
-//         {/* Support Pillar */}
-//         <rect x="25" y="34" width="6" height="58" fill="#334155" />
-//       </g>
 
 //       {/* Main Fuel Dispenser Pump */}
 //       <g filter="url(#gasShadow)">
@@ -2290,62 +1877,8 @@ export function TripBookingIcon({ className = 'w-14 h-14', ...props }: IconProps
 //         <line x1="56" y1="78" x2="70" y2="78" stroke="#94A3B8" strokeWidth="1.2" strokeLinecap="round" />
 //       </g>
 
-//       {/* Fuel Hose and Nozzle */}
-//       <g filter="url(#gasShadow)">
-//         {/* Flexible Hanging Hose */}
-//         <path
-//           d="M42 62 C34 68 32 82 40 85 C42 86 44 85 45 83"
-//           stroke="#0F172A"
-//           strokeWidth="3.5"
-//           strokeLinecap="round"
-//           fill="none"
-//         />
-//         {/* Fuel Nozzle Handle */}
-//         <path d="M37 54 L32 50 L34 45 L38 48 Z" fill="url(#gasGold)" />
-//         <path d="M32 50 L26 44 L28 42 L34 48 Z" fill="#94A3B8" />
-//       </g>
 
-//       {/* Fuel Drop Badge in Top Corner */}
-//       <g transform="translate(86, 50)" filter="url(#gasShadow)">
-//         <circle cx="6" cy="6" r="10" fill="#FFFFFF" />
-//         <circle cx="6" cy="6" r="8.5" fill="url(#gasGold)" />
-//         {/* Drop icon */}
-//         <path
-//           d="M6 1 C6 1 2 6 2 8 C2 10.2 3.8 12 6 12 C8.2 12 10 10.2 10 8 C10 6 6 1 6 1 Z"
-//           fill="#FFFFFF"
-//         />
-//       </g>
-//     </svg>
-//   );
-// }
 
-// // 10. تشغيل مارسيليا (حافلة وفان أسطول مارسيليا السياحي + خطوط الحركة والتشغيل الذهبية + درع العمليات)
-// export function MarseilleOperationsIcon({ className = 'w-14 h-14', ...props }: IconProps) {
-//   return (
-//     <svg
-//       viewBox="0 0 120 120"
-//       fill="none"
-//       xmlns="http://www.w3.org/2000/svg"
-//       className={className}
-//       {...props}
-//     >
-//       <defs>
-//         <linearGradient id="moNavy" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#1E3A5F" />
-//           <stop offset="1" stopColor="#0B1E36" />
-//         </linearGradient>
-//         <linearGradient id="moGold" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#F59E0B" />
-//           <stop offset="1" stopColor="#B45309" />
-//         </linearGradient>
-//         <linearGradient id="moGlass" x1="0" y1="0" x2="0" y2="1">
-//           <stop stopColor="#38BDF8" stopOpacity="0.85" />
-//           <stop offset="1" stopColor="#0284C7" stopOpacity="0.95" />
-//         </linearGradient>
-//         <filter id="moShadow" x="-10%" y="-10%" width="125%" height="130%">
-//           <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" floodColor="#0F172A" floodOpacity="0.14" />
-//         </filter>
-//       </defs>
 
 //       {/* Dynamic Operational Route Arcs in Background */}
 //       <g opacity="0.85">
@@ -2423,77 +1956,9 @@ export function TripBookingIcon({ className = 'w-14 h-14', ...props }: IconProps
 //         <circle cx="88" cy="93" r="1.5" fill="#0B132B" />
 //       </g>
 
-//       {/* Checkmark / Active Operation Badge in Top Right */}
-//       <g filter="url(#moShadow)">
-//         <circle cx="94" cy="34" r="12" fill="url(#moGold)" stroke="#B45309" strokeWidth="1" />
-//         <circle cx="94" cy="34" r="9.5" stroke="#FEF08A" strokeWidth="1" strokeDasharray="2 2" fill="none" />
-//         <path
-//           d="M89 34 L93 38 L99 31"
-//           stroke="#FFFFFF"
-//           strokeWidth="2.5"
-//           strokeLinecap="round"
-//           strokeLinejoin="round"
-//         />
-//       </g>
-//     </svg>
-//   );
-// }
 
-// // 11. السائقين والسيارات (شارة السائق المحترف + عجلة القيادة + سيارة أسطول مارسيليا)
-// export function DriversVehiclesIcon({ className = 'w-14 h-14', ...props }: IconProps) {
-//   return (
-//     <svg
-//       viewBox="0 0 120 120"
-//       fill="none"
-//       xmlns="http://www.w3.org/2000/svg"
-//       className={className}
-//       {...props}
-//     >
-//       <defs>
-//         <linearGradient id="dvNavy" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#1E3A5F" />
-//           <stop offset="1" stopColor="#0B1E36" />
-//         </linearGradient>
-//         <linearGradient id="dvGold" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#F59E0B" />
-//           <stop offset="1" stopColor="#B45309" />
-//         </linearGradient>
-//         <linearGradient id="dvGlass" x1="0" y1="0" x2="0" y2="1">
-//           <stop stopColor="#38BDF8" stopOpacity="0.85" />
-//           <stop offset="1" stopColor="#0284C7" stopOpacity="0.95" />
-//         </linearGradient>
-//         <filter id="dvShadow" x="-10%" y="-10%" width="125%" height="130%">
-//           <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" floodColor="#0F172A" floodOpacity="0.14" />
-//         </filter>
-//       </defs>
 
-//       {/* Professional Driver Badge & Steering Wheel in Background */}
-//       <g filter="url(#dvShadow)">
-//         {/* Outer Circular Steering Wheel Ring */}
-//         <circle cx="44" cy="42" r="24" stroke="#1E293B" strokeWidth="5" fill="none" />
-//         {/* Inner Hub */}
-//         <circle cx="44" cy="42" r="7.5" fill="url(#dvNavy)" stroke="#334155" strokeWidth="1.5" />
-//         {/* Golden Emblem on Hub */}
-//         <circle cx="44" cy="42" r="3" fill="url(#dvGold)" />
-//         {/* Steering Spokes */}
-//         <line x1="44" y1="18" x2="44" y2="34.5" stroke="#1E293B" strokeWidth="3.5" strokeLinecap="round" />
-//         <line x1="23" y1="50" x2="37.5" y2="44.5" stroke="#1E293B" strokeWidth="3.5" strokeLinecap="round" />
-//         <line x1="65" y1="50" x2="50.5" y2="44.5" stroke="#1E293B" strokeWidth="3.5" strokeLinecap="round" />
-//       </g>
 
-//       {/* Driver ID Badge / Captain Avatar in Top Right */}
-//       <g filter="url(#dvShadow)">
-//         <circle cx="86" cy="34" r="16" fill="url(#dvNavy)" stroke="#0F2B48" strokeWidth="1.5" />
-//         {/* Golden Laurels / Ring */}
-//         <circle cx="86" cy="34" r="13" stroke="url(#dvGold)" strokeWidth="1" strokeDasharray="3 2" fill="none" />
-//         {/* Driver Head / Cap */}
-//         <circle cx="86" cy="28" r="4.5" fill="#F8FAFC" />
-//         <path d="M80 27 Q86 23 92 27 L92 28 Q86 26 80 28 Z" fill="url(#dvGold)" />
-//         {/* Driver Shoulders */}
-//         <path d="M78 43 C78 37 82 35 86 35 C90 35 94 37 94 43 Z" fill="#F8FAFC" />
-//         {/* Tie / Uniform detail */}
-//         <polygon points="86,36 84.5,41 86,43 87.5,41" fill="url(#dvGold)" />
-//       </g>
 
 //       {/* Modern Fleet Transport Vehicle in Foreground */}
 //       <g filter="url(#dvShadow)">
@@ -2531,55 +1996,7 @@ export function TripBookingIcon({ className = 'w-14 h-14', ...props }: IconProps
 //   );
 // }
 
-// // 12. سيارات الخارج (حسابات المقاولين وشيت الإكسيل + سيارات النقل السياحي الخارجية)
-// export function ExternalCarsReportIcon({ className = 'w-14 h-14', ...props }: IconProps) {
-//   return (
-//     <svg
-//       viewBox="0 0 120 120"
-//       fill="none"
-//       xmlns="http://www.w3.org/2000/svg"
-//       className={className}
-//       {...props}
-//     >
-//       <defs>
-//         <linearGradient id="ecNavy" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#1E3A5F" />
-//           <stop offset="1" stopColor="#0B1E36" />
-//         </linearGradient>
-//         <linearGradient id="ecGold" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#F59E0B" />
-//           <stop offset="1" stopColor="#B45309" />
-//         </linearGradient>
-//         <linearGradient id="ecDocGrad" x1="0" y1="0" x2="0" y2="1">
-//           <stop stopColor="#FFFFFF" />
-//           <stop offset="1" stopColor="#F1F5F9" />
-//         </linearGradient>
-//         <linearGradient id="ecGlass" x1="0" y1="0" x2="0" y2="1">
-//           <stop stopColor="#38BDF8" stopOpacity="0.85" />
-//           <stop offset="1" stopColor="#0284C7" stopOpacity="0.95" />
-//         </linearGradient>
-//         <filter id="ecShadow" x="-10%" y="-10%" width="125%" height="130%">
-//           <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" floodColor="#0F172A" floodOpacity="0.14" />
-//         </filter>
-//       </defs>
 
-//       {/* Spreadsheet / Calculation Sheet in Background */}
-//       <g filter="url(#ecShadow)">
-//         <rect x="22" y="16" width="76" height="58" rx="8" fill="url(#ecDocGrad)" stroke="#CBD5E1" strokeWidth="1.5" />
-//         {/* Document Header Bar */}
-//         <rect x="22" y="16" width="76" height="15" rx="8" fill="url(#ecNavy)" />
-//         <rect x="22" y="27" width="76" height="4" fill="url(#ecNavy)" />
-//         {/* Table Rows & Cells */}
-//         <line x1="22" y1="41" x2="98" y2="41" stroke="#E2E8F0" strokeWidth="1" />
-//         <line x1="22" y1="52" x2="98" y2="52" stroke="#E2E8F0" strokeWidth="1" />
-//         <line x1="22" y1="63" x2="98" y2="63" stroke="#E2E8F0" strokeWidth="1" />
-//         {/* Vertical Column Separators */}
-//         <line x1="48" y1="31" x2="48" y2="74" stroke="#E2E8F0" strokeWidth="1" />
-//         <line x1="72" y1="31" x2="72" y2="74" stroke="#E2E8F0" strokeWidth="1" />
-//         {/* Cell Value Marks */}
-//         <rect x="28" y="35" width="14" height="2.5" rx="1" fill="#94A3B8" />
-//         <rect x="54" y="35" width="12" height="2.5" rx="1" fill="#94A3B8" />
-//         <rect x="78" y="35" width="14" height="2.5" rx="1" fill="url(#ecGold)" />
 
 //         <rect x="28" y="46" width="16" height="2.5" rx="1" fill="#94A3B8" />
 //         <rect x="54" y="46" width="10" height="2.5" rx="1" fill="#94A3B8" />
@@ -2630,33 +2047,6 @@ export function TripBookingIcon({ className = 'w-14 h-14', ...props }: IconProps
 //   );
 // }
 
-// // 13. حجز وتشغيل الطلاب (حافلة النقل الجامعي مع كشف الركاب والجدول اليومي)
-// export function StudentDispatchIcon({ className = 'w-14 h-14', ...props }: IconProps) {
-//   return (
-//     <svg
-//       viewBox="0 0 120 120"
-//       fill="none"
-//       xmlns="http://www.w3.org/2000/svg"
-//       className={className}
-//       {...props}
-//     >
-//       <defs>
-//         <linearGradient id="sdNavy" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#1E3A5F" />
-//           <stop offset="1" stopColor="#0B1E36" />
-//         </linearGradient>
-//         <linearGradient id="sdGold" x1="0" y1="0" x2="1" y2="1">
-//           <stop stopColor="#F59E0B" />
-//           <stop offset="1" stopColor="#D97706" />
-//         </linearGradient>
-//         <linearGradient id="sdGlass" x1="0" y1="0" x2="0" y2="1">
-//           <stop stopColor="#38BDF8" stopOpacity="0.85" />
-//           <stop offset="1" stopColor="#0284C7" stopOpacity="0.9" />
-//         </linearGradient>
-//         <filter id="sdShadow" x="-10%" y="-10%" width="120%" height="130%">
-//           <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" floodColor="#0F172A" floodOpacity="0.14" />
-//         </filter>
-//       </defs>
 
 //       {/* Background Student Attendance Clipboard */}
 //       <g filter="url(#sdShadow)">
