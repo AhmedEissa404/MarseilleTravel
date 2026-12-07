@@ -16,6 +16,7 @@ import {
 } from '../services/database';
 import {
   isSupabaseConfigured,
+  getWriteQueueSnapshot,
   getEffectiveSupabaseConfig,
   saveCustomSupabaseConfig,
   clearCustomSupabaseConfig,
@@ -38,6 +39,12 @@ import {
   DriveFolderItem,
   ArchiveResult,
 } from '../services/googleDriveService';
+import {
+  buildLocalCacheReport,
+  clearMirroredCache,
+  LocalCacheReport,
+  ClearCacheResult,
+} from '../services/localCache';
 import ConfirmModal from './ConfirmModal';
 import {
   X,
@@ -150,6 +157,12 @@ export default function SettingsView() {
 
   // Clear data state
   const [showClearModal, setShowClearModal] = useState(false);
+  const [cacheReport, setCacheReport] = useState<LocalCacheReport | null>(null);
+  const [isCacheLoading, setIsCacheLoading] = useState(false);
+  const [showClearCacheModal, setShowClearCacheModal] = useState(false);
+  const [isClearingCache, setIsClearingCache] = useState(false);
+  const [cacheResult, setCacheResult] = useState<ClearCacheResult | null>(null);
+  const [pendingWritesCount, setPendingWritesCount] = useState(0);
   const [wipeMode, setWipeMode] = useState<'all' | 'local' | 'section'>('section');
   const [isClearing, setIsClearing] = useState(false);
   const [clearFeedback, setClearFeedback] = useState<{ success: boolean; message: string } | null>(null);
@@ -361,6 +374,44 @@ export default function SettingsView() {
 
   const refreshCounts = () => {
     setCounts(getLocalDataCounts());
+    try {
+      setPendingWritesCount(getWriteQueueSnapshot().pending);
+    } catch {
+      setPendingWritesCount(0);
+    }
+  };
+
+  // Review the device cache before touching anything: which keys are only a copy of
+  // what Supabase already has, which live only on this device, and how many writes
+  // are still waiting to be sent.
+  const handleOpenClearCache = async () => {
+    setIsCacheLoading(true);
+    setCacheResult(null);
+    try {
+      const report = await buildLocalCacheReport();
+      setCacheReport(report);
+      setShowClearCacheModal(true);
+    } catch (err: any) {
+      setSupabaseFeedback({ success: false, message: 'مقدرناش نراجع الكاش: ' + (err?.message || err) });
+    } finally {
+      setIsCacheLoading(false);
+    }
+  };
+
+  const handleConfirmClearCache = async () => {
+    setIsClearingCache(true);
+    try {
+      const result = await clearMirroredCache();
+      setCacheResult(result);
+      setShowClearCacheModal(false);
+      setCacheReport(await buildLocalCacheReport());
+      refreshCounts();
+    } catch (err: any) {
+      setSupabaseFeedback({ success: false, message: 'مقدرناش نفرّغ الكاش: ' + (err?.message || err) });
+      setShowClearCacheModal(false);
+    } finally {
+      setIsClearingCache(false);
+    }
   };
 
   useEffect(() => {
@@ -915,6 +966,137 @@ export default function SettingsView() {
             </span>
           </div>
         </div>
+
+      {/* SECTION: DEVICE CACHE (نسخة الجهاز من السحابة) */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6">
+        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 pb-4 border-b border-slate-100">
+          <div>
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center font-bold">
+                <Trash2 className="w-4 h-4" />
+              </div>
+              <h2 className="text-base sm:text-lg font-bold text-slate-900">كاش الجهاز (النسخة المحلية)</h2>
+            </div>
+            <p className="text-xs text-slate-500 mt-1 leading-relaxed max-w-2xl">
+              التطبيق بيحفظ نسخة من بياناتك على الجهاز عشان يفتح بسرعة ويشتغل بدون نت. التفريغ هنا بيمسح
+              النسخة المحلية بس بعد التأكد إن السحابة فيها نفس البيانات، ومش بيلمس Supabase ولا أي حاجة
+              محفوظة على الجهاز لوحدها (تشغيل الطلاب، حجز الرحلات، الأسعار، العلامة المائية).
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleOpenClearCache}
+              disabled={isCacheLoading}
+              className="px-3.5 py-2 text-xs font-bold text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isCacheLoading ? 'animate-spin' : ''}`} />
+              <span>{isCacheLoading ? 'بنراجع الكاش…' : 'مراجعة وتفريغ الكاش'}</span>
+            </button>
+          </div>
+        </div>
+
+        {cacheResult && (
+          <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900 font-semibold leading-relaxed">
+            <div className="flex items-start gap-1.5">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+              <div>
+                <span>
+                  تم مسح {cacheResult.removed.length} نسخة محلية ({(cacheResult.freedBytes / 1024).toFixed(1)} KB).
+                </span>
+                {cacheResult.kept.length > 0 && (
+                  <span> اتساب {cacheResult.kept.length} جدول لأن السحابة مش مأكد إن فيها نفس بياناته.</span>
+                )}
+                {cacheResult.pendingWrites > 0 && (
+                  <span>
+                    {' '}
+                    في {cacheResult.pendingWrites} عملية مستنية تتبعت للسحابة واتسابت زي ما هي.
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {cacheReport && (
+          <div className="mt-4 space-y-3">
+            {cacheReport.blockedReason && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-900 flex items-start gap-1.5">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{cacheReport.blockedReason}</span>
+              </div>
+            )}
+
+            {cacheReport.pendingWrites > 0 && (
+              <div className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs font-semibold text-sky-900 flex items-start gap-1.5">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>
+                  في {cacheReport.pendingWrites} عملية لسه ما وصلتش للسحابة. طابور الإرسال مش هيتمسح خالص،
+                  وهيتعاد إرسالها أول ما النت يرجع.
+                </span>
+              </div>
+            )}
+
+            <div className="overflow-x-auto rounded-xl border border-slate-200">
+              <table className="w-full text-right text-xs">
+                <thead className="bg-slate-50 text-slate-600 font-bold">
+                  <tr>
+                    <th className="py-2 px-3">القسم</th>
+                    <th className="py-2 px-3 font-mono text-center">على الجهاز</th>
+                    <th className="py-2 px-3 font-mono text-center">في السحابة</th>
+                    <th className="py-2 px-3">القرار</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {cacheReport.mirrored
+                    .filter((m) => m.localRows > 0)
+                    .map((m) => (
+                      <tr key={m.key} className="hover:bg-slate-50/60">
+                        <td className="py-2 px-3 font-semibold text-slate-800">{m.label}</td>
+                        <td className="py-2 px-3 font-mono text-center text-slate-700">{m.localRows}</td>
+                        <td className="py-2 px-3 font-mono text-center text-slate-700">
+                          {m.remoteRows === null ? '—' : m.remoteRows}
+                        </td>
+                        <td className="py-2 px-3">
+                          {m.clearable ? (
+                            <span className="text-emerald-700 font-bold">
+                              {m.localRows > 0 ? 'يتمسح (السحابة فيها نسخة)' : 'فاضي'}
+                            </span>
+                          ) : (
+                            <span className="text-amber-700 font-semibold">{m.reason}</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  {cacheReport.mirrored.every((m) => m.localRows === 0) && (
+                    <tr>
+                      <td colSpan={4} className="py-6 text-center text-slate-400 font-semibold">
+                        مفيش أي نسخة محلية متخزنة على الجهاز دلوقتي
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {cacheReport.kept.length > 0 && (
+              <details className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+                <summary className="cursor-pointer font-bold text-slate-800">
+                  محفوظ على الجهاز ومش هيتمسح ({cacheReport.kept.length})
+                </summary>
+                <ul className="mt-2 space-y-1">
+                  {cacheReport.kept.map((k) => (
+                    <li key={k.key} className="flex items-center justify-between gap-2">
+                      <span className="font-semibold">{k.label}</span>
+                      <span className="text-slate-500">{k.note}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* SECTION: SUPABASE DATABASE CONFIGURATION */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 relative">
@@ -2159,6 +2341,29 @@ export default function SettingsView() {
         onCancel={() => setShowConfirmRestoreModal(false)}
       />
 
+      {/* Confirm device cache clear */}
+      <ConfirmModal
+        isOpen={showClearCacheModal}
+        title="تفريغ كاش الجهاز"
+        message={
+          (cacheReport?.blockedReason
+            ? cacheReport.blockedReason + '. '
+            : '') +
+          `هيتم مسح النسخة المحلية من ${
+            cacheReport ? cacheReport.mirrored.filter((m) => m.clearable && m.localRows > 0).length : 0
+          } جدول بعد التأكد إن السحابة فيها نفس البيانات أو أكثر، وتوفير حوالي ${
+            cacheReport ? (cacheReport.clearableBytes / 1024).toFixed(1) : '0'
+          } KB. مفيش أي حاجة هتتمسح من Supabase، والأسعار وتشغيل الطلاب وحجز الرحلات والعلامة المائية هتفضل زي ما هي، وطابور الإرسال (${
+            cacheReport?.pendingWrites ?? 0
+          } عملية) مش هيتمسح. تحب نكمل؟`
+        }
+        confirmText={isClearingCache ? 'جارِ التفريغ…' : 'نعم، فرّغ الكاش المحلي'}
+        cancelText="إلغاء"
+        isDeleting={isClearingCache}
+        onConfirm={handleConfirmClearCache}
+        onCancel={() => setShowClearCacheModal(false)}
+      />
+
       {/* Custom Wipe & Clear Data Modal */}
       {showClearModal && (
         <div
@@ -2277,8 +2482,20 @@ export default function SettingsView() {
                 </label>
               </div>
 
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-medium leading-relaxed">
-             
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-medium leading-relaxed space-y-1.5">
+                {pendingWritesCount > 0 ? (
+                  <p className="font-bold">
+                    تنبيه: في {pendingWritesCount} عملية لسه ما وصلتش للسحابة (طابور الإرسال). المسح هنا
+                    هيمسحها، وهي مش محفوظة في مكان تاني.
+                  </p>
+                ) : (
+                  <p>طابور الإرسال فاضي، يعني كل اللي على الجهاز وصل للسحابة بالفعل.</p>
+                )}
+                <p>
+                  لو عايز تفريغ النسخة المحلية بس من غير أي مساس بالبيانات نفسها، استخدم «مراجعة وتفريغ
+                  الكاش» في قسم كاش الجهاز فوق: بيمسح النسخ اللي السحابة فيها نفس البيانات بس، وبيسيب
+                  طابور الإرسال زي ما هو.
+                </p>
               </div>
             </div>
 

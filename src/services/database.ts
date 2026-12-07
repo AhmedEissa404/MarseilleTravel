@@ -4352,6 +4352,8 @@ export async function wipeAllRemoteSupabaseData(): Promise<{ success: boolean; e
     'hotel_vehicle_expenses',
     'hotel_fuel',
     'hotel_work',
+    'weekly_settlements',
+    'external_weekly_settlements',
     'driver_payments',
     'driver_expenses',
     'wallet_transactions',
