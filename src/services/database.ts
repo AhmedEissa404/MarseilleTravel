@@ -5320,6 +5320,10 @@ function removeDeletedOilId(id: string): void {
 
 export async function getFuelStationSettings(): Promise<FuelStationSettings> {
   let localResult: FuelStationSettings = { ...DEFAULT_FUEL_STATION_SETTINGS };
+  // A price typed on this device must not be replaced by the cloud copy: the cloud
+  // write can be refused, and then the old number would come back on the next read.
+  let fuelPriceSetHere = false;
+  let smokePriceSetHere = false;
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       const saved = localStorage.getItem(STORAGE_KEYS.FUEL_STATION_SETTINGS);
@@ -5334,10 +5338,12 @@ export async function getFuelStationSettings(): Promise<FuelStationSettings> {
       const unifiedFuel = localStorage.getItem('marsilia_fuel_price');
       if (unifiedFuel && !isNaN(Number(unifiedFuel))) {
         localResult.fuel_price_per_liter = Number(unifiedFuel);
+        fuelPriceSetHere = true;
       }
       const unifiedSmoke = localStorage.getItem('marsilia_smoke_per_liter');
       if (unifiedSmoke && !isNaN(Number(unifiedSmoke))) {
         localResult.smoke_price_per_liter = Number(unifiedSmoke);
+        smokePriceSetHere = true;
       }
       const unifiedOil = localStorage.getItem('marsilia_oil_can_price');
       if (unifiedOil && !isNaN(Number(unifiedOil))) {
@@ -5370,8 +5376,12 @@ export async function getFuelStationSettings(): Promise<FuelStationSettings> {
           station_name: data.station_name || localResult.station_name,
           opening_balance: Number(data.opening_balance) || 0,
           opening_balance_date: data.opening_balance_date || localResult.opening_balance_date,
-          fuel_price_per_liter: Number(data.fuel_price_per_liter) || localResult.fuel_price_per_liter || 20.5,
-          smoke_price_per_liter: data.smoke_price_per_liter !== undefined ? Number(data.smoke_price_per_liter) : (localResult.smoke_price_per_liter ?? 0.20),
+          fuel_price_per_liter: fuelPriceSetHere
+            ? localResult.fuel_price_per_liter
+            : (Number(data.fuel_price_per_liter) || localResult.fuel_price_per_liter || 20.5),
+          smoke_price_per_liter: smokePriceSetHere
+            ? localResult.smoke_price_per_liter
+            : (data.smoke_price_per_liter !== undefined ? Number(data.smoke_price_per_liter) : (localResult.smoke_price_per_liter ?? 0.20)),
           oil_price_per_jerrican: localResult.oil_price_per_jerrican || Number(data.oil_price_per_jerrican) || 0,
           oil_price_small_jerrican: localResult.oil_price_small_jerrican || Number(data.oil_price_small_jerrican) || 0,
         };
@@ -5447,7 +5457,7 @@ export async function saveFuelStationSettings(
   const client = getActiveClient();
   if (client && isSupabaseConfigured() && !isSupabaseConnectionOffline()) {
     try {
-      await client.from('fuel_station_settings').upsert([
+      const { error: settingsError } = await client.from('fuel_station_settings').upsert([
         {
           id: 'default',
           station_name: updated.station_name,
@@ -5460,6 +5470,16 @@ export async function saveFuelStationSettings(
           updated_at: new Date().toISOString(),
         },
       ]);
+      if (settingsError) {
+        // Supabase reports a refused write in the result, not as a thrown error, so
+        // without this the cloud keeps an older price and nobody hears about it.
+        console.warn('Fuel station settings did not reach Supabase:', settingsError.message);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('marsilia-settings-sync-failed', {
+            detail: { table: 'fuel_station_settings', message: settingsError.message },
+          }));
+        }
+      }
     } catch (e) {
       console.warn('Could not sync fuel station settings to remote DB:', e);
     }

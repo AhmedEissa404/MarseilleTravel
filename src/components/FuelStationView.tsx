@@ -7,6 +7,7 @@ import {
   FuelStationOilEntry,
   FuelStationSettings,
 } from '../types';
+import { getSystemPricing } from '../services/systemPricing';
 import {
   getVehicles,
   getDrivers,
@@ -187,12 +188,12 @@ export default function FuelStationView() {
   const effectiveBaseFuelPrice = Number(settings.fuel_price_per_liter) || 20.5;
   const effectiveSmokePrice = settings.smoke_price_per_liter !== undefined
     ? Number(settings.smoke_price_per_liter)
-    : (Number(localStorage.getItem('marsilia_smoke_per_liter')) || 0.20);
+    : getSystemPricing().smokePricePerLiter;
   const effectiveFuelPriceWithSmoke = effectiveBaseFuelPrice + effectiveSmokePrice;
 
   const effectiveOilPrice = useMemo(() => {
     if (Number(settings.oil_price_per_jerrican) > 0) return Number(settings.oil_price_per_jerrican);
-    const saved = Number(localStorage.getItem('marsilia_oil_price')) || Number(localStorage.getItem('marsilia_oil_can_price'));
+    const saved = getSystemPricing().oilPriceLargeCan;
     if (saved > 0) return saved;
     const withPrice = oilEntries.find((o) => (o.oil_size !== 'small') && Number(o.price_per_jerrican) > 0);
     return withPrice ? Number(withPrice.price_per_jerrican) : 1500;
@@ -200,7 +201,7 @@ export default function FuelStationView() {
 
   const effectiveSmallOilPrice = useMemo(() => {
     if (Number(settings.oil_price_small_jerrican) > 0) return Number(settings.oil_price_small_jerrican);
-    const saved = Number(localStorage.getItem('marsilia_oil_small_price')) || Number(localStorage.getItem('marsilia_oil_small_can_price'));
+    const saved = getSystemPricing().oilPriceSmallCan;
     if (saved > 0) return saved;
     const withPrice = oilEntries.find((o) => o.oil_size === 'small' && Number(o.price_per_jerrican) > 0);
     return withPrice ? Number(withPrice.price_per_jerrican) : (effectiveOilPrice > 0 ? Math.round(effectiveOilPrice * 0.7) : 1000);
@@ -567,10 +568,11 @@ export default function FuelStationView() {
     try {
       const smokeVal = Number(editSmokePrice) || 0;
       localStorage.setItem('marsilia_smoke_per_liter', String(smokeVal));
-      if (editOilPrice !== '') {
+      // An empty box is not a price: leave the saved one alone instead of writing 0.
+      if (editOilPrice !== '' && Number(editOilPrice) > 0) {
         localStorage.setItem('marsilia_oil_can_price', String(Number(editOilPrice)));
       }
-      if (editSmallOilPrice !== '') {
+      if (editSmallOilPrice !== '' && Number(editSmallOilPrice) > 0) {
         localStorage.setItem('marsilia_oil_small_can_price', String(Number(editSmallOilPrice)));
       }
       const updated = await saveFuelStationSettings({

@@ -25,6 +25,7 @@ import {
   deleteHotelDriverAdvance,
   getVehicles,
 } from '../services/database';
+import { getSystemPricing } from '../services/systemPricing';
 import {
   formatCurrency,
   formatArabicDate,
@@ -173,7 +174,7 @@ export default function HotelsView() {
   const [fuelWorkerName, setFuelWorkerName] = useState('');
   const [fuelVehicleName, setFuelVehicleName] = useState('');
   const [fuelLiters, setFuelLiters] = useState<number | ''>(40);
-  const [fuelPricePerLiter, setFuelPricePerLiter] = useState<number | ''>(20.5);
+  const [fuelPricePerLiter, setFuelPricePerLiter] = useState<number | ''>(() => getSystemPricing().fuelPricePerLiter);
   const [fuelSmokeAmount, setFuelSmokeAmount] = useState<number | ''>(0);
   const [fuelTotalCost, setFuelTotalCost] = useState<number | ''>(820);
   const [fuelFormError, setFuelFormError] = useState('');
@@ -858,9 +859,11 @@ export default function HotelsView() {
       setFuelWorkerName('');
       setFuelVehicleName('');
       setFuelLiters(40);
-      setFuelPricePerLiter(20.5);
+      // A new hotel fuel record starts from the price he set, not a hardcoded one.
+      const systemFuelPrice = getSystemPricing().fuelPricePerLiter;
+      setFuelPricePerLiter(systemFuelPrice);
       setFuelSmokeAmount(0);
-      setFuelTotalCost(Math.round(40 * 20.5));
+      setFuelTotalCost(Math.round(40 * systemFuelPrice));
     }
     setIsFuelModalOpen(true);
   };

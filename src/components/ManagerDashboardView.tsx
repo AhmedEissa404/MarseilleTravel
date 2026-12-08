@@ -18,6 +18,7 @@ import {
   getDriverPayments,
   getDriverExpenses,
 } from '../services/database';
+import { getSystemPricing } from '../services/systemPricing';
 import {
   Vehicle,
   Driver,
@@ -121,11 +122,13 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
     return getMonthDateRange(selectedYear, selectedMonth);
   }, [selectedYear, selectedMonth]);
 
-  // Pricing constants (defaults with localStorage override)
-  const fuelPricePerLiter = Number(localStorage.getItem('marsilia_fuel_price')) || 20.5;
-  const smokePricePerLiter = Number(localStorage.getItem('marsilia_smoke_per_liter')) || 0.20;
-  const oilPricePerCan = Number(localStorage.getItem('marsilia_oil_can_price')) || 1500;
-  const oilPriceSmallCan = Number(localStorage.getItem('marsilia_oil_can_price_small')) || 350;
+  // The same four prices every other screen uses, so the manager sees his numbers.
+  const {
+    fuelPricePerLiter,
+    smokePricePerLiter,
+    oilPriceLargeCan: oilPricePerCan,
+    oilPriceSmallCan,
+  } = getSystemPricing();
 
   // Filter operations for selected month
   const monthOps = useMemo(() => {

@@ -9,6 +9,7 @@ import { AccessRefused, FullScreenLoading, SetPasswordScreen } from './component
 import { formatDateArabic, getTodayString } from './utils/arabic';
 import { getPendingDriverExpensesCount } from './services/database';
 import { runDailyAutoBackup } from './services/autoBackup';
+import { loadSystemPricingFromCloud } from './services/systemPricing';
 import { Settings, LogOut, PenLine, Home, Menu } from 'lucide-react';
 
 // Every section is its own chunk: the app used to ship one 2.5 MB file, so opening
@@ -78,6 +79,14 @@ function AppShell() {
       void runDailyAutoBackup();
     }, 8000);
     return () => window.clearTimeout(timer);
+  }, [access.status]);
+
+  // The fuel, smoke and oil prices are the ones he set. A device that has none of its
+  // own (a new browser, a cleared profile) takes them back from the cloud row instead
+  // of starting from the defaults. A device that already has them is left alone.
+  useEffect(() => {
+    if (access.status !== 'ready' && access.status !== 'local') return;
+    void loadSystemPricingFromCloud();
   }, [access.status]);
 
   // Keyboard shortcut: Spacebar toggles the sidebar when not typing inside input/textarea fields

@@ -15,6 +15,7 @@ import {
   SYSTEM_SECTIONS,
 } from '../services/database';
 import AutoBackupCard from './AutoBackupCard';
+import { getSystemPricing, saveSystemPricing } from '../services/systemPricing';
 import {
   isSupabaseConfigured,
   getWriteQueueSnapshot,
@@ -135,7 +136,7 @@ export default function SettingsView() {
 
   // General system settings
   const [fuelPrice, setFuelPrice] = useState<string>(() => {
-    return localStorage.getItem('marsilia_fuel_price') || '15';
+    return String(getSystemPricing().fuelPricePerLiter);
   });
   const [fuelSavedFeedback, setFuelSavedFeedback] = useState(false);
 
@@ -632,9 +633,12 @@ export default function SettingsView() {
 
   const handleSaveFuelPrice = (val: string) => {
     setFuelPrice(val);
-    localStorage.setItem('marsilia_fuel_price', val);
+    const numeric = Number(val);
+    // A blank field is not a price: keep the saved one instead of writing zero.
+    if (val.trim() !== '' && Number.isFinite(numeric)) {
+      void saveSystemPricing({ fuelPricePerLiter: numeric });
+    }
     setFuelSavedFeedback(true);
-    window.dispatchEvent(new Event('storage'));
     setTimeout(() => setFuelSavedFeedback(false), 2000);
   };
 
