@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import type { StudentSubscription } from '../types';
 import {
   ArrowRight,
   LogOut,
@@ -12,6 +13,7 @@ import {
   getVehicles,
   getDrivers,
   getOperations,
+  getStudentSubscriptions,
   getMaintenanceRecords,
   getDriverPayments,
   getDriverExpenses,
@@ -68,6 +70,7 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
   const [maintenance, setMaintenance] = useState<MaintenanceRecord[]>([]);
   const [driverPayments, setDriverPayments] = useState<DriverPayment[]>([]);
   const [driverExpenses, setDriverExpenses] = useState<DriverExpense[]>([]);
+  const [subscriptions, setSubscriptions] = useState<StudentSubscription[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   // Load database entities
@@ -91,6 +94,15 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
         setMaintenance(maints || []);
         setDriverPayments(pmts || []);
         setDriverExpenses(exps || []);
+
+        // The student ledger lives in Supabase only, so a dashboard that cannot
+        // reach it still opens, without the subscription numbers.
+        try {
+          const subs = await getStudentSubscriptions();
+          if (isMounted) setSubscriptions(subs);
+        } catch {
+          if (isMounted) setSubscriptions([]);
+        }
       } catch (err) {
         console.error('Error fetching data for Manager Dashboard:', err);
       } finally {
@@ -146,6 +158,23 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
       return e.date >= startDate && e.date <= endDate;
     });
   }, [driverExpenses, startDate, endDate]);
+
+  // The month's student subscriptions: what was owed, what came in, what is left.
+  const monthSubscriptions = useMemo(() => {
+    const rows = subscriptions.filter((row) => row.date >= startDate && row.date <= endDate);
+    let price = 0;
+    let paid = 0;
+    for (const row of rows) {
+      price += Number(row.amount) || 0;
+      paid += Number(row.paid_amount) || 0;
+    }
+    return {
+      count: rows.length,
+      price: Math.round(price * 100) / 100,
+      paid: Math.round(paid * 100) / 100,
+      remaining: Math.round((price - paid) * 100) / 100,
+    };
+  }, [subscriptions, startDate, endDate]);
 
   // Drivers lookup map
   const driversMap = useMemo(() => {
@@ -452,6 +481,26 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                 </button>
               </div>
             </div>
+
+            {/* اشتراكات الطلبة لهذا الشهر، من كشف الاشتراكات */}
+            {monthSubscriptions.count > 0 && (
+              <div className="bg-white rounded-2xl border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-3">
+                <span className="text-xs font-bold text-slate-700">
+                  اشتراكات الطلبة هذا الشهر ({monthSubscriptions.count})
+                </span>
+                <div className="flex flex-wrap items-center gap-4 font-mono text-xs">
+                  <span className="text-slate-600">
+                    إجمالي <b className="text-slate-900">{monthSubscriptions.price.toLocaleString('en-US')}</b>
+                  </span>
+                  <span className="text-emerald-700">
+                    متحصّل <b>{monthSubscriptions.paid.toLocaleString('en-US')}</b>
+                  </span>
+                  <span className="text-amber-700">
+                    باقي <b>{monthSubscriptions.remaining.toLocaleString('en-US')}</b>
+                  </span>
+                </div>
+              </div>
+            )}
 
             {/* VIEW A: LIST OF VEHICLES (كروت بأسماء العربيات مستطيل تحت بعضهم) */}
             {!selectedVehicleId && (
