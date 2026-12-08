@@ -18,6 +18,7 @@ import {
   sectionsForAccess,
   touchLastSeen,
   type AppUserRow,
+  type LoadAccessResult,
 } from '../services/accessControl';
 
 /**
@@ -107,7 +108,23 @@ export function AccessProvider({ children }: { children: ReactNode }) {
       }
 
       const target = normalizeEmail(sessionEmail);
-      const result = await loadMyAccess(target);
+      // A request that never comes back leaves the screen on «جاري التحميل…»
+      // for ever, which looks like a frozen app. After 15 seconds we say so.
+      const result: LoadAccessResult = await Promise.race([
+        loadMyAccess(target),
+        new Promise<LoadAccessResult>((resolve) =>
+          setTimeout(
+            () =>
+              resolve({
+                ok: false,
+                reason: 'error',
+                message:
+                  'السحابة ما ردّتش في 15 ثانية. اتأكد من النت، ومن إن رابط المشروع والمفتاح في .env صح، وجرب تاني.',
+              }),
+            15000
+          )
+        ),
+      ]);
       if (token !== readToken.current) return;
 
       if (result.ok) {

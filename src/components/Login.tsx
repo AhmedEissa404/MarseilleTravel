@@ -19,6 +19,16 @@ function arabicAuthError(rawMessage: string): string {
   return rawMessage || 'تعذر تسجيل الدخول.';
 }
 
+/** A sign-in that never answers must not leave the button spinning for ever. */
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) =>
+      setTimeout(() => reject(new Error('SIGN_IN_TIMEOUT')), ms)
+    ),
+  ]);
+}
+
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -41,10 +51,13 @@ export default function Login() {
 
     setIsLoading(true);
     try {
-      const { error: signInError } = await client.auth.signInWithPassword({
-        email: email.trim().toLowerCase(),
-        password,
-      });
+      const { error: signInError } = await withTimeout(
+        client.auth.signInWithPassword({
+          email: email.trim().toLowerCase(),
+          password,
+        }),
+        20000
+      );
       if (signInError) {
         setError(arabicAuthError(signInError.message));
         setIsLoading(false);
@@ -52,7 +65,11 @@ export default function Login() {
       }
       // The provider picks the session up and swaps this screen for the app.
     } catch (err: any) {
-      setError(arabicAuthError(err?.message || ''));
+      setError(
+        err?.message === 'SIGN_IN_TIMEOUT'
+          ? 'الدخول ما ردّش في 20 ثانية. اتأكد من النت ومن رابط المشروع في .env، وجرب تاني.'
+          : arabicAuthError(err?.message || '')
+      );
       setIsLoading(false);
     }
   };
