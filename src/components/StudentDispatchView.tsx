@@ -252,6 +252,9 @@ export default function StudentDispatchView() {
 
   // Search in all students tab
   const [searchTerm, setSearchTerm] = useState<string>('');
+  // A page at a time: his ledger is over a thousand rows and drawing them all at
+  // once is what made the screen hang.
+  const [ledgerRowLimit, setLedgerRowLimit] = useState<number>(200);
 
   // Load Drivers and Vehicles from local/remote store
   useEffect(() => {
@@ -764,6 +767,28 @@ export default function StudentDispatchView() {
     XLSX.writeFile(wb, `تشغيل_الطلاب_${selectedDate}.xlsx`);
   };
 
+
+  // Search looks at every subscription, then the table draws the first page of
+  // what matched, so searching never hides a row that exists.
+  const filteredLedgerRows = useMemo(() => {
+    const term = searchTerm.trim();
+    if (!term) return registrations;
+    return registrations.filter(
+      (st) =>
+        st.studentName.includes(term) ||
+        (st.phone || '').includes(term) ||
+        st.station.includes(term) ||
+        (st.studentNumber || '').includes(term) ||
+        (st.university || '').includes(term)
+    );
+  }, [registrations, searchTerm]);
+  const shownLedgerRows = filteredLedgerRows.slice(0, ledgerRowLimit);
+
+  // A new search starts from the first page again.
+  useEffect(() => {
+    setLedgerRowLimit(200);
+  }, [searchTerm]);
+
   return (
     <div className="space-y-5 pb-16 text-slate-800" dir="rtl">
       {/* Top Header & Date Navigation */}
@@ -1223,7 +1248,11 @@ export default function StudentDispatchView() {
             />
             <div className="flex items-center gap-2">
               <span className="text-xs text-slate-500 font-bold">
-                {isLedgerLoading ? 'جاري التحميل...' : `عدد الاشتراكات: ${registrations.length}`}
+                {isLedgerLoading
+                  ? 'جاري التحميل...'
+                  : filteredLedgerRows.length === registrations.length
+                    ? `عدد الاشتراكات: ${registrations.length}`
+                    : `الاشتراكات: ${registrations.length} · ظاهر ${shownLedgerRows.length} من ${filteredLedgerRows.length}`}
               </span>
               <button
                 onClick={openAddStudent}
@@ -1317,19 +1346,7 @@ export default function StudentDispatchView() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {registrations
-                  .filter((st) => {
-                    const term = searchTerm.trim();
-                    if (!term) return true;
-                    return (
-                      st.studentName.includes(term) ||
-                      (st.phone || '').includes(term) ||
-                      st.station.includes(term) ||
-                      (st.studentNumber || '').includes(term) ||
-                      (st.university || '').includes(term)
-                    );
-                  })
-                  .map((st, i) => {
+                {shownLedgerRows.map((st, i) => {
                     const remaining = st.remaining ?? subscriptionRemaining(st.price, st.paid);
                     return (
                       <tr key={st.id} className="hover:bg-slate-50">
@@ -1414,8 +1431,29 @@ export default function StudentDispatchView() {
                     </td>
                   </tr>
                 )}
+                {registrations.length > 0 && filteredLedgerRows.length === 0 && (
+                  <tr>
+                    <td colSpan={17} className="py-6 text-center text-slate-400 font-bold">
+                      مفيش اشتراك مطابق للبحث.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
+            {filteredLedgerRows.length > shownLedgerRows.length && (
+              <div className="flex items-center justify-between gap-2 px-2 py-2 border-t border-slate-200 bg-slate-50">
+                <span className="text-2xs font-bold text-slate-500">
+                  ظاهر {shownLedgerRows.length} من {filteredLedgerRows.length} اشتراك
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setLedgerRowLimit((limit) => limit + 200)}
+                  className="px-3 py-1.5 text-2xs font-bold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-100"
+                >
+                  عرض 200 كمان
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
