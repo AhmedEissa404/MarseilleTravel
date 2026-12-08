@@ -373,9 +373,6 @@ export default function TripBookingView() {
         >
           <FileSpreadsheet className="w-4 h-4" />
           <span>حجوزات الرحلات</span>
-          <span className="px-1.5 py-0.2 rounded-md bg-white/20 text-xs">
-            {bookings.length}
-          </span>
         </button>
 
         <button

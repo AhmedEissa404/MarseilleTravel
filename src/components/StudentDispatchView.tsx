@@ -1609,11 +1609,6 @@ export default function StudentDispatchView() {
             </div>
           )}
 
-          {!statementNumbers && !statementError && (
-            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-500 font-medium">
-              اختار الفترة واضغط «اقرأ الفترة» تشوف الأرقام قبل الطباعة.
-            </div>
-          )}
         </div>
       )}
 
