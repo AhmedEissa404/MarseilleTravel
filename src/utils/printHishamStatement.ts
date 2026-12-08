@@ -74,21 +74,11 @@ export function buildHishamStatementHtml(input: HishamStatementHtmlInput): strin
     print-color-adjust: exact;
   }
 
-  .brand { text-align: center; padding-top: 8.5pt; }
-  /* The ring is drawn by CSS and his logo sits inside it, the way his PDF has it. */
-  .brand-circle {
-    width: 73pt; height: 73pt; margin: 0 auto;
-    border: 1.2pt solid #64748a; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    background: #ffffff;
-  }
-  .brand-circle img { width: 56pt; height: 56pt; object-fit: contain; flex: 0 0 auto; }
-  .brand-name {
-    font-family: 'Inter', 'Tajawal', sans-serif;
-    font-size: 12.17pt; font-weight: 800; line-height: 1.2;
-    margin-top: 8.2pt;
-  }
-  .rule { height: 1.44pt; background: #0f172a; margin: 11.2pt 0 0; }
+  /* His own logo, lifted from his PDF as one picture: circle, bird, wordmark and
+     the company line all in the same image, so nothing can break the circle. */
+  .brand { padding-top: 8pt; text-align: center; }
+  .brand img { display: block; width: 212pt; height: 96.7pt; margin: 0 auto; }
+  .rule { height: 1.44pt; background: #0f172a; margin: 10.9pt 0 0; }
 
   h1.title { font-size: 9.3pt; font-weight: 700; text-align: right; margin: 13.1pt 0 0; }
   h2.section { font-size: 9.3pt; font-weight: 700; text-align: right; margin: 13.1pt 0 0; }
@@ -115,10 +105,7 @@ export function buildHishamStatementHtml(input: HishamStatementHtmlInput): strin
 </head>
 <body>
   <div class="brand">
-    <div class="brand-circle">
-      <img src="/marsilia-print-logo.jpg" alt="Marseille Travel" onerror="this.src='/marsilia-logo.jpg'" />
-    </div>
-    <div class="brand-name">مارسيليا ترافيل - Marseille Travel</div>
+    <img src="/marsilia-print-brand.png" alt="Marseille Travel - مارسيليا ترافيل" />
   </div>
   <div class="rule"></div>
 

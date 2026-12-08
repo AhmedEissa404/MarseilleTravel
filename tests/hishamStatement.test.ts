@@ -96,12 +96,11 @@ test('the printed page is his page: logo, company line, right-aligned title, thr
     }),
   });
 
-  assert.ok(html.includes('/marsilia-print-logo.jpg'), 'his logo is on the page');
-  assert.ok(html.includes('class="brand-circle"'), 'the logo sits in the circle, the way his PDF draws it');
-  assert.ok(
-    html.includes('مارسيليا ترافيل - Marseille Travel'),
-    'the company line under it, in his order: the Arabic first, the English to its left'
-  );
+  // His own lockup, lifted from his PDF as one picture: the circle, the bird, the
+  // wordmark and the company line. Drawing the circle in CSS broke it into arcs,
+  // so it travels as the same image he printed.
+  assert.ok(html.includes('/marsilia-print-brand.png'), 'his own logo picture is on the page');
+  assert.ok(!html.includes('border-radius: 50%'), 'no circle is drawn in CSS');
   assert.ok(html.includes('<div class="rule"></div>'), 'the dark rule under the company line');
   assert.ok(
     html.includes('<span dir="ltr">03/12/2026 - 08/12/2026</span>'),
