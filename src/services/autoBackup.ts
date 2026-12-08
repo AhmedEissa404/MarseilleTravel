@@ -6,11 +6,15 @@ import { toLocalDateString } from '../utils/dates';
  *
  * It runs the first time the app is opened each day, keeps the last
  * AUTO_BACKUP_KEEP copies, and touches nothing else: no Supabase call, no new
- * permission, no upload. The copies live in IndexedDB rather than
- * localStorage, because a full backup of a year of operations is bigger than
- * the space localStorage shares with the app's own data.
+ * permission, no upload, and no file that downloads itself. The copies live in
+ * IndexedDB rather than localStorage, because a full backup of a year of
+ * operations is bigger than the space localStorage shares with the app's own
+ * data.
+ *
+ * 30 days, decided by the owner on 2026-12-08: a month of copies on the device,
+ * each one downloadable as a file from the settings card.
  */
-export const AUTO_BACKUP_KEEP = 7;
+export const AUTO_BACKUP_KEEP = 30;
 
 const DB_NAME = 'marsilia_auto_backup';
 const STORE_NAME = 'snapshots';

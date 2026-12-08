@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runDailyAutoBackup, getAutoBackupInfo } from '../src/services/autoBackup';
+import { AUTO_BACKUP_KEEP, runDailyAutoBackup, getAutoBackupInfo } from '../src/services/autoBackup';
 import { toLocalDateString } from '../src/utils/dates';
 
 /** A tiny stand-in for the browser's localStorage, so the once-a-day gate can be tested. */
@@ -51,4 +51,9 @@ test('the last copy is read back for the settings card, and rubbish reads as not
 
   installFakeLocalStorage({ marsilia_auto_backup_info: 'not json' });
   assert.equal(getAutoBackupInfo(), null);
+});
+
+test('the device keeps a month of daily copies', () => {
+  // The owner asked for 30 copies instead of 7, each one downloadable as a file.
+  assert.equal(AUTO_BACKUP_KEEP, 30);
 });
