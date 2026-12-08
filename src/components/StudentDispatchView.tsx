@@ -7,12 +7,17 @@ import {
   BusTripAssignment,
 } from '../types/studentDispatch';
 import { Driver, Vehicle } from '../types';
-import { getDrivers, getVehicles } from '../services/database';
+import {
+  addStudentSubscription,
+  deleteStudentSubscription,
+  getStudentSubscriptions,
+  getDrivers,
+  getVehicles,
+  updateStudentSubscription,
+} from '../services/database';
 import {
   getDispatchSettings,
   saveDispatchSettings,
-  getStoredDispatchData,
-  saveStoredDispatchData,
   clearStoredDispatchData,
   getStoredBusTrips,
   saveStoredBusTrips,
@@ -20,10 +25,58 @@ import {
   parseUploadedFile,
   cleanPhoneNumber,
   normalizeText,
+  parseMoney,
+  registrationToSubscription,
+  subscriptionRemaining,
+  subscriptionToRegistration,
 } from '../services/studentDispatchService';
 import { printDriverSheets, PrintableBusSheet } from '../utils/printDriverSheet';
 import { formatDateArabic, getTodayString } from '../utils/arabic';
 import * as XLSX from 'xlsx';
+
+/** One form for adding and for editing: same fields either way. */
+interface StudentForm {
+  name: string;
+  number: string;
+  phone: string;
+  station: string;
+  slot: string;
+  uni: string;
+  line: 'line-mit-ghamr' | 'line-mit-elamel';
+  type: string;
+  price: string;
+  paid: string;
+  method: string;
+  receiver: string;
+  card: boolean;
+  date: string;
+  notes: string;
+}
+
+function emptyStudentForm(): StudentForm {
+  return {
+    name: '',
+    number: '',
+    phone: '',
+    station: '',
+    slot: '06:30 ص',
+    uni: '',
+    line: 'line-mit-ghamr',
+    type: 'جامعي',
+    price: '',
+    paid: '',
+    method: '',
+    receiver: '',
+    card: false,
+    date: toLocalDateString(new Date()),
+    notes: '',
+  };
+}
+
+function moneyText(value: number): string {
+  const rounded = Math.round((Number(value) || 0) * 100) / 100;
+  return rounded.toLocaleString('en-US', { maximumFractionDigits: 2 });
+}
 
 export default function StudentDispatchView() {
   const getTomorrowString = () => {
@@ -39,9 +92,8 @@ export default function StudentDispatchView() {
 
   // Core Data
   const [settings, setSettings] = useState<StudentDispatchSettings>(() => getDispatchSettings());
-  const [registrations, setRegistrations] = useState<StudentRegistration[]>(() =>
-    getStoredDispatchData(getTomorrowString())
-  );
+  // Filled from the ledger in Supabase by loadLedger below.
+  const [registrations, setRegistrations] = useState<StudentRegistration[]>([]);
   const [busTrips, setBusTrips] = useState<BusTripAssignment[]>(() =>
     getStoredBusTrips(getTomorrowString())
   );
@@ -56,14 +108,39 @@ export default function StudentDispatchView() {
   // Modal: Assign / Move Students on a Bus
   const [assignModalBus, setAssignModalBus] = useState<BusTripAssignment | null>(null);
 
-  // Modal: Add Manual Student
+  // Modal: add a student, or edit one
   const [isAddStudentOpen, setIsAddStudentOpen] = useState<boolean>(false);
-  const [newStudentName, setNewStudentName] = useState<string>('');
-  const [newStudentPhone, setNewStudentPhone] = useState<string>('');
-  const [newStudentStation, setNewStudentStation] = useState<string>('');
-  const [newStudentSlot, setNewStudentSlot] = useState<string>('06:30 ص');
-  const [newStudentUni, setNewStudentUni] = useState<string>('');
-  const [newStudentLine, setNewStudentLine] = useState<'line-mit-ghamr' | 'line-mit-elamel'>('line-mit-ghamr');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [studentForm, setStudentForm] = useState<StudentForm>(() => emptyStudentForm());
+
+  // The ledger. Money lives in Supabase, never on this device, so a failed
+  // read or write is shown as it is instead of being hidden behind a local copy.
+  const [ledgerError, setLedgerError] = useState<string | null>(null);
+  const [isLedgerLoading, setIsLedgerLoading] = useState<boolean>(false);
+
+  const setField = <K extends keyof StudentForm>(key: K, value: StudentForm[K]) =>
+    setStudentForm((prev) => ({ ...prev, [key]: value }));
+
+  // The three numbers at the top of the ledger, computed from the rows on screen.
+  const ledgerTotals = useMemo(() => {
+    let price = 0;
+    let paid = 0;
+    let remaining = 0;
+    let owing = 0;
+    for (const row of registrations) {
+      price += Number(row.price) || 0;
+      paid += Number(row.paid) || 0;
+      const left = row.remaining ?? subscriptionRemaining(row.price, row.paid);
+      remaining += left;
+      if (left > 0) owing += 1;
+    }
+    return {
+      price: Math.round(price * 100) / 100,
+      paid: Math.round(paid * 100) / 100,
+      remaining: Math.round(remaining * 100) / 100,
+      owing,
+    };
+  }, [registrations]);
 
   // Search in all students tab
   const [searchTerm, setSearchTerm] = useState<string>('');
@@ -82,9 +159,28 @@ export default function StudentDispatchView() {
     loadFleet();
   }, []);
 
-  // Reload data when date changes
+  // The students come from the ledger in Supabase.
+  const loadLedger = async () => {
+    setIsLedgerLoading(true);
+    try {
+      const rows = await getStudentSubscriptions();
+      setRegistrations(rows.map((row) => subscriptionToRegistration(row, settings)));
+      setLedgerError(null);
+    } catch (err: any) {
+      setRegistrations([]);
+      setLedgerError(err?.message || 'مش قادر أفتح كشف الاشتراكات.');
+    } finally {
+      setIsLedgerLoading(false);
+    }
+  };
+
   useEffect(() => {
-    setRegistrations(getStoredDispatchData(selectedDate));
+    loadLedger();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // The buses are a day's work, not money: those stay on this device.
+  useEffect(() => {
     setBusTrips(getStoredBusTrips(selectedDate));
     setSyncNotice(null);
   }, [selectedDate]);
@@ -149,6 +245,45 @@ export default function StudentDispatchView() {
     return set;
   }, [currentBuses]);
 
+  // Rows coming from a sheet or a file go into the ledger, one by one, after he
+  // confirms the count. Nothing is written silently.
+  const importIntoLedger = async (incoming: StudentRegistration[], source: string) => {
+    if (incoming.length === 0) {
+      setSyncNotice('مفيش صفوف فيها بيانات.');
+      return;
+    }
+
+    const key = (row: StudentRegistration) =>
+      `${normalizeText(row.studentName)}|${row.date || ''}|${row.phone || ''}`;
+    const existing = new Set(registrations.map(key));
+    const fresh = incoming.filter((row) => !existing.has(key(row)));
+
+    if (fresh.length === 0) {
+      setSyncNotice(`كل الصفوف (${incoming.length}) موجودة في الكشف بالفعل.`);
+      return;
+    }
+    const skipped = incoming.length - fresh.length;
+    const ok = confirm(
+      `${source}: هيتضاف ${fresh.length} صف للكشف${skipped > 0 ? `، و${skipped} موجود بالفعل` : ''}. نكمل؟`
+    );
+    if (!ok) return;
+
+    setIsLedgerLoading(true);
+    let added = 0;
+    let failed = 0;
+    for (const row of fresh) {
+      try {
+        await addStudentSubscription(registrationToSubscription(row));
+        added += 1;
+      } catch {
+        failed += 1;
+      }
+    }
+    await loadLedger();
+    setIsLedgerLoading(false);
+    setSyncNotice(`اتضاف ${added} صف${failed > 0 ? `، وفشل ${failed}` : ''}.`);
+  };
+
   // Sync with Google Sheet
   const handleSyncGoogleSheet = async () => {
     if (!settings.googleSheetUrl) {
@@ -163,9 +298,8 @@ export default function StudentDispatchView() {
     try {
       const res = await fetchGoogleSheetRegistrations(settings.googleSheetUrl, settings);
       if (res.success) {
-        setRegistrations(res.registrations);
-        saveStoredDispatchData(selectedDate, res.registrations);
-        setSyncNotice(`تم جلب (${res.registrations.length}) طالب بنجاح.`);
+        setSyncNotice(`تم قراءة (${res.registrations.length}) طالب من الشيت.`);
+        await importIntoLedger(res.registrations, 'الشيت');
       } else {
         setSyncNotice(res.message);
       }
@@ -187,9 +321,8 @@ export default function StudentDispatchView() {
     try {
       const res = await parseUploadedFile(file, settings);
       if (res.success) {
-        setRegistrations(res.registrations);
-        saveStoredDispatchData(selectedDate, res.registrations);
-        setSyncNotice(`تم استيراد (${res.registrations.length}) طالب بنجاح.`);
+        setSyncNotice(`تم قراءة (${res.registrations.length}) طالب من الملف.`);
+        await importIntoLedger(res.registrations, 'الملف');
       } else {
         setSyncNotice(res.message);
       }
@@ -372,38 +505,96 @@ export default function StudentDispatchView() {
     printDriverSheets(sheets, selectedDate);
   };
 
-  // Add Manual Student
-  const handleAddStudentSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newStudentName.trim()) return;
+  // Add or edit a student
+  const openAddStudent = () => {
+    setEditingId(null);
+    setStudentForm(emptyStudentForm());
+    setIsAddStudentOpen(true);
+  };
 
-    const newRec: StudentRegistration = {
-      id: `manual-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-      timestamp: new Date().toLocaleTimeString('ar-EG'),
-      studentName: newStudentName.trim(),
-      phone: cleanPhoneNumber(newStudentPhone),
-      station: newStudentStation.trim() || 'غير محدد',
-      university: newStudentUni.trim() || 'جامعة غير محددة',
-      lineId: newStudentLine,
-      timeSlot: newStudentSlot,
+  const openEditStudent = (st: StudentRegistration) => {
+    setEditingId(st.id);
+    setStudentForm({
+      name: st.studentName,
+      number: st.studentNumber || '',
+      phone: st.phone || '',
+      station: st.station === 'غير محدد' ? '' : st.station,
+      slot: st.timeSlot || '06:30 ص',
+      uni: st.university === 'جامعة غير محددة' ? '' : st.university,
+      line: st.lineId === 'line-mit-elamel' ? 'line-mit-elamel' : 'line-mit-ghamr',
+      type: st.subscriptionType || 'جامعي',
+      price: st.price === undefined ? '' : String(st.price),
+      paid: st.paid === undefined ? '' : String(st.paid),
+      method: st.paymentMethod || '',
+      receiver: st.collectedBy || '',
+      card: Boolean(st.idCardDelivered),
+      date: st.date || toLocalDateString(new Date()),
+      notes: st.notes || '',
+    });
+    setIsAddStudentOpen(true);
+  };
+
+  const handleAddStudentSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!studentForm.name.trim()) return;
+
+    const price = parseMoney(studentForm.price);
+    const paid = parseMoney(studentForm.paid);
+    const registration: StudentRegistration = {
+      id: editingId || `manual-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      timestamp: studentForm.date,
+      date: studentForm.date,
+      studentName: studentForm.name.trim(),
+      studentNumber: studentForm.number.trim(),
+      phone: cleanPhoneNumber(studentForm.phone),
+      station: studentForm.station.trim() || 'غير محدد',
+      university: studentForm.uni.trim() || 'جامعة غير محددة',
+      lineId: studentForm.line,
+      timeSlot: studentForm.slot,
+      subscriptionType: studentForm.type,
+      price,
+      paid,
+      remaining: subscriptionRemaining(price, paid),
+      paymentMethod: studentForm.method.trim(),
+      collectedBy: studentForm.receiver.trim(),
+      idCardDelivered: studentForm.card,
+      notes: studentForm.notes.trim(),
     };
 
-    const updated = [newRec, ...registrations];
-    setRegistrations(updated);
-    saveStoredDispatchData(selectedDate, updated);
-    setIsAddStudentOpen(false);
-    setNewStudentName('');
-    setNewStudentPhone('');
+    setIsLedgerLoading(true);
+    try {
+      const payload = registrationToSubscription(registration);
+      if (editingId) {
+        await updateStudentSubscription(editingId, payload);
+      } else {
+        await addStudentSubscription(payload);
+      }
+      await loadLedger();
+      setIsAddStudentOpen(false);
+      setEditingId(null);
+      setStudentForm(emptyStudentForm());
+    } catch (err: any) {
+      setLedgerError(err?.message || 'مش قادر أحفظ الطالب.');
+    } finally {
+      setIsLedgerLoading(false);
+    }
   };
 
   // Delete student
-  const handleDeleteStudent = (id: string) => {
+  const handleDeleteStudent = async (id: string) => {
     if (!confirm('حذف هذا الطالب من الكشف؟')) return;
-    const updatedRegs = registrations.filter((r) => r.id !== id);
-    setRegistrations(updatedRegs);
-    saveStoredDispatchData(selectedDate, updatedRegs);
 
-    // Also unassign from any buses
+    setIsLedgerLoading(true);
+    try {
+      await deleteStudentSubscription(id);
+      await loadLedger();
+    } catch (err: any) {
+      setLedgerError(err?.message || 'مش قادر أحذف الطالب.');
+    } finally {
+      setIsLedgerLoading(false);
+    }
+
+    // Also unassign from any buses of this day
     const updatedBuses = busTrips.map((b) => ({
       ...b,
       studentIds: b.studentIds.filter((sId) => sId !== id),
@@ -541,7 +732,7 @@ export default function StudentDispatchView() {
         <div className="flex items-center gap-2">
           {activeMainTab === 'all_students' && (
             <button
-              onClick={() => setIsAddStudentOpen(true)}
+              onClick={openAddStudent}
               className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-md text-xs font-bold border border-slate-200 transition cursor-pointer"
             >
               + إضافة طالب
@@ -858,66 +1049,158 @@ export default function StudentDispatchView() {
         </div>
       )}
 
-      {/* ===================== TAB 2: ALL STUDENTS ===================== */}
+      {/* ===================== TAB 2: THE LEDGER ===================== */}
       {activeMainTab === 'all_students' && (
         <div className="bg-white rounded-xl p-4 border border-slate-200 space-y-3">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <input
               type="text"
-              placeholder="بحث باسم الطالب أو الموبايل أو البلد..."
+              placeholder="بحث بالاسم أو الموبايل أو البلد أو رقم الطالب..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium w-72 outline-none"
+              className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium w-80 outline-none"
             />
-            <span className="text-xs text-slate-500 font-bold">
-              إجمالي الطلاب: {registrations.length}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-slate-500 font-bold">
+                {isLedgerLoading ? 'جاري التحميل...' : `عدد الاشتراكات: ${registrations.length}`}
+              </span>
+              <button
+                onClick={openAddStudent}
+                className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold"
+              >
+                + إضافة اشتراك
+              </button>
+            </div>
+          </div>
+
+          {ledgerError && (
+            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs font-bold text-rose-800">
+              {ledgerError}
+            </div>
+          )}
+
+          {/* The three numbers he reads first, the same three his sheet carries. */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+              <div className="text-2xs font-bold text-slate-500">إجمالي الاشتراكات</div>
+              <div className="text-sm font-black text-slate-900">{moneyText(ledgerTotals.price)}</div>
+            </div>
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
+              <div className="text-2xs font-bold text-emerald-700">المتحصّل</div>
+              <div className="text-sm font-black text-emerald-900">{moneyText(ledgerTotals.paid)}</div>
+            </div>
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
+              <div className="text-2xs font-bold text-amber-700">الباقي</div>
+              <div className="text-sm font-black text-amber-900">{moneyText(ledgerTotals.remaining)}</div>
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+              <div className="text-2xs font-bold text-slate-500">عليهم باقي</div>
+              <div className="text-sm font-black text-slate-900">{ledgerTotals.owing}</div>
+            </div>
           </div>
 
           <div className="overflow-x-auto border border-slate-200 rounded-lg">
             <table className="w-full text-right text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">
                 <tr>
-                  <th className="py-2 px-3 text-center w-10">م</th>
-                  <th className="py-2 px-3">اسم الطالب</th>
-                  <th className="py-2 px-3 text-center">الموبايل</th>
-                  <th className="py-2 px-3">الخط</th>
-                  <th className="py-2 px-3">مكان الركوب</th>
-                  <th className="py-2 px-3">الميعاد</th>
-                  <th className="py-2 px-3">الجامعة</th>
-                  <th className="py-2 px-3 text-center w-12">حذف</th>
+                  <th className="py-2 px-2 text-center w-8">م</th>
+                  <th className="py-2 px-2">اسم الطالب</th>
+                  <th className="py-2 px-2 text-center">رقم الطالب</th>
+                  <th className="py-2 px-2 text-center">الموبايل</th>
+                  <th className="py-2 px-2">الجامعة</th>
+                  <th className="py-2 px-2">النوع</th>
+                  <th className="py-2 px-2">البلد</th>
+                  <th className="py-2 px-2">الميعاد</th>
+                  <th className="py-2 px-2 text-center">السعر</th>
+                  <th className="py-2 px-2 text-center">المدفوع</th>
+                  <th className="py-2 px-2 text-center">الباقي</th>
+                  <th className="py-2 px-2">طريقة الدفع</th>
+                  <th className="py-2 px-2">المستلم</th>
+                  <th className="py-2 px-2 text-center">الكارنيه</th>
+                  <th className="py-2 px-2 text-center">التاريخ</th>
+                  <th className="py-2 px-2 text-center w-16">تعديل</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {registrations
-                  .filter(
-                    (s) =>
-                      !searchTerm.trim() ||
-                      s.studentName.includes(searchTerm) ||
-                      s.phone.includes(searchTerm) ||
-                      s.station.includes(searchTerm)
-                  )
-                  .map((st, i) => (
-                    <tr key={st.id} className="hover:bg-slate-50">
-                      <td className="py-2 px-3 text-center text-slate-400 font-mono">{i + 1}</td>
-                      <td className="py-2 px-3 font-bold text-slate-900">{st.studentName}</td>
-                      <td className="py-2 px-3 text-center font-mono text-slate-600 dir-ltr">{st.phone || '-'}</td>
-                      <td className="py-2 px-3 text-slate-700 font-bold">
-                        {st.lineId === 'line-mit-ghamr' ? 'خط ميت غمر' : 'خط ميت العامل'}
-                      </td>
-                      <td className="py-2 px-3 text-slate-800">{st.station}</td>
-                      <td className="py-2 px-3 font-bold text-slate-800">{st.timeSlot}</td>
-                      <td className="py-2 px-3 text-slate-600">{st.university}</td>
-                      <td className="py-2 px-3 text-center">
-                        <button
-                          onClick={() => handleDeleteStudent(st.id)}
-                          className="text-slate-400 hover:text-rose-600 font-bold"
+                  .filter((st) => {
+                    const term = searchTerm.trim();
+                    if (!term) return true;
+                    return (
+                      st.studentName.includes(term) ||
+                      (st.phone || '').includes(term) ||
+                      st.station.includes(term) ||
+                      (st.studentNumber || '').includes(term) ||
+                      (st.university || '').includes(term)
+                    );
+                  })
+                  .map((st, i) => {
+                    const remaining = st.remaining ?? subscriptionRemaining(st.price, st.paid);
+                    return (
+                      <tr key={st.id} className="hover:bg-slate-50">
+                        <td className="py-2 px-2 text-center text-slate-400 font-mono">{i + 1}</td>
+                        <td className="py-2 px-2 font-bold text-slate-900">{st.studentName}</td>
+                        <td className="py-2 px-2 text-center font-mono text-slate-500">
+                          {st.studentNumber || '-'}
+                        </td>
+                        <td className="py-2 px-2 text-center font-mono text-slate-600 dir-ltr">
+                          {st.phone || '-'}
+                        </td>
+                        <td className="py-2 px-2 text-slate-700">{st.university}</td>
+                        <td className="py-2 px-2 text-slate-600">{st.subscriptionType || '-'}</td>
+                        <td className="py-2 px-2 text-slate-800">{st.station}</td>
+                        <td className="py-2 px-2 font-bold text-slate-800">{st.timeSlot}</td>
+                        <td className="py-2 px-2 text-center font-mono text-slate-700">
+                          {moneyText(st.price || 0)}
+                        </td>
+                        <td className="py-2 px-2 text-center font-mono text-emerald-700">
+                          {moneyText(st.paid || 0)}
+                        </td>
+                        <td
+                          className={`py-2 px-2 text-center font-mono font-bold ${
+                            remaining > 0 ? 'text-amber-700' : 'text-slate-400'
+                          }`}
                         >
-                          ✕
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                          {moneyText(remaining)}
+                        </td>
+                        <td className="py-2 px-2 text-slate-600">{st.paymentMethod || '-'}</td>
+                        <td className="py-2 px-2 text-slate-600">{st.collectedBy || '-'}</td>
+                        <td className="py-2 px-2 text-center">
+                          {st.idCardDelivered ? (
+                            <span className="text-emerald-600 font-bold">✓</span>
+                          ) : (
+                            <span className="text-slate-300">-</span>
+                          )}
+                        </td>
+                        <td className="py-2 px-2 text-center font-mono text-slate-500">
+                          {st.date || '-'}
+                        </td>
+                        <td className="py-2 px-2 text-center whitespace-nowrap">
+                          <button
+                            onClick={() => openEditStudent(st)}
+                            className="text-slate-500 hover:text-slate-900 font-bold px-1"
+                            title="تعديل"
+                          >
+                            ✎
+                          </button>
+                          <button
+                            onClick={() => handleDeleteStudent(st.id)}
+                            className="text-slate-400 hover:text-rose-600 font-bold px-1"
+                            title="حذف"
+                          >
+                            ✕
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                {registrations.length === 0 && !isLedgerLoading && (
+                  <tr>
+                    <td colSpan={16} className="py-6 text-center text-slate-400 font-bold">
+                      مفيش اشتراكات مسجلة لسه.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -1073,105 +1356,247 @@ export default function StudentDispatchView() {
         </div>
       )}
 
-      {/* ===================== MODAL: ADD MANUAL STUDENT ===================== */}
+      {/* ===================== MODAL: ADD / EDIT A SUBSCRIPTION ===================== */}
       {isAddStudentOpen && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-2xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full p-5 border border-slate-300 shadow-xl text-xs space-y-3">
+          <div className="bg-white rounded-xl max-w-2xl w-full p-5 border border-slate-300 shadow-xl text-xs space-y-3 max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 border-b border-slate-200">
-              <h3 className="font-bold text-sm text-slate-900">إضافة طالب يدوياً</h3>
-              <button onClick={() => setIsAddStudentOpen(false)} className="text-slate-500 font-bold">
+              <h3 className="font-bold text-sm text-slate-900">
+                {editingId ? 'تعديل اشتراك' : 'إضافة اشتراك'}
+              </h3>
+              <button
+                onClick={() => {
+                  setIsAddStudentOpen(false);
+                  setEditingId(null);
+                }}
+                className="text-slate-500 font-bold"
+              >
                 ✕
               </button>
             </div>
 
             <form onSubmit={handleAddStudentSubmit} className="space-y-3">
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">اسم الطالب:</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="الاسم ثلاثي أو رباعي"
-                  value={newStudentName}
-                  onChange={(e) => setNewStudentName(e.target.value)}
-                  className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-bold"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">اسم الطالب:</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="الاسم زي ما هو في الكشف"
+                    value={studentForm.name}
+                    onChange={(e) => setField('name', e.target.value)}
+                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-bold"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">رقم الطالب (الكارنيه):</label>
+                  <input
+                    type="text"
+                    placeholder="رقم الطالب"
+                    value={studentForm.number}
+                    onChange={(e) => setField('number', e.target.value)}
+                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">رقم الموبايل:</label>
+                  <input
+                    type="tel"
+                    placeholder="010xxxxxxxx"
+                    value={studentForm.phone}
+                    onChange={(e) => setField('phone', e.target.value)}
+                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-mono"
+                    dir="ltr"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">الجامعة:</label>
+                  <input
+                    type="text"
+                    list="student-universities"
+                    placeholder="مثال: الدلتا"
+                    value={studentForm.uni}
+                    onChange={(e) => setField('uni', e.target.value)}
+                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-bold"
+                  />
+                  <datalist id="student-universities">
+                    <option value="الدلتا" />
+                    <option value="المنصورة الجديدة" />
+                    <option value="المنصورة الأهلية" />
+                    <option value="حورس" />
+                  </datalist>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">نوع الاشتراك:</label>
+                  <select
+                    value={studentForm.type}
+                    onChange={(e) => setField('type', e.target.value)}
+                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-bold"
+                  >
+                    <option value="جامعي">جامعي</option>
+                    <option value="سكن">سكن</option>
+                    <option value="معيد">معيد</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">البلد / مكان الركوب:</label>
+                  <input
+                    type="text"
+                    placeholder="مثال: ميت غمر / أجا"
+                    value={studentForm.station}
+                    onChange={(e) => setField('station', e.target.value)}
+                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-bold"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">الخط:</label>
+                  <select
+                    value={studentForm.line}
+                    onChange={(e) => setField('line', e.target.value as StudentForm['line'])}
+                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-bold"
+                  >
+                    <option value="line-mit-ghamr">خط ميت غمر</option>
+                    <option value="line-mit-elamel">خط ميت العامل</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">ميعاد الركوب:</label>
+                  <select
+                    value={studentForm.slot}
+                    onChange={(e) => setField('slot', e.target.value)}
+                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-bold"
+                  >
+                    {settings.timeSlots.map((slot) => (
+                      <option key={slot.id} value={slot.time}>
+                        {slot.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">سعر الاشتراك:</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="0"
+                    value={studentForm.price}
+                    onChange={(e) => setField('price', e.target.value)}
+                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-mono font-bold"
+                    dir="ltr"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">المبلغ المدفوع:</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="0"
+                    value={studentForm.paid}
+                    onChange={(e) => setField('paid', e.target.value)}
+                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-mono font-bold"
+                    dir="ltr"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">الباقي (بيتحسب):</label>
+                  <div className="w-full px-3 py-1.5 bg-slate-100 border border-slate-200 rounded-lg font-mono font-black text-amber-800">
+                    {moneyText(subscriptionRemaining(parseMoney(studentForm.price), parseMoney(studentForm.paid)))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">طريقة الدفع:</label>
+                  <select
+                    value={studentForm.method}
+                    onChange={(e) => setField('method', e.target.value)}
+                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-bold"
+                  >
+                    <option value="">-</option>
+                    <option value="نقدي">نقدي</option>
+                    <option value="فودافون كاش">فودافون كاش</option>
+                    <option value="انستا باي">انستا باي</option>
+                    <option value="تحويل بنكي">تحويل بنكي</option>
+                    <option value="حساب بريد">حساب بريد</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">المستلم:</label>
+                  <select
+                    value={studentForm.receiver}
+                    onChange={(e) => setField('receiver', e.target.value)}
+                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-bold"
+                  >
+                    <option value="">-</option>
+                    <option value="أيمن">أيمن</option>
+                    <option value="هشام">هشام</option>
+                    <option value="بسنت">بسنت</option>
+                    <option value="حساب بريد">حساب بريد</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">تاريخ التسجيل:</label>
+                  <input
+                    type="date"
+                    value={studentForm.date}
+                    onChange={(e) => setField('date', e.target.value)}
+                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-bold"
+                  />
+                </div>
+
+                <div className="flex items-end">
+                  <label className="flex items-center gap-2 font-bold text-slate-700 pb-2">
+                    <input
+                      type="checkbox"
+                      checked={studentForm.card}
+                      onChange={(e) => setField('card', e.target.checked)}
+                      className="w-4 h-4"
+                    />
+                    الكارنيه اتسلّم
+                  </label>
+                </div>
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">رقم الموبايل:</label>
-                <input
-                  type="tel"
-                  placeholder="010xxxxxxxx"
-                  value={newStudentPhone}
-                  onChange={(e) => setNewStudentPhone(e.target.value)}
-                  className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-mono"
-                  dir="ltr"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">الخط:</label>
-                <select
-                  value={newStudentLine}
-                  onChange={(e) => setNewStudentLine(e.target.value as any)}
-                  className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-bold"
-                >
-                  <option value="line-mit-ghamr">خط ميت غمر</option>
-                  <option value="line-mit-elamel">خط ميت العامل</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">مكان الركوب (البلد):</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="مثال: ميت غمر / أجا"
-                  value={newStudentStation}
-                  onChange={(e) => setNewStudentStation(e.target.value)}
-                  className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-bold"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">ميعاد الركوب:</label>
-                <select
-                  value={newStudentSlot}
-                  onChange={(e) => setNewStudentSlot(e.target.value)}
-                  className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-bold"
-                >
-                  {settings.timeSlots.map((s) => (
-                    <option key={s.id} value={s.time}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">الجامعة:</label>
-                <input
-                  type="text"
-                  placeholder="مثال: جامعة الدلتا"
-                  value={newStudentUni}
-                  onChange={(e) => setNewStudentUni(e.target.value)}
-                  className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-bold"
+                <label className="block font-bold text-slate-700 mb-1">ملاحظات:</label>
+                <textarea
+                  rows={2}
+                  value={studentForm.notes}
+                  onChange={(e) => setField('notes', e.target.value)}
+                  className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-medium"
                 />
               </div>
 
               <div className="pt-2 border-t border-slate-200 flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setIsAddStudentOpen(false)}
+                  onClick={() => {
+                    setIsAddStudentOpen(false);
+                    setEditingId(null);
+                  }}
                   className="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg font-bold"
                 >
                   إلغاء
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 bg-slate-900 text-white rounded-lg font-bold"
+                  disabled={isLedgerLoading}
+                  className="px-4 py-1.5 bg-slate-900 text-white rounded-lg font-bold disabled:opacity-50"
                 >
-                  حفظ الطالب
+                  {isLedgerLoading ? 'جاري الحفظ...' : editingId ? 'حفظ التعديل' : 'حفظ'}
                 </button>
               </div>
             </form>

@@ -90,21 +90,14 @@ alter table public.student_subscriptions enable row level security;
 
 grant select, insert, update, delete on public.student_subscriptions to authenticated;
 
--- The rules. Access control (file 01) may not have been run yet on this
--- database, so the policy is written to work either way: owner-only once the
--- access-control functions exist, and signed-in-only before that, exactly like
--- the other tables behave at that point.
-do $$
-begin
-  if to_regprocedure('public.is_admin()') is not null then
-    execute 'create policy "student_subscriptions admin only" on public.student_subscriptions
-               for all to authenticated
-               using (public.is_admin()) with check (public.is_admin())';
-  else
-    execute 'create policy "student_subscriptions signed in" on public.student_subscriptions
-               for all to authenticated
-               using (true) with check (true)';
-  end if;
-exception
-  when duplicate_object then null;
-end $$;
+-- The rules: this table opens for the owner's email and nobody else.
+-- It does not depend on the access-control files (01/02), because the student
+-- ledger must stay closed whether or not those have been run yet.
+drop policy if exists "student_subscriptions admin only" on public.student_subscriptions;
+drop policy if exists "student_subscriptions signed in" on public.student_subscriptions;
+drop policy if exists "student_subscriptions owner only" on public.student_subscriptions;
+
+create policy "student_subscriptions owner only" on public.student_subscriptions
+  for all to authenticated
+  using (lower(coalesce(auth.jwt() ->> 'email', '')) = 'marseilliatravel.a@gmail.com')
+  with check (lower(coalesce(auth.jwt() ->> 'email', '')) = 'marseilliatravel.a@gmail.com');

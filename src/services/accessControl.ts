@@ -37,7 +37,6 @@ export const ACCESS_SECTION_GROUPS: { title: string; sections: AccessSectionDef[
     sections: [
       { id: 'universities', label: 'تشغيل مارسيليا' },
       { id: 'trip_booking', label: 'حجز الرحلات' },
-      { id: 'student_dispatch', label: 'حجز وتشغيل الطلاب' },
       { id: 'external_weekly', label: 'سيارات الخارج' },
     ],
   },
@@ -70,7 +69,14 @@ export const ACCESS_SECTION_GROUPS: { title: string; sections: AccessSectionDef[
  * ACCESS_SECTION_GROUPS, so the permissions screen never offers them to anyone
  * else, and the database refuses them to anyone else too.
  */
-export const ADMIN_ONLY_SECTION_IDS: string[] = ['audit_log', 'sheet_reconciliation'];
+export const ADMIN_ONLY_SECTION_IDS: string[] = [
+  'audit_log',
+  'sheet_reconciliation',
+  // The student ledger holds the money his collectors take, and he asked for it
+  // to open for the owner's email and nobody else: not offered on the
+  // permissions screen, not drawn on the home page, not reachable by URL.
+  'student_dispatch',
+];
 
 export const ALL_SECTION_IDS: string[] = [
   ...ACCESS_SECTION_GROUPS.reduce<string[]>(
@@ -117,8 +123,19 @@ export function isOwnerEmail(email: string | null | undefined): boolean {
 /** Everybody can open the home screen; everything else is a grant. */
 export function sectionsForAccess(row: AppUserRow | null): Set<string> {
   if (!row) return new Set(['home']);
-  if (row.role === 'admin') return new Set(['home', ...ALL_SECTION_IDS]);
-  return new Set(['home', ...(row.sections || [])]);
+
+  const granted = new Set<string>(['home', ...(row.sections || [])]);
+  if (row.role === 'admin') {
+    ALL_SECTION_IDS.forEach((id) => granted.add(id));
+  }
+
+  // Owner-only screens are not a permission anybody can be given: they are
+  // removed from every other account, even one that was granted them by hand.
+  if (!isOwnerEmail(row.email)) {
+    ADMIN_ONLY_SECTION_IDS.forEach((id) => granted.delete(id));
+  }
+
+  return granted;
 }
 
 // ---------------------------------------------------------------------------
