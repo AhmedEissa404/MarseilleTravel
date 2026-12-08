@@ -151,6 +151,8 @@ export default function StudentDispatchView() {
   const [remainingError, setRemainingError] = useState<string>('');
   const [isRemainingLoading, setIsRemainingLoading] = useState<boolean>(false);
   const [remainingLoaded, setRemainingLoaded] = useState<boolean>(false);
+  // The البواقي list can be long too, so it draws a page and grows on request.
+  const [remainingRowLimit, setRemainingRowLimit] = useState<number>(200);
 
   /** Reads what is still owed up to the chosen day, from the subscriptions themselves. */
   const loadRemaining = async (asOf: string, collector: string) => {
@@ -165,6 +167,7 @@ export default function StudentDispatchView() {
       setRemainingRows(shown.rows);
       setRemainingCollectors(all.collectors);
       setRemainingTotals(shown.totals);
+      setRemainingRowLimit(200);
       setRemainingLoaded(true);
     } catch (err: any) {
       setRemainingRows([]);
@@ -1761,7 +1764,7 @@ export default function StudentDispatchView() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {remainingRows.map((row, index) => (
+                      {remainingRows.slice(0, remainingRowLimit).map((row, index) => (
                         <tr key={row.id} className="hover:bg-slate-50">
                           <td className="py-1.5 px-2 font-mono text-slate-400">{index + 1}</td>
                           <td className="py-1.5 px-2 font-bold text-slate-900">{row.name}</td>
@@ -1790,6 +1793,20 @@ export default function StudentDispatchView() {
                       </tr>
                     </tfoot>
                   </table>
+                  {remainingRows.length > remainingRowLimit && (
+                    <div className="flex items-center justify-between gap-2 px-2 py-2 border-t border-slate-200 bg-slate-50">
+                      <span className="text-2xs font-bold text-slate-500">
+                        ظاهر {Math.min(remainingRowLimit, remainingRows.length)} من {remainingRows.length}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setRemainingRowLimit((limit) => limit + 200)}
+                        className="px-3 py-1.5 text-2xs font-bold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-100"
+                      >
+                        عرض 200 كمان
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </>
