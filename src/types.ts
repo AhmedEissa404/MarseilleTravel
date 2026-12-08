@@ -125,6 +125,19 @@ export interface DriverPayment {
   created_at?: string;
 }
 
+export interface StudentSubscription {
+  id: string;
+  /** The name exactly as it is written on the statement. */
+  student_name: string;
+  amount: number;
+  /** YYYY-MM-DD */
+  date: string;
+  description?: string;
+  /** Who collected the money, for tracing it later. */
+  collected_by?: string;
+  created_at?: string;
+}
+
 export interface WeeklySettlementRecord {
   id: string;
   driver_id: string;
