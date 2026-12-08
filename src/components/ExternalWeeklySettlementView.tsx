@@ -3087,9 +3087,6 @@ export default function ExternalWeeklySettlementView() {
             <div className="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
               <div>
                 <h3 className="font-black text-sm text-slate-900">بدء أسبوع عمل جديد</h3>
-                <p className="text-[11px] text-slate-500 font-bold mt-0.5">
-                  أرشفة الأسبوع الحالي تلقائياً وضبط تاريخ الأسبوع الجديد
-                </p>
               </div>
               <button
                 type="button"
@@ -3114,7 +3111,7 @@ export default function ExternalWeeklySettlementView() {
                   required
                 />
                 <p className="text-[11px] text-slate-500 font-bold mt-1">
-                  سيتم احتساب الأيام الستة تلقائياً من السبت حتى الخميس بناءً على هذا التاريخ.
+                  الأيام الستة تتحسب من السبت للخميس.
                 </p>
               </div>
 
@@ -3138,7 +3135,7 @@ export default function ExternalWeeklySettlementView() {
                         نقل المقاولين والسيارات الحالية (موصى به)
                       </div>
                       <div className="text-[11px] text-slate-500 font-bold mt-0.5">
-                        نسخ قائمة المقاولين وسياراتهم بنفس أسعار اليوم وتصفير أيام الحضور والمصاريف.
+                        نفس المقاولين والعربيات بنفس الأسعار، بأيام ومصاريف صفر.
                       </div>
                     </div>
                   </label>
@@ -3157,7 +3154,7 @@ export default function ExternalWeeklySettlementView() {
                         أسبوع فارغ تماماً
                       </div>
                       <div className="text-[11px] text-slate-500 font-bold mt-0.5">
-                        البدء بدون مقاولين مع إدخال كل البيانات يدوياً من جديد.
+                        أسبوع بدون مقاولين، تدخل كل حاجة بنفسك.
                       </div>
                     </div>
                   </label>
@@ -3166,9 +3163,7 @@ export default function ExternalWeeklySettlementView() {
 
               <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-900 font-bold flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>
-                  سيتم حفظ وأرشفة كافة بيانات الأسبوع الحالي تلقائياً، ويمكنك العودة إليها في أي وقت عبر القائمة المنسدلة.
-                </span>
+                <span>الأسبوع الحالي هيتأرشف تلقائياً، وترجع له من القائمة في أي وقت.</span>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">

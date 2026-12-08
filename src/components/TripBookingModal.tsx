@@ -304,7 +304,6 @@ export default function TripBookingModal({
                 {initialBooking ? 'تعديل بيانات حجز الرحلة' : 'تسجيل حجز رحلة جديدة'}
               </h2>
               <p className="text-xs text-slate-400">
-                إدارة حجوزات السياحة والرحلات الخاصة والسيارات المشغلة
               </p>
             </div>
           </div>
