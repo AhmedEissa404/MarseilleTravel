@@ -34,7 +34,8 @@ import {
   subscriptionToRegistration,
 } from '../services/studentDispatchService';
 import { printDriverSheets, PrintableBusSheet } from '../utils/printDriverSheet';
-import { getStatementExpenses } from '../services/statementData';
+import { getHishamStatementExpenses } from '../services/statementData';
+import type { ExpenseBreakdownItem } from '../services/statementData';
 import { buildHishamStatementNumbers, moneyText as statementMoney } from '../services/hishamStatement';
 import { printHishamStatement } from '../utils/printHishamStatement';
 import type { HishamStatementInput } from '../services/hishamStatement';
@@ -135,6 +136,7 @@ export default function StudentDispatchView() {
   });
   const [statementTo, setStatementTo] = useState<string>(() => toLocalDateString(new Date()));
   const [statementInput, setStatementInput] = useState<HishamStatementInput | null>(null);
+  const [expenseBreakdown, setExpenseBreakdown] = useState<ExpenseBreakdownItem[]>([]);
   const [statementError, setStatementError] = useState<string | null>(null);
   const [isBuildingStatement, setIsBuildingStatement] = useState<boolean>(false);
   const [isLedgerLoading, setIsLedgerLoading] = useState<boolean>(false);
@@ -634,8 +636,9 @@ export default function StudentDispatchView() {
     try {
       const [subs, expenses] = await Promise.all([
         getStudentSubscriptions({ from: statementFrom, to: statementTo }),
-        getStatementExpenses(statementFrom, statementTo),
+        getHishamStatementExpenses(statementFrom, statementTo),
       ]);
+      setExpenseBreakdown(expenses.breakdown);
       setStatementInput({
         startDate: statementFrom,
         endDate: statementTo,
@@ -644,6 +647,7 @@ export default function StudentDispatchView() {
       });
     } catch (err: any) {
       setStatementInput(null);
+      setExpenseBreakdown([]);
       setStatementError(err?.message || 'مش قادر أقرا الفترة دي.');
     } finally {
       setIsBuildingStatement(false);
@@ -1324,7 +1328,7 @@ export default function StudentDispatchView() {
         <div className="bg-white rounded-xl p-4 border border-slate-200 space-y-3 max-w-3xl">
           <h2 className="text-sm font-extrabold text-slate-900">كشف حساب هشام</h2>
           <p className="text-xs text-slate-500 leading-relaxed">
-            الاشتراكات من كشف الاشتراكات، والمصاريف من مصاريف السائقين المسجلة في البرنامج،
+            الاشتراكات من كشف الاشتراكات، والمصاريف من كل بنود الصرف المسجلة في البرنامج (سائقين، بنزين، صيانة، محفظة)،
             لنفس الفترة. الأرقام تتقرا الأول وتتطبع بعد كده.
           </p>
 
@@ -1400,6 +1404,47 @@ export default function StudentDispatchView() {
                 <div className="text-sm font-black text-red-700">
                   {statementMoney(Math.abs(statementNumbers.remainingWithHisham))}
                 </div>
+              </div>
+            </div>
+          )}
+
+          {statementNumbers && expenseBreakdown.length > 0 && (
+            <div className="border border-slate-200 rounded-lg overflow-hidden">
+              <table className="w-full text-right text-xs">
+                <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                  <tr>
+                    <th className="py-1.5 px-2">بند المصاريف</th>
+                    <th className="py-1.5 px-2 text-center">عدد السجلات</th>
+                    <th className="py-1.5 px-2 text-center">الإجمالي</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {expenseBreakdown.map((item) => (
+                    <tr key={item.key}>
+                      <td className="py-1.5 px-2 font-bold text-slate-800">{item.label}</td>
+                      <td className="py-1.5 px-2 text-center font-mono text-slate-500">{item.rowsCount}</td>
+                      <td
+                        className={`py-1.5 px-2 text-center font-mono ${
+                          item.total > 0 ? 'text-slate-900 font-bold' : 'text-slate-400'
+                        }`}
+                      >
+                        {statementMoney(item.total)}
+                      </td>
+                    </tr>
+                  ))}
+                  <tr className="bg-slate-50">
+                    <td className="py-1.5 px-2 font-black text-slate-900">الإجمالي</td>
+                    <td className="py-1.5 px-2 text-center font-mono text-slate-500">
+                      {expenseBreakdown.reduce((sum, item) => sum + item.rowsCount, 0)}
+                    </td>
+                    <td className="py-1.5 px-2 text-center font-mono font-black text-rose-800">
+                      {statementMoney(statementNumbers.expensesTotal)}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <div className="px-2 py-1.5 bg-amber-50 border-t border-amber-200 text-2xs font-bold text-amber-800">
+                لو نفس المصروف مسجل في أكتر من بند هنا، بيتحسب مرتين. بص على الأرقام دي قبل الطباعة.
               </div>
             </div>
           )}

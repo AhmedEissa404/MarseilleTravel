@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { groupExpensesByDay } from '../src/services/statementData';
+import { combineExpenseSources, groupExpensesByDay } from '../src/services/statementData';
 
 test('a period becomes one line per day, in date order, with the Arabic day name', () => {
   const result = groupExpensesByDay(
@@ -76,4 +76,71 @@ test('a period with no spending is an empty statement, not a crash', () => {
   assert.deepEqual(result.days, []);
   assert.equal(result.total, 0);
   assert.equal(result.rowsCount, 0);
+});
+
+test('every kind of spending is counted and kept on its own line', () => {
+  const result = combineExpenseSources(
+    [
+      { key: 'driver_expenses', label: 'مصاريف السائقين', rows: [{ date: '2026-12-06', amount: 600 }] },
+      {
+        key: 'fuel',
+        label: 'بنزين',
+        rows: [
+          { date: '2026-12-06', amount: 8000 },
+          { date: '2026-12-07', amount: 2000 },
+        ],
+      },
+      { key: 'maintenance', label: 'صيانة ورشة', rows: [{ date: '2026-12-05', amount: 1800 }] },
+      { key: 'wallet', label: 'المحفظة (خارج)', rows: [] },
+    ],
+    '2026-12-05',
+    '2026-12-10'
+  );
+
+  assert.deepEqual(
+    result.breakdown.map((item) => [item.key, item.total, item.rowsCount]),
+    [
+      ['driver_expenses', 600, 1],
+      ['fuel', 10000, 2],
+      ['maintenance', 1800, 1],
+      ['wallet', 0, 0],
+    ]
+  );
+  // the total is exactly the sum of the lines, and the days add up to it
+  assert.equal(result.total, 12400);
+  assert.equal(
+    result.total,
+    result.breakdown.reduce((sum, item) => sum + item.total, 0)
+  );
+  assert.deepEqual(
+    result.days.map((day) => [day.date, day.amount]),
+    [
+      ['2026-12-05', 1800],
+      ['2026-12-06', 8600],
+      ['2026-12-07', 2000],
+    ]
+  );
+});
+
+test('spending outside the period, or with no amount, is in no line and in no total', () => {
+  const result = combineExpenseSources(
+    [
+      {
+        key: 'fuel',
+        label: 'بنزين',
+        rows: [
+          { date: '2026-12-04', amount: 5000 },
+          { date: '2026-12-06', amount: 1000 },
+          { date: '2026-12-06', amount: 0 },
+          { date: '2026-12-06', amount: 'نص' },
+        ],
+      },
+    ],
+    '2026-12-05',
+    '2026-12-10'
+  );
+  assert.equal(result.breakdown[0].total, 1000);
+  assert.equal(result.breakdown[0].rowsCount, 1);
+  assert.equal(result.total, 1000);
+  assert.equal(result.rowsCount, 1);
 });
