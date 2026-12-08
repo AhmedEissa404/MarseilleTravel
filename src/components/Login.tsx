@@ -132,13 +132,13 @@ export default function Login() {
           </div>
 
           {error && (
-            <div className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 flex items-center gap-2.5 text-rose-700 text-xs font-medium">
+            <div className="mb-4 p-3 rounded-lg bg-slate-50 border border-slate-200 flex items-center gap-2.5 text-slate-800 text-xs font-medium">
               <span>{error}</span>
             </div>
           )}
 
           {notice && (
-            <div className="mb-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center gap-2.5 text-emerald-700 text-xs font-medium">
+            <div className="mb-4 p-3 rounded-lg bg-slate-50 border border-slate-200 flex items-center gap-2.5 text-slate-800 text-xs font-medium">
               <span>{notice}</span>
             </div>
           )}

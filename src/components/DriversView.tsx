@@ -486,7 +486,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
 
                       {/* المتبقي المستحق له */}
                       <td className="py-2.5 px-3 font-mono font-bold whitespace-nowrap">
-                        <span className={item.balanceDue > 0 ? 'text-emerald-700' : 'text-slate-600'}>
+                        <span className={item.balanceDue > 0 ? 'text-slate-800' : 'text-slate-600'}>
                           {formatCurrency(item.balanceDue)}
                         </span>
                       </td>
@@ -519,7 +519,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                                 label: `السائق (${item.driver.name})`,
                               })
                             }
-                            className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded transition cursor-pointer"
+                            className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-600 hover:bg-slate-100 rounded transition cursor-pointer"
                             title="حذف السائق"
                           >
                             حذف
@@ -596,7 +596,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                                   label: `السيارة (${veh.name})`,
                                 })
                               }
-                              className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded transition cursor-pointer"
+                              className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-600 hover:bg-slate-100 rounded transition cursor-pointer"
                               title="حذف السيارة"
                             >
                               حذف
@@ -633,7 +633,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
             </div>
 
             {driverFormError && (
-              <div className="mb-3.5 p-2.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-lg flex items-center gap-2">
+              <div className="mb-3.5 p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-lg flex items-center gap-2">
                 <span>{driverFormError}</span>
               </div>
             )}
@@ -641,7 +641,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
             <form onSubmit={handleSaveDriver} className="space-y-3.5">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  اسم السائق <span className="text-rose-500">*</span>
+                  اسم السائق <span className="text-slate-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -737,7 +737,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
             </div>
 
             {vehicleFormError && (
-              <div className="mb-3.5 p-2.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-lg flex items-center gap-2">
+              <div className="mb-3.5 p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-lg flex items-center gap-2">
                 <span>{vehicleFormError}</span>
               </div>
             )}
@@ -745,7 +745,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
             <form onSubmit={handleSaveVehicle} className="space-y-3.5">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  اسم السيارة<span className="text-rose-500">*</span>
+                  اسم السيارة<span className="text-slate-500">*</span>
                 </label>
                 <input
                   type="text"

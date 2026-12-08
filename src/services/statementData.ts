@@ -271,6 +271,27 @@ export async function getHishamStatementExpenses(
   startDate: string,
   endDate: string
 ): Promise<StatementExpensesWithBreakdown> {
+  if (import.meta.env.VITE_DEMO_LEDGER === '1') {
+    return combineExpenseSources(
+      [
+        { key: 'driver_expenses', label: 'مصاريف السائقين', rows: [
+          { date: '2026-12-05', amount: 1200, vehicle: 'عربية 1' },
+          { date: '2026-12-06', amount: 2600, vehicle: 'عربية 3' }] },
+        { key: 'fuel', label: 'بنزين', rows: [
+          { date: '2026-12-06', amount: 6800, vehicle: 'عربية 1' },
+          { date: '2026-12-07', amount: 3000, vehicle: 'عربية 2' }] },
+        { key: 'hotel_vehicle_expenses', label: 'صيانة وقطع غيار (الفنادق)', rows: [
+          { date: '2026-12-07', amount: 2000, vehicle: 'عربية 1' }] },
+        { key: 'maintenance', label: 'صيانة ورشة', rows: [
+          { date: '2026-12-07', amount: 2000, vehicle: 'عربية 1' }] },
+        { key: 'wallet', label: 'المحفظة (خارج)', rows: [
+          { date: '2026-12-06', amount: 1200 }, { date: '2026-12-07', amount: 2100 }] },
+      ],
+      startDate,
+      endDate,
+      { paymentsTotal: 12000, paymentsCount: 4, oilTotal: 3000, oilCount: 2, total: 15000 }
+    );
+  }
   const [driverRows, fuelRows, hotelVehicleRows, maintenanceRows, walletRows, vehicleRows, paymentRows, oilRows] =
     await Promise.all([
       getDriverExpenses({ startDate, endDate }).catch(() => []),

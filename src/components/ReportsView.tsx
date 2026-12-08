@@ -1816,7 +1816,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 {/* قبض السائقين */}
                 <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
                   <span className="text-xs font-bold text-slate-600 block">قبض السائقين</span>
-                  <div className="text-base sm:text-lg font-black font-mono text-rose-700 leading-tight">
+                  <div className="text-base sm:text-lg font-black font-mono text-slate-800 leading-tight">
                     -{formatCurrency(vehiclesTabTotals.totalDriverPay)}
                   </div>
                 </div>
@@ -1824,7 +1824,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 {/* الكارتة */}
                 <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
                   <span className="text-xs font-bold text-slate-600 block">الكارتة</span>
-                  <div className="text-base sm:text-lg font-black font-mono text-rose-700 leading-tight">
+                  <div className="text-base sm:text-lg font-black font-mono text-slate-800 leading-tight">
                     {vehiclesTabTotals.totalTolls > 0 ? `-${formatCurrency(vehiclesTabTotals.totalTolls)}` : '0 ج.م'}
                   </div>
                 </div>
@@ -1832,7 +1832,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 {/* الصيانة */}
                 <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
                   <span className="text-xs font-bold text-slate-600 block">الصيانة</span>
-                  <div className="text-base sm:text-lg font-black font-mono text-rose-700 leading-tight">
+                  <div className="text-base sm:text-lg font-black font-mono text-slate-800 leading-tight">
                     {vehiclesTabTotals.totalMaintenance > 0 ? `-${formatCurrency(vehiclesTabTotals.totalMaintenance)}` : '0 ج.م'}
                   </div>
                 </div>
@@ -1842,11 +1842,11 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                   <div className="grid grid-cols-2 gap-1 pt-1 border-t border-slate-100 text-center items-center">
                     <div className="border-l border-slate-200 pl-1">
                       <div className="text-3xs text-slate-500 font-bold">السولار ({formatNumber(vehiclesTabTotals.totalFuelLiters)} لتر)</div>
-                      <div className="text-xs font-mono font-black text-rose-700 mt-0.5">-{formatCurrency(vehiclesTabTotals.totalFuelCost)}</div>
+                      <div className="text-xs font-mono font-black text-slate-800 mt-0.5">-{formatCurrency(vehiclesTabTotals.totalFuelCost)}</div>
                     </div>
                     <div className="pr-1">
                       <div className="text-3xs text-slate-500 font-bold">الزيت ({vehiclesTabTotals.totalOilCans} جركن)</div>
-                      <div className="text-xs font-mono font-black text-rose-700 mt-0.5">-{formatCurrency(vehiclesTabTotals.totalOilCost)}</div>
+                      <div className="text-xs font-mono font-black text-slate-800 mt-0.5">-{formatCurrency(vehiclesTabTotals.totalOilCost)}</div>
                     </div>
                   </div>
                 </div>
@@ -1946,7 +1946,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                           <td className="py-2.5 px-3 font-mono text-center text-slate-700">
                             {row.oilCans > 0 ? `${row.oilCans}` : '—'}
                           </td>
-                          <td className="py-2.5 px-3 font-mono font-bold bg-slate-100/70 text-emerald-800">
+                          <td className="py-2.5 px-3 font-mono font-bold bg-slate-100/70 text-slate-800">
                             {formatCurrency(row.finalProfit)}
                           </td>
                           <td className="py-2.5 px-3 text-center">
@@ -2072,7 +2072,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                                     <span>{vehiclesChartMetric === 'net' ? 'الصافي:' : 'التشغيل:'}</span>
                                     <span className="font-mono font-bold text-white">{formatCurrency(d.value)}</span>
                                   </div>
-                                  <div className="flex items-center justify-between gap-3 text-emerald-400 font-bold mt-1">
+                                  <div className="flex items-center justify-between gap-3 text-slate-400 font-bold mt-1">
                                     <span>النسبة:</span>
                                     <span className="font-mono font-bold">{d.percentage.toFixed(1)}%</span>
                                   </div>
@@ -2093,7 +2093,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       <span className="text-sm sm:text-base font-black font-mono text-slate-900 mt-0.5">
                         {formatCurrency(totalVehiclesCircularChartValue)}
                       </span>
-                      <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full mt-1 border border-emerald-200">
+                      <span className="text-[10px] text-slate-800 font-bold bg-slate-50 px-2 py-0.5 rounded-full mt-1 border border-slate-200">
                         100%
                       </span>
                     </div>
@@ -2281,21 +2281,21 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 {/* 3. Maintenance Table for this Car (if recorded) */}
                 {item.maintenance.length > 0 && (
                   <div className="px-4 sm:px-5 pb-5">
-                    <div className="p-4 rounded-xl bg-rose-50/40 border border-rose-200/80">
+                    <div className="p-4 rounded-xl bg-slate-50/40 border border-slate-200/80">
                       <div className="flex items-center justify-between mb-3">
                         <div className="flex items-center gap-2">
                           <h4 className="font-bold text-rose-950 text-xs">
                             مصاريف وصيانات السيارة خلال الشهر ({item.maintenance.length} عملية):
                           </h4>
                         </div>
-                        <span className="font-mono font-bold text-rose-700 text-xs">
+                        <span className="font-mono font-bold text-slate-800 text-xs">
                           إجمالي الصيانة: {formatCurrency(item.totalMaintenance)}
                         </span>
                       </div>
 
-                      <div className="overflow-x-auto rounded-lg border border-rose-200/60 bg-white">
+                      <div className="overflow-x-auto rounded-lg border border-slate-200/60 bg-white">
                         <table className="w-full text-right text-xs">
-                          <thead className="bg-rose-50/70 text-rose-900 font-bold border-b border-rose-200">
+                          <thead className="bg-slate-50/70 text-rose-900 font-bold border-b border-slate-200">
                             <tr>
                               <th className="py-2 px-3">التاريخ</th>
                               <th className="py-2 px-3"> الصيانة</th>
@@ -2304,10 +2304,10 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                           </thead>
                           <tbody className="divide-y divide-rose-100">
                             {item.maintenance.map((m) => (
-                              <tr key={m.id} className="hover:bg-rose-50/30">
+                              <tr key={m.id} className="hover:bg-slate-100/30">
                                 <td className="py-2.5 px-3 font-mono text-slate-700 whitespace-nowrap">{formatDateArabic(m.date, true)}</td>
                                 <td className="py-2.5 px-3 text-slate-800">{m.description}</td>
-                                <td className="py-2 px-3 font-mono font-bold text-rose-600">
+                                <td className="py-2 px-3 font-mono font-bold text-slate-600">
                                   {formatCurrency(m.amount)}
                                 </td>
                               </tr>
@@ -2443,7 +2443,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                             الداخل: <strong className="font-mono text-slate-900 font-bold">{toArabicDigits(formatCurrency(item.totalNetOps))}</strong>
                           </span>
                         </div>
-                        <div className="text-xs font-bold text-rose-700 mt-1 flex items-center gap-2 flex-wrap font-mono">
+                        <div className="text-xs font-bold text-slate-800 mt-1 flex items-center gap-2 flex-wrap font-mono">
                           <span>− السولار والزيت:  {toArabicDigits(formatCurrency(item.fuelOilSmokeTotal))}</span>
                           {item.totalMaintenance > 0 && (
                             <span> &nbsp;− الصيانة: {toArabicDigits(formatCurrency(item.totalMaintenance))}</span>
@@ -2457,9 +2457,9 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                         {toArabicDigits(formatCurrency(item.finalProfit))}
                       </div>
                       {splitVehicleIds[item.vehicle.id] ? (
-                        <div className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-300/80 px-3 py-1.5 rounded-lg text-xs font-mono font-bold">
+                        <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-300/80 px-3 py-1.5 rounded-lg text-xs font-mono font-bold">
                           <span className="text-slate-600 font-bold">÷ ٢ =</span>
-                          <span className="text-emerald-700 font-black text-sm sm:text-base">{toArabicDigits(formatCurrency(item.finalProfit / 2))}</span>
+                          <span className="text-slate-800 font-black text-sm sm:text-base">{toArabicDigits(formatCurrency(item.finalProfit / 2))}</span>
                         </div>
                       ) : null}
                     </div>
@@ -2542,7 +2542,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
                     <div className="bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700/60">
                       <span className="text-slate-400 text-3xs block">الإجمالي</span>
-                      <span className="font-black text-emerald-400">
+                      <span className="font-black text-slate-400">
                         {formatCurrency(item.totalEntitled)}
                       </span>
                     </div>
@@ -2559,7 +2559,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                         {item.remainingBalance < 0 ? 'المطلوب منه' : 'المتبقي'}
                       </span>
                       <span
-                        className={`font-black ${item.remainingBalance > 0 ? 'text-emerald-400' : 'text-slate-300'
+                        className={`font-black ${item.remainingBalance > 0 ? 'text-slate-400' : 'text-slate-300'
                           }`}
                       >
                         {formatOwedAmount(item.remainingBalance)}
@@ -2607,7 +2607,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                                 key={op.id}
                                 className={`transition ${
                                   isMaint
-                                    ? 'bg-rose-50/70 hover:bg-rose-100/70 text-rose-800'
+                                    ? 'bg-slate-50/70 hover:bg-slate-100/70 text-slate-800'
                                     : isFuelOnly
                                     ? 'bg-amber-50/40 hover:bg-amber-50/70'
                                     : 'hover:bg-slate-50/70'
@@ -2619,7 +2619,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                                   <span
                                     className={`px-2 py-0.5 rounded text-3xs font-bold border ${
                                       isMaint
-                                        ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                        ? 'bg-slate-100 text-slate-800 border-slate-300'
                                         : isFuelOnly
                                         ? 'bg-amber-100 text-amber-800 border-amber-300'
                                         : op.operation_type === 'university'
@@ -2634,7 +2634,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                                   {(() => {
                                     if (isMaint) {
                                       return (
-                                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-black text-rose-700 bg-rose-100 border border-rose-300">
+                                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-black text-slate-800 bg-slate-100 border border-slate-300">
                                           صيانة
                                         </span>
                                       );
@@ -2718,7 +2718,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                                 {p.date} • {p.payment_method || 'نقدي'}
                               </span>
                             </div>
-                            <span className="font-mono font-bold text-rose-600">
+                            <span className="font-mono font-bold text-slate-600">
                               {formatCurrency(p.amount)}
                             </span>
                           </li>
@@ -2859,7 +2859,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                             <td className="py-3 px-4 font-semibold text-slate-900">
                               {m.description || m.type || '—'}
                             </td>
-                            <td className="py-3 px-4 font-mono font-bold text-rose-600">
+                            <td className="py-3 px-4 font-mono font-bold text-slate-600">
                               {formatCurrency(m.amount)}
                             </td>
                           </tr>
@@ -2872,7 +2872,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                           <td colSpan={4} className="py-3 px-4 text-slate-900">
                             إجمالي صيانة {item.vehicle.name} ({item.maintenance.length} عملية):
                           </td>
-                          <td className="py-3 px-4 font-mono font-black text-rose-700">
+                          <td className="py-3 px-4 font-mono font-black text-slate-800">
                             {formatCurrency(item.totalMaintenance)}
                           </td>
                         </tr>
@@ -2985,11 +2985,11 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
             </div>
             <div className="bg-white p-3 rounded-xl border border-slate-200 text-center shadow-2xs">
               <span className="text-[11px] font-bold text-slate-500 block mb-0.5">المصاريف والصيانة</span>
-              <span className="font-mono font-black text-rose-700 text-xs sm:text-sm">{formatCurrency(hotelMetrics.totalExpensesCost)}</span>
+              <span className="font-mono font-black text-slate-800 text-xs sm:text-sm">{formatCurrency(hotelMetrics.totalExpensesCost)}</span>
             </div>
             <div className="bg-white p-3 rounded-xl border-2 border-slate-900 text-center shadow-2xs">
               <span className="text-[11px] font-bold text-slate-800 block mb-0.5">الإجمالي الكلي للفندق</span>
-              <span className="font-mono font-black text-emerald-800 text-xs sm:text-sm">{formatCurrency(hotelMetrics.grandTotalHotel)}</span>
+              <span className="font-mono font-black text-slate-800 text-xs sm:text-sm">{formatCurrency(hotelMetrics.grandTotalHotel)}</span>
             </div>
           </div>
 
@@ -3015,7 +3015,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                     <th className="py-3 px-4 text-center font-mono">عدد الأيام</th>
                     <th className="py-3 px-4 font-mono">اليومية</th>
                     <th className="py-3 px-4 font-mono font-bold">الإجمالي</th>
-                    <th className="py-3 px-4 font-mono text-emerald-600">المدفوع</th>
+                    <th className="py-3 px-4 font-mono text-slate-600">المدفوع</th>
                     <th className="py-3 px-4 font-mono text-amber-700">المتبقي</th>
                   </tr>
                 </thead>
@@ -3042,7 +3042,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                         <td className="py-3 px-4 font-mono font-bold text-slate-900">
                           {formatCurrency(h.total_amount)}
                         </td>
-                        <td className="py-3 px-4 font-mono font-bold text-emerald-600">
+                        <td className="py-3 px-4 font-mono font-bold text-slate-600">
                           {formatCurrency(h.paid_amount)}
                         </td>
                         <td className="py-3 px-4 font-mono font-black text-amber-700">
@@ -3061,7 +3061,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       <td className="py-3 px-4 font-mono font-black text-slate-900">
                         {formatCurrency(hotelMetrics.totalEntitled)}
                       </td>
-                      <td className="py-3 px-4 font-mono font-black text-emerald-600">
+                      <td className="py-3 px-4 font-mono font-black text-slate-600">
                         {formatCurrency(hotelMetrics.totalPaid)}
                       </td>
                       <td className="py-3 px-4 font-mono font-black text-amber-700">
@@ -3154,7 +3154,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               <h3 className="font-black text-slate-900 text-sm">
                 المصاريف والصيانة والطلبات - {selectedHotelName === 'all' ? 'جميع الفنادق' : selectedHotelName}
               </h3>
-              <span className="text-xs font-mono font-bold text-rose-700">
+              <span className="text-xs font-mono font-bold text-slate-800">
                 الإجمالي : {formatCurrency(hotelMetrics.totalExpensesCost)}
               </span>
             </div>
@@ -3194,7 +3194,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                         </td>
                         <td className="py-3 px-4 text-slate-800 font-medium">{exp.description}</td>
                         <td className="py-3 px-4 text-slate-600">{exp.paid_by || '—'}</td>
-                        <td className="py-3 px-4 font-mono font-black text-rose-700">
+                        <td className="py-3 px-4 font-mono font-black text-slate-800">
                           {formatCurrency(exp.amount)}
                         </td>
                       </tr>
@@ -3207,7 +3207,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       <td colSpan={7} className="py-3 px-4 text-slate-900">
                         إجمالي المصاريف والصيانة:
                       </td>
-                      <td className="py-3 px-4 font-mono font-black text-rose-700">
+                      <td className="py-3 px-4 font-mono font-black text-slate-800">
                         {formatCurrency(hotelMetrics.totalExpensesCost)}
                       </td>
                     </tr>
@@ -3251,8 +3251,8 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       <td className="py-3 px-4 text-center">
                         <span
                           className={`px-2 py-0.5 rounded text-2xs font-bold ${isDeposit
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : 'bg-rose-50 text-rose-700 border border-rose-200'
+                            ? 'bg-slate-50 text-slate-800 border border-slate-200'
+                            : 'bg-slate-50 text-slate-800 border border-slate-200'
                             }`}
                         >
                           {isDeposit ? 'إستلام' : 'تحويل'}
@@ -3260,7 +3260,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       </td>
                       <td className="py-3 px-4 text-slate-800 font-medium">{tx.description}</td>
                       <td
-                        className={`py-3 px-4 font-mono font-bold ${isDeposit ? 'text-emerald-600' : 'text-rose-600'
+                        className={`py-3 px-4 font-mono font-bold ${isDeposit ? 'text-slate-600' : 'text-slate-600'
                           }`}
                       >
                         {isDeposit ? '+' : '-'}
@@ -3268,7 +3268,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       </td>
                       <td className="py-3 px-4 font-mono text-slate-600">
                         {tx.service_fee && tx.service_fee > 0 ? (
-                          <span className="text-rose-600 font-semibold">{formatCurrency(tx.service_fee)}</span>
+                          <span className="text-slate-600 font-semibold">{formatCurrency(tx.service_fee)}</span>
                         ) : (
                           '—'
                         )}
@@ -3457,7 +3457,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
             {/* قبض السائقين */}
             <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
               <span className="text-xs font-bold text-slate-600 block">قبض السائقين</span>
-              <div className="text-base sm:text-lg font-black font-mono text-rose-700 leading-tight">
+              <div className="text-base sm:text-lg font-black font-mono text-slate-800 leading-tight">
                 -{formatCurrency(summaryData.totalDriverPay)}
               </div>
             </div>
@@ -3465,7 +3465,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
             {/* الكارتة */}
             <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
               <span className="text-xs font-bold text-slate-600 block">الكارتة</span>
-              <div className="text-base sm:text-lg font-black font-mono text-rose-700 leading-tight">
+              <div className="text-base sm:text-lg font-black font-mono text-slate-800 leading-tight">
                 {summaryData.totalTolls > 0 ? `-${formatCurrency(summaryData.totalTolls)}` : '0 ج.م'}
               </div>
             </div>
@@ -3473,7 +3473,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
             {/* الصيانة */}
             <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
               <span className="text-xs font-bold text-slate-600 block">الصيانة</span>
-              <div className="text-base sm:text-lg font-black font-mono text-rose-700 leading-tight">
+              <div className="text-base sm:text-lg font-black font-mono text-slate-800 leading-tight">
                 {summaryData.totalMaintenance > 0 ? `-${formatCurrency(summaryData.totalMaintenance)}` : '0 ج.م'}
               </div>
             </div>
@@ -3484,11 +3484,11 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               <div className="grid grid-cols-2 gap-1 pt-1 border-t border-slate-100 text-center items-center">
                 <div className="border-l border-slate-200 pl-1">
                   <div className="text-3xs text-slate-500 font-bold">السولار ({formatNumber(summaryData.totalFuelLiters)} لتر)</div>
-                  <div className="text-xs font-mono font-black text-rose-700 mt-0.5">-{formatCurrency(summaryData.totalFuelCost)}</div>
+                  <div className="text-xs font-mono font-black text-slate-800 mt-0.5">-{formatCurrency(summaryData.totalFuelCost)}</div>
                 </div>
                 <div className="pr-1">
                   <div className="text-3xs text-slate-500 font-bold">الزيت ({summaryData.totalOilCans} جركن)</div>
-                  <div className="text-xs font-mono font-black text-rose-700 mt-0.5">-{formatCurrency(summaryData.totalOilCost)}</div>
+                  <div className="text-xs font-mono font-black text-slate-800 mt-0.5">-{formatCurrency(summaryData.totalOilCost)}</div>
                 </div>
               </div>
             </div>
@@ -3500,7 +3500,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 {formatCurrency(summaryData.profitToSplit)}
               </div>
               {Boolean(!summaryData.isAll && summaryVehicle && splitVehicleIds[summaryVehicle.id]) && (
-                <div className="text-2xs font-mono font-bold text-[#064e3b] bg-emerald-50 px-2 py-0.5 rounded border border-emerald-300 mt-0.5">
+                <div className="text-2xs font-mono font-bold text-[#064e3b] bg-slate-50 px-2 py-0.5 rounded border border-slate-300 mt-0.5">
                   ÷ 2 = <span className="font-black text-[#022c22]">{formatCurrency(summaryData.profitToSplit / 2)}</span>
                 </div>
               )}
@@ -3599,7 +3599,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                           <td className="py-2.5 px-3 font-mono text-center text-slate-700">
                             {row.oilCans > 0 ? `${row.oilCans}` : '—'}
                           </td>
-                          <td className="py-2.5 px-3 font-mono font-bold bg-slate-100/70 text-emerald-800">
+                          <td className="py-2.5 px-3 font-mono font-bold bg-slate-100/70 text-slate-800">
                             {formatCurrency(row.netProfit)}
                           </td>
                           <td className="py-2.5 px-3 text-center">
@@ -3725,7 +3725,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                                     <span>{summaryChartMetric === 'net' ? 'الصافي:' : 'التشغيل:'}</span>
                                     <span className="font-mono font-bold text-white">{formatCurrency(d.value)}</span>
                                   </div>
-                                  <div className="flex items-center justify-between gap-3 text-emerald-400 font-bold mt-1">
+                                  <div className="flex items-center justify-between gap-3 text-slate-400 font-bold mt-1">
                                     <span>النسبة:</span>
                                     <span className="font-mono font-bold">{d.percentage.toFixed(1)}%</span>
                                   </div>
@@ -3951,23 +3951,23 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                   </div>
                   <div className="flex items-center justify-between py-2 border-b border-slate-100">
                     <span className="font-semibold text-slate-600">2. قبض السائقين</span>
-                    <span className="font-mono text-rose-700">- {formatCurrency(summaryData.totalDriverPay)}</span>
+                    <span className="font-mono text-slate-800">- {formatCurrency(summaryData.totalDriverPay)}</span>
                   </div>
                   <div className="flex items-center justify-between py-2 border-b border-slate-100">
                     <span className="font-semibold text-slate-600">3. الكارتة</span>
-                    <span className="font-mono text-rose-700">- {formatCurrency(summaryData.totalTolls)}</span>
+                    <span className="font-mono text-slate-800">- {formatCurrency(summaryData.totalTolls)}</span>
                   </div>
                   <div className="flex items-center justify-between py-2 border-b border-slate-100">
                     <span className="font-semibold text-slate-600">4. مصاريف الصيانة</span>
-                    <span className="font-mono text-rose-700">- {formatCurrency(summaryData.totalMaintenance)}</span>
+                    <span className="font-mono text-slate-800">- {formatCurrency(summaryData.totalMaintenance)}</span>
                   </div>
                   <div className="flex items-center justify-between py-2 border-b border-slate-100">
                     <span className="font-semibold text-slate-600">5. تكلفة السولار ({formatNumber(summaryData.totalFuelLiters)} لتر)</span>
-                    <span className="font-mono text-rose-700">- {formatCurrency(summaryData.totalFuelCost)}</span>
+                    <span className="font-mono text-slate-800">- {formatCurrency(summaryData.totalFuelCost)}</span>
                   </div>
                   <div className="flex items-center justify-between py-2 border-b border-slate-100">
                     <span className="font-semibold text-slate-600">6. تكلفة الزيت ({summaryData.totalOilCans} چركن)</span>
-                    <span className="font-mono text-rose-700">- {formatCurrency(summaryData.totalOilCost)}</span>
+                    <span className="font-mono text-slate-800">- {formatCurrency(summaryData.totalOilCost)}</span>
                   </div>
                   <div className="flex items-center justify-between py-3 bg-slate-50 px-3 rounded-lg font-bold">
                     <div>
@@ -3977,7 +3977,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                     <div className="text-left font-mono">
                       <span className="font-black text-slate-950 text-base block">{formatCurrency(summaryData.profitToSplit)}</span>
                       {Boolean(!summaryData.isAll && summaryVehicle && splitVehicleIds[summaryVehicle.id]) && (
-                        <span className="text-xs font-bold text-emerald-700">÷ 2 = {formatCurrency(summaryData.profitToSplit / 2)}</span>
+                        <span className="text-xs font-bold text-slate-800">÷ 2 = {formatCurrency(summaryData.profitToSplit / 2)}</span>
                       )}
                     </div>
                   </div>
@@ -4097,7 +4097,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                                 (قبض: {toArabicDigits(formatNumber(op.driver_amount))} + كارتة: {toArabicDigits(formatNumber(op.toll_amount))})
                               </span>
                             </td>
-                            <td className="p-1 font-mono font-bold text-emerald-800">
+                            <td className="p-1 font-mono font-bold text-slate-800">
                               {toArabicDigits(formatCurrency(op.net_operation))}
                             </td>
                           </tr>
@@ -4117,7 +4117,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                         <td className="p-1.5 border-l border-slate-300 font-mono font-black bg-amber-100/50">
                           {toArabicDigits(formatCurrency(item.totalDriverPayWithTolls))}
                         </td>
-                        <td className="p-1.5 font-mono font-black text-emerald-800">
+                        <td className="p-1.5 font-mono font-black text-slate-800">
                           {toArabicDigits(formatCurrency(item.totalNetOps))}
                         </td>
                       </tr>
@@ -4134,7 +4134,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                   </h2>
                   <table className="w-full text-right text-3xs border border-slate-300 border-collapse">
                     <thead>
-                      <tr className="bg-rose-50 font-bold border-b border-slate-300">
+                      <tr className="bg-slate-50 font-bold border-b border-slate-300">
                         <th className="p-1 border-l border-slate-300">التاريخ</th>
                         <th className="p-1 border-l border-slate-300"> الصيانة</th>
                         <th className="p-1 font-mono">المبلغ</th>
@@ -4145,18 +4145,18 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                         <tr key={m.id} className="border-b border-slate-200">
                           <td className="p-1 border-l border-slate-300 font-mono">{toArabicDigits(formatDateArabic(m.date, true))}</td>
                           <td className="p-1 border-l border-slate-300">{m.description}</td>
-                          <td className="p-1 font-mono font-bold text-rose-700">
+                          <td className="p-1 font-mono font-bold text-slate-800">
                             {toArabicDigits(formatCurrency(m.amount))}
                           </td>
                         </tr>
                       ))}
                     </tbody>
                     <tfoot>
-                      <tr className="bg-rose-50 font-bold border-t border-slate-300">
+                      <tr className="bg-slate-50 font-bold border-t border-slate-300">
                         <td colSpan={2} className="p-1 border-l border-slate-300">
                           إجمالي الصيانة:
                         </td>
-                        <td className="p-1 font-mono font-black text-rose-700">
+                        <td className="p-1 font-mono font-black text-slate-800">
                           {toArabicDigits(formatCurrency(item.totalMaintenance))}
                         </td>
                       </tr>
@@ -4195,11 +4195,11 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       </td>
                     </tr>
 
-                    <tr className="border-b border-slate-300 bg-emerald-50/30">
+                    <tr className="border-b border-slate-300 bg-slate-50/30">
                       <td className="p-1.5 border-l border-slate-300 font-bold text-emerald-900">
                         3. الداخل
                       </td>
-                      <td className="p-1.5 font-mono font-black text-emerald-800">
+                      <td className="p-1.5 font-mono font-black text-slate-800">
                         {toArabicDigits(formatCurrency(item.totalNetOps))}
                       </td>
                       <td className="p-1.5 text-slate-600 text-3xs">سعر التشغيل − (القبض + الكارتة)</td>
@@ -4209,7 +4209,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       <td className="p-1.5 border-l border-slate-300 font-bold text-rose-900">
                         4. مصاريف صيانة السيارة
                       </td>
-                      <td className="p-1.5 font-mono font-black text-rose-700">
+                      <td className="p-1.5 font-mono font-black text-slate-800">
                         {toArabicDigits(formatCurrency(item.totalMaintenance))}
                       </td>
                       <td className="p-1.5 text-slate-600 text-3xs">
@@ -4221,7 +4221,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       <td className="p-1.5 border-l border-slate-300 font-bold text-rose-900">
                         5. تكلفة السولار والزيت والدخان
                       </td>
-                      <td className="p-1.5 font-mono font-black text-rose-700">
+                      <td className="p-1.5 font-mono font-black text-slate-800">
                         {toArabicDigits(formatCurrency(item.fuelOilSmokeTotal))}
                       </td>
                       <td className="p-1.5 text-slate-600 text-3xs">
@@ -4236,7 +4236,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       <td className="p-2 font-mono text-sm text-slate-950">
                         {toArabicDigits(formatCurrency(item.finalProfit))}
                         {splitVehicleIds[item.vehicle.id] && (
-                          <span className="text-xs text-emerald-700 mr-2 font-bold">
+                          <span className="text-xs text-slate-800 mr-2 font-bold">
                             (÷ ٢ = {toArabicDigits(formatCurrency(item.finalProfit / 2))})
                           </span>
                         )}

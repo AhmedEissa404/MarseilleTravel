@@ -857,7 +857,7 @@ export default function FuelStationView() {
           </div>
           {lastPayment ? (
             <>
-              <span className="text-base sm:text-lg font-bold font-mono text-emerald-700 mt-1 block">
+              <span className="text-base sm:text-lg font-bold font-mono text-slate-800 mt-1 block">
                 {formatCurrency(lastPayment.amount)}
               </span>
               <span className="text-[10px] text-slate-400 font-mono block">
@@ -944,7 +944,7 @@ export default function FuelStationView() {
                   setEndDate('');
                   setSelectedVehicleFilter('all');
                 }}
-                className="text-xs text-rose-600 font-bold hover:underline px-1.5 cursor-pointer"
+                className="text-xs text-slate-600 font-bold hover:underline px-1.5 cursor-pointer"
               >
                 عرض الكل
               </button>
@@ -1077,7 +1077,7 @@ export default function FuelStationView() {
                   <td className="py-2.5 px-3 text-left font-mono">
                     {formatCurrency(totalOilCostAll)}
                   </td>
-                  <td className="py-2.5 px-3 text-left font-mono text-emerald-800">
+                  <td className="py-2.5 px-3 text-left font-mono text-slate-800">
                     {formatCurrency(totalVehiclesExpense)}
                   </td>
                   <td className="py-2.5 px-3 text-center font-mono">
@@ -1182,7 +1182,7 @@ export default function FuelStationView() {
                                 desc: `هل أنت متأكد من حذف دفعة مبلغ ${formatCurrency(p.amount)} المسددة بتاريخ ${formatArabicDate(p.date)}؟`,
                               })
                             }
-                            className="text-xs text-rose-600 hover:text-rose-800 font-semibold cursor-pointer"
+                            className="text-xs text-slate-600 hover:text-slate-800 font-semibold cursor-pointer"
                           >
                             حذف
                           </button>
@@ -1268,7 +1268,7 @@ export default function FuelStationView() {
                       <td className="py-2 px-3 text-center font-mono text-slate-600">
                         {formatCurrency(row.pricePerLiter)}
                       </td>
-                      <td className="py-2 px-3 text-left font-mono font-bold text-emerald-800 bg-slate-50">
+                      <td className="py-2 px-3 text-left font-mono font-bold text-slate-800 bg-slate-50">
                         {formatCurrency(row.totalCost)}
                       </td>
                     </tr>
@@ -1295,7 +1295,7 @@ export default function FuelStationView() {
                     <td className="py-2.5 px-3 text-center font-mono text-slate-500">
                       —
                     </td>
-                    <td className="py-2.5 px-3 text-left font-mono font-black text-emerald-800 bg-slate-100">
+                    <td className="py-2.5 px-3 text-left font-mono font-black text-slate-800 bg-slate-100">
                       {formatCurrency(totalSolarCostAll)}
                     </td>
                   </tr>
@@ -1532,7 +1532,7 @@ export default function FuelStationView() {
                                 desc: `هل أنت متأكد من حذف دفعة مبلغ ${formatCurrency(p.amount)} المسددة بتاريخ ${formatArabicDate(p.date)}؟`,
                               })
                             }
-                            className="text-xs text-rose-600 hover:text-rose-800 font-semibold cursor-pointer"
+                            className="text-xs text-slate-600 hover:text-slate-800 font-semibold cursor-pointer"
                           >
                             حذف
                           </button>
@@ -1546,7 +1546,7 @@ export default function FuelStationView() {
                     <td colSpan={2} className="py-2.5 px-3 text-right">
                       إجمالي الدفعات المسددة:
                     </td>
-                    <td className="py-2.5 px-3 text-left font-mono text-emerald-800">
+                    <td className="py-2.5 px-3 text-left font-mono text-slate-800">
                       {formatCurrency(totalPaymentsAll)}
                     </td>
                     <td colSpan={3} className="py-2.5 px-3"></td>
@@ -1580,7 +1580,7 @@ export default function FuelStationView() {
             </div>
 
             {paymentError && (
-              <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-md font-medium">
+              <div className="p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-md font-medium">
                 {paymentError}
               </div>
             )}
@@ -1683,7 +1683,7 @@ export default function FuelStationView() {
             </div>
 
             {oilError && (
-              <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-md font-medium">
+              <div className="p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-md font-medium">
                 {oilError}
               </div>
             )}

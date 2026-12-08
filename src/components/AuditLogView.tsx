@@ -191,8 +191,8 @@ export default function AuditLogView() {
         <div
           className={`rounded-lg border p-2.5 text-xs font-bold ${
             notice.kind === 'ok'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-              : 'border-rose-200 bg-rose-50 text-rose-700'
+              ? 'border-slate-200 bg-slate-50 text-slate-800'
+              : 'border-slate-200 bg-slate-50 text-slate-800'
           }`}
         >
           {notice.text}

@@ -443,7 +443,7 @@ export default function MaintenanceView() {
             <div className="bg-slate-50 border border-slate-200 rounded-lg px-4 py-2.5 flex items-center gap-3">
               <div>
                 <div className="text-[11px] text-slate-500 font-semibold">إجمالي صيانة هذه السيارة</div>
-                <div className="text-lg font-black text-emerald-700 font-mono">
+                <div className="text-lg font-black text-slate-800 font-mono">
                   {formatCurrency(activeVehicleTotal)}
                 </div>
               </div>
@@ -526,7 +526,7 @@ export default function MaintenanceView() {
                             </button>
                             <button
                               onClick={() => handleDelete(item.id, item.description || 'الصيانة')}
-                              className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-md transition cursor-pointer"
+                              className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-600 hover:bg-slate-100 rounded-md transition cursor-pointer"
                               title="حذف الصيانة"
                             >
                               حذف
@@ -577,7 +577,7 @@ export default function MaintenanceView() {
             </div>
 
             {formError && (
-              <div className="mb-3.5 p-2.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-lg flex items-center gap-2">
+              <div className="mb-3.5 p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-lg flex items-center gap-2">
                 <span>{formError}</span>
               </div>
             )}

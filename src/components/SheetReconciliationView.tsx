@@ -36,7 +36,7 @@ function Money({ value, className = '' }: { value: number; className?: string })
 const STATUS_STYLES: Record<string, string> = {
   match: 'bg-slate-100 text-slate-700 border-slate-200',
   differs: 'bg-amber-50 text-amber-900 border-amber-100',
-  'sheet-only': 'bg-rose-50/70 text-rose-900 border-rose-100',
+  'sheet-only': 'bg-slate-50/70 text-rose-900 border-slate-100',
   'app-only': 'bg-violet-50 text-violet-900 border-violet-200',
 };
 
@@ -171,7 +171,7 @@ export default function SheetReconciliationView() {
         )}
 
         {error && (
-          <div className="mt-3 rounded-xl border border-rose-100 bg-rose-50/70 p-3 text-xs font-semibold text-rose-900 flex items-start gap-2">
+          <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-xs font-semibold text-rose-900 flex items-start gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{error}</span>
           </div>

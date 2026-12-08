@@ -700,7 +700,7 @@ export default function CompanyDocumentModal({
             <button
               type="button"
               onClick={handleClear}
-              className="p-1 text-slate-400 hover:text-rose-600 transition cursor-pointer"
+              className="p-1 text-slate-400 hover:text-slate-600 transition cursor-pointer"
               title="مسح الصفحة"
             >
               <Trash2 className="w-3.5 h-3.5" />

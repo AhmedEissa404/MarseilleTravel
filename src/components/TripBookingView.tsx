@@ -449,15 +449,15 @@ export default function TripBookingView() {
             </div>
 
             <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
-              <span className="text-[11px] font-bold text-emerald-600 block">العربون المحصل</span>
-              <div className="text-xl sm:text-2xl font-black text-emerald-700 mt-1">
+              <span className="text-[11px] font-bold text-slate-600 block">العربون المحصل</span>
+              <div className="text-xl sm:text-2xl font-black text-slate-800 mt-1">
                 {formatNumber(stats.totalDeposit)} <span className="text-xs font-normal text-slate-500">ج.م</span>
               </div>
             </div>
 
             <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs col-span-2 sm:col-span-1">
-              <span className="text-[11px] font-bold text-rose-600 block">المتبقي للتحصيل</span>
-              <div className="text-xl sm:text-2xl font-black text-rose-700 mt-1">
+              <span className="text-[11px] font-bold text-slate-600 block">المتبقي للتحصيل</span>
+              <div className="text-xl sm:text-2xl font-black text-slate-800 mt-1">
                 {formatNumber(stats.totalRemaining)} <span className="text-xs font-normal text-slate-500">ج.م</span>
               </div>
             </div>
@@ -501,7 +501,7 @@ export default function TripBookingView() {
               {selectedMonth && (
                 <button
                   onClick={() => setSelectedMonth('')}
-                  className="text-xs text-rose-600 hover:underline"
+                  className="text-xs text-slate-600 hover:underline"
                 >
                   مسح الشهر
                 </button>
@@ -512,10 +512,10 @@ export default function TripBookingView() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => exportTripBookingsToExcel(filteredBookings)}
-                className="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+                className="px-3 py-2 bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
                 title="تصدير إلى ملف إكسل"
               >
-                <Download className="w-3.5 h-3.5 text-emerald-700" />
+                <Download className="w-3.5 h-3.5 text-slate-800" />
                 <span>إكسل</span>
               </button>
 
@@ -546,8 +546,8 @@ export default function TripBookingView() {
                     <th className="py-3 px-3">السيارات والسائقين</th>
                     <th className="py-3 px-3 text-center">تشغيلة العربية</th>
                     <th className="py-3 px-3 text-center font-bold">إجمالي التشغيلة</th>
-                    <th className="py-3 px-3 text-center text-emerald-400">العربون</th>
-                    <th className="py-3 px-3 text-center text-rose-300">المتبقي</th>
+                    <th className="py-3 px-3 text-center text-slate-400">العربون</th>
+                    <th className="py-3 px-3 text-center text-slate-400">المتبقي</th>
                     <th className="py-3 px-3">مستلم العربون</th>
                     <th className="py-3 px-3 text-center">الحالة</th>
                     <th className="py-3 px-3">ملاحظات</th>
@@ -620,10 +620,10 @@ export default function TripBookingView() {
                           <td className="py-3 px-3 text-center font-mono font-black text-slate-900">
                             {formatNumber(b.totalAmount)}
                           </td>
-                          <td className="py-3 px-3 text-center font-mono font-bold text-emerald-700">
+                          <td className="py-3 px-3 text-center font-mono font-bold text-slate-800">
                             {formatNumber(b.depositAmount)}
                           </td>
-                          <td className="py-3 px-3 text-center font-mono font-black text-rose-700">
+                          <td className="py-3 px-3 text-center font-mono font-black text-slate-800">
                             {formatNumber(b.remainingAmount)}
                           </td>
                           <td className="py-3 px-3 text-slate-700 font-medium">
@@ -631,7 +631,7 @@ export default function TripBookingView() {
                           </td>
                           <td className="py-3 px-3 text-center">
                             {b.status === 'confirmed' ? (
-                              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-200">
+                              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
                                 مؤكد
                               </span>
                             ) : b.status === 'pending_deposit' ? (
@@ -643,7 +643,7 @@ export default function TripBookingView() {
                                 منتهي
                               </span>
                             ) : (
-                              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-100 text-rose-900 border border-rose-200">
+                              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
                                 ملغي
                               </span>
                             )}
@@ -663,7 +663,7 @@ export default function TripBookingView() {
                               <button
                                 onClick={() => handleDeleteBooking(b.id)}
                                 title="حذف"
-                                className="p-1 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition"
+                                className="p-1 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -838,7 +838,7 @@ export default function TripBookingView() {
                                   <button
                                     type="button"
                                     onClick={() => status?.booking && handleEditBooking(status.booking)}
-                                    className="w-full px-2 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-900 font-bold border border-rose-300 transition text-[11px] block truncate shadow-2xs cursor-pointer"
+                                    className="w-full px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-rose-200 text-rose-900 font-bold border border-slate-300 transition text-[11px] block truncate shadow-2xs cursor-pointer"
                                     title={`محجوزة لـ: ${status?.route || ''} (اضغط للتعديل)`}
                                   >
                                     {status?.route || 'محجوزة'}
@@ -847,7 +847,7 @@ export default function TripBookingView() {
                                   <button
                                     type="button"
                                     onClick={() => handleOpenAddModal(dateStr)}
-                                    className="w-full px-2 py-1.5 rounded-lg text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 border border-transparent hover:border-emerald-200 font-semibold transition text-[11px] block cursor-pointer"
+                                    className="w-full px-2 py-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 border border-transparent hover:border-slate-200 font-semibold transition text-[11px] block cursor-pointer"
                                     title={`العربية فاضية يوم ${dayName} ${formatDateDMY(dateStr)} - اضغط للحجز`}
                                   >
                                     فاضية
@@ -961,7 +961,7 @@ export default function TripBookingView() {
                               onClick={() => handleToggleClientSettlement(item.bookingId, item.status)}
                               className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
                                 item.status === 'received'
-                                  ? 'bg-emerald-100 text-emerald-900 border border-emerald-300 hover:bg-emerald-200'
+                                  ? 'bg-slate-100 text-emerald-900 border border-slate-300 hover:bg-emerald-200'
                                   : 'bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200'
                               }`}
                               title="اضغط لتبديل حالة السداد"
@@ -1019,7 +1019,7 @@ export default function TripBookingView() {
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between py-1 border-b border-slate-100 text-emerald-700">
+                  <div className="flex items-center justify-between py-1 border-b border-slate-100 text-slate-800">
                     <span className="font-bold">المستلم منه (-)</span>
                     <span className="font-black">
                       - {formatNumber(currentClientStatement.totalReceived)} ج.م
@@ -1081,7 +1081,7 @@ export default function TripBookingView() {
                     </div>
                     <button
                       onClick={() => handleDeleteExternalFleet(ext.id)}
-                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                      className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition cursor-pointer"
                       title="حذف"
                     >
                       <Trash2 className="w-4 h-4" />

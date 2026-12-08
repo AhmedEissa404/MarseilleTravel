@@ -167,7 +167,7 @@ export const OfflineIndicator: React.FC = () => {
       {queue.failed > 0 && (
         <div className="flex items-start justify-between gap-2 rounded-xl bg-rose-900/95 text-white p-3 text-xs shadow-xl border border-rose-500/40 backdrop-blur-xs">
           <div className="flex items-start gap-2 min-w-0">
-            <AlertTriangle className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
+            <AlertTriangle className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <div className="font-bold text-[11px] text-white">
                 {queue.failed} تغيير فشل حفظه في السحابة
@@ -202,7 +202,7 @@ export const OfflineIndicator: React.FC = () => {
           className="flex items-start justify-between gap-2 rounded-xl bg-rose-900/95 text-white p-3 text-xs shadow-xl border border-rose-500/40 backdrop-blur-xs animate-in fade-in slide-in-from-bottom-2"
         >
           <div className="flex items-start gap-2 min-w-0">
-            <AlertTriangle className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
+            <AlertTriangle className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <div className="font-bold text-[11px] text-white">
                 تنبيه: تم الحفظ محلياً فقط!
@@ -219,7 +219,7 @@ export const OfflineIndicator: React.FC = () => {
                 </button>
                 <button
                   onClick={() => setSyncErrors([])}
-                  className="text-[10px] text-rose-300 hover:text-white cursor-pointer"
+                  className="text-[10px] text-slate-400 hover:text-white cursor-pointer"
                 >
                   إخفاء الكل
                 </button>
@@ -228,7 +228,7 @@ export const OfflineIndicator: React.FC = () => {
           </div>
           <button
             onClick={() => removeError(err.id)}
-            className="text-rose-300 hover:text-white p-1 rounded-md transition cursor-pointer shrink-0"
+            className="text-slate-400 hover:text-white p-1 rounded-md transition cursor-pointer shrink-0"
             aria-label="إغلاق التنبيه"
           >
             <X className="w-3.5 h-3.5" />

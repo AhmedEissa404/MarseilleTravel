@@ -306,7 +306,7 @@ export default function InvoicesView() {
           <span className="text-slate-300">|</span>
           <div className="bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-md text-slate-700">
             <span className="text-[11px] text-slate-500">تم تحصيل: </span>
-            <strong className="font-mono text-emerald-700 font-bold mr-1">{formatCurrency(paidFilteredAmount)}</strong>
+            <strong className="font-mono text-slate-800 font-bold mr-1">{formatCurrency(paidFilteredAmount)}</strong>
           </div>
         </div>
 
@@ -385,7 +385,7 @@ export default function InvoicesView() {
                           title="انقر لتغيير حالة الدفع"
                           className={`px-2.5 py-0.5 rounded text-[11px] font-semibold inline-flex items-center gap-1 transition cursor-pointer border ${
                             isPaidItem
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                              ? 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                               : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
                           }`}
                         >
@@ -418,7 +418,7 @@ export default function InvoicesView() {
                           </button>
                           <button
                             onClick={() => handleDelete(inv.id, inv.client_name || 'الفاتورة')}
-                            className="px-2 py-1 text-[11px] font-bold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 rounded transition cursor-pointer"
+                            className="px-2 py-1 text-[11px] font-bold text-slate-600 hover:text-slate-800 bg-slate-50 hover:bg-slate-100 rounded transition cursor-pointer"
                             title="حذف"
                           >
                             حذف
@@ -453,7 +453,7 @@ export default function InvoicesView() {
             </div>
 
             {formError && (
-              <div className="mb-3.5 p-2.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-lg flex items-center gap-2">
+              <div className="mb-3.5 p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-lg flex items-center gap-2">
                 <span>{formError}</span>
               </div>
             )}
@@ -522,7 +522,7 @@ export default function InvoicesView() {
                     <button
                       type="button"
                       onClick={() => setImageUrl('')}
-                      className="px-2 py-0.5 bg-rose-50 text-rose-600 rounded text-xs font-semibold hover:bg-rose-100"
+                      className="px-2 py-0.5 bg-slate-50 text-slate-600 rounded text-xs font-semibold hover:bg-slate-100"
                     >
                       إزالة
                     </button>
@@ -550,7 +550,7 @@ export default function InvoicesView() {
                     type="checkbox"
                     checked={isPaid}
                     onChange={(e) => setIsPaid(e.target.checked)}
-                    className="w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500"
+                    className="w-4 h-4 text-slate-600 rounded border-slate-300 focus:ring-emerald-500"
                   />
                   <span className="text-xs font-semibold text-slate-800">
                     تم سداد وتحصيل هذه الفاتورة بالفعل
@@ -618,7 +618,7 @@ export default function InvoicesView() {
                   <span
                     className={`text-xs font-semibold ${
                       viewingInvoice.status === 'paid' || viewingInvoice.status === 'مدفوعة'
-                        ? 'text-emerald-700'
+                        ? 'text-slate-800'
                         : 'text-amber-700'
                     }`}
                   >
@@ -667,7 +667,7 @@ export default function InvoicesView() {
                 className={`px-3 py-1.5 rounded-md font-semibold transition cursor-pointer flex items-center gap-1 border ${
                   viewingInvoice.status === 'paid' || viewingInvoice.status === 'مدفوعة'
                     ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
-                    : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
+                    : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
                 }`}
               >
                 <span>

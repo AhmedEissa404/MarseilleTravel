@@ -943,7 +943,7 @@ export default function StudentDispatchView() {
                 setBusTrips([]);
               }
             }}
-            className="px-2.5 py-1 text-rose-600 hover:text-rose-800 text-xs font-medium cursor-pointer"
+            className="px-2.5 py-1 text-slate-600 hover:text-slate-800 text-xs font-medium cursor-pointer"
           >
             تصفير اليوم
           </button>
@@ -1143,7 +1143,7 @@ export default function StudentDispatchView() {
                         </button>
                         <button
                           onClick={() => handleDeleteBus(bus.id)}
-                          className="p-1.5 hover:bg-rose-50 text-rose-600 rounded cursor-pointer"
+                          className="p-1.5 hover:bg-slate-100 text-slate-600 rounded cursor-pointer"
                           title="حذف الباص"
                         >
                           ✕
@@ -1221,7 +1221,7 @@ export default function StudentDispatchView() {
                             <span className="text-[10px] text-slate-500">({st.station})</span>
                             <button
                               onClick={() => handleToggleStudentOnBus(bus.id, st.id)}
-                              className="text-slate-400 hover:text-rose-600 font-bold mr-0.5"
+                              className="text-slate-400 hover:text-slate-600 font-bold mr-0.5"
                               title="إزالة من هذا الباص"
                             >
                               ✕
@@ -1267,7 +1267,7 @@ export default function StudentDispatchView() {
           </div>
 
           {ledgerError && (
-            <div className="p-3 rounded-lg bg-rose-50/70 border border-rose-100 text-xs font-bold text-rose-900">
+            <div className="p-3 rounded-lg bg-slate-50/70 border border-slate-100 text-xs font-bold text-rose-900">
               {ledgerError}
             </div>
           )}
@@ -1385,7 +1385,7 @@ export default function StudentDispatchView() {
                               status === 'paid'
                                 ? 'bg-slate-100 text-slate-700 border-slate-200'
                                 : status === 'over'
-                                  ? 'bg-sky-50 text-sky-900 border-sky-100'
+                                  ? 'bg-slate-50 text-slate-800 border-slate-200'
                                   : status === 'partial'
                                     ? 'bg-amber-50 text-amber-900 border-amber-100'
                                     : 'bg-slate-50 text-slate-600 border-slate-200';
@@ -1400,7 +1400,7 @@ export default function StudentDispatchView() {
                         <td className="py-2 px-2 text-slate-600">{st.collectedBy || '-'}</td>
                         <td className="py-2 px-2 text-center">
                           {st.idCardDelivered ? (
-                            <span className="text-emerald-600 font-bold">✓</span>
+                            <span className="text-slate-600 font-bold">✓</span>
                           ) : (
                             <span className="text-slate-300">-</span>
                           )}
@@ -1418,7 +1418,7 @@ export default function StudentDispatchView() {
                           </button>
                           <button
                             onClick={() => handleDeleteStudent(st.id)}
-                            className="text-slate-400 hover:text-rose-600 font-bold px-1"
+                            className="text-slate-400 hover:text-slate-600 font-bold px-1"
                             title="حذف"
                           >
                             ✕
@@ -1512,7 +1512,7 @@ export default function StudentDispatchView() {
           </div>
 
           {statementError && (
-            <div className="p-3 rounded-lg bg-rose-50/70 border border-rose-100 text-xs font-bold text-rose-900">
+            <div className="p-3 rounded-lg bg-slate-50/70 border border-slate-100 text-xs font-bold text-rose-900">
               {statementError}
             </div>
           )}
@@ -1675,7 +1675,7 @@ export default function StudentDispatchView() {
           </div>
 
           {remainingError && (
-            <div className="p-3 rounded-lg bg-rose-50/70 border border-rose-100 text-xs font-bold text-rose-900">
+            <div className="p-3 rounded-lg bg-slate-50/70 border border-slate-100 text-xs font-bold text-rose-900">
               {remainingError}
             </div>
           )}
@@ -1776,17 +1776,6 @@ export default function StudentDispatchView() {
                         </tr>
                       ))}
                     </tbody>
-                    <tfoot className="bg-slate-50 border-t border-slate-200 font-black text-slate-900">
-                      <tr>
-                        <td className="py-1.5 px-2" colSpan={6}>
-                          الإجمالي ({remainingTotals.count} طالب)
-                        </td>
-                        <td className="py-1.5 px-2 text-center font-mono">{moneyText(remainingTotals.price)}</td>
-                        <td className="py-1.5 px-2 text-center font-mono text-emerald-800">{moneyText(remainingTotals.paid)}</td>
-                        <td className="py-1.5 px-2 text-center font-mono text-amber-800">{moneyText(remainingTotals.remaining)}</td>
-                        <td className="py-1.5 px-2"></td>
-                      </tr>
-                    </tfoot>
                   </table>
                   {remainingRows.length > remainingRowLimit && (
                     <div className="flex items-center justify-between gap-2 px-2 py-2 border-t border-slate-200 bg-slate-50">

@@ -761,7 +761,7 @@ export default function WeeklySettlementView({
                   <span className="text-[10px] text-slate-500 block">
                     الصافي
                   </span>
-                  <span className={`text-lg sm:text-xl font-black font-mono ${netDueThursday < 0 ? 'text-rose-600' : 'text-slate-900'}`}>
+                  <span className={`text-lg sm:text-xl font-black font-mono ${netDueThursday < 0 ? 'text-slate-600' : 'text-slate-900'}`}>
                     {netDueThursday < 0 ? `-  ${formatCurrency(Math.abs(netDueThursday))} (عليه)` : formatCurrency(netDueThursday)}
                   </span>
                 </div>
@@ -837,8 +837,8 @@ export default function WeeklySettlementView({
                   {formatCurrency(totalGrossDue)}
                 </p>
                 <div className="flex items-center justify-between pt-1.5 mt-2 border-t border-slate-200 text-[11px] text-slate-600">
-                  <span>السلف: <strong className={`font-mono ${totalAdvances > 0 ? 'text-rose-600 font-bold' : 'text-slate-900'}`}>{totalAdvances > 0 ? `-  ${formatCurrency(totalAdvances)}` : '0 ج.م'}</strong></span>
-                  <span>الصافي: <strong className={`font-mono font-bold ${netDueThursday < 0 ? 'text-rose-600' : 'text-slate-900'}`}>{netDueThursday < 0 ? `-  ${formatCurrency(Math.abs(netDueThursday))} (عليه)` : formatCurrency(netDueThursday)}</strong></span>
+                  <span>السلف: <strong className={`font-mono ${totalAdvances > 0 ? 'text-slate-600 font-bold' : 'text-slate-900'}`}>{totalAdvances > 0 ? `-  ${formatCurrency(totalAdvances)}` : '0 ج.م'}</strong></span>
+                  <span>الصافي: <strong className={`font-mono font-bold ${netDueThursday < 0 ? 'text-slate-600' : 'text-slate-900'}`}>{netDueThursday < 0 ? `-  ${formatCurrency(Math.abs(netDueThursday))} (عليه)` : formatCurrency(netDueThursday)}</strong></span>
                 </div>
               </div>
             </div>
@@ -847,7 +847,7 @@ export default function WeeklySettlementView({
           {/* Approving the week */}
           <div
             className={`rounded-lg border p-4 shadow-2xs ${
-              existingSettlement ? 'bg-emerald-50/70 border-emerald-200' : 'bg-white border-slate-200'
+              existingSettlement ? 'bg-slate-50/70 border-slate-200' : 'bg-white border-slate-200'
             }`}
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -857,7 +857,7 @@ export default function WeeklySettlementView({
                   <span>تصفية الأسبوع</span>
                 </h3>
                 {existingSettlement ? (
-                  <p className="text-[11px] text-emerald-800 mt-1 font-bold leading-relaxed">
+                  <p className="text-[11px] text-slate-800 mt-1 font-bold leading-relaxed">
                     الأسبوع ده متصفّى ومتسجل في السحابة
                     {existingSettlement.settled_at ? ` بتاريخ ${existingSettlement.settled_at}` : ''}
                     {existingSettlement.settled_by ? ` — اعتمده ${existingSettlement.settled_by}` : ''}.
@@ -875,7 +875,7 @@ export default function WeeklySettlementView({
                 {settleMessage && (
                   <p
                     className={`text-[11px] mt-1.5 font-bold leading-relaxed ${
-                      settleMessage.kind === 'ok' ? 'text-emerald-700' : 'text-rose-600'
+                      settleMessage.kind === 'ok' ? 'text-slate-800' : 'text-slate-600'
                     }`}
                   >
                     {settleMessage.text}
@@ -923,7 +923,7 @@ export default function WeeklySettlementView({
                       </span>
                       <span>الإجمالي {formatCurrency(toNumber(s.gross_due))}</span>
                       <span>السلف {formatCurrency(toNumber(s.advances_deducted))}</span>
-                      <span className={toNumber(s.net_paid) < 0 ? 'text-rose-600 font-bold' : 'text-slate-900 font-bold'}>
+                      <span className={toNumber(s.net_paid) < 0 ? 'text-slate-600 font-bold' : 'text-slate-900 font-bold'}>
                         الصافي {formatCurrency(toNumber(s.net_paid))}
                       </span>
                       {toNumber(s.advances_carried_over) > 0 && (
@@ -1007,7 +1007,7 @@ export default function WeeklySettlementView({
                             key={op.id}
                             className={`transition ${
                               isMaint
-                                ? 'bg-rose-50/70 hover:bg-rose-100/70 text-rose-800'
+                                ? 'bg-slate-50/70 hover:bg-slate-100/70 text-slate-800'
                                 : isFuelOnly
                                 ? 'bg-amber-50/40 hover:bg-amber-50/70'
                                 : 'hover:bg-slate-50/70'
@@ -1023,7 +1023,7 @@ export default function WeeklySettlementView({
                               <span
                                 className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${
                                   isMaint
-                                    ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                    ? 'bg-slate-100 text-slate-800 border-slate-300'
                                     : isFuelOnly
                                     ? 'bg-amber-100 text-amber-800 border-amber-300'
                                     : 'bg-slate-100 text-slate-700 border-slate-200'
@@ -1045,7 +1045,7 @@ export default function WeeklySettlementView({
                               {(() => {
                                 if (isMaint) {
                                   return (
-                                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-black text-rose-700 bg-rose-100 border border-rose-300">
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-black text-slate-800 bg-slate-100 border border-slate-300">
                                       صيانة
                                     </span>
                                   );
@@ -1063,7 +1063,7 @@ export default function WeeklySettlementView({
                                   desc === 'تشغيل مارسيليا';
                                 if (!isUniv && op.operation_type === 'university') {
                                   return (
-                                    <span className="text-red-600 font-bold">
+                                    <span className="text-slate-600 font-bold">
                                       {desc}
                                     </span>
                                   );
@@ -1159,7 +1159,7 @@ export default function WeeklySettlementView({
                   <h3 className="font-bold text-slate-800">
                     سُلف
                   </h3>
-                  <span className={`font-mono font-bold ${totalAdvances > 0 ? 'text-rose-600' : 'text-slate-900'}`}>
+                  <span className={`font-mono font-bold ${totalAdvances > 0 ? 'text-slate-600' : 'text-slate-900'}`}>
                     {totalAdvances > 0 ? `-  ${formatCurrency(totalAdvances)}` : '0 ج.م'}
                   </span>
                 </div>
@@ -1183,7 +1183,7 @@ export default function WeeklySettlementView({
                         <tr key={p.id}>
                           <td className="py-2 px-3 font-mono text-slate-600">{formatArabicDate(p.date)}</td>
                           <td className="py-2 px-3 text-slate-600">{p.notes || 'سلفة'}</td>
-                          <td className="py-2 px-3 font-mono font-bold text-rose-600">
+                          <td className="py-2 px-3 font-mono font-bold text-slate-600">
                             -  {formatCurrency(p.amount)}
                           </td>
                         </tr>
@@ -1250,14 +1250,14 @@ export default function WeeklySettlementView({
                       </td>
                       <td className="py-2.5 px-3 font-mono">
                         {item.advances > 0 ? (
-                          <span className="text-rose-600 font-bold">-  {formatCurrency(item.advances)}</span>
+                          <span className="text-slate-600 font-bold">-  {formatCurrency(item.advances)}</span>
                         ) : (
                           <span className="text-slate-400">—</span>
                         )}
                       </td>
                       <td className="py-2.5 px-3 font-mono">
                         {item.netDue < 0 ? (
-                          <span className="text-rose-600 font-black">{`-  ${formatCurrency(Math.abs(item.netDue))} (عليه)`}</span>
+                          <span className="text-slate-600 font-black">{`-  ${formatCurrency(Math.abs(item.netDue))} (عليه)`}</span>
                         ) : (
                           <span className="font-bold text-slate-900">{formatCurrency(item.netDue)}</span>
                         )}
@@ -1295,12 +1295,12 @@ export default function WeeklySettlementView({
                     </td>
                     <td className="py-3 px-3 font-mono">
                       {managerTotalAdvances > 0 ? (
-                        <span className="text-rose-600 font-bold">-  {formatCurrency(managerTotalAdvances)}</span>
+                        <span className="text-slate-600 font-bold">-  {formatCurrency(managerTotalAdvances)}</span>
                       ) : (
                         <span className="text-slate-400">—</span>
                       )}
                     </td>
-                    <td className={`py-3 px-3 font-mono font-black ${managerTotalNetDue < 0 ? 'text-rose-600' : 'text-slate-900'}`}>
+                    <td className={`py-3 px-3 font-mono font-black ${managerTotalNetDue < 0 ? 'text-slate-600' : 'text-slate-900'}`}>
                       {managerTotalNetDue < 0 ? `-  ${formatCurrency(Math.abs(managerTotalNetDue))} (عليه)` : formatCurrency(managerTotalNetDue)}
                     </td>
                     <td className="py-3 px-3 no-print"></td>

@@ -104,7 +104,7 @@ export function SetPasswordScreen({
         </div>
 
         {error && (
-          <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium text-center">
+          <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 text-xs font-medium text-center">
             {error}
           </div>
         )}

@@ -106,7 +106,7 @@ export default function AutoBackupCard() {
           className={`mt-4 rounded-xl border p-3 text-xs font-semibold leading-relaxed flex items-start gap-2 ${
             message.kind === 'ok'
               ? 'border-slate-200 bg-slate-50 text-slate-800'
-              : 'border-rose-100 bg-rose-50/70 text-rose-900'
+              : 'border-slate-100 bg-slate-50/70 text-rose-900'
           }`}
         >
           {message.kind === 'ok' ? (

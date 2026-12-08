@@ -1142,7 +1142,7 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                       <span
                         className={`text-lg sm:text-xl font-bold mt-0.5 block ${
                           selectedDriverSummary.netBalance > 0
-                            ? 'text-emerald-400'
+                            ? 'text-slate-400'
                             : selectedDriverSummary.netBalance < 0
                             ? 'text-rose-400'
                             : 'text-slate-100'

@@ -746,7 +746,7 @@ export default function DriverExpensesView() {
                             <button
                               type="button"
                               onClick={() => handleDeleteExpense(item.id, item.description)}
-                              className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded transition cursor-pointer"
+                              className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-600 hover:bg-slate-100 rounded transition cursor-pointer"
                               title="حذف"
                             >
                               حذف
@@ -820,7 +820,7 @@ export default function DriverExpensesView() {
                             <button
                               type="button"
                               onClick={() => handleDeleteAdvance(pay.id, pay.notes || 'سلفة')}
-                              className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded transition cursor-pointer"
+                              className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-600 hover:bg-slate-100 rounded transition cursor-pointer"
                               title="حذف السلفة"
                             >
                               حذف
@@ -857,7 +857,7 @@ export default function DriverExpensesView() {
             </div>
 
             {formError && (
-              <div className="mb-3.5 p-2.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-lg flex items-center gap-2">
+              <div className="mb-3.5 p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-lg flex items-center gap-2">
                 <span>{formError}</span>
               </div>
             )}
@@ -985,7 +985,7 @@ export default function DriverExpensesView() {
                     <button
                       type="button"
                       onClick={() => setReceiptUrl('')}
-                      className="text-xs text-rose-600 hover:text-rose-800 font-semibold cursor-pointer"
+                      className="text-xs text-slate-600 hover:text-slate-800 font-semibold cursor-pointer"
                     >
                       إزالة
                     </button>
@@ -1047,7 +1047,7 @@ export default function DriverExpensesView() {
             </div>
 
             {advanceError && (
-              <div className="mb-3.5 p-2.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-lg flex items-center gap-2">
+              <div className="mb-3.5 p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-lg flex items-center gap-2">
                 <span>{advanceError}</span>
               </div>
             )}

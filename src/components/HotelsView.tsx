@@ -1571,7 +1571,7 @@ export default function HotelsView() {
                           <td className="py-3 px-3 text-center whitespace-nowrap">
                             <div className="inline-flex items-center justify-center gap-1">
                               {driverAdvances > 0 ? (
-                                <span className="font-mono font-bold text-rose-600 text-xs px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200">
+                                <span className="font-mono font-bold text-slate-600 text-xs px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200">
                                   {formatCurrency(driverAdvances)}
                                 </span>
                               ) : (
@@ -1672,7 +1672,7 @@ export default function HotelsView() {
                                     label: `سجل عمل ${rec.worker_name}`,
                                   })
                                 }
-                                className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-md transition cursor-pointer"
+                                className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-600 hover:bg-slate-100 rounded-md transition cursor-pointer"
                                 title="حذف"
                               >
                                 حذف
@@ -1773,7 +1773,7 @@ export default function HotelsView() {
                       <td className="py-3 px-3 text-slate-600 text-xs">
                         {adv.hotel_name}
                       </td>
-                      <td className="py-3 px-3 text-center font-mono font-bold text-rose-600 text-sm">
+                      <td className="py-3 px-3 text-center font-mono font-bold text-slate-600 text-sm">
                         {formatCurrency(adv.amount)}
                       </td>
                       <td className="py-3 px-3 text-center no-print whitespace-nowrap">
@@ -1794,7 +1794,7 @@ export default function HotelsView() {
                                 label: `سلفة ${adv.worker_name} بمبلغ ${formatCurrency(adv.amount)}`,
                               })
                             }
-                            className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-md transition cursor-pointer"
+                            className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-600 hover:bg-slate-100 rounded-md transition cursor-pointer"
                           >
                             حذف
                           </button>
@@ -1976,7 +1976,7 @@ export default function HotelsView() {
                                 label: `مصروف (${exp.description}) بقيمة ${exp.amount} ج.م`,
                               })
                             }
-                            className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded transition cursor-pointer"
+                            className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-600 hover:bg-slate-100 rounded transition cursor-pointer"
                             title="حذف"
                           >
                             حذف
@@ -2049,7 +2049,7 @@ export default function HotelsView() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="bg-slate-50 rounded-xl p-3 border border-slate-200">
               <span className="text-xs font-bold text-slate-500 block mb-0.5">إجمالي تكلفة الجاز</span>
-              <div className="text-lg sm:text-xl font-black text-rose-700 font-mono">
+              <div className="text-lg sm:text-xl font-black text-slate-800 font-mono">
                 {formatCurrency(totalFuelCost)}
               </div>
             </div>
@@ -2104,7 +2104,7 @@ export default function HotelsView() {
                           ? formatCurrency(fuel.fuel_smoke_amount)
                           : (fuel.fuel_smoke_per_liter && fuel.fuel_liters ? formatCurrency(Math.round(fuel.fuel_smoke_per_liter * fuel.fuel_liters)) : '0 ج.م')}
                       </td>
-                      <td className="py-2.5 px-3 text-center font-black text-rose-700 font-mono">
+                      <td className="py-2.5 px-3 text-center font-black text-slate-800 font-mono">
                         {formatCurrency(fuel.total_cost)}
                       </td>
                       <td className="py-2.5 px-3 text-center no-print">
@@ -2126,7 +2126,7 @@ export default function HotelsView() {
                                 label: `تفويلة جاز لـ ${fuel.worker_name} بمبلغ ${fuel.total_cost} ج.م`,
                               })
                             }
-                            className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded transition cursor-pointer"
+                            className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-600 hover:bg-slate-100 rounded transition cursor-pointer"
                             title="حذف"
                           >
                             حذف
@@ -2172,7 +2172,7 @@ export default function HotelsView() {
 
             <form onSubmit={handleSaveWork} className="space-y-4 mt-4">
               {workFormError && (
-                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-normal">
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 text-xs font-normal">
                   {workFormError}
                 </div>
               )}
@@ -2180,7 +2180,7 @@ export default function HotelsView() {
               {/* 1. Worker Name */}
               <div>
                 <label className="block text-xs font-normal text-slate-700 mb-1.5">
-                  اسم السائق <span className="text-rose-500"></span>
+                  اسم السائق <span className="text-slate-500"></span>
                 </label>
                 <input
                   type="text"
@@ -2202,7 +2202,7 @@ export default function HotelsView() {
               {/* 2. Start Date */}
               <div>
                 <label className="block text-xs font-normal text-slate-700 mb-1.5">
-                  بادئ شغل يوم <span className="text-rose-500">*</span>
+                  بادئ شغل يوم <span className="text-slate-500">*</span>
                 </label>
                 <input
                   type="date"
@@ -2283,7 +2283,7 @@ export default function HotelsView() {
               {/* Payout Date: "اليوم اللي إحنا فيه" */}
               <div>
                 <label className="block text-xs font-normal text-slate-800 mb-1.5">
-                  تاريخ القبض : <span className="text-rose-500">*</span>
+                  تاريخ القبض : <span className="text-slate-500">*</span>
                 </label>
                 <div className="relative">
                   <input
@@ -2347,8 +2347,8 @@ export default function HotelsView() {
               </div>
 
               {/* Automatic Live Calculation Box */}
-              <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-3">
-                <div className="grid grid-cols-2 gap-2 text-center pb-2.5 border-b border-emerald-200/80">
+              <div className="p-4 bg-slate-50/70 border border-slate-200 rounded-xl space-y-3">
+                <div className="grid grid-cols-2 gap-2 text-center pb-2.5 border-b border-slate-200/80">
                   <div>
                     <span className="text-2xs font-normal text-slate-600 block mb-0.5">
                       عدد الأيام
@@ -2368,7 +2368,7 @@ export default function HotelsView() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 text-center pb-2 border-b border-emerald-200/80">
+                <div className="grid grid-cols-2 gap-2 text-center pb-2 border-b border-slate-200/80">
                   <div>
                     <span className="text-2xs font-medium text-slate-600 block mb-0.5">
                       المستحق الإجمالي
@@ -2379,10 +2379,10 @@ export default function HotelsView() {
                   </div>
 
                   <div>
-                    <span className="text-2xs font-bold text-rose-600 block mb-0.5">
+                    <span className="text-2xs font-bold text-slate-600 block mb-0.5">
                       (-) السلف المسجلة
                     </span>
-                    <span className="text-sm sm:text-base font-bold text-rose-600 font-mono">
+                    <span className="text-sm sm:text-base font-bold text-slate-600 font-mono">
                       {formatCurrency(payoutCalculation.advances)}
                     </span>
                   </div>
@@ -2392,7 +2392,7 @@ export default function HotelsView() {
                   <span className="text-xs font-bold text-emerald-900 block mb-1">
                     صافي القبض النهائي
                   </span>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-emerald-700 font-mono">
+                  <div className="text-2xl sm:text-3xl font-extrabold text-slate-800 font-mono">
                     {formatCurrency(payoutCalculation.netTotal)}
                   </div>
                   {payoutCalculation.advances > 0 && (
@@ -2409,7 +2409,7 @@ export default function HotelsView() {
                   type="button"
                   onClick={handleConfirmPayout}
                   disabled={isSavingPayout}
-                  className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-normal shadow-xs transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-normal shadow-xs transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   <span>{isSavingPayout ? 'جاري التأكيد...' : 'تخليص حساب'}</span>
                 </button>
@@ -2665,7 +2665,7 @@ export default function HotelsView() {
 
             <form onSubmit={handleSaveFuel} className="space-y-3 mt-3.5">
               {fuelFormError && (
-                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-normal">
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 text-xs font-normal">
                   {fuelFormError}
                 </div>
               )}
@@ -2673,7 +2673,7 @@ export default function HotelsView() {
               {/* 1. Date */}
               <div>
                 <label className="block text-xs font-normal text-slate-700 mb-1">
-                  تاريخ التفويل <span className="text-rose-500">*</span>
+                  تاريخ التفويل <span className="text-slate-500">*</span>
                 </label>
                 <input
                   type="date"
@@ -2687,7 +2687,7 @@ export default function HotelsView() {
               {/* 2. Worker Name */}
               <div>
                 <label className="block text-xs font-normal text-slate-700 mb-1">
-                  الاسم<span className="text-rose-500">*</span>
+                  الاسم<span className="text-slate-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -2774,7 +2774,7 @@ export default function HotelsView() {
                     min="0"
                     value={fuelTotalCost}
                     onChange={(e) => setFuelTotalCost(e.target.value === '' ? '' : Number(e.target.value))}
-                    className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-normal text-rose-700 font-mono"
+                    className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-normal text-slate-800 font-mono"
                     required
                   />
                 </div>
@@ -2833,7 +2833,7 @@ export default function HotelsView() {
 
             <form onSubmit={handleSaveVehicleExpense} className="space-y-3.5 mt-3.5">
               {expenseFormError && (
-                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-normal">
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 text-xs font-normal">
                   {expenseFormError}
                 </div>
               )}
@@ -2841,7 +2841,7 @@ export default function HotelsView() {
               {/* 1. Date */}
               <div>
                 <label className="block text-xs font-normal text-slate-700 mb-1">
-                  التاريخ <span className="text-rose-500">*</span>
+                  التاريخ <span className="text-slate-500">*</span>
                 </label>
                 <input
                   type="date"
@@ -2858,7 +2858,7 @@ export default function HotelsView() {
               {/* 2. Vehicle Name */}
               <div>
                 <label className="block text-xs font-normal text-slate-700 mb-1">
-                  السيارة <span className="text-rose-500">*</span>
+                  السيارة <span className="text-slate-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -2904,7 +2904,7 @@ export default function HotelsView() {
                 {/* Amount */}
                 <div>
                   <label className="block text-xs font-normal text-slate-700 mb-1">
-                    المبلغ (ج.م) <span className="text-rose-500">*</span>
+                    المبلغ (ج.م) <span className="text-slate-500">*</span>
                   </label>
                   <input
                     type="number"
@@ -2922,7 +2922,7 @@ export default function HotelsView() {
               {/* 4. Description (تفاصيل المصروف أو الطلب) */}
               <div>
                 <label className="block text-xs font-normal text-slate-700 mb-1">
-                  تفاصيل<span className="text-rose-500">*</span>
+                  تفاصيل<span className="text-slate-500">*</span>
                 </label>
                 <textarea
                   rows={2}
@@ -2985,7 +2985,7 @@ export default function HotelsView() {
 
             <form onSubmit={handleSaveAdvance} className="space-y-4">
               {advanceFormError && (
-                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 text-xs font-bold">
                   {advanceFormError}
                 </div>
               )}
@@ -2993,7 +2993,7 @@ export default function HotelsView() {
               {/* Driver Name */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  اسم سائق الفندق <span className="text-rose-500">*</span>
+                  اسم سائق الفندق <span className="text-slate-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -3017,7 +3017,7 @@ export default function HotelsView() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                    تاريخ السلفة <span className="text-rose-500">*</span>
+                    تاريخ السلفة <span className="text-slate-500">*</span>
                   </label>
                   <input
                     type="date"
@@ -3030,7 +3030,7 @@ export default function HotelsView() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                    مبلغ السلفة <span className="text-rose-500">*</span>
+                    مبلغ السلفة <span className="text-slate-500">*</span>
                   </label>
                   <input
                     type="number"

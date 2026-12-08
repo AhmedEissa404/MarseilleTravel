@@ -35,9 +35,9 @@ const OWNER_PLACEHOLDER: AppUserRow = {
 };
 
 function statusOf(row: AppUserRow): { label: string; tone: string } {
-  if (!row.active) return { label: 'موقوف', tone: 'bg-rose-50 text-rose-700 border-rose-200' };
+  if (!row.active) return { label: 'موقوف', tone: 'bg-slate-50 text-slate-800 border-slate-200' };
   if (!row.user_id) return { label: 'لسه ما دخلش', tone: 'bg-amber-50 text-amber-700 border-amber-200' };
-  return { label: 'مفعّل', tone: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+  return { label: 'مفعّل', tone: 'bg-slate-50 text-slate-800 border-slate-200' };
 }
 
 function SectionPicker({
@@ -250,7 +250,7 @@ export default function TeamAccessCard() {
               <button
                 onClick={() => handleDelete(row)}
                 disabled={busyEmail === row.email}
-                className="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition cursor-pointer disabled:opacity-50"
+                className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 transition cursor-pointer disabled:opacity-50"
                 title="حذف الإيميل"
                 aria-label="حذف الإيميل"
               >
@@ -290,8 +290,8 @@ export default function TeamAccessCard() {
         <div
           className={`px-3 py-2 rounded-lg border text-xs font-semibold ${
             notice.tone === 'ok'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-              : 'bg-rose-50 border-rose-200 text-rose-700'
+              ? 'bg-slate-50 border-slate-200 text-slate-800'
+              : 'bg-slate-50 border-slate-200 text-slate-800'
           }`}
         >
           {notice.text}
@@ -299,7 +299,7 @@ export default function TeamAccessCard() {
       )}
 
       {loadError && (
-        <div className="px-3 py-2 rounded-lg border bg-rose-50 border-rose-200 text-rose-700 text-xs font-semibold">
+        <div className="px-3 py-2 rounded-lg border bg-slate-50 border-slate-200 text-slate-800 text-xs font-semibold">
           {loadError}
         </div>
       )}
