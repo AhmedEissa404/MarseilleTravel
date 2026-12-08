@@ -735,7 +735,7 @@ export default function StudentDispatchView() {
               onClick={openAddStudent}
               className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-md text-xs font-bold border border-slate-200 transition cursor-pointer"
             >
-              + إضافة طالب
+              + إضافة اشتراك
             </button>
           )}
 
