@@ -1,4 +1,3 @@
-import type { PrintReportOptions, TableConfig } from '../utils/printReport';
 import type { StudentSubscription } from '../types';
 import type { StatementExpenseDay } from './statementData';
 
@@ -60,12 +59,9 @@ export function buildHishamStatementNumbers(input: HishamStatementInput): Hisham
   const subscriptions = input.subscriptions
     .filter((row) => (!input.startDate || row.date >= input.startDate) && (!input.endDate || row.date <= input.endDate))
     .slice()
-    .sort(
-      (a, b) =>
-        a.date.localeCompare(b.date) ||
-        String(a.created_at || '').localeCompare(String(b.created_at || '')) ||
-        a.student_name.localeCompare(b.student_name)
-    );
+    // Same-day lines keep the order they were entered in, the way his own sheet
+    // lists them; sorting by name would silently reorder his statement.
+    .sort((a, b) => a.date.localeCompare(b.date));
 
   const subscriptionLines: HishamSubscriptionLine[] = subscriptions.map((row, index) => ({
     index: index + 1,
@@ -90,82 +86,5 @@ export function buildHishamStatementNumbers(input: HishamStatementInput): Hisham
     expenseLines,
     expensesTotal,
     remainingWithHisham: round2(subscriptionsTotal - expensesTotal),
-  };
-}
-
-/** The whole print document, ready for the app's official report printer. */
-export function buildHishamStatementOptions(input: HishamStatementInput): PrintReportOptions {
-  const numbers = buildHishamStatementNumbers(input);
-
-  const subscriptionsTable: TableConfig = {
-    title: 'الاشتراكات',
-    columns: [
-      { header: 'م', key: 'index', align: 'center', width: '8%' },
-      { header: 'الاشتراكات', key: 'name', align: 'right' },
-      { header: 'التاريخ', key: 'date', align: 'center', width: '22%' },
-      {
-        header: 'المبلغ',
-        key: 'amount',
-        align: 'center',
-        width: '18%',
-        render: (row: HishamSubscriptionLine) => moneyText(row.amount),
-      },
-    ],
-    rows: numbers.subscriptionLines,
-    footerCells: [
-      { colSpan: 2, content: 'إجمالي الاشتراكات', align: 'right' },
-      { content: '', align: 'center' },
-      { content: moneyText(numbers.subscriptionsTotal), align: 'center' },
-    ],
-    emptyMessage: 'مفيش اشتراكات مسجلة في الفترة دي.',
-  };
-
-  const expensesTable: TableConfig = {
-    title: 'المصاريف',
-    columns: [
-      { header: 'م', key: 'index', align: 'center', width: '8%' },
-      { header: 'المصاريف', key: 'dayName', align: 'right' },
-      { header: 'التاريخ', key: 'date', align: 'center', width: '22%' },
-      {
-        header: 'المبلغ',
-        key: 'amount',
-        align: 'center',
-        width: '18%',
-        render: (row: HishamExpenseLine) => moneyText(row.amount),
-      },
-    ],
-    rows: numbers.expenseLines,
-    footerCells: [
-      { colSpan: 2, content: 'إجمالي المصاريف', align: 'right' },
-      { content: '', align: 'center' },
-      { content: moneyText(numbers.expensesTotal), align: 'center' },
-    ],
-    emptyMessage: 'مفيش مصاريف مسجلة في الفترة دي.',
-    pageBreakBefore: false,
-  };
-
-  const summaryTable: TableConfig = {
-    title: 'الملخص',
-    columns: [
-      { header: 'البند', key: 'label', align: 'right' },
-      { header: 'المبلغ', key: 'value', align: 'center', width: '30%' },
-    ],
-    rows: [
-      { label: 'الاشتراكات', value: moneyText(numbers.subscriptionsTotal) },
-      { label: 'المصاريف', value: moneyText(numbers.expensesTotal) },
-      { label: 'الباقي مع هشام', value: moneyText(numbers.remainingWithHisham) },
-    ],
-  };
-
-  return {
-    title: `كشف حساب هشام (${dmy(input.startDate)} - ${dmy(input.endDate)})`,
-    hideMetaBar: true,
-    tables: [subscriptionsTable, expensesTable, summaryTable],
-    // His statement is a plain sheet: a title, the three sections and the company
-    // line. The printer's logo block and the prepared-by/management signatures are
-    // hidden here so the page matches his own PDF, which has neither.
-    customCss: `
-      .logo-circle, .logo-container, .company-title, .signatures-section { display: none !important; }
-    `,
   };
 }

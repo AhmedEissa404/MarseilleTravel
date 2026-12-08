@@ -1,10 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  buildHishamStatementNumbers,
-  buildHishamStatementOptions,
-  moneyText,
-} from '../src/services/hishamStatement';
+import { buildHishamStatementNumbers, moneyText } from '../src/services/hishamStatement';
+import { buildHishamStatementHtml } from '../src/utils/printHishamStatement';
 import type { StudentSubscription } from '../src/types';
 import type { StatementExpenseDay } from '../src/services/statementData';
 
@@ -87,29 +84,30 @@ test('amounts print with thousands separators and the currency his statement use
   assert.equal(moneyText(0), '0 ج.م');
 });
 
-test('the printed document has his title, his three sections and his footer', () => {
-  const options = buildHishamStatementOptions({
+test('the printed page is his page: logo, company line, right-aligned title, three sections, footer', () => {
+  const html = buildHishamStatementHtml({
     startDate: '2026-12-03',
     endDate: '2026-12-08',
-    subscriptions: SUBSCRIPTIONS,
-    expenseDays: EXPENSES,
+    numbers: buildHishamStatementNumbers({
+      startDate: '2026-12-03',
+      endDate: '2026-12-08',
+      subscriptions: SUBSCRIPTIONS,
+      expenseDays: EXPENSES,
+    }),
   });
 
-  assert.equal(options.title, 'كشف حساب هشام (03/12/2026 - 08/12/2026)');
-  assert.equal(options.tables.length, 3);
-  assert.deepEqual(
-    options.tables.map((table) => table.title),
-    ['الاشتراكات', 'المصاريف', 'الملخص']
-  );
-  const summary = options.tables[2].rows as { label: string; value: string }[];
-  assert.deepEqual(
-    summary.map((row) => row.label),
-    ['الاشتراكات', 'المصاريف', 'الباقي مع هشام']
-  );
-  assert.equal(summary[2].value, '6,300 ج.م');
-  assert.equal(options.hideMetaBar, true, 'no period/meta bar above the tables');
+  assert.ok(html.includes('/marsilia-print-logo.jpg'), 'his logo is on the page');
+  assert.ok(html.includes('Marseille Travel - مارسيليا ترافيل'), 'the company line under it');
   assert.ok(
-    options.customCss?.includes('.signatures-section'),
-    'the prepared-by and management signatures are hidden, as they are absent from his own page'
+    html.includes('<span dir="ltr">03/12/2026 - 08/12/2026</span>'),
+    'the period reads start then end, not reversed by the Arabic layout'
   );
+  assert.ok(html.includes('كشف حساب هشام'));
+  assert.ok(html.includes('إجمالي الاشتراكات'));
+  assert.ok(html.includes('إجمالي المصاريف'));
+  assert.ok(html.includes('الباقي مع هشام'));
+  assert.ok(html.includes('27,400 ج.م') && html.includes('21,100 ج.م') && html.includes('6,300 ج.م'));
+  assert.ok(html.includes('class="final"'), 'the last line is the highlighted one');
+  assert.ok(html.includes('© Marseille Travel 2026'));
+  assert.ok(!html.includes('signatures-section'), 'no prepared-by/management signatures, his page has none');
 });
