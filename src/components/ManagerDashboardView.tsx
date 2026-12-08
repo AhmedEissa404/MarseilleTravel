@@ -492,10 +492,10 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                   <span className="text-slate-600">
                     إجمالي <b className="text-slate-900">{monthSubscriptions.price.toLocaleString('en-US')}</b>
                   </span>
-                  <span className="text-emerald-700">
+                  <span className="text-slate-700">
                     متحصّل <b>{monthSubscriptions.paid.toLocaleString('en-US')}</b>
                   </span>
-                  <span className="text-amber-700">
+                  <span className="text-slate-900">
                     باقي <b>{monthSubscriptions.remaining.toLocaleString('en-US')}</b>
                   </span>
                 </div>

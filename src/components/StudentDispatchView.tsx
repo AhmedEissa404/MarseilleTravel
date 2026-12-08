@@ -1267,7 +1267,7 @@ export default function StudentDispatchView() {
           </div>
 
           {ledgerError && (
-            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs font-bold text-rose-800">
+            <div className="p-3 rounded-lg bg-rose-50/70 border border-rose-100 text-xs font-bold text-rose-900">
               {ledgerError}
             </div>
           )}
@@ -1278,13 +1278,13 @@ export default function StudentDispatchView() {
               <div className="text-2xs font-bold text-slate-500">إجمالي الاشتراكات</div>
               <div className="text-sm font-black text-slate-900">{moneyText(ledgerTotals.price)}</div>
             </div>
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
-              <div className="text-2xs font-bold text-emerald-700">المتحصّل</div>
-              <div className="text-sm font-black text-emerald-900">{moneyText(ledgerTotals.paid)}</div>
+            <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+              <div className="text-2xs font-bold text-slate-500">المتحصّل</div>
+              <div className="text-sm font-black text-slate-900">{moneyText(ledgerTotals.paid)}</div>
             </div>
-            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
-              <div className="text-2xs font-bold text-amber-700">الباقي</div>
-              <div className="text-sm font-black text-amber-900">{moneyText(ledgerTotals.remaining)}</div>
+            <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+              <div className="text-2xs font-bold text-slate-500">الباقي</div>
+              <div className="text-sm font-black text-slate-900">{moneyText(ledgerTotals.remaining)}</div>
             </div>
             <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
               <div className="text-2xs font-bold text-slate-500">عليهم باقي</div>
@@ -1312,10 +1312,10 @@ export default function StudentDispatchView() {
                       <td className="py-1.5 px-2 text-center font-mono text-slate-700">
                         {moneyText(row.price)}
                       </td>
-                      <td className="py-1.5 px-2 text-center font-mono text-emerald-700">
+                      <td className="py-1.5 px-2 text-center font-mono text-slate-700">
                         {moneyText(row.paid)}
                       </td>
-                      <td className="py-1.5 px-2 text-center font-mono font-bold text-amber-700">
+                      <td className="py-1.5 px-2 text-center font-mono font-bold text-slate-900">
                         {moneyText(row.remaining)}
                       </td>
                     </tr>
@@ -1368,12 +1368,12 @@ export default function StudentDispatchView() {
                         <td className="py-2 px-2 text-center font-mono text-slate-700">
                           {moneyText(st.price || 0)}
                         </td>
-                        <td className="py-2 px-2 text-center font-mono text-emerald-700">
+                        <td className="py-2 px-2 text-center font-mono text-slate-700">
                           {moneyText(st.paid || 0)}
                         </td>
                         <td
                           className={`py-2 px-2 text-center font-mono font-bold ${
-                            remaining > 0 ? 'text-amber-700' : 'text-slate-400'
+                            remaining > 0 ? 'text-slate-900' : 'text-slate-400'
                           }`}
                         >
                           {moneyText(remaining)}
@@ -1383,12 +1383,12 @@ export default function StudentDispatchView() {
                             const status = subscriptionStatus(st.price, st.paid);
                             const tone =
                               status === 'paid'
-                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                ? 'bg-slate-100 text-slate-700 border-slate-200'
                                 : status === 'over'
-                                  ? 'bg-sky-50 text-sky-800 border-sky-200'
+                                  ? 'bg-sky-50 text-sky-900 border-sky-100'
                                   : status === 'partial'
-                                    ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                    : 'bg-rose-50 text-rose-800 border-rose-200';
+                                    ? 'bg-amber-50 text-amber-900 border-amber-100'
+                                    : 'bg-slate-50 text-slate-600 border-slate-200';
                             return (
                               <span className={`inline-block px-1.5 py-0.5 rounded border text-2xs font-bold whitespace-nowrap ${tone}`}>
                                 {SUBSCRIPTION_STATUS_LABEL[status]}
@@ -1512,7 +1512,7 @@ export default function StudentDispatchView() {
           </div>
 
           {statementError && (
-            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs font-bold text-rose-800">
+            <div className="p-3 rounded-lg bg-rose-50/70 border border-rose-100 text-xs font-bold text-rose-900">
               {statementError}
             </div>
           )}
@@ -1523,15 +1523,15 @@ export default function StudentDispatchView() {
                 <div className="text-2xs font-bold text-slate-500">عدد الاشتراكات</div>
                 <div className="text-sm font-black text-slate-900">{statementNumbers.subscriptionLines.length}</div>
               </div>
-              <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
-                <div className="text-2xs font-bold text-emerald-700">إجمالي الاشتراكات</div>
-                <div className="text-sm font-black text-emerald-900">
+              <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                <div className="text-2xs font-bold text-slate-500">إجمالي الاشتراكات</div>
+                <div className="text-sm font-black text-slate-900">
                   {statementMoney(statementNumbers.subscriptionsTotal)}
                 </div>
               </div>
-              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2">
-                <div className="text-2xs font-bold text-rose-700">إجمالي المصاريف</div>
-                <div className="text-sm font-black text-rose-900">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                <div className="text-2xs font-bold text-slate-500">إجمالي المصاريف</div>
+                <div className="text-sm font-black text-slate-900">
                   {statementMoney(statementNumbers.expensesTotal)}
                 </div>
               </div>
@@ -1539,7 +1539,7 @@ export default function StudentDispatchView() {
                 <div className="text-2xs font-bold text-slate-500">
                   {statementNumbers.remainingWithHisham >= 0 ? 'الباقي مع هشام' : 'المطلوب لهشام'}
                 </div>
-                <div className="text-sm font-black text-red-700">
+                <div className="text-sm font-black text-slate-900">
                   {statementMoney(Math.abs(statementNumbers.remainingWithHisham))}
                 </div>
               </div>
@@ -1575,14 +1575,14 @@ export default function StudentDispatchView() {
                     <td className="py-1.5 px-2 text-center font-mono text-slate-500">
                       {expenseBreakdown.reduce((sum, item) => sum + item.rowsCount, 0)}
                     </td>
-                    <td className="py-1.5 px-2 text-center font-mono font-black text-rose-800">
+                    <td className="py-1.5 px-2 text-center font-mono font-black text-slate-900">
                       {statementMoney(statementNumbers.expensesTotal)}
                     </td>
                   </tr>
                 </tbody>
               </table>
               {statementDuplicates.length > 0 ? (
-                <div className="px-2 py-1.5 bg-amber-50 border-t border-amber-200 space-y-1">
+                <div className="px-2 py-1.5 bg-amber-50/60 border-t border-amber-100 space-y-1">
                   {statementDuplicates.map((item) => (
                     <div
                       key={`${item.date}-${item.amount}-${item.vehicle}`}
@@ -1665,7 +1665,7 @@ export default function StudentDispatchView() {
               type="button"
               onClick={() => exportRemaining('all')}
               disabled={remainingAllRows.length === 0}
-              className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold disabled:opacity-40"
+              className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold disabled:opacity-40"
             >
               تصدير كل الطلبة
             </button>
@@ -1680,7 +1680,7 @@ export default function StudentDispatchView() {
           </div>
 
           {remainingError && (
-            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs font-bold text-rose-800">
+            <div className="p-3 rounded-lg bg-rose-50/70 border border-rose-100 text-xs font-bold text-rose-900">
               {remainingError}
             </div>
           )}
@@ -1696,13 +1696,13 @@ export default function StudentDispatchView() {
                   <div className="text-2xs font-bold text-slate-500">إجمالي الاشتراكات</div>
                   <div className="text-sm font-black text-slate-900">{moneyText(remainingTotals.price)}</div>
                 </div>
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
-                  <div className="text-2xs font-bold text-emerald-700">المدفوع منهم</div>
-                  <div className="text-sm font-black text-emerald-900">{moneyText(remainingTotals.paid)}</div>
+                <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                  <div className="text-2xs font-bold text-slate-500">المدفوع منهم</div>
+                  <div className="text-sm font-black text-slate-900">{moneyText(remainingTotals.paid)}</div>
                 </div>
-                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
-                  <div className="text-2xs font-bold text-amber-700">الباقي</div>
-                  <div className="text-sm font-black text-amber-900">{moneyText(remainingTotals.remaining)}</div>
+                <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                  <div className="text-2xs font-bold text-slate-500">الباقي</div>
+                  <div className="text-sm font-black text-slate-900">{moneyText(remainingTotals.remaining)}</div>
                 </div>
               </div>
 
@@ -1723,7 +1723,7 @@ export default function StudentDispatchView() {
                         <tr
                           key={collector.name}
                           className={`hover:bg-slate-50 cursor-pointer ${
-                            remainingCollector === collector.name ? 'bg-amber-50' : ''
+                            remainingCollector === collector.name ? 'bg-slate-100' : ''
                           }`}
                           onClick={() => {
                             setRemainingCollector(collector.name);
@@ -1733,8 +1733,8 @@ export default function StudentDispatchView() {
                           <td className="py-1.5 px-2 font-bold text-slate-900">{collector.name}</td>
                           <td className="py-1.5 px-2 text-center font-mono text-slate-600">{collector.count}</td>
                           <td className="py-1.5 px-2 text-center font-mono text-slate-700">{moneyText(collector.price)}</td>
-                          <td className="py-1.5 px-2 text-center font-mono text-emerald-700">{moneyText(collector.paid)}</td>
-                          <td className="py-1.5 px-2 text-center font-mono font-bold text-amber-700">
+                          <td className="py-1.5 px-2 text-center font-mono text-slate-700">{moneyText(collector.paid)}</td>
+                          <td className="py-1.5 px-2 text-center font-mono font-bold text-slate-900">
                             {moneyText(collector.remaining)}
                           </td>
                         </tr>
@@ -1773,8 +1773,8 @@ export default function StudentDispatchView() {
                           <td className="py-1.5 px-2 text-slate-600">{row.university}</td>
                           <td className="py-1.5 px-2 text-center font-mono text-slate-600">{dmy(row.date)}</td>
                           <td className="py-1.5 px-2 text-center font-mono text-slate-700">{moneyText(row.price)}</td>
-                          <td className="py-1.5 px-2 text-center font-mono text-emerald-700">{moneyText(row.paid)}</td>
-                          <td className="py-1.5 px-2 text-center font-mono font-bold text-amber-700">
+                          <td className="py-1.5 px-2 text-center font-mono text-slate-700">{moneyText(row.paid)}</td>
+                          <td className="py-1.5 px-2 text-center font-mono font-bold text-slate-900">
                             {moneyText(row.remaining)}
                           </td>
                           <td className="py-1.5 px-2 text-slate-600">{row.collectedBy}</td>
