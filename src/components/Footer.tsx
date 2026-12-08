@@ -11,7 +11,7 @@ export default function Footer() {
           href="https://wa.me/201094910238"
           target="_blank"
           rel="noopener noreferrer"
-          className="hover:text-orange-600 transition-colors cursor-pointer"
+          className="hover:text-amber-600 transition-colors cursor-pointer"
           title="WhatsApp"
         >
           eissaivx

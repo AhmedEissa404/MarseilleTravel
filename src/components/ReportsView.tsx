@@ -71,15 +71,15 @@ const VEHICLE_CHART_COLORS = [
   '#2563eb', // blue-600
   '#059669', // emerald-600
   '#d97706', // amber-600
-  '#dc2626', // red-600
-  '#7c3aed', // violet-600
+  '#dc2626', // rose-600
+  '#7c3aed', // slate-600
   '#0891b2', // cyan-600
-  '#db2777', // pink-600
-  '#4f46e5', // indigo-600
+  '#db2777', // slate-600
+  '#4f46e5', // slate-600
   '#16a34a', // green-600
-  '#ea580c', // orange-600
+  '#ea580c', // amber-600
   '#64748b', // slate-500
-  '#0284c7', // sky-600
+  '#0284c7', // slate-600
   '#9333ea', // purple-600
 ];
 
@@ -2004,10 +2004,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                         {vehiclesCircularChartData.length} سيارة
                       </span>
                     </h3>
-                    <p className="text-2xs text-slate-500 mt-0.5">
-                      توضيح نسبة مساهمة كل سيارة من إجمالي الأسطول
-                    </p>
-                  </div>
+                                      </div>
 
                   {/* Toggle between Net Profit and Total Revenue */}
                   <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs self-start sm:self-auto">
@@ -2623,7 +2620,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                                         : isFuelOnly
                                         ? 'bg-amber-100 text-amber-800 border-amber-300'
                                         : op.operation_type === 'university'
-                                        ? 'bg-orange-50 text-orange-700 border border-orange-200'
+                                        ? 'bg-amber-50 text-amber-700 border border-amber-200'
                                         : 'bg-blue-50 text-blue-700 border border-blue-200'
                                     }`}
                                   >
@@ -3657,10 +3654,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                         {summaryChartData.length} سيارة
                       </span>
                     </h3>
-                    <p className="text-2xs text-slate-500 mt-0.5">
-                      توضيح نسبة مساهمة كل سيارة من إجمالي الأسطول
-                    </p>
-                  </div>
+                                      </div>
 
                   {/* Toggle between Net Profit and Total Revenue */}
                   <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs self-start sm:self-auto">

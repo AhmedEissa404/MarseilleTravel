@@ -267,14 +267,10 @@ export default function TeamAccessCard() {
     <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4" dir="rtl">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
-            <UserCheck className="w-4 h-4 text-slate-500" />
+          <h2 className="text-sm sm:text-base font-bold text-slate-900">
             <span>الإيميلات والشاشات اللي تفتح</span>
           </h2>
-          <p className="text-[11px] sm:text-xs text-slate-500 mt-1 leading-relaxed">
-            كل إيميل بيفتح الشاشات المتعلمة جنبه وبس. اللي مش متعلم بيقفل.
-          </p>
-        </div>
+                  </div>
         {!draft && (
           <button
             onClick={startNew}
@@ -359,9 +355,6 @@ export default function TeamAccessCard() {
         </div>
       )}
 
-      <p className="text-[11px] text-slate-400 leading-relaxed pt-1 border-t border-slate-100">
-        لو وقفت حد، حسابه بيقف على طول. البيانات اللي على جهازه بتفضل زي ما هي لحد ما يفتح النت تاني.
-      </p>
-    </div>
+          </div>
   );
 }

@@ -648,7 +648,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                   required
                   value={driverName}
                   onChange={(e) => setDriverName(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-orange-500 outline-none"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-amber-500 outline-none"
                   autoFocus
                 />
               </div>
@@ -661,7 +661,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                   type="tel"
                   value={driverPhone}
                   onChange={(e) => setDriverPhone(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-mono bg-slate-50 focus:bg-white focus:border-orange-500 outline-none"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-mono bg-slate-50 focus:bg-white focus:border-amber-500 outline-none"
                 />
               </div>
 
@@ -673,7 +673,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                 <select
                   value={driverDefaultVehicleId}
                   onChange={(e) => setDriverDefaultVehicleId(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-medium bg-slate-50 focus:bg-white focus:border-orange-500 outline-none cursor-pointer"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-medium bg-slate-50 focus:bg-white focus:border-amber-500 outline-none cursor-pointer"
                 >
                   <option value="">بدون سيارة حالياً</option>
                   {vehicles.map((v) => (
@@ -693,7 +693,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                   
                   value={driverNotes}
                   onChange={(e) => setDriverNotes(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-orange-500 outline-none"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-amber-500 outline-none"
                 />
               </div>
 
@@ -753,7 +753,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                  
                   value={vehicleName}
                   onChange={(e) => setVehicleName(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-orange-500 outline-none"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-amber-500 outline-none"
                   autoFocus
                 />
               </div>
@@ -767,7 +767,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                 
                   value={vehiclePlate}
                   onChange={(e) => setVehiclePlate(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-mono bg-slate-50 focus:bg-white focus:border-orange-500 outline-none"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-mono bg-slate-50 focus:bg-white focus:border-amber-500 outline-none"
                 />
               </div>
 
@@ -778,7 +778,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                 <select
                   value={vehicleDriverId}
                   onChange={(e) => setVehicleDriverId(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-medium bg-slate-50 focus:bg-white focus:border-orange-500 outline-none cursor-pointer"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-medium bg-slate-50 focus:bg-white focus:border-amber-500 outline-none cursor-pointer"
                 >
                   <option value="">بدون سائق مخصص</option>
                   {drivers.map((d) => (
@@ -798,7 +798,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                   type="text"
                   value={vehicleNotes}
                   onChange={(e) => setVehicleNotes(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-orange-500 outline-none"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-amber-500 outline-none"
                 />
               </div>
 

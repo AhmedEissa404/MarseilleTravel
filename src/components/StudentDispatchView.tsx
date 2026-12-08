@@ -1465,11 +1465,7 @@ export default function StudentDispatchView() {
       {activeMainTab === 'statement' && (
         <div className="bg-white rounded-xl p-4 border border-slate-200 space-y-3 max-w-3xl">
           <h2 className="text-sm font-extrabold text-slate-900">كشف حساب هشام</h2>
-          <p className="text-xs text-slate-500 leading-relaxed">
-            الاشتراكات من كشف الاشتراكات، والمصاريف من كل بنود الصرف المسجلة في البرنامج (سائقين، بنزين، صيانة، محفظة)،
-            لنفس الفترة. الأرقام تتقرا الأول وتتطبع بعد كده.
-          </p>
-
+          
           <div className="flex flex-wrap items-end gap-2">
             <div>
               <label className="block font-bold text-slate-700 mb-1 text-xs">من تاريخ:</label>
@@ -1617,11 +1613,7 @@ export default function StudentDispatchView() {
         <div className="bg-white rounded-xl p-4 border border-slate-200 space-y-3">
           <div>
             <h3 className="text-sm font-black text-slate-900">كشف البواقي</h3>
-            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-              الباقي على كل طالب لغاية اليوم اللي تختاره، من كشف الاشتراكات نفسه. الطالب اللي دفع كامل مش بيظهر
-              هنا. تقدر تصدّر الكشف لكل الطلبة مرة واحدة، أو لمحصّل واحد بس.
-            </p>
-          </div>
+                      </div>
 
           <div className="flex flex-wrap items-end gap-3">
             <div>
@@ -1801,10 +1793,7 @@ export default function StudentDispatchView() {
       {activeMainTab === 'sheet_connect' && (
         <div className="bg-white rounded-xl p-5 border border-slate-200 space-y-4 max-w-2xl">
           <h2 className="text-sm font-extrabold text-slate-900">ربط استمارة الردود في Google Sheet</h2>
-          <p className="text-xs text-slate-500 leading-relaxed">
-            ضع رابط ملف الـ Google Sheet المرتبط بنموذج جوجل فورم (تأكد أن إعداد المشاركة في الشيت مضبوط على Anyone with the link can view).
-          </p>
-
+          
           <div className="space-y-2">
             <label className="block text-xs font-bold text-slate-700">رابط الـ Google Sheet:</label>
             <input

@@ -37,7 +37,7 @@ const STATUS_STYLES: Record<string, string> = {
   match: 'bg-slate-100 text-slate-700 border-slate-200',
   differs: 'bg-amber-50 text-amber-900 border-amber-100',
   'sheet-only': 'bg-slate-50/70 text-rose-900 border-slate-100',
-  'app-only': 'bg-violet-50 text-violet-900 border-violet-200',
+  'app-only': 'bg-slate-50 text-slate-900 border-slate-200',
 };
 
 export default function SheetReconciliationView() {
@@ -138,14 +138,10 @@ export default function SheetReconciliationView() {
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <FileSpreadsheet className="w-4 h-4 text-slate-600" />
+            <h2 className="text-base font-bold text-slate-900">
               اختار ملف مصاريف الأسابيع
             </h2>
-            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-              نفس الملف اللي هشام بيبعته. البرنامج بيقرا منه ورقة كل أسبوع، وبياخد منها المصاريف اليومية بس.
-            </p>
-          </div>
+                      </div>
           <div className="shrink-0">
             <input
               ref={fileInputRef}
@@ -239,10 +235,7 @@ export default function SheetReconciliationView() {
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div className="px-5 py-3 border-b border-slate-100">
               <h2 className="text-sm font-bold text-slate-900">يوم بيوم</h2>
-              <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
-                الشيت بيقول رقم اليوم، والبرنامج بيقول مجموع مصاريف السائقين المسجلة في نفس اليوم.
-              </p>
-            </div>
+                          </div>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead className="bg-slate-50/70">
@@ -315,10 +308,7 @@ export default function SheetReconciliationView() {
           {week.subscriptionLines.length > 0 && (
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
               <h3 className="text-xs font-bold text-slate-800">سطور الاشتراكات في الشيت</h3>
-              <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
-                دي مش داخلة المقارنة، عشان البرنامج مش بيسجّل اشتراكات. مكتوبة هنا بس عشان تشوفها ومتحسبهاش فرق.
-              </p>
-              <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-600">
+                            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-600">
                 {week.subscriptionLines.map((line, index) => (
                   <li key={`${line.label}-${index}`}>
                     {line.label}: <Money value={line.amount} className="font-mono" />

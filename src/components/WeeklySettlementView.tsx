@@ -853,7 +853,6 @@ export default function WeeklySettlementView({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-slate-700" />
                   <span>تصفية الأسبوع</span>
                 </h3>
                 {existingSettlement ? (

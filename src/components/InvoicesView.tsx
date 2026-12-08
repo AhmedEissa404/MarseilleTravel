@@ -247,10 +247,7 @@ export default function InvoicesView() {
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
             سجل الفواتير والمطالبات
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            إصدار ومتابعة الفواتير النقدية، رفع صور المستندات والإيصالات، وتتبع حالة السداد
-          </p>
-        </div>
+                  </div>
 
         <button
           type="button"
@@ -316,7 +313,7 @@ export default function InvoicesView() {
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full px-3 py-1 border border-slate-200 rounded-md bg-slate-50 text-xs outline-none focus:bg-white focus:border-orange-500"
+            className="w-full px-3 py-1 border border-slate-200 rounded-md bg-slate-50 text-xs outline-none focus:bg-white focus:border-amber-500"
           />
         </div>
       </div>
@@ -469,7 +466,7 @@ export default function InvoicesView() {
                   required
                   value={invoiceName}
                   onChange={(e) => setInvoiceName(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-orange-500 outline-none"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-amber-500 outline-none"
                   autoFocus
                 />
               </div>
@@ -488,7 +485,7 @@ export default function InvoicesView() {
                     onChange={(e) =>
                       setAmount(e.target.value === '' ? '' : Number(e.target.value))
                     }
-                    className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-mono font-bold bg-slate-50 focus:bg-white focus:border-orange-500 outline-none"
+                    className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-mono font-bold bg-slate-50 focus:bg-white focus:border-amber-500 outline-none"
                   />
                 </div>
 
@@ -501,7 +498,7 @@ export default function InvoicesView() {
                     required
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-orange-500 outline-none font-mono"
+                    className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-amber-500 outline-none font-mono"
                   />
                 </div>
               </div>
@@ -641,10 +638,7 @@ export default function InvoicesView() {
               ) : (
                 <div className="border border-dashed border-slate-200 rounded-md p-6 text-center bg-slate-50">
                   <p className="text-xs font-semibold text-slate-600">لا توجد صورة مرفقة لهذه الفاتورة</p>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
-                    يمكنك تعديل بيانات الفاتورة وإرفاق صورة المستند
-                  </p>
-                </div>
+                                  </div>
               )}
             </div>
 
@@ -747,10 +741,7 @@ export default function InvoicesView() {
                 </div>
               )}
 
-              <div className="pt-8 border-t text-center text-xs text-slate-400">
-                Marsilia Travel • نظام إدارة الرحلات والتشغيل
-              </div>
-            </div>
+                          </div>
           )}
         </div>
       </div>

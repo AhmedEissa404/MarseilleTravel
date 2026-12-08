@@ -296,9 +296,6 @@ export default function TripBookingModal({
         {/* Header */}
         <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30">
-              <Car className="w-5 h-5" />
-            </div>
             <div>
               <h2 className="text-lg font-black tracking-tight">
                 {initialBooking ? 'تعديل بيانات حجز الرحلة' : 'تسجيل حجز رحلة جديدة'}
@@ -326,7 +323,6 @@ export default function TripBookingModal({
           {/* Section 1: Dates & Route */}
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
             <h3 className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
-              <Calendar className="w-4 h-4 text-slate-700" />
               <span>الموعد وخط السير</span>
             </h3>
 
@@ -403,7 +399,6 @@ export default function TripBookingModal({
           {/* Section 2: Client & Contact */}
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
             <h3 className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
-              <User className="w-4 h-4 text-slate-700" />
               <span>بيانات العميل / الوسيط</span>
             </h3>
 
@@ -454,7 +449,6 @@ export default function TripBookingModal({
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
-                <Car className="w-4 h-4 text-slate-700" />
                 <span>تخصيص السيارات والسائقين (أسطول مارسيليا وسائقين خارجيين)</span>
               </h3>
               <div className="flex items-center gap-2">
@@ -604,7 +598,6 @@ export default function TripBookingModal({
           {/* Section 4: Financials & Deposits */}
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
             <h3 className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
-              <DollarSign className="w-4 h-4 text-slate-700" />
               <span>الماليات والعربون والتحصيل</span>
             </h3>
 
@@ -711,7 +704,6 @@ export default function TripBookingModal({
           <div className="bg-white rounded-2xl p-5 max-w-md w-full shadow-2xl border border-slate-200 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
-                <Car className="w-4 h-4 text-amber-600" />
                 <span>إضافة سائق / عربية خارجية للرحلات</span>
               </h3>
               <button

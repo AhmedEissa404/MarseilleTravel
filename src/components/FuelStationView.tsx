@@ -1316,15 +1316,12 @@ export default function FuelStationView() {
               <h2 className="text-xs font-bold text-slate-800">
                 كشف جراكن الزيت اليومي لكل سيارة
               </h2>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                يتم احتساب استهلاك الزيت تلقائياً بالجركن فور تسجيله في جدول التشغيلات
-              </p>
-            </div>
+                          </div>
           </div>
 
           {dailyOilMatrix.length === 0 ? (
             <div className="p-8 text-center text-xs text-slate-400">
-              لا توجد قيود استهلاك زيت مسجلة في التشغيلات خلال هذه الفترة. يتم احتساب استهلاك الزيت تلقائياً بالجركن فور تدوينه في جدول التشغيلات.
+              لا توجد قيود استهلاك زيت مسجلة في التشغيلات خلال هذه الفترة.
             </div>
           ) : (
             <div className="overflow-x-auto">

@@ -86,15 +86,8 @@ export default function AutoBackupCard() {
       <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 pb-4 border-b border-slate-100">
         <div>
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
-              <HardDriveDownload className="w-4 h-4" />
-            </div>
             <h2 className="text-base sm:text-lg font-bold text-slate-900">النسخة اليومية التلقائية</h2>
           </div>
-          <p className="text-xs text-slate-500 mt-1 leading-relaxed max-w-2xl">
-            نسخة كاملة على الجهاز أول ما تفتح البرنامج كل يوم. آخر {AUTO_BACKUP_KEEP} نسخ بتفضل، وتقدر
-            تنزّل أي واحدة أو ترجّعها.
-          </p>
         </div>
         <div className="shrink-0 text-xs font-bold text-slate-500">
           {isLoading ? 'بنشوف النسخ…' : `${items.length} نسخة على الجهاز`}

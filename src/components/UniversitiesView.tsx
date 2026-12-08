@@ -900,7 +900,7 @@ export default function UniversitiesView() {
                 setActiveDatePreset('all');
                 setCurrentPage(1);
               }}
-              className="px-2.5 py-1 border border-slate-200 rounded-md bg-slate-50 outline-none focus:border-orange-500 focus:bg-white text-xs font-mono"
+              className="px-2.5 py-1 border border-slate-200 rounded-md bg-slate-50 outline-none focus:border-amber-500 focus:bg-white text-xs font-mono"
             />
             <span className="text-slate-500 font-medium">إلى:</span>
             <input
@@ -911,7 +911,7 @@ export default function UniversitiesView() {
                 setActiveDatePreset('all');
                 setCurrentPage(1);
               }}
-              className="px-2.5 py-1 border border-slate-200 rounded-md bg-slate-50 outline-none focus:border-orange-500 focus:bg-white text-xs font-mono"
+              className="px-2.5 py-1 border border-slate-200 rounded-md bg-slate-50 outline-none focus:border-amber-500 focus:bg-white text-xs font-mono"
             />
             {(startDate || endDate || searchTerm) && (
               <button
@@ -938,7 +938,7 @@ export default function UniversitiesView() {
                 setSearchTerm(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full px-3 py-1 border border-slate-200 rounded-md bg-slate-50 text-xs outline-none focus:border-orange-500 focus:bg-white"
+              className="w-full px-3 py-1 border border-slate-200 rounded-md bg-slate-50 text-xs outline-none focus:border-amber-500 focus:bg-white"
             />
           </div>
         </div>
@@ -1125,7 +1125,7 @@ export default function UniversitiesView() {
                       }}
                       className={`w-full px-2 py-1 bg-white border rounded text-xs focus:ring-1 outline-none font-bold transition ${
                         !isUniversityTrip(inlineDescription)
-                          ? 'text-slate-600 font-extrabold border-red-400 bg-red-50/70 focus:ring-red-500'
+                          ? 'text-slate-600 font-extrabold border-rose-400 bg-rose-50/70 focus:ring-rose-500'
                           : 'text-slate-900 border-slate-300 focus:ring-slate-900 focus:border-slate-900'
                       }`}
                     />
@@ -1239,7 +1239,7 @@ export default function UniversitiesView() {
                   </td>
 
                   {/* Auto calculated Driver Total */}
-                  <td className="py-2 px-2 whitespace-nowrap bg-slate-50 font-mono font-bold text-sky-950 text-center">
+                  <td className="py-2 px-2 whitespace-nowrap bg-slate-50 font-mono font-bold text-slate-950 text-center">
                     {(Number(inlineDriverAmount) || 0) + (Number(inlineTollAmount) || 0) > 0
                       ? formatCurrency((Number(inlineDriverAmount) || 0) + (Number(inlineTollAmount) || 0))
                       : ''}
@@ -1417,7 +1417,7 @@ export default function UniversitiesView() {
                               }}
                               className={`w-full px-2 py-1 bg-white border rounded text-xs focus:ring-1 outline-none font-bold transition ${
                                 !isUniversityTrip(editDescription)
-                                  ? 'text-slate-600 font-extrabold border-red-400 bg-red-50/70 focus:ring-red-500'
+                                  ? 'text-slate-600 font-extrabold border-rose-400 bg-rose-50/70 focus:ring-rose-500'
                                   : 'text-slate-900 border-blue-300 focus:ring-blue-500'
                               }`}
                             />
@@ -1531,7 +1531,7 @@ export default function UniversitiesView() {
                           </td>
 
                           {/* Auto Driver Total */}
-                          <td className="py-2 px-2 whitespace-nowrap bg-slate-50 font-mono font-bold text-sky-950 text-center">
+                          <td className="py-2 px-2 whitespace-nowrap bg-slate-50 font-mono font-bold text-slate-950 text-center">
                             {(Number(editDriverAmount) || 0) + (Number(editTollAmount) || 0) > 0
                               ? formatCurrency((Number(editDriverAmount) || 0) + (Number(editTollAmount) || 0))
                               : ''}
@@ -1589,7 +1589,7 @@ export default function UniversitiesView() {
                         <tr
                           className={
                             isMaintRow
-                              ? 'bg-red-50/25 hover:bg-red-50/45 transition'
+                              ? 'bg-rose-50/25 hover:bg-rose-50/45 transition'
                               : 'hover:bg-slate-50/80 transition'
                           }
                         >
@@ -1819,7 +1819,7 @@ export default function UniversitiesView() {
                           </td>
 
                           {/* إجمالي السائق */}
-                          <td className="py-2.5 px-2 font-mono font-black text-slate-800 bg-sky-100/70">
+                          <td className="py-2.5 px-2 font-mono font-black text-slate-800 bg-slate-100/70">
                             {formatCurrency(weekOpsSummary.driverTotal)}
                           </td>
 
@@ -1885,7 +1885,7 @@ export default function UniversitiesView() {
                   <td className="py-3 px-3 font-mono font-black text-slate-800">
                     {formatCurrency(totalTollAmount)}
                   </td>
-                  <td className="py-3 px-3 font-mono font-black text-slate-800 bg-sky-100/60">
+                  <td className="py-3 px-3 font-mono font-black text-slate-800 bg-slate-100/60">
                     {formatCurrency(totalAllDriverWithTolls)}
                   </td>
                   <td className="py-3 px-3 font-mono font-black text-blue-950 bg-blue-100/40">

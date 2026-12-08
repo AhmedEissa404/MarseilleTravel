@@ -788,15 +788,15 @@ export default function SettingsView() {
   const isSupabaseActive = isSupabaseConfigured();
 
   const entityBadges = [
-    { label: 'الجامعة', count: counts.universities, color: 'text-orange-600 bg-orange-50 border-orange-200' },
+    { label: 'الجامعة', count: counts.universities, color: 'text-amber-600 bg-amber-50 border-amber-200' },
     { label: 'السائقين', count: counts.drivers, color: 'text-blue-600 bg-blue-50 border-blue-200' },
     { label: 'السيارات', count: counts.vehicles, color: 'text-amber-600 bg-amber-50 border-amber-200' },
     { label: 'المشاوير والتشغيل', count: counts.operations, color: 'text-slate-600 bg-slate-50 border-slate-200' },
-    { label: 'شغل الفنادق', count: counts.hotelWork, color: 'text-violet-600 bg-violet-50 border-violet-200' },
+    { label: 'شغل الفنادق', count: counts.hotelWork, color: 'text-slate-600 bg-slate-50 border-slate-200' },
     { label: 'تفويل الجاز', count: counts.hotelFuel, color: 'text-slate-600 bg-slate-50 border-slate-200' },
-    { label: 'مصاريف السائقين', count: counts.driverExpenses, color: 'text-pink-600 bg-pink-50 border-pink-200' },
-    { label: 'الصيانة', count: counts.maintenance, color: 'text-indigo-600 bg-indigo-50 border-indigo-200' },
-    { label: 'المحفظة', count: counts.walletTransactions, color: 'text-teal-600 bg-teal-50 border-teal-200' },
+    { label: 'مصاريف السائقين', count: counts.driverExpenses, color: 'text-slate-600 bg-slate-50 border-slate-200' },
+    { label: 'الصيانة', count: counts.maintenance, color: 'text-slate-600 bg-slate-50 border-slate-200' },
+    { label: 'المحفظة', count: counts.walletTransactions, color: 'text-slate-600 bg-slate-50 border-slate-200' },
   ];
 
   return (
@@ -841,16 +841,9 @@ export default function SettingsView() {
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 pb-4 border-b border-slate-100">
           <div>
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center font-bold">
-                <Trash2 className="w-4 h-4" />
-              </div>
               <h2 className="text-base sm:text-lg font-bold text-slate-900">كاش الجهاز (النسخة المحلية)</h2>
             </div>
-            <p className="text-xs text-slate-500 mt-1 leading-relaxed max-w-2xl">
-              نسخة محلية للسرعة والعمل بدون نت. التفريغ بيمسحها بعد التأكد إن السحابة فيها نفس البيانات،
-              ومش بيلمس حاجة محفوظة على الجهاز لوحدها.
-            </p>
-          </div>
+                      </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
@@ -896,7 +889,7 @@ export default function SettingsView() {
             )}
 
             {cacheReport.pendingWrites > 0 && (
-              <div className="rounded-xl border border-sky-200 bg-slate-50 p-3 text-xs font-semibold text-slate-800 flex items-start gap-1.5">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs font-semibold text-slate-800 flex items-start gap-1.5">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>
                   في {cacheReport.pendingWrites} عملية لسه ما وصلتش للسحابة. طابور الإرسال مش هيتمسح خالص،
@@ -971,17 +964,11 @@ export default function SettingsView() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
           <div>
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-slate-50 text-slate-600 flex items-center justify-center font-bold">
-                <Database className="w-4 h-4" />
-              </div>
               <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
                 ربط وإعداد قاعدة بيانات Supabase السحابية
               </h2>
             </div>
-            <p className="text-xs text-slate-500 mt-1">
-              ربط المنظومة بمشروع Supabase الجديد لحفظ كافة السجلات سحابياً ومزامنتها بين الأجهزة.
-            </p>
-          </div>
+                      </div>
 
           <div className="flex items-center gap-2 shrink-0">
             <span className="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50">
@@ -1016,10 +1003,7 @@ export default function SettingsView() {
                 dir="ltr"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono bg-white text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 transition"
               />
-              <span className="text-[11px] text-slate-400 mt-1 block">
-                تجد هذا الرابط في لوحة تحكم Supabase تحت: Project Settings &gt; API &gt; Project URL
-              </span>
-            </div>
+                          </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
@@ -1034,10 +1018,7 @@ export default function SettingsView() {
                 dir="ltr"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono bg-white text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 transition"
               />
-              <span className="text-[11px] text-slate-400 mt-1 block">
-                تجد هذا المفتاح تحت: Project Settings &gt; API &gt; Project API keys &gt; anon public
-              </span>
-            </div>
+                          </div>
           </div>
 
           {supabaseFeedback && (
@@ -1154,9 +1135,7 @@ export default function SettingsView() {
             <div className="mt-4 p-4 rounded-xl bg-slate-900 text-slate-100 border border-emerald-900/60 font-mono text-xs animate-in fade-in">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-800">
                 <div>
-                  <span className="text-slate-400 font-bold block">⚡ فهارس تسريع قاعدة البيانات والاستعلامات (Non-destructive Indexes):</span>
-                  <span className="text-[11px] text-slate-400">انسخ هذا الكود وشغله في Supabase SQL Editor لتسريع فتح الجداول وحسابات السائقين دون المساس بأي بيانات.</span>
-                </div>
+                                                    </div>
                 <button
                   type="button"
                   onClick={handleCopyIndexesSql}
@@ -1225,8 +1204,7 @@ export default function SettingsView() {
         {showSqlSchema && (
           <div className="mt-4 p-4 rounded-xl bg-slate-900 text-slate-100 border border-slate-800 font-mono text-xs animate-in fade-in">
             <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800">
-              <span className="text-slate-400 text-xs">كود إنشاء الجداول (انسخه وشغله في Supabase SQL Editor للمشروع الجديد):</span>
-              <button
+                            <button
                 type="button"
                 onClick={handleCopySqlSchema}
                 className="px-3 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-400 text-2xs font-bold cursor-pointer transition flex items-center gap-1"
@@ -1254,10 +1232,7 @@ export default function SettingsView() {
                 </span>
               </h2>
             </div>
-            <p className="text-xs text-slate-500 mt-1">
-              حفظ مجلد منظم لكل شهر يحتوي على ملفات أرشيف كافة الجداول (المحفظة، الرحلات، الصيانة، الفنادق، المصاريف) مباشرة في حسابك على Google Drive
-            </p>
-          </div>
+                      </div>
 
           {/* Connection status badge / sign-in button */}
           <div className="flex items-center gap-2 shrink-0">
@@ -1322,11 +1297,7 @@ export default function SettingsView() {
               marseilletravel.a@gmail.com
             </span>
           </div>
-          <div className="flex items-center gap-2 text-[11px] text-blue-800">
-            <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-            <span>يتم إنشاء مجلد باسم الشهر تلقائياً داخل مجلد Marsilia_Travel_Archives</span>
-          </div>
-        </div>
+                  </div>
 
         {loginError && (
           <div className="mt-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-rose-900 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 animate-in fade-in">
@@ -1334,10 +1305,7 @@ export default function SettingsView() {
               <AlertCircle className="w-4 h-4 shrink-0 text-slate-600" />
               <div>
                 <span className="font-bold block">{loginError}</span>
-                <span className="text-[11px] text-slate-800 block mt-0.5">
-                  💡 تأكد من السماح بالنوافذ المنبثقة (Popups) في المتصفح، أو يمكنك تنزيل ملف المزامنة فوراً بضغطة زر.
-                </span>
-              </div>
+                              </div>
             </div>
             <button
               type="button"
@@ -1379,15 +1347,12 @@ export default function SettingsView() {
                   {clientIdSavedToast ? 'تم الحفظ!' : 'حفظ المعرّف'}
                 </button>
               </div>
-              <p className="text-[11px] text-slate-500 leading-relaxed">
-                إذا كان لديك مشروع خاص على Google Cloud وترغب في ربطه، يمكنك إدخال معرّف العميل هنا مع التأكد من إضافة رابط هذا الموقع إلى <strong>Authorized JavaScript Origins</strong> في كونسول جوجل.
-              </p>
-            </div>
+                          </div>
           )}
         </div>
 
         {/* Daily 24-hour Auto-Sync & End of Day Sync Banner */}
-        <div className="mt-4 p-4 rounded-xl bg-gradient-to-l from-blue-50/90 via-slate-50 to-emerald-50/60 border border-blue-200/90 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-slate-900">
@@ -1397,10 +1362,7 @@ export default function SettingsView() {
                 تحديث مباشر للملفات
               </span>
             </div>
-            <p className="text-[11px] text-slate-600 leading-relaxed">
-              يقوم النظام بتحديث مجلد الشهر الحالي في Google Drive يومياً وتحديث بيانات كافة الجداول دون تكرار أي ملف أو سجل. يمكنك أيضاً الضغط في نهاية يومك للمزامنة الفورية.
-            </p>
-            <div className="flex items-center gap-3 pt-1 text-2xs text-slate-500 font-medium">
+                        <div className="flex items-center gap-3 pt-1 text-2xs text-slate-500 font-medium">
               <span className="flex items-center gap-1">
                 <Clock className="w-3 h-3 text-slate-400" />
                 <span>حالة مزامنة اليوم:</span>
@@ -1487,9 +1449,6 @@ export default function SettingsView() {
                 )}
               </button>
             </div>
-            <p className="text-[11px] text-slate-500">
-              سيقوم النظام بإنشاء مجلد باسم <strong className="font-mono text-slate-700">أرشيف_{driveSelectedMonth}</strong> ورفع 7 ملفات تشمل كل عمليات الشهر.
-            </p>
           </div>
 
           {/* Card 2: Auto-archive Settings & Quick Month Archive */}
@@ -1509,18 +1468,9 @@ export default function SettingsView() {
                   <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
                 </label>
               </div>
-              <p className="text-[11px] text-slate-500 mt-2">
-                تفعيل حفظ وأرشفة الشهر المنتهي تلقائياً في مجلد مستقل على Google Drive مع نهاية كل شهر دون تدخل يدوي.
-              </p>
-            </div>
+                          </div>
 
-            <div className="pt-2 border-t border-slate-200/60 flex items-center justify-between text-2xs text-slate-600">
-              <span>حفظ لحظي (Auto-save):</span>
-              <span className="font-bold text-slate-800 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
-                مفعل في السحابة لحظياً
-              </span>
-            </div>
-          </div>
+                      </div>
         </div>
 
         {/* Success Feedback for Google Drive Archive */}
@@ -1557,10 +1507,7 @@ export default function SettingsView() {
               <AlertCircle className="w-4 h-4 text-slate-600 shrink-0" />
               <div>
                 <span className="font-bold block">{driveArchiveError}</span>
-                <span className="text-[11px] text-slate-800 block mt-0.5">
-                  💡 يمكنك تنزيل ملف الشهر/اليوم يدوياً كنسخة احتياطية (JSON) ورفعه مباشرة على Google Drive بدون أي عائق.
-                </span>
-              </div>
+                              </div>
             </div>
             <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">
               <button
@@ -1633,10 +1580,7 @@ export default function SettingsView() {
                 JSON Backup
               </span>
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              تنزيل نسخة احتياطية من سجلات النظام مع إمكانية تحديد شهر معين أو فترة مخصصة
-            </p>
-          </div>
+                      </div>
 
           {/* Action Buttons for Export (JSON preview & download, copy JSON removed) */}
           <div className="flex items-center gap-2 shrink-0">
@@ -1774,10 +1718,7 @@ export default function SettingsView() {
                 <Database className="w-3.5 h-3.5 text-slate-500" />
                 <span>اختر السكشن المراد تنزيله (تنزيل سكشن فردي باسمه، أو كامل المنظومة):</span>
               </span>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                اضغط على أي قسم لتحديده، وسينزل ملف JSON باسم هذا القسم وتاريخ الفترة مباشرة.
-              </p>
-            </div>
+                          </div>
             <span className="text-2xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 shrink-0 self-start sm:self-auto">
               المحدد حالياً: <strong className="text-slate-900">{selectedExportSection === 'all' ? 'كامل المنظومة' : SYSTEM_SECTIONS.find((s) => s.id === selectedExportSection)?.name}</strong>
             </span>
@@ -1885,10 +1826,7 @@ export default function SettingsView() {
         {showJsonPreview && (
           <div className="mt-4 p-4 rounded-xl bg-slate-900 text-slate-100 border border-slate-800 font-mono text-xs">
             <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800">
-              <div className="flex items-center gap-2 text-slate-400">
-                <span>معاينة كود النسخة الاحتياطية (JSON)</span>
-              </div>
-              <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleCopyJson}
@@ -2070,10 +2008,7 @@ export default function SettingsView() {
         <div className="flex items-start gap-3 pb-4 border-b border-slate-100">
           <div>
             <h2 className="text-lg font-black text-slate-900">إعدادات التشغيل العامة</h2>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              تحديد القيم الافتراضية لحسابات السولار والتشغيل اليومي.
-            </p>
-          </div>
+                      </div>
         </div>
 
         <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -2082,10 +2017,7 @@ export default function SettingsView() {
             <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
               <span>سعر لتر السولار الافتراضي (جنيه)</span>
             </label>
-            <p className="text-[11px] text-slate-500 mb-3">
-              يُستخدم في حساب تكلفة السولار في خط الجامعة والمشاوير الخارجية وشغل الفنادق.
-            </p>
-            <div className="flex items-center gap-2 max-w-xs">
+                        <div className="flex items-center gap-2 max-w-xs">
               <input
                 type="number"
                 step="0.5"
@@ -2108,10 +2040,7 @@ export default function SettingsView() {
             <div className="flex items-center gap-2 mb-1">
               <span className="text-xs font-bold text-slate-800">أمان وخصوصية البيانات</span>
             </div>
-            <p className="text-[11px] text-slate-500 leading-relaxed">
-              جميع النسخ الاحتياطية المصدرة بصيغة JSON تُحفظ مباشرة على جهازك دون إرسالها لأي خادم خارجي غير مصرح به. يمكنك تخزين الملف على فلاشة أو Google Drive للرجوع إليه عند الحاجة.
-            </p>
-          </div>
+                      </div>
         </div>
       </div>
 
@@ -2119,9 +2048,6 @@ export default function SettingsView() {
       <div className="bg-slate-50/60 rounded-2xl border border-slate-200/90 p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/60">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center shrink-0">
-              <ShieldAlert className="w-5 h-5" />
-            </div>
             <div>
               <h2 className="text-base font-black text-rose-950 flex items-center gap-2">
                 مسح وتصفير البيانات القديمة بالكامل
@@ -2148,24 +2074,6 @@ export default function SettingsView() {
           </button>
         </div>
 
-        {/* Informative Explanation Box */}
-        <div className="p-3.5 rounded-xl bg-white/80 border border-slate-200/70 text-xs text-slate-700 space-y-2">
-          <div className="font-bold text-slate-900 flex items-center gap-1.5">
-            <Database className="w-3.5 h-3.5 text-slate-600" />
-            <span>أين تُخزن بيانات المنظومة وكيف تعمل عملية المسح؟</span>
-          </div>
-          <ul className="list-disc list-inside text-[11px] text-slate-600 space-y-1 pr-1 leading-relaxed">
-            <li>
-              <strong>ذاكرة المتصفح المحلية (LocalStorage):</strong> يُخزن الموقع نسخة سريعة على جهازك لتعمل الشاشات فورياً وبدون انقطاع.
-            </li>
-            <li>
-              <strong>قاعدة بيانات Supabase السحابية:</strong> عند ربط المشروع، تُحفظ السجلات في الجداول السحابية (Universities, Drivers, Vehicles, Operations, etc.).
-            </li>
-            <li>
-              عند الضغط على <strong>مسح البيانات</strong>، يمكنك اختيار تفريغ الذاكرة المحلية فقط أو مسح الجداول السحابية أيضاً لتصفير كل شيء والبدء من الصفر.
-            </li>
-          </ul>
-        </div>
 
         {clearFeedback && (
           <div
@@ -2255,10 +2163,6 @@ export default function SettingsView() {
             </div>
 
             <div className="space-y-3 text-xs text-slate-700">
-              <p className="leading-relaxed font-medium">
-                اختر نوع المسح المطلوب لتنظيف المنظومة وتجهيزها للبيانات الجديدة:
-              </p>
-
               <div className="space-y-2.5 pt-1">
                 {/* Option 1: Section specific wipe */}
                 <label className="flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer transition bg-slate-50/50 hover:bg-slate-100 border-slate-200 has-checked:border-slate-800 has-checked:bg-slate-100/90">
@@ -2274,10 +2178,7 @@ export default function SettingsView() {
                     <span className="font-black text-slate-900 block text-xs">
                       مسح بيانات سكشن معين فقط (الموصى به — دون مساس بباقي الموقع)
                     </span>
-                    <span className="text-[11px] text-slate-500 mt-0.5 block leading-relaxed">
-                      يمسح بيانات قسم محدد فقط تختاره من القائمة (مثل الرحلات أو الصيانة أو الفنادق أو مصاريف السائقين) ويترك باقي المنظومة سليمة كما هي دون تغيير.
-                    </span>
-
+                    
                     {wipeMode === 'section' && (
                       <div className="mt-3 pt-2.5 border-t border-slate-200 space-y-2.5 animate-in fade-in">
                         <label className="block text-2xs font-bold text-slate-700">
@@ -2323,10 +2224,7 @@ export default function SettingsView() {
                     <span className="font-black text-slate-900 block text-xs">
                       مسح شامل وكامل للموقع كله (الذاكرة المحلية + قاعدة بيانات Supabase السحابية)
                     </span>
-                    <span className="text-[11px] text-slate-500 mt-0.5 block leading-relaxed">
-                      يُوصى به عند إنشاء بروجكت جديد لتفريغ كل السجلات من الجهاز ومسح الجداول في Supabase للبدء على بياض تام.
-                    </span>
-                  </div>
+                                      </div>
                 </label>
 
                 {/* Option 3: Local Storage Wipe */}

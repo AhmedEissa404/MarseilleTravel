@@ -115,12 +115,8 @@ export default function AuditLogView() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-200">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            <History className="w-5 h-5 text-slate-700" />
             <span>سجل التعديلات</span>
           </h1>
-          <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
-            مين عدّل، وامتى، وكان كام قبله. السجل بيتكتب من قاعدة البيانات نفسها، ومحدش يقدر يعدّل فيه أو يمسح منه من البرنامج.
-          </p>
         </div>
 
         <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-md border border-slate-200 text-xs font-semibold shrink-0">
@@ -178,13 +174,6 @@ export default function AuditLogView() {
             كل التغييرات
           </button>
         </div>
-      )}
-
-      {tab === 'trash' && (
-        <p className="text-[11px] text-slate-500 leading-relaxed">
-          كل اللي اتحذف من التشغيلات والمصاريف والدفعات والصيانة والمحفظة والفنادق والبنزينة، وزرّ الاسترجاع بيرجّعه زي ما كان بالظبط.
-          السلة بترجع لحد ما السجل بيرجع: لو اتمسح السجل القديم، الحذف القديم مش هينفع يترجع.
-        </p>
       )}
 
       {notice && (

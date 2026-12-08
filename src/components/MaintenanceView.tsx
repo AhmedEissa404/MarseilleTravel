@@ -610,10 +610,7 @@ export default function MaintenanceView() {
                       placeholder="اكتب اسم أو رقم السيارة"
                       className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-slate-900 focus:ring-1 focus:ring-slate-900 outline-none"
                     />
-                    <span className="text-[11px] text-slate-400 mt-0.5 block">
-                      سيتم حفظ هذه السيارة في قاعدة البيانات تلقائياً
-                    </span>
-                  </div>
+                                      </div>
                 ) : (
                   <select
                     required

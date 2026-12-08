@@ -559,9 +559,6 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                             <span className="text-xs text-slate-500 font-mono">
                               {vehOpsCount} تشغيلة
                             </span>
-                            <div className="w-7 h-7 rounded-lg bg-slate-100 group-hover:bg-slate-900 group-hover:text-white text-slate-600 flex items-center justify-center transition">
-                              <ChevronLeft className="w-4 h-4" />
-                            </div>
                           </div>
                         </button>
                       );
@@ -607,8 +604,7 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                 {/* 1. جدول التشغيل بتاعها */}
                 <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-3">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
-                      <Car className="w-4 h-4 text-slate-600" />
+                    <h3 className="font-bold text-sm text-slate-900">
                       <span>جدول التشغيل</span>
                     </h3>
                     <span className="text-xs text-slate-500 font-mono">
@@ -676,8 +672,7 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                 {/* 2. وتحته الصيانة */}
                 <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-3">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
-                      <Wrench className="w-4 h-4 text-slate-600" />
+                    <h3 className="font-bold text-sm text-slate-900">
                       <span>سجلات الصيانة</span>
                     </h3>
                     <span className="text-xs text-slate-500 font-mono">
@@ -887,9 +882,6 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                           className="w-full bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 hover:border-slate-800 hover:bg-slate-50/50 transition-all cursor-pointer flex items-center justify-between text-right shadow-2xs group"
                         >
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 transition">
-                              <User className="w-5 h-5" />
-                            </div>
                             <div>
                               <span className="font-bold text-sm sm:text-base text-slate-900 group-hover:text-slate-950 block">
                                 {drv.name}
@@ -913,9 +905,6 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                             <span className="text-xs text-slate-500 font-mono">
                               {drvOpsCount} رحلة
                             </span>
-                            <div className="w-7 h-7 rounded-lg bg-slate-100 group-hover:bg-slate-900 group-hover:text-white text-slate-600 flex items-center justify-center transition">
-                              <ChevronLeft className="w-4 h-4" />
-                            </div>
                           </div>
                         </button>
                       );

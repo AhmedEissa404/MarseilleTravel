@@ -140,9 +140,6 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
         {/* Header */}
         <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-slate-500/20 text-slate-400 flex items-center justify-center border border-emerald-500/30">
-              <Database className="w-4 h-4" />
-            </div>
             <div>
               <h2 className="text-sm sm:text-base font-bold flex items-center gap-2">
                 ربط وحفظ البيانات في Supabase السحابية
@@ -152,10 +149,7 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
                   {isConfigured ? 'متصل سحابياً' : 'تخزين محلي فقط'}
                 </span>
               </h2>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                تأكد من حفظ وتسميع كل مدخلات المنظومة (المشاوير، السائقين، السيارات، المحفظة) سحابياً
-              </p>
-            </div>
+                          </div>
           </div>
           <button
             onClick={onClose}
@@ -185,11 +179,6 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
                   ? 'تم تفعيل ربط Supabase — البيانات تُحفظ سحابياً في مشروعك.'
                   : 'تنبيه: قاعدة بيانات Supabase غير متصلة حالياً! البيانات تُحفظ مؤقتاً في متصفحك فقط.'}
               </div>
-              <div className="text-[11px] leading-relaxed opacity-90">
-                {isConfigured
-                  ? 'أي حركة أو مشوار أو سائق تدخله يتم إرساله إلى خوادم Supabase فوراً. يمكنك أيضاً الضغط على زر المزامنة لرفع أي بيانات محلية سابقة.'
-                  : 'لحفظ بياناتك سحابياً ومنع ضياعها عند إعادة تحميل الصفحة أو تغيير الجهاز، أدخل رابط المشروع ومفتاح الوصول (Anon Key) بالأسفل واضغط حفظ.'}
-              </div>
             </div>
           </div>
 
@@ -209,10 +198,7 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
                 className="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-hidden transition"
                 required
               />
-              <span className="text-[10px] text-slate-400 mt-0.5 block">
-                تجد هذا الرابط في Supabase تحت: Project Settings &gt; API &gt; Project URL
-              </span>
-            </div>
+                          </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
@@ -228,10 +214,7 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
                 className="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-hidden transition"
                 required
               />
-              <span className="text-[10px] text-slate-400 mt-0.5 block">
-                تجد هذا المفتاح تحت: Project Settings &gt; API &gt; Project API keys &gt; anon public
-              </span>
-            </div>
+                          </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <div className="flex items-center gap-2">
@@ -314,14 +297,13 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
 
           {/* Sync Local Data to Supabase Card */}
           {isConfigured && (
-            <div className="p-4 rounded-xl bg-gradient-to-l from-emerald-50 via-slate-50 to-blue-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                  <UploadCloud className="w-4 h-4 text-slate-600" />
                   <span>مزامنة ورفع البيانات الحالية إلى Supabase</span>
                 </h3>
                 <p className="text-[11px] text-slate-500 mt-0.5">
-                  لديك حالياً <strong className="font-mono text-slate-900">{dataCounts.total}</strong> سجل محلياً. اضغط لرفع كل السجلات إلى Supabase بضغطة زر.
+                  لديك حالياً <strong className="font-mono text-slate-900">{dataCounts.total}</strong> سجل محلياً.
                 </p>
               </div>
 

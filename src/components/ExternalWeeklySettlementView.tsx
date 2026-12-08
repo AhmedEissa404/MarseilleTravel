@@ -973,8 +973,7 @@ export default function ExternalWeeklySettlementView() {
               <Archive className="w-3.5 h-3.5 text-slate-500" />
               <span>الأسابيع المحفوظة</span>
               <span className="text-slate-400 font-bold">({toArabicDigits(savedWeekGroups.length)})</span>
-              <span className="text-slate-400 font-bold">— اضغط على أي أسبوع تفتحه</span>
-            </div>
+                          </div>
             <div className="flex flex-wrap gap-1.5">
               {savedWeekGroups.map((w) => {
                 const isActive = selectedWeekId === w.id;
@@ -1202,10 +1201,7 @@ export default function ExternalWeeklySettlementView() {
                   {formatCurrency(summary.grandTotalWithExpenses)}
                 </span>
               </div>
-              <span className="text-[11px] text-slate-400 font-medium">
-              العربيات الخارجية + المصاريف
-              </span>
-            </div>
+                          </div>
           </div>
 
           {/* DASHBOARD TABLE 1: SUMMARY OF EXTERNAL CONTRACTORS */}
@@ -1649,10 +1645,7 @@ export default function ExternalWeeklySettlementView() {
                   <h2 className="text-base font-black text-slate-900">
                     تجميع وتصفية تقارير الأسابيع والشهور
                   </h2>
-                  <p className="text-xs font-bold text-slate-500">
-                    حدد الشهر أو الفترات المراد دمجها لعرض واحتساب الشغل والمصاريف والمقابلات مع الطباعة المجمعة
-                  </p>
-                </div>
+                                  </div>
               </div>
 
               <div className="flex items-center gap-2">
@@ -1883,10 +1876,7 @@ export default function ExternalWeeklySettlementView() {
                         <h3 className="text-sm font-black text-slate-900">
                           كشف حساب مقاولي سيارات الخارج المجمع للفترة
                         </h3>
-                        <p className="text-xs font-bold text-slate-500 mt-0.5">
-                          تفصيل عدد سيارات كل مقاول والمستحق في كل أسبوع وإجمالي الفترة
-                        </p>
-                      </div>
+                                              </div>
                     </div>
 
                     <div className="overflow-x-auto">
@@ -2007,10 +1997,7 @@ export default function ExternalWeeklySettlementView() {
                       <h3 className="text-sm font-black text-slate-900">
                         المصاريف والمقابلات المجمعة للفترة
                       </h3>
-                      <p className="text-xs font-bold text-slate-500 mt-0.5">
-                        كافة البنود المسجلة مجمعة حسب الوصف مع تفصيل كل أسبوع
-                      </p>
-                    </div>
+                                          </div>
                     <div className="text-xs font-black text-slate-600 font-mono">
                       الإجمالي: {formatCurrency(consolidatedSummary.stats.totalExpenses)}
                     </div>
@@ -2095,10 +2082,7 @@ export default function ExternalWeeklySettlementView() {
                       <h3 className="text-sm font-black text-slate-900">
                         تشغيل أسطول مارسيليا المجمع للفترة
                       </h3>
-                      <p className="text-xs font-bold text-slate-500 mt-0.5">
-                        بيان تشغيل سيارات أسطول الشركة خلال الأسابيع المحددة
-                      </p>
-                    </div>
+                                          </div>
                     <div className="text-xs font-black text-blue-600 font-mono">
                       إجمالي السيارات: {toArabicDigits(consolidatedSummary.stats.totalMarsiliaCars)} | المبلغ: {formatCurrency(consolidatedSummary.stats.totalMarsiliaAmount)}
                     </div>
@@ -2312,19 +2296,7 @@ export default function ExternalWeeklySettlementView() {
 
                             {/* Subtotal and Delete Car Button */}
                             <div className="flex items-center justify-end gap-2.5">
-                              <div className="flex items-center gap-1 text-[11px] font-bold text-slate-700 bg-white px-2 py-0.5 rounded-md border border-slate-200">
-                                <span className="text-slate-400 font-normal">سعر اليوم:</span>
-                                <input
-                                  type="number"
-                                  value={car.ratePerDay ?? owner.ratePerDay ?? ''}
-                                  placeholder={String(owner.ratePerDay || 0)}
-                                  onChange={(e) => handleUpdateCarRate(owner.id, car.id, Number(e.target.value))}
-                                  className="w-16 px-1 text-center font-mono font-bold text-xs text-slate-900 border-b border-transparent focus:border-slate-900 outline-none"
-                                  title="تعديل سعر اليوم لهذه السيارة"
-                                />
-                                <span className="text-[10px] text-slate-400">ج.م</span>
-                              </div>
-                              <span className="text-xs font-mono font-black text-slate-900 bg-slate-100 border border-slate-200 px-2 py-1 rounded-md min-w-[70px] text-center">
+                                                            <span className="text-xs font-mono font-black text-slate-900 bg-slate-100 border border-slate-200 px-2 py-1 rounded-md min-w-[70px] text-center">
                                 {formatCurrency(carSubtotal)}
                               </span>
                               <button
@@ -3159,11 +3131,6 @@ export default function ExternalWeeklySettlementView() {
                     </div>
                   </label>
                 </div>
-              </div>
-
-              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-900 font-bold flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>الأسبوع الحالي هيتأرشف تلقائياً، وترجع له من القائمة في أي وقت.</span>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">

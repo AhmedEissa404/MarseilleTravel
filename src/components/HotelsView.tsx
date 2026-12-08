@@ -1327,7 +1327,7 @@ export default function HotelsView() {
                     e.target.value === '' ? '' : Number(e.target.value)
                   )
                 }
-                className="w-full pl-7 pr-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-md text-xs font-bold text-slate-900 font-mono focus:bg-white focus:border-orange-500 outline-hidden"
+                className="w-full pl-7 pr-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-md text-xs font-bold text-slate-900 font-mono focus:bg-white focus:border-amber-500 outline-hidden"
               />
               <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 font-bold pointer-events-none">
                 ج.م
@@ -1738,7 +1738,7 @@ export default function HotelsView() {
           {/* Table */}
           {filteredAdvances.length === 0 ? (
             <div className="p-12 text-center text-slate-500 text-xs font-medium">
-              لا توجد سلف مسجلة لسائقي هذا الفندق حالياً. اضغط على "تسجيل سلفة جديدة" لتسجيل سلفة.
+              لا توجد سلف مسجلة لسائقي هذا الفندق حالياً.
             </div>
           ) : (
             <div className="overflow-x-auto">

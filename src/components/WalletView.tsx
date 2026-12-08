@@ -319,9 +319,6 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
             onClick={() => handleOpenAdd('out')}
             className="bg-white hover:bg-slate-50 border border-slate-200/90 hover:border-slate-300 rounded-xl px-4 py-2.5 flex items-center gap-3 transition-all duration-150 cursor-pointer text-right group shadow-2xs hover:shadow-xs active:scale-[0.99]"
           >
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#c0223c] flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
-              <ArrowUpRight className="w-4 h-4 sm:w-5 sm:h-5 text-white stroke-[2.5]" />
-            </div>
             <div className="flex flex-col">
               <span className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-rose-950 transition-colors">
                 تحويل
@@ -338,9 +335,6 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
             onClick={() => handleOpenAdd('in')}
             className="bg-white hover:bg-slate-50 border border-slate-200/90 hover:border-slate-300 rounded-xl px-4 py-2.5 flex items-center gap-3 transition-all duration-150 cursor-pointer text-right group shadow-2xs hover:shadow-xs active:scale-[0.99]"
           >
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#138a36] flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
-              <ArrowDownLeft className="w-4 h-4 sm:w-5 sm:h-5 text-white stroke-[2.5]" />
-            </div>
             <div className="flex flex-col">
               <span className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-emerald-950 transition-colors">
                 استلام
@@ -524,7 +518,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
             placeholder="بحث ..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full px-3 py-1 border border-slate-200 rounded-md bg-slate-50 text-xs outline-none focus:bg-white focus:border-orange-500"
+            className="w-full px-3 py-1 border border-slate-200 rounded-md bg-slate-50 text-xs outline-none focus:bg-white focus:border-amber-500"
           />
         </div>
       </div>
@@ -564,7 +558,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
         {listWithBalances.length > visibleRows && (
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-bold text-slate-700 no-print">
             <span>
-              بيظهر أول {visibleRows} سطر من {listWithBalances.length}. الأرصدة والتقارير بتتحسب على كل الحركات.
+              بيظهر أول {visibleRows} سطر من {listWithBalances.length}.
             </span>
             <button
               type="button"
@@ -767,7 +761,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
                   step="any"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value === '' ? '' : Number(e.target.value))}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-sm font-mono font-bold bg-slate-50 focus:bg-white focus:border-orange-500 outline-none"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-sm font-mono font-bold bg-slate-50 focus:bg-white focus:border-amber-500 outline-none"
                   autoFocus
                 />
               </div>
@@ -787,7 +781,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
                   placeholder="0"
                   value={serviceFee}
                   onChange={(e) => setServiceFee(e.target.value === '' ? '' : Number(e.target.value))}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-sm font-mono bg-slate-50 focus:bg-white focus:border-orange-500 outline-none"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-sm font-mono bg-slate-50 focus:bg-white focus:border-amber-500 outline-none"
                 />
                 {Number(serviceFee) > 0 && (
                   <div className="mt-1.5 p-2 bg-slate-50/70 border border-slate-100 rounded-md text-[11px] text-slate-800 flex items-center justify-between font-medium">
@@ -816,7 +810,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
                   
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-orange-500 outline-none font-medium"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-amber-500 outline-none font-medium"
                 />
               </div>
 
@@ -828,7 +822,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
                   required
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-orange-500 outline-none font-mono"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-amber-500 outline-none font-mono"
                 />
               </div>
 
