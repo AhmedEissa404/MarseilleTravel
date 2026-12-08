@@ -125,18 +125,46 @@ export interface DriverPayment {
   created_at?: string;
 }
 
+/** One row per registration, the way the collector sheets are written: the
+ *  student, the subscription they took, what they paid, what is left, and who
+ *  took the money. A subscription IS the registration row, not a separate
+ *  name-and-amount line. */
 export interface StudentSubscription {
   id: string;
   /** The name exactly as it is written on the statement. */
   student_name: string;
+  /** رقم الطالب on the ID card. */
+  student_number?: string;
+  phone?: string;
+  university?: string;
+  /** جامعي / سكن / معيد */
+  subscription_type?: string;
+  /** البلد / مكان الركوب */
+  town?: string;
+  time_slot?: string;
+  /** سعر الاشتراك */
   amount: number;
+  /** المبلغ المدفوع */
+  paid_amount?: number;
+  /** Computed by the database: amount - paid_amount. Never written by hand. */
+  remaining_amount?: number;
+  payment_method?: string;
+  /** Who collected the money, for tracing it later. */
+  collected_by?: string;
+  /** الكارنيه اتسلّم */
+  id_card_delivered?: boolean;
   /** YYYY-MM-DD */
   date: string;
   description?: string;
-  /** Who collected the money, for tracing it later. */
-  collected_by?: string;
+  notes?: string;
   created_at?: string;
 }
+
+/** What a screen may write. The remainder and the timestamp are the database's. */
+export type StudentSubscriptionInput = Omit<
+  StudentSubscription,
+  'id' | 'created_at' | 'remaining_amount'
+> & { id?: string };
 
 export interface WeeklySettlementRecord {
   id: string;

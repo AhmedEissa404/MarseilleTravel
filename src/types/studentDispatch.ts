@@ -2,11 +2,26 @@ export interface StudentRegistration {
   id: string;
   timestamp: string;
   studentName: string;
+  /** رقم الطالب on the ID card. */
+  studentNumber?: string;
   phone: string;
   university: string;
   station: string;
   lineId: string; // 'line-mit-ghamr' | 'line-mit-elamel'
   timeSlot: string; // e.g. "06:30 ص"
+  /** جامعي / سكن / معيد */
+  subscriptionType?: string;
+  /** سعر الاشتراك */
+  price?: number;
+  /** المبلغ المدفوع */
+  paid?: number;
+  /** سعر الاشتراك - المدفوع. The database owns this number. */
+  remaining?: number;
+  paymentMethod?: string;
+  collectedBy?: string;
+  idCardDelivered?: boolean;
+  /** YYYY-MM-DD, the day of the subscription. */
+  date?: string;
   notes?: string;
 }
 

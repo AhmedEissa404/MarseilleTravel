@@ -6,6 +6,7 @@ import {
   BusTripAssignment,
   TimeSlotConfig,
 } from '../types/studentDispatch';
+import type { StudentSubscription, StudentSubscriptionInput } from '../types';
 
 export const STORAGE_DISPATCH_SETTINGS = 'marsilia_student_dispatch_settings';
 export const STORAGE_DISPATCH_DATA_PREFIX = 'marsilia_student_dispatch_';
@@ -235,7 +236,84 @@ export function normalizeTimeSlot(rawSlot: string, availableSlots: TimeSlotConfi
 }
 
 /**
+ * His collector sheets carry the header on row 4, with a count strip above it,
+ * and a Google Forms export carries it on row 1. Read the first dozen rows and
+ * take the one that looks most like a header instead of assuming the first.
+ */
+export function findHeaderRowIndex(rows: any[][]): number {
+  const hints = ['اسم', 'طالب', 'موبايل', 'جامع', 'سعر', 'مدفوع', 'بلد', 'اشتراك', 'تاريخ'];
+  let bestIndex = 0;
+  let bestScore = 0;
+  const limit = Math.min(rows.length, 12);
+
+  for (let i = 0; i < limit; i += 1) {
+    const cells = (rows[i] || []).map((cell) => normalizeText(String(cell ?? '')));
+    if (cells.length === 0) continue;
+    const score = hints.filter((hint) => cells.some((cell) => cell.includes(hint))).length;
+    if (score > bestScore) {
+      bestScore = score;
+      bestIndex = i;
+    }
+  }
+
+  return bestScore >= 2 ? bestIndex : 0;
+}
+
+/** "4,000" / "4000.00" / "٤٠٠٠" / "4000 ج.م" -> 4000 */
+export function parseMoney(raw: unknown): number {
+  if (typeof raw === 'number') return Number.isFinite(raw) ? Math.round(raw * 100) / 100 : 0;
+  const text = String(raw ?? '').trim();
+  if (!text) return 0;
+  const western = text.replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
+  const cleaned = western.replace(/[^\d.-]/g, '');
+  const value = Number(cleaned);
+  return Number.isFinite(value) ? Math.round(value * 100) / 100 : 0;
+}
+
+/** سعر الاشتراك - المدفوع, the same sum the database does in remaining_amount. */
+export function subscriptionRemaining(price: unknown, paid: unknown): number {
+  const a = Number(price);
+  const b = Number(paid);
+  return Math.round(((Number.isFinite(a) ? a : 0) - (Number.isFinite(b) ? b : 0)) * 100) / 100;
+}
+
+/** A cell from his sheet, as YYYY-MM-DD. Empty when it is not a date we know. */
+export function parseSheetDate(raw: unknown): string {
+  if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
+    return `${raw.getFullYear()}-${String(raw.getMonth() + 1).padStart(2, '0')}-${String(raw.getDate()).padStart(2, '0')}`;
+  }
+  const text = String(raw ?? '').trim();
+  if (!text) return '';
+  const western = text.replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
+  const iso = western.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (iso) {
+    return `${iso[1]}-${iso[2].padStart(2, '0')}-${iso[3].padStart(2, '0')}`;
+  }
+  const dmy = western.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (dmy) {
+    // His sheets are written day first.
+    return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+  }
+  return '';
+}
+
+function findColumn(header: string[], hints: string[], notHints: string[] = []): number {
+  const wanted = hints.map(normalizeText);
+  const unwanted = notHints.map(normalizeText);
+  for (let i = 0; i < header.length; i += 1) {
+    const cell = header[i];
+    if (!cell) continue;
+    if (unwanted.some((bad) => cell.includes(bad))) continue;
+    if (wanted.some((hint) => cell.includes(hint))) return i;
+  }
+  return -1;
+}
+
+/**
  * Parses raw rows from Google Sheet or Excel with deduplication.
+ *
+ * Reads the money columns his collector sheets carry, so a pasted sheet brings
+ * the price, what was paid and who collected it, not only the name and phone.
  */
 export function parseStudentRows(
   rows: any[][],
@@ -244,85 +322,73 @@ export function parseStudentRows(
   registrations: StudentRegistration[];
   totalRawRows: number;
   duplicateCount: number;
+  headerRowIndex: number;
 } {
   if (!rows || rows.length < 2) {
-    return { registrations: [], totalRawRows: 0, duplicateCount: 0 };
+    return { registrations: [], totalRawRows: 0, duplicateCount: 0, headerRowIndex: 0 };
   }
 
-  const headerRow = rows[0].map((c) => String(c || '').trim());
-  let timestampCol = -1;
-  let nameCol = -1;
-  let phoneCol = -1;
-  let universityCol = -1;
-  let stationCol = -1;
-  let timeSlotCol = -1;
+  const headerRowIndex = findHeaderRowIndex(rows);
+  const header = (rows[headerRowIndex] || []).map((cell) => normalizeText(String(cell ?? '')));
 
-  headerRow.forEach((colName, idx) => {
-    const norm = normalizeText(colName);
-    if (norm.includes('طابع') || norm.includes('وقت') || norm.includes('timestamp') || norm.includes('تاريخ')) {
-      if (timestampCol === -1) timestampCol = idx;
-    }
-    if (
-      (norm.includes('اسم') || norm.includes('طالب') || norm.includes('name')) &&
-      !norm.includes('جامعه') &&
-      !norm.includes('محطه')
-    ) {
-      if (nameCol === -1) nameCol = idx;
-    }
-    if (norm.includes('موبايل') || norm.includes('هاتف') || norm.includes('تليفون') || norm.includes('phone') || norm.includes('mobile')) {
-      if (phoneCol === -1) phoneCol = idx;
-    }
-    if (norm.includes('جامع') || norm.includes('university') || norm.includes('كليه')) {
-      if (universityCol === -1) universityCol = idx;
-    }
-    if (
-      norm.includes('محط') ||
-      norm.includes('مكان') ||
-      norm.includes('بلد') ||
-      norm.includes('ركوب') ||
-      norm.includes('نزول') ||
-      norm.includes('station') ||
-      norm.includes('pickup')
-    ) {
-      if (stationCol === -1) stationCol = idx;
-    }
-    if (norm.includes('ميعاد') || norm.includes('موعد') || norm.includes('فتره') || norm.includes('slot') || norm.includes('time')) {
-      if (timeSlotCol === -1) timeSlotCol = idx;
-    }
-  });
+  const timestampCol = findColumn(header, ['تاريخ', 'طابع', 'وقت', 'timestamp']);
+  const studentNumberCol = findColumn(header, ['رقم الطالب', 'رقم الكارنيه', 'كود الطالب', 'student number', 'id number']);
+  const priceCol = findColumn(header, ['سعر', 'price'], ['مدفوع']);
+  const paidCol = findColumn(header, ['المدفوع', 'مدفوع', 'paid'], ['سعر', 'بعد', 'مسترد', 'باقي']);
+  const paymentMethodCol = findColumn(header, ['طريقه الدفع', 'طريقة الدفع', 'payment method']);
+  const collectedByCol = findColumn(header, ['المستلم', 'استلم', 'receiver', 'collected']);
+  const typeCol = findColumn(header, ['نوع الاشتراك', 'نوع', 'subscription type']);
+  const idCardCol = findColumn(header, ['كارنيه', 'كارت', 'id card']);
+  const notesCol = findColumn(header, ['ملاحظات', 'notes']);
+  const nameCol = findColumn(header, ['اسم', 'طالب', 'name'], ['جامع', 'محط', 'رقم', 'كود']);
+  const phoneCol = findColumn(header, ['موبايل', 'هاتف', 'تليفون', 'phone', 'mobile']);
+  const universityCol = findColumn(header, ['جامع', 'university', 'كليه']);
+  const stationCol = findColumn(header, ['بلد', 'محط', 'مكان', 'ركوب', 'نزول', 'station', 'pickup', 'town']);
+  const timeSlotCol = findColumn(header, ['ميعاد', 'موعد', 'فتره', 'slot']);
 
-  if (nameCol === -1) nameCol = 1;
-  if (phoneCol === -1) phoneCol = 2;
-  if (universityCol === -1) universityCol = 3;
-  if (stationCol === -1) stationCol = 4;
-  if (timeSlotCol === -1) timeSlotCol = 5;
+  const nameIdx = nameCol === -1 ? 1 : nameCol;
+  const phoneIdx = phoneCol === -1 ? 2 : phoneCol;
+  const universityIdx = universityCol === -1 ? 3 : universityCol;
+  const stationIdx = stationCol === -1 ? 4 : stationCol;
+  const slotIdx = timeSlotCol === -1 ? 5 : timeSlotCol;
 
-  const dataRows = rows.slice(1);
+  const dataRows = rows.slice(headerRowIndex + 1);
   let duplicateCount = 0;
   const phoneMap = new Map<string, StudentRegistration>();
 
   dataRows.forEach((row, idx) => {
-    const studentName = String(row[nameCol] || '').trim();
-    const rawPhone = String(row[phoneCol] || '').trim();
+    const studentName = String(row[nameIdx] || '').trim();
+    const rawPhone = String(row[phoneIdx] || '').trim();
     if (!studentName && !rawPhone) return;
 
     const cleanPhone = cleanPhoneNumber(rawPhone);
-    const rawStation = String(row[stationCol] || '').trim() || 'غير محدد';
-    const rawUni = String(row[universityCol] || '').trim() || 'جامعة غير محددة';
-    const rawSlot = String(row[timeSlotCol] || '').trim();
+    const rawStation = String(row[stationIdx] || '').trim() || 'غير محدد';
+    const rawUni = String(row[universityIdx] || '').trim() || 'جامعة غير محددة';
+    const rawSlot = String(row[slotIdx] || '').trim();
     const normalizedSlot = normalizeTimeSlot(rawSlot, settings.timeSlots);
     const matchedLine = findMatchingLine(rawStation, settings.lines);
+    const rawDate = timestampCol !== -1 ? row[timestampCol] : '';
 
     const record: StudentRegistration = {
       id: `reg-${idx + 1}-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-      timestamp: timestampCol !== -1 ? String(row[timestampCol] || '').trim() : new Date().toLocaleTimeString('ar-EG'),
+      timestamp: String(rawDate || '').trim() || new Date().toLocaleTimeString('ar-EG'),
+      date: parseSheetDate(rawDate),
       studentName: studentName || 'طالب',
+      studentNumber: studentNumberCol !== -1 ? String(row[studentNumberCol] || '').trim() : '',
       phone: cleanPhone || rawPhone,
       university: rawUni,
       station: rawStation,
       lineId: matchedLine.id,
       timeSlot: normalizedSlot,
+      subscriptionType: typeCol !== -1 ? String(row[typeCol] || '').trim() : '',
+      price: priceCol !== -1 ? parseMoney(row[priceCol]) : 0,
+      paid: paidCol !== -1 ? parseMoney(row[paidCol]) : 0,
+      paymentMethod: paymentMethodCol !== -1 ? String(row[paymentMethodCol] || '').trim() : '',
+      collectedBy: collectedByCol !== -1 ? String(row[collectedByCol] || '').trim() : '',
+      idCardDelivered: idCardCol !== -1 ? Boolean(String(row[idCardCol] || '').trim()) : false,
+      notes: notesCol !== -1 ? String(row[notesCol] || '').trim() : '',
     };
+    record.remaining = subscriptionRemaining(record.price, record.paid);
 
     const dedupeKey = `${cleanPhone || studentName}_${normalizedSlot}`;
     if (phoneMap.has(dedupeKey)) {
@@ -335,6 +401,57 @@ export function parseStudentRows(
     registrations: Array.from(phoneMap.values()),
     totalRawRows: dataRows.length,
     duplicateCount,
+    headerRowIndex,
+  };
+}
+
+/** A ledger row as the dispatch screen reads it. */
+export function subscriptionToRegistration(
+  row: StudentSubscription,
+  settings: StudentDispatchSettings
+): StudentRegistration {
+  const town = String(row.town || '').trim();
+  const matchedLine = findMatchingLine(town || 'غير محدد', settings.lines);
+
+  return {
+    id: row.id,
+    timestamp: row.date,
+    date: row.date,
+    studentName: row.student_name,
+    studentNumber: row.student_number || '',
+    phone: row.phone || '',
+    university: row.university || 'جامعة غير محددة',
+    station: town || 'غير محدد',
+    lineId: matchedLine.id,
+    timeSlot: normalizeTimeSlot(row.time_slot || '', settings.timeSlots),
+    subscriptionType: row.subscription_type || '',
+    price: Number(row.amount) || 0,
+    paid: Number(row.paid_amount) || 0,
+    remaining: subscriptionRemaining(row.amount, row.paid_amount),
+    paymentMethod: row.payment_method || '',
+    collectedBy: row.collected_by || '',
+    idCardDelivered: Boolean(row.id_card_delivered),
+    notes: row.notes || '',
+  };
+}
+
+/** What the screen writes back into the ledger. */
+export function registrationToSubscription(reg: StudentRegistration): StudentSubscriptionInput {
+  return {
+    student_name: String(reg.studentName || '').trim(),
+    student_number: reg.studentNumber || '',
+    phone: reg.phone || '',
+    university: reg.university || '',
+    subscription_type: reg.subscriptionType || '',
+    town: reg.station || '',
+    time_slot: reg.timeSlot || '',
+    amount: Number(reg.price) || 0,
+    paid_amount: Number(reg.paid) || 0,
+    payment_method: reg.paymentMethod || '',
+    collected_by: reg.collectedBy || '',
+    id_card_delivered: Boolean(reg.idCardDelivered),
+    date: reg.date || new Date().toISOString().slice(0, 10),
+    notes: reg.notes || '',
   };
 }
 

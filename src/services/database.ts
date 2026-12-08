@@ -28,6 +28,7 @@ import {
   WeeklySettlementRecord,
   WeeklySettlementData,
   StudentSubscription,
+  StudentSubscriptionInput,
   HotelWorkRecord,
   HotelFuelRecord,
   HotelVehicleExpenseRecord,
@@ -2330,142 +2331,130 @@ export async function deleteInvoice(id: string): Promise<boolean> {
  * which day. Nothing else in the app holds them, so this table is the only
  * source for the subscriptions half of his statement.
  */
+/* =========================================================================
+   STUDENT SUBSCRIPTIONS (the ledger: one row per registration)
+   ========================================================================= */
+
+/** The student ledger is money, so it lives in Supabase only.
+ *
+ * Every other table here keeps a browser copy and pushes up the rows the cloud
+ * does not have yet. For money that is exactly how a deleted row comes back and
+ * a total stops matching the database, so the ledger keeps no local copy at
+ * all: when the database cannot be reached the screen says so and refuses to
+ * save, instead of saving into the browser and looking settled.
+ */
+export const STUDENT_LEDGER_OFFLINE_MESSAGE =
+  'مش قادر أوصل لقاعدة البيانات. اشتراكات الطلبة بتتحفظ في السحابة بس، فمحتاج نت عشان تفتحها أو تحفظ فيها.';
+
+export const STUDENT_LEDGER_MISSING_TABLE_MESSAGE =
+  'جدول اشتراكات الطلبة مش موجود في قاعدة البيانات. شغّل ملف supabase/07_student_subscriptions.sql الأول.';
+
+/** The remainder is computed by the database; sending it back is rejected. */
+export function stripComputedSubscriptionFields(
+  row: Partial<StudentSubscription>
+): Record<string, unknown> {
+  const copy: Record<string, unknown> = { ...row };
+  delete copy.remaining_amount;
+  delete copy.created_at;
+  return copy;
+}
+
+function subscriptionError(error: any): Error {
+  if (isTableMissingError(error)) return new Error(STUDENT_LEDGER_MISSING_TABLE_MESSAGE);
+  if (isNetworkOrFetchError(error)) return new Error(STUDENT_LEDGER_OFFLINE_MESSAGE);
+  if (error?.message) return new Error(`قاعدة البيانات رفضت العملية: ${error.message}`);
+  return new Error(STUDENT_LEDGER_OFFLINE_MESSAGE);
+}
+
 export async function getStudentSubscriptions(filters?: {
   from?: string;
   to?: string;
 }): Promise<StudentSubscription[]> {
-  let list: StudentSubscription[] = [];
-
   const client = getActiveClient();
-  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
-    try {
-      const { data, error } = await runPagedQuery(
-        client.from('student_subscriptions').select('*').order('date', { ascending: true })
-      );
-      if (!error && Array.isArray(data)) {
-        list = mergeRemoteAndLocal<StudentSubscription>(
-          data,
-          STORAGE_KEYS.SUBSCRIPTIONS,
-          'student_subscriptions'
-        );
-      } else {
-        if (isNetworkOrFetchError(error)) {
-          markSupabaseOffline();
-          console.warn('[Supabase] Offline/unreachable during getStudentSubscriptions. Using local storage.');
-        } else if (isTableMissingError(error)) {
-          markTableMissing('student_subscriptions');
-          console.warn('[Supabase] Table "student_subscriptions" not found. Using local storage.');
-        } else if (error) {
-          console.warn('Notice fetching student subscriptions:', error.message || error);
-        }
-        list = getLocal<StudentSubscription>(STORAGE_KEYS.SUBSCRIPTIONS, []);
-      }
-    } catch (err) {
-      if (isNetworkOrFetchError(err)) markSupabaseOffline();
-      list = getLocal<StudentSubscription>(STORAGE_KEYS.SUBSCRIPTIONS, []);
-    }
-  } else {
-    list = getLocal<StudentSubscription>(STORAGE_KEYS.SUBSCRIPTIONS, []);
+  if (!isSupabaseConfigured() || !client) {
+    throw new Error(STUDENT_LEDGER_OFFLINE_MESSAGE);
+  }
+
+  const query = client
+    .from('student_subscriptions')
+    .select('*')
+    .order('date', { ascending: false })
+    .order('student_name', { ascending: true });
+  const { data, error } = await runPagedQuery(query);
+  if (error) {
+    if (isNetworkOrFetchError(error)) markSupabaseOffline();
+    if (isTableMissingError(error)) markTableMissing('student_subscriptions');
+    throw subscriptionError(error);
   }
 
   const from = filters?.from;
   const to = filters?.to;
-  return list
+  return ((data || []) as StudentSubscription[])
     .filter((row) => (!from || row.date >= from) && (!to || row.date <= to))
-    .sort((a, b) => a.date.localeCompare(b.date) || a.student_name.localeCompare(b.student_name));
+    .sort((a, b) => b.date.localeCompare(a.date) || a.student_name.localeCompare(b.student_name));
 }
 
-export async function addStudentSubscription(input: {
-  student_name: string;
-  amount: number;
-  date: string;
-  description?: string;
-  collected_by?: string;
-}): Promise<StudentSubscription> {
-  const newItem: StudentSubscription = {
-    id: generateId(),
-    student_name: String(input.student_name || '').trim(),
-    amount: Number(input.amount) || 0,
-    date: input.date,
-    description: String(input.description || '').trim(),
-    collected_by: String(input.collected_by || '').trim(),
-    created_at: new Date().toISOString(),
-  };
-
+export async function addStudentSubscription(
+  input: StudentSubscriptionInput
+): Promise<StudentSubscription> {
   const client = getActiveClient();
-  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
-    try {
-      const { data, error } = await safeSupabaseInsert<StudentSubscription>('student_subscriptions', newItem);
-      if (!error && data) {
-        const list = getLocal<StudentSubscription>(STORAGE_KEYS.SUBSCRIPTIONS);
-        list.push(data);
-        setLocal(STORAGE_KEYS.SUBSCRIPTIONS, list, true);
-        return data;
-      }
-      if (error) {
-        console.warn('Supabase notice inserting subscription:', error);
-      }
-    } catch (err) {
-      if (isNetworkOrFetchError(err)) markSupabaseOffline();
-    }
+  if (!isSupabaseConfigured() || !client) {
+    throw new Error(STUDENT_LEDGER_OFFLINE_MESSAGE);
   }
 
-  const list = getLocal<StudentSubscription>(STORAGE_KEYS.SUBSCRIPTIONS);
-  list.push(newItem);
-  setLocal(STORAGE_KEYS.SUBSCRIPTIONS, list, true);
-  return newItem;
+  const row = stripComputedSubscriptionFields({
+    ...input,
+    id: input.id || generateId(),
+    student_name: String(input.student_name || '').trim(),
+    amount: Number(input.amount) || 0,
+    paid_amount: Number(input.paid_amount) || 0,
+  });
+
+  const { data, error } = await safeSupabaseInsert<StudentSubscription>('student_subscriptions', row);
+  if (error || !data) {
+    if (isNetworkOrFetchError(error)) markSupabaseOffline();
+    throw subscriptionError(error);
+  }
+  return data;
 }
 
 export async function updateStudentSubscription(
   id: string,
   updates: Partial<StudentSubscription>
-): Promise<StudentSubscription | null> {
-  if (updates.amount !== undefined) updates.amount = Number(updates.amount) || 0;
-  if (updates.student_name !== undefined) updates.student_name = String(updates.student_name).trim();
-  if (updates.description !== undefined) updates.description = String(updates.description).trim();
-  if (updates.collected_by !== undefined) updates.collected_by = String(updates.collected_by).trim();
-
+): Promise<StudentSubscription> {
   const client = getActiveClient();
-  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
-    try {
-      const { data, error } = await safeSupabaseUpdate<StudentSubscription>('student_subscriptions', id, updates);
-      if (!error && data) {
-        const list = getLocal<StudentSubscription>(STORAGE_KEYS.SUBSCRIPTIONS);
-        const idx = list.findIndex((row) => row.id === id);
-        if (idx !== -1) {
-          list[idx] = data;
-          setLocal(STORAGE_KEYS.SUBSCRIPTIONS, list, true);
-        }
-        return data;
-      }
-      if (error) {
-        console.warn('Supabase notice updating subscription:', error);
-      }
-    } catch (err) {
-      if (isNetworkOrFetchError(err)) markSupabaseOffline();
-    }
+  if (!isSupabaseConfigured() || !client) {
+    throw new Error(STUDENT_LEDGER_OFFLINE_MESSAGE);
   }
 
-  const list = getLocal<StudentSubscription>(STORAGE_KEYS.SUBSCRIPTIONS);
-  const index = list.findIndex((row) => row.id === id);
-  if (index === -1) return null;
-  list[index] = { ...list[index], ...updates };
-  setLocal(STORAGE_KEYS.SUBSCRIPTIONS, list, true);
-  return list[index];
+  const clean: Record<string, unknown> = stripComputedSubscriptionFields(updates);
+  if (clean.student_name !== undefined) clean.student_name = String(clean.student_name).trim();
+  if (clean.amount !== undefined) clean.amount = Number(clean.amount) || 0;
+  if (clean.paid_amount !== undefined) clean.paid_amount = Number(clean.paid_amount) || 0;
+
+  const { data, error } = await safeSupabaseUpdate<StudentSubscription>(
+    'student_subscriptions',
+    id,
+    clean
+  );
+  if (error || !data) {
+    if (isNetworkOrFetchError(error)) markSupabaseOffline();
+    throw subscriptionError(error);
+  }
+  return data;
 }
 
 export async function deleteStudentSubscription(id: string): Promise<boolean> {
   const client = getActiveClient();
-  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
-    try {
-      await safeSupabaseDelete('student_subscriptions', id);
-    } catch (err) {
-      if (isNetworkOrFetchError(err)) markSupabaseOffline();
-    }
+  if (!isSupabaseConfigured() || !client) {
+    throw new Error(STUDENT_LEDGER_OFFLINE_MESSAGE);
   }
 
-  const list = getLocal<StudentSubscription>(STORAGE_KEYS.SUBSCRIPTIONS);
-  setLocal(STORAGE_KEYS.SUBSCRIPTIONS, list.filter((row) => row.id !== id), true);
+  const { success, error } = await safeSupabaseDelete('student_subscriptions', id);
+  if (!success) {
+    if (isNetworkOrFetchError(error)) markSupabaseOffline();
+    throw subscriptionError(error);
+  }
   return true;
 }
 
