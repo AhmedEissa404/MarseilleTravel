@@ -35,8 +35,9 @@ import {
 } from '../services/studentDispatchService';
 import { printDriverSheets, PrintableBusSheet } from '../utils/printDriverSheet';
 import { getHishamStatementExpenses } from '../services/statementData';
-import type { ExpenseBreakdownItem } from '../services/statementData';
-import { buildHishamStatementNumbers, moneyText as statementMoney } from '../services/hishamStatement';
+import type { DuplicateExpense, ExpenseBreakdownItem, FuelStationAccount } from '../services/statementData';
+import { emptyFuelStationAccount } from '../services/statementData';
+import { buildHishamStatementNumbers, dmy, moneyText as statementMoney } from '../services/hishamStatement';
 import { printHishamStatement } from '../utils/printHishamStatement';
 import type { HishamStatementInput } from '../services/hishamStatement';
 import { formatDateArabic, getTodayString } from '../utils/arabic';
@@ -137,6 +138,8 @@ export default function StudentDispatchView() {
   const [statementTo, setStatementTo] = useState<string>(() => toLocalDateString(new Date()));
   const [statementInput, setStatementInput] = useState<HishamStatementInput | null>(null);
   const [expenseBreakdown, setExpenseBreakdown] = useState<ExpenseBreakdownItem[]>([]);
+  const [statementDuplicates, setStatementDuplicates] = useState<DuplicateExpense[]>([]);
+  const [statementFuelStation, setStatementFuelStation] = useState<FuelStationAccount>(emptyFuelStationAccount());
   const [statementError, setStatementError] = useState<string | null>(null);
   const [isBuildingStatement, setIsBuildingStatement] = useState<boolean>(false);
   const [isLedgerLoading, setIsLedgerLoading] = useState<boolean>(false);
@@ -639,6 +642,8 @@ export default function StudentDispatchView() {
         getHishamStatementExpenses(statementFrom, statementTo),
       ]);
       setExpenseBreakdown(expenses.breakdown);
+      setStatementDuplicates(expenses.duplicates);
+      setStatementFuelStation(expenses.fuelStation);
       setStatementInput({
         startDate: statementFrom,
         endDate: statementTo,
@@ -648,6 +653,8 @@ export default function StudentDispatchView() {
     } catch (err: any) {
       setStatementInput(null);
       setExpenseBreakdown([]);
+      setStatementDuplicates([]);
+      setStatementFuelStation(emptyFuelStationAccount());
       setStatementError(err?.message || 'مش قادر أقرا الفترة دي.');
     } finally {
       setIsBuildingStatement(false);
@@ -1443,9 +1450,31 @@ export default function StudentDispatchView() {
                   </tr>
                 </tbody>
               </table>
-              <div className="px-2 py-1.5 bg-amber-50 border-t border-amber-200 text-2xs font-bold text-amber-800">
-                لو نفس المصروف مسجل في أكتر من بند هنا، بيتحسب مرتين. بص على الأرقام دي قبل الطباعة.
-              </div>
+              {statementDuplicates.length > 0 ? (
+                <div className="px-2 py-1.5 bg-amber-50 border-t border-amber-200 space-y-1">
+                  {statementDuplicates.map((item) => (
+                    <div
+                      key={`${item.date}-${item.amount}-${item.vehicle}`}
+                      className="text-2xs font-bold text-amber-900 leading-relaxed"
+                    >
+                      نفس المبلغ {statementMoney(item.amount)} يوم {dmy(item.date)} للعربية {item.vehicle} مسجل
+                      في: {item.kinds.join(' و')}. بيتحسب مرتين في الإجمالي، شيل واحد منهم لو هو نفس المصروف.
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="px-2 py-1.5 bg-slate-50 border-t border-slate-200 text-2xs font-bold text-slate-500">
+                  مفيش مصروف متكرر بنفس اليوم والمبلغ والعربية بين البنود اللي فوق.
+                </div>
+              )}
+              {statementFuelStation.total > 0 && (
+                <div className="px-2 py-1.5 bg-slate-50 border-t border-slate-200 text-2xs font-bold text-slate-600 leading-relaxed">
+                  حساب البنزينة مع المحطة (للعلم، مش داخل في الإجمالي): مدفوعات للمحطة{' '}
+                  {statementMoney(statementFuelStation.paymentsTotal)} ({statementFuelStation.paymentsCount} حركة) + زيت
+                  مسحوب {statementMoney(statementFuelStation.oilTotal)} ({statementFuelStation.oilCount} حركة) ={' '}
+                  {statementMoney(statementFuelStation.total)}
+                </div>
+              )}
             </div>
           )}
 

@@ -1,8 +1,11 @@
 import {
   getDriverExpenses,
+  getFuelStationOilEntries,
+  getFuelStationPayments,
   getHotelFuelRecords,
   getHotelVehicleExpenses,
   getMaintenanceRecords,
+  getVehicles,
   getWalletTransactions,
 } from './database';
 import { getArabicDayName } from '../utils/arabic';
@@ -35,6 +38,8 @@ export interface StatementExpenses {
 interface DatedAmount {
   date?: string;
   amount?: number | string;
+  /** The car the money was spent on, when the record names one. */
+  vehicle?: string;
 }
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
@@ -89,10 +94,47 @@ export interface ExpenseBreakdownItem {
   rowsCount: number;
 }
 
+/**
+ * The same money recorded twice: one amount, one day, one car, in two kinds.
+ * Nothing is removed for this; the screen names it so he can decide.
+ */
+export interface DuplicateExpense {
+  date: string;
+  amount: number;
+  vehicle: string;
+  /** The kinds that carry this same amount. */
+  kinds: string[];
+}
+
+/** The fuel station's running account. Shown for information, never added in. */
+export interface FuelStationAccount {
+  paymentsTotal: number;
+  paymentsCount: number;
+  oilTotal: number;
+  oilCount: number;
+  total: number;
+}
+
 export interface StatementExpensesWithBreakdown extends StatementExpenses {
   /** One line per kind of spending, so a missing kind is visible before printing. */
   breakdown: ExpenseBreakdownItem[];
+  duplicates: DuplicateExpense[];
+  fuelStation: FuelStationAccount;
 }
+
+export const emptyFuelStationAccount = (): FuelStationAccount => ({
+  paymentsTotal: 0,
+  paymentsCount: 0,
+  oilTotal: 0,
+  oilCount: 0,
+  total: 0,
+});
+
+const vehicleKey = (value?: string): string =>
+  String(value ?? '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
 
 export interface ExpenseSource {
   key: string;
@@ -108,7 +150,8 @@ export interface ExpenseSource {
 export function combineExpenseSources(
   sources: ExpenseSource[],
   startDate: string,
-  endDate: string
+  endDate: string,
+  fuelStation: FuelStationAccount = emptyFuelStationAccount()
 ): StatementExpensesWithBreakdown {
   const inRange = (row: DatedAmount): boolean => {
     const day = String(row.date ?? '').slice(0, 10);
@@ -121,6 +164,7 @@ export function combineExpenseSources(
 
   const breakdown: ExpenseBreakdownItem[] = [];
   const allRows: DatedAmount[] = [];
+  const byAmount = new Map<string, DuplicateExpense>();
 
   for (const source of sources) {
     const rows = source.rows.filter(inRange);
@@ -131,10 +175,30 @@ export function combineExpenseSources(
       total: round2(rows.reduce((sum, row) => sum + (Number(row.amount) || 0), 0)),
       rowsCount: rows.length,
     });
+
+    for (const row of rows) {
+      const vehicle = vehicleKey(row.vehicle);
+      // Without a car there is nothing to compare: same amount on the same day
+      // in two kinds may be two different cars.
+      if (!vehicle) continue;
+      const amount = round2(Number(row.amount) || 0);
+      const date = String(row.date ?? '').slice(0, 10);
+      const key = `${date}|${amount}|${vehicle}`;
+      const found = byAmount.get(key);
+      if (!found) {
+        byAmount.set(key, { date, amount, vehicle: String(row.vehicle ?? '').trim(), kinds: [source.label] });
+      } else if (!found.kinds.includes(source.label)) {
+        found.kinds.push(source.label);
+      }
+    }
   }
 
+  const duplicates = Array.from(byAmount.values())
+    .filter((item) => item.kinds.length > 1)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.amount - b.amount);
+
   const grouped = groupExpensesByDay(allRows, startDate, endDate);
-  return { ...grouped, breakdown };
+  return { ...grouped, breakdown, duplicates, fuelStation };
 }
 
 /** The same thing, read from the app's recorded driver expenses for the period. */
@@ -145,6 +209,52 @@ export async function getStatementExpenses(startDate: string, endDate: string): 
     startDate,
     endDate
   );
+}
+
+/**
+ * The fuel station's own account for the period: what was paid to the station
+ * and what oil was taken on it. Kept apart from the day's spending on purpose.
+ */
+export function summarizeFuelStationAccount(
+  payments: DatedAmount[],
+  oilEntries: DatedAmount[],
+  startDate: string,
+  endDate: string
+): FuelStationAccount {
+  const inRange = (row: DatedAmount): number => {
+    const day = String(row.date ?? '').slice(0, 10);
+    if (!day) return 0;
+    if (startDate && day < startDate) return 0;
+    if (endDate && day > endDate) return 0;
+    const amount = Number(row.amount);
+    return Number.isFinite(amount) && amount !== 0 ? amount : 0;
+  };
+
+  let paymentsTotal = 0;
+  let paymentsCount = 0;
+  for (const row of payments) {
+    const amount = inRange(row);
+    if (!amount) continue;
+    paymentsTotal += amount;
+    paymentsCount += 1;
+  }
+
+  let oilTotal = 0;
+  let oilCount = 0;
+  for (const row of oilEntries) {
+    const amount = inRange(row);
+    if (!amount) continue;
+    oilTotal += amount;
+    oilCount += 1;
+  }
+
+  return {
+    paymentsTotal: round2(paymentsTotal),
+    paymentsCount,
+    oilTotal: round2(oilTotal),
+    oilCount,
+    total: round2(paymentsTotal + oilTotal),
+  };
 }
 
 /**
@@ -161,35 +271,50 @@ export async function getHishamStatementExpenses(
   startDate: string,
   endDate: string
 ): Promise<StatementExpensesWithBreakdown> {
-  const [driverRows, fuelRows, hotelVehicleRows, maintenanceRows, walletRows] = await Promise.all([
-    getDriverExpenses({ startDate, endDate }).catch(() => []),
-    getHotelFuelRecords({ startDate, endDate }).catch(() => []),
-    getHotelVehicleExpenses({ startDate, endDate }).catch(() => []),
-    getMaintenanceRecords({ startDate, endDate }).catch(() => []),
-    getWalletTransactions({ type: 'out', startDate, endDate }).catch(() => []),
-  ]);
+  const [driverRows, fuelRows, hotelVehicleRows, maintenanceRows, walletRows, vehicleRows, paymentRows, oilRows] =
+    await Promise.all([
+      getDriverExpenses({ startDate, endDate }).catch(() => []),
+      getHotelFuelRecords({ startDate, endDate }).catch(() => []),
+      getHotelVehicleExpenses({ startDate, endDate }).catch(() => []),
+      getMaintenanceRecords({ startDate, endDate }).catch(() => []),
+      getWalletTransactions({ type: 'out', startDate, endDate }).catch(() => []),
+      getVehicles().catch(() => []),
+      getFuelStationPayments().catch(() => []),
+      getFuelStationOilEntries().catch(() => []),
+    ]);
+
+  const carName = new Map<string, string>();
+  for (const vehicle of vehicleRows) {
+    carName.set(vehicle.id, vehicle.name || vehicle.plate_number || '');
+  }
+  const carOf = (id?: string, name?: string): string | undefined =>
+    name || (id ? carName.get(id) ?? id : undefined);
 
   return combineExpenseSources(
     [
       {
         key: 'driver_expenses',
         label: 'مصاريف السائقين',
-        rows: driverRows.map((row) => ({ date: row.date, amount: row.amount })),
+        rows: driverRows.map((row) => ({ date: row.date, amount: row.amount, vehicle: carOf(row.vehicle_id) })),
       },
       {
         key: 'fuel',
         label: 'بنزين',
-        rows: fuelRows.map((row) => ({ date: row.date, amount: row.total_cost })),
+        rows: fuelRows.map((row) => ({ date: row.date, amount: row.total_cost, vehicle: row.vehicle_name })),
       },
       {
         key: 'hotel_vehicle_expenses',
         label: 'صيانة وقطع غيار (الفنادق)',
-        rows: hotelVehicleRows.map((row) => ({ date: row.date, amount: row.amount })),
+        rows: hotelVehicleRows.map((row) => ({
+          date: row.date,
+          amount: row.amount,
+          vehicle: carOf(row.vehicle_id, row.vehicle_name),
+        })),
       },
       {
         key: 'maintenance',
         label: 'صيانة ورشة',
-        rows: maintenanceRows.map((row) => ({ date: row.date, amount: row.amount })),
+        rows: maintenanceRows.map((row) => ({ date: row.date, amount: row.amount, vehicle: carOf(row.vehicle_id) })),
       },
       {
         key: 'wallet',
@@ -198,6 +323,12 @@ export async function getHishamStatementExpenses(
       },
     ],
     startDate,
-    endDate
+    endDate,
+    summarizeFuelStationAccount(
+      paymentRows.map((row) => ({ date: row.date, amount: row.amount })),
+      oilRows.map((row) => ({ date: row.date, amount: row.total_price })),
+      startDate,
+      endDate
+    )
   );
 }

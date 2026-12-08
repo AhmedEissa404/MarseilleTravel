@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { combineExpenseSources, groupExpensesByDay } from '../src/services/statementData';
+import {
+  combineExpenseSources,
+  groupExpensesByDay,
+  summarizeFuelStationAccount,
+} from '../src/services/statementData';
 
 test('a period becomes one line per day, in date order, with the Arabic day name', () => {
   const result = groupExpensesByDay(
@@ -143,4 +147,66 @@ test('spending outside the period, or with no amount, is in no line and in no to
   assert.equal(result.breakdown[0].rowsCount, 1);
   assert.equal(result.total, 1000);
   assert.equal(result.rowsCount, 1);
+});
+
+test('the same amount, day and car in two kinds is named as a duplicate', () => {
+  const result = combineExpenseSources(
+    [
+      {
+        key: 'hotel_vehicle_expenses',
+        label: 'صيانة وقطع غيار (الفنادق)',
+        rows: [{ date: '2026-12-07', amount: 2000, vehicle: 'عربية 1' }],
+      },
+      { key: 'maintenance', label: 'صيانة ورشة', rows: [{ date: '2026-12-07', amount: 2000, vehicle: ' عربية   1 ' }] },
+      { key: 'driver_expenses', label: 'مصاريف السائقين', rows: [{ date: '2026-12-07', amount: 2000, vehicle: 'عربية 2' }] },
+    ],
+    '2026-12-05',
+    '2026-12-10'
+  );
+
+  assert.equal(result.duplicates.length, 1);
+  assert.deepEqual(result.duplicates[0].kinds, ['صيانة وقطع غيار (الفنادق)', 'صيانة ورشة']);
+  assert.equal(result.duplicates[0].amount, 2000);
+  assert.equal(result.duplicates[0].date, '2026-12-07');
+});
+
+test('the same amount without a car is not called a duplicate', () => {
+  const result = combineExpenseSources(
+    [
+      { key: 'wallet', label: 'المحفظة (خارج)', rows: [{ date: '2026-12-07', amount: 2000 }] },
+      { key: 'maintenance', label: 'صيانة ورشة', rows: [{ date: '2026-12-07', amount: 2000 }] },
+    ],
+    '2026-12-05',
+    '2026-12-10'
+  );
+  assert.deepEqual(result.duplicates, []);
+});
+
+test('the fuel station account is summed for the period and kept out of the total', () => {
+  const account = summarizeFuelStationAccount(
+    [
+      { date: '2026-12-04', amount: 5000 },
+      { date: '2026-12-06', amount: 3000 },
+    ],
+    [
+      { date: '2026-12-06', amount: 700 },
+      { date: '2026-12-11', amount: 400 },
+    ],
+    '2026-12-05',
+    '2026-12-10'
+  );
+  assert.equal(account.paymentsTotal, 3000);
+  assert.equal(account.paymentsCount, 1);
+  assert.equal(account.oilTotal, 700);
+  assert.equal(account.oilCount, 1);
+  assert.equal(account.total, 3700);
+
+  const statement = combineExpenseSources(
+    [{ key: 'fuel', label: 'بنزين', rows: [{ date: '2026-12-06', amount: 1000 }] }],
+    '2026-12-05',
+    '2026-12-10',
+    account
+  );
+  assert.equal(statement.total, 1000, 'the station account does not enter the total');
+  assert.equal(statement.fuelStation.total, 3700, 'but it travels with the statement');
 });
