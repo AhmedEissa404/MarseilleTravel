@@ -97,17 +97,47 @@ test('the printed page is his page: logo, company line, right-aligned title, thr
   });
 
   assert.ok(html.includes('/marsilia-print-logo.jpg'), 'his logo is on the page');
-  assert.ok(html.includes('Marseille Travel - مارسيليا ترافيل'), 'the company line under it');
+  assert.ok(html.includes('class="brand-circle"'), 'the logo sits in the circle, the way his PDF draws it');
+  assert.ok(
+    html.includes('مارسيليا ترافيل - Marseille Travel'),
+    'the company line under it, in his order: the Arabic first, the English to its left'
+  );
+  assert.ok(html.includes('<div class="rule"></div>'), 'the dark rule under the company line');
   assert.ok(
     html.includes('<span dir="ltr">03/12/2026 - 08/12/2026</span>'),
     'the period reads start then end, not reversed by the Arabic layout'
   );
   assert.ok(html.includes('كشف حساب هشام'));
+  assert.ok(html.includes('class="bar"'), 'the bar sits beside the title and the section labels');
   assert.ok(html.includes('إجمالي الاشتراكات'));
   assert.ok(html.includes('إجمالي المصاريف'));
   assert.ok(html.includes('الباقي مع هشام'));
   assert.ok(html.includes('27,400 ج.م') && html.includes('21,100 ج.م') && html.includes('6,300 ج.م'));
   assert.ok(html.includes('class="final"'), 'the last line is the highlighted one');
+  assert.ok(html.includes('#d00000'), 'and it is the red one');
   assert.ok(html.includes('© Marseille Travel 2026'));
   assert.ok(!html.includes('signatures-section'), 'no prepared-by/management signatures, his page has none');
+});
+
+test('the printed page keeps the measurements taken off his PDF', () => {
+  const html = buildHishamStatementHtml({
+    startDate: '2026-12-03',
+    endDate: '2026-12-08',
+    numbers: buildHishamStatementNumbers({
+      startDate: '2026-12-03',
+      endDate: '2026-12-08',
+      subscriptions: SUBSCRIPTIONS,
+      expenseDays: EXPENSES,
+    }),
+  });
+
+  // A4 with his margins, so the table lands on his paper edges (25.9 .. 566.9 pt).
+  assert.ok(html.includes('@page { size: A4; margin: 26pt 28.3pt 24pt 25.9pt; }'), 'his page box');
+  // His columns, from the right: 43.7 / 271.2 / 102.2 / 123.9 pt.
+  assert.ok(html.includes('width:43.7pt') && html.includes('width:102.2pt') && html.includes('width:123.9pt'), 'his columns');
+  // Cell text 8.7 pt, title and section labels 9.3 pt, the red line 10 pt, the footer 8.25 pt.
+  assert.ok(html.includes('font-size: 9.05pt'), 'his cell size');
+  assert.ok(html.includes('font-size: 9.3pt'), 'his title size');
+  assert.ok(html.includes('font-size: 10pt'), 'his red line size');
+  assert.ok(html.includes('font-size: 8.25pt'), 'his footer size');
 });
