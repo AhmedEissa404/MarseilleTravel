@@ -92,9 +92,8 @@ export default function AutoBackupCard() {
             <h2 className="text-base sm:text-lg font-bold text-slate-900">النسخة اليومية التلقائية</h2>
           </div>
           <p className="text-xs text-slate-500 mt-1 leading-relaxed max-w-2xl">
-            أول ما تفتح البرنامج في اليوم، بيحفظ لوحده نسخة كاملة من بياناتك على الجهاز ده. آخر{' '}
-            {AUTO_BACKUP_KEEP} نسخ بتفضل موجودة، وتقدر تنزّل أي واحدة منهم ملف، أو ترجّعها. مفيش حاجة بتترفع
-            ولا بتتنزّل من السحابة في الحكاية دي.
+            نسخة كاملة على الجهاز أول ما تفتح البرنامج كل يوم. آخر {AUTO_BACKUP_KEEP} نسخ بتفضل، وتقدر
+            تنزّل أي واحدة أو ترجّعها.
           </p>
         </div>
         <div className="shrink-0 text-xs font-bold text-slate-500">

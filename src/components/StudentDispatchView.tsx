@@ -1250,13 +1250,13 @@ export default function StudentDispatchView() {
               className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium w-80 outline-none"
             />
             <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-500 font-bold">
-                {isLedgerLoading
-                  ? 'جاري التحميل...'
-                  : filteredLedgerRows.length === registrations.length
-                    ? `عدد الاشتراكات: ${registrations.length}`
-                    : `الاشتراكات: ${registrations.length} · ظاهر ${shownLedgerRows.length} من ${filteredLedgerRows.length}`}
-              </span>
+              {isLedgerLoading ? (
+                <span className="text-xs text-slate-500 font-bold">جاري التحميل...</span>
+              ) : filteredLedgerRows.length !== registrations.length ? (
+                <span className="text-xs text-slate-500 font-bold">
+                  {`ظاهر ${shownLedgerRows.length} من ${filteredLedgerRows.length}`}
+                </span>
+              ) : null}
               <button
                 onClick={openAddStudent}
                 className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold"

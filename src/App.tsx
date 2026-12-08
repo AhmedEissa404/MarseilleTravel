@@ -1,7 +1,6 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
 import Sidebar, { NavSection } from './components/Sidebar';
 import Login from './components/Login';
-import Footer from './components/Footer';
 import HomeQuickView from './components/HomeQuickView';
 import OfflineIndicator from './components/OfflineIndicator';
 import { AccessProvider, useAccess } from './context/AccessContext';
@@ -469,8 +468,6 @@ function AppShell() {
             </Suspense>
           </div>
 
-          {/* Clean Muted Footer */}
-          <Footer />
         </main>
       </div>
 

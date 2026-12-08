@@ -815,7 +815,7 @@ export default function SettingsView() {
       {access.isAdmin && <TeamAccessCard />}
 
         {/* Quick Storage Status Strip */}
-        <div className="mt-5 pt-4 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+        <div className="mt-5 pt-4 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
           <div className="bg-slate-50 rounded-lg p-2.5 border border-slate-200/60">
             <span className="text-slate-400 block mb-0.5 font-medium">إجمالي السجلات المحلية</span>
             <span className="text-base font-black text-slate-800">{counts.total} سجل</span>
@@ -824,23 +824,6 @@ export default function SettingsView() {
           <div className="bg-slate-50 rounded-lg p-2.5 border border-slate-200/60">
             <span className="text-slate-400 block mb-0.5 font-medium">حجم التخزين التقريبي</span>
             <span className="text-base font-black text-slate-800">{storageMetrics.totalKb} KB</span>
-          </div>
-
-          <div className="bg-slate-50 rounded-lg p-2.5 border border-slate-200/60">
-            <span className="text-slate-400 block mb-0.5 font-medium">وضع التخزين الحالي</span>
-            <span className="flex items-center gap-1.5 font-black text-slate-800 mt-0.5">
-              {isSupabaseActive ? (
-                <>
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
-                  <span className="text-emerald-700">سحابي ومحلي متزامن</span>
-                </>
-              ) : (
-                <>
-                  <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" />
-                  <span className="text-amber-700">ذاكرة الجهاز المحلية</span>
-                </>
-              )}
-            </span>
           </div>
 
           <div className="bg-slate-50 rounded-lg p-2.5 border border-slate-200/60">
@@ -864,9 +847,8 @@ export default function SettingsView() {
               <h2 className="text-base sm:text-lg font-bold text-slate-900">كاش الجهاز (النسخة المحلية)</h2>
             </div>
             <p className="text-xs text-slate-500 mt-1 leading-relaxed max-w-2xl">
-              التطبيق بيحفظ نسخة من بياناتك على الجهاز عشان يفتح بسرعة ويشتغل بدون نت. التفريغ هنا بيمسح
-              النسخة المحلية بس بعد التأكد إن السحابة فيها نفس البيانات، ومش بيلمس Supabase ولا أي حاجة
-              محفوظة على الجهاز لوحدها (تشغيل الطلاب، حجز الرحلات، الأسعار، العلامة المائية).
+              نسخة محلية للسرعة والعمل بدون نت. التفريغ بيمسحها بعد التأكد إن السحابة فيها نفس البيانات،
+              ومش بيلمس حاجة محفوظة على الجهاز لوحدها.
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -994,9 +976,6 @@ export default function SettingsView() {
               </div>
               <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
                 ربط وإعداد قاعدة بيانات Supabase السحابية
-                <span className="text-2xs px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200">
-                  Cloud Database
-                </span>
               </h2>
             </div>
             <p className="text-xs text-slate-500 mt-1">
@@ -1092,7 +1071,7 @@ export default function SettingsView() {
               <button
                 type="submit"
                 disabled={isTestingSupabase}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer flex items-center gap-2 disabled:opacity-50"
+                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer flex items-center gap-2 disabled:opacity-50"
               >
                 {isTestingSupabase ? (
                   <>
@@ -1132,7 +1111,7 @@ export default function SettingsView() {
                 type="button"
                 onClick={handleRunDeduplication}
                 disabled={isDeduplicating}
-                className="px-3.5 py-2 text-xs font-bold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-xl transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                className="px-3.5 py-2 text-xs font-bold text-slate-800 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                 title="فحص وإزالة أي أسماء سيارات أو سائقين مكررة محلياً وفي Supabase"
               >
                 <RefreshCw className={`w-3.5 h-3.5 text-amber-700 ${isDeduplicating ? 'animate-spin' : ''}`} />
