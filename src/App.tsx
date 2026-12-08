@@ -8,6 +8,7 @@ import { AccessProvider, useAccess } from './context/AccessContext';
 import { AccessRefused, FullScreenLoading, SetPasswordScreen } from './components/AccessScreens';
 import { formatDateArabic, getTodayString } from './utils/arabic';
 import { getPendingDriverExpensesCount } from './services/database';
+import { runDailyAutoBackup } from './services/autoBackup';
 import { Settings, LogOut, PenLine, Home, Menu } from 'lucide-react';
 
 // Every section is its own chunk: the app used to ship one 2.5 MB file, so opening
@@ -66,6 +67,17 @@ function AppShell() {
       window.removeEventListener('marsilia-open-supabase-modal', handleOpenSupabaseModal);
     };
   }, []);
+
+  // One safety copy of everything, the first time the app is opened each day.
+  // It stays on this device: no Supabase call, no new permission, and it never
+  // blocks the screen, so a slow disk cannot hold up the app.
+  useEffect(() => {
+    if (access.status !== 'ready' && access.status !== 'local') return;
+    const timer = window.setTimeout(() => {
+      void runDailyAutoBackup();
+    }, 8000);
+    return () => window.clearTimeout(timer);
+  }, [access.status]);
 
   // Keyboard shortcut: Spacebar toggles the sidebar when not typing inside input/textarea fields
   useEffect(() => {

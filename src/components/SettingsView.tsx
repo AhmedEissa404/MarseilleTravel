@@ -14,6 +14,7 @@ import {
   BackupDateFilter,
   SYSTEM_SECTIONS,
 } from '../services/database';
+import AutoBackupCard from './AutoBackupCard';
 import {
   isSupabaseConfigured,
   getWriteQueueSnapshot,
@@ -845,6 +846,8 @@ export default function SettingsView() {
             </span>
           </div>
         </div>
+
+      <AutoBackupCard />
 
       {/* SECTION: DEVICE CACHE (نسخة الجهاز من السحابة) */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6">
