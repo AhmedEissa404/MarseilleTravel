@@ -30,9 +30,14 @@ import {
   subscriptionRemaining,
   subscriptionStatus,
   SUBSCRIPTION_STATUS_LABEL,
+  summarizeByCollector,
   subscriptionToRegistration,
 } from '../services/studentDispatchService';
 import { printDriverSheets, PrintableBusSheet } from '../utils/printDriverSheet';
+import { getStatementExpenses } from '../services/statementData';
+import { buildHishamStatementNumbers, moneyText as statementMoney } from '../services/hishamStatement';
+import { printHishamStatement } from '../utils/printHishamStatement';
+import type { HishamStatementInput } from '../services/hishamStatement';
 import { formatDateArabic, getTodayString } from '../utils/arabic';
 import * as XLSX from 'xlsx';
 
@@ -90,7 +95,9 @@ export default function StudentDispatchView() {
   const [selectedDate, setSelectedDate] = useState<string>(getTomorrowString());
   const [selectedLineId, setSelectedLineId] = useState<'line-mit-ghamr' | 'line-mit-elamel'>('line-mit-ghamr');
   const [selectedSlot, setSelectedSlot] = useState<string>('06:30 ص');
-  const [activeMainTab, setActiveMainTab] = useState<'dispatch' | 'all_students' | 'sheet_connect'>('dispatch');
+  const [activeMainTab, setActiveMainTab] = useState<
+    'dispatch' | 'all_students' | 'sheet_connect' | 'statement'
+  >('dispatch');
 
   // Core Data
   const [settings, setSettings] = useState<StudentDispatchSettings>(() => getDispatchSettings());
@@ -118,6 +125,18 @@ export default function StudentDispatchView() {
   // The ledger. Money lives in Supabase, never on this device, so a failed
   // read or write is shown as it is instead of being hidden behind a local copy.
   const [ledgerError, setLedgerError] = useState<string | null>(null);
+
+  // Hisham's statement: the period he picks, read from the ledger and from the
+  // app's own driver expenses, then printed with the page built off his PDF.
+  const [statementFrom, setStatementFrom] = useState<string>(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 6);
+    return toLocalDateString(d);
+  });
+  const [statementTo, setStatementTo] = useState<string>(() => toLocalDateString(new Date()));
+  const [statementInput, setStatementInput] = useState<HishamStatementInput | null>(null);
+  const [statementError, setStatementError] = useState<string | null>(null);
+  const [isBuildingStatement, setIsBuildingStatement] = useState<boolean>(false);
   const [isLedgerLoading, setIsLedgerLoading] = useState<boolean>(false);
 
   const setField = <K extends keyof StudentForm>(key: K, value: StudentForm[K]) =>
@@ -143,6 +162,9 @@ export default function StudentDispatchView() {
       owing,
     };
   }, [registrations]);
+
+  // One line per collector, like the header strip on each of his sheets.
+  const collectorRows = useMemo(() => summarizeByCollector(registrations), [registrations]);
 
   // Search in all students tab
   const [searchTerm, setSearchTerm] = useState<string>('');
@@ -605,6 +627,31 @@ export default function StudentDispatchView() {
     saveStoredBusTrips(selectedDate, updatedBuses);
   };
 
+  // Read the period and hold it ready to print. Nothing is printed until he asks.
+  const handleBuildStatement = async () => {
+    setIsBuildingStatement(true);
+    setStatementError(null);
+    try {
+      const [subs, expenses] = await Promise.all([
+        getStudentSubscriptions({ from: statementFrom, to: statementTo }),
+        getStatementExpenses(statementFrom, statementTo),
+      ]);
+      setStatementInput({
+        startDate: statementFrom,
+        endDate: statementTo,
+        subscriptions: subs,
+        expenseDays: expenses.days,
+      });
+    } catch (err: any) {
+      setStatementInput(null);
+      setStatementError(err?.message || 'مش قادر أقرا الفترة دي.');
+    } finally {
+      setIsBuildingStatement(false);
+    }
+  };
+
+  const statementNumbers = statementInput ? buildHishamStatementNumbers(statementInput) : null;
+
   // Export Excel
   const handleExportExcel = () => {
     if (registrations.length === 0) {
@@ -717,6 +764,17 @@ export default function StudentDispatchView() {
             }`}
           >
             كشف الطلاب ({registrations.length})
+          </button>
+
+          <button
+            onClick={() => setActiveMainTab('statement')}
+            className={`py-3 px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
+              activeMainTab === 'statement'
+                ? 'border-slate-900 text-slate-950 font-black'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            كشف حساب هشام
           </button>
 
           <button
@@ -1101,6 +1159,39 @@ export default function StudentDispatchView() {
             </div>
           </div>
 
+          {collectorRows.length > 0 && (
+            <div className="overflow-x-auto border border-slate-200 rounded-lg">
+              <table className="w-full text-right text-xs">
+                <thead className="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold">
+                  <tr>
+                    <th className="py-1.5 px-2">المحصّل</th>
+                    <th className="py-1.5 px-2 text-center">عدد الاشتراكات</th>
+                    <th className="py-1.5 px-2 text-center">إجمالي الاشتراكات</th>
+                    <th className="py-1.5 px-2 text-center">المتحصّل</th>
+                    <th className="py-1.5 px-2 text-center">الباقي</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {collectorRows.map((row) => (
+                    <tr key={row.name} className="hover:bg-slate-50">
+                      <td className="py-1.5 px-2 font-bold text-slate-900">{row.name}</td>
+                      <td className="py-1.5 px-2 text-center font-mono text-slate-600">{row.count}</td>
+                      <td className="py-1.5 px-2 text-center font-mono text-slate-700">
+                        {moneyText(row.price)}
+                      </td>
+                      <td className="py-1.5 px-2 text-center font-mono text-emerald-700">
+                        {moneyText(row.paid)}
+                      </td>
+                      <td className="py-1.5 px-2 text-center font-mono font-bold text-amber-700">
+                        {moneyText(row.remaining)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
           <div className="overflow-x-auto border border-slate-200 rounded-lg">
             <table className="w-full text-right text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">
@@ -1225,6 +1316,99 @@ export default function StudentDispatchView() {
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+
+      {/* ===================== TAB: HISHAM'S STATEMENT ===================== */}
+      {activeMainTab === 'statement' && (
+        <div className="bg-white rounded-xl p-4 border border-slate-200 space-y-3 max-w-3xl">
+          <h2 className="text-sm font-extrabold text-slate-900">كشف حساب هشام</h2>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            الاشتراكات من كشف الاشتراكات، والمصاريف من مصاريف السائقين المسجلة في البرنامج،
+            لنفس الفترة. الأرقام تتقرا الأول وتتطبع بعد كده.
+          </p>
+
+          <div className="flex flex-wrap items-end gap-2">
+            <div>
+              <label className="block font-bold text-slate-700 mb-1 text-xs">من تاريخ:</label>
+              <input
+                type="date"
+                value={statementFrom}
+                onChange={(e) => {
+                  setStatementFrom(e.target.value);
+                  setStatementInput(null);
+                }}
+                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-bold text-xs"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 mb-1 text-xs">إلى تاريخ:</label>
+              <input
+                type="date"
+                value={statementTo}
+                onChange={(e) => {
+                  setStatementTo(e.target.value);
+                  setStatementInput(null);
+                }}
+                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg outline-none font-bold text-xs"
+              />
+            </div>
+            <button
+              onClick={handleBuildStatement}
+              disabled={isBuildingStatement}
+              className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold disabled:opacity-50"
+            >
+              {isBuildingStatement ? 'جاري القراءة...' : 'اقرأ الفترة'}
+            </button>
+            <button
+              onClick={() => statementInput && printHishamStatement(statementInput)}
+              disabled={!statementInput}
+              className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-lg text-xs font-bold border border-slate-300 disabled:opacity-40"
+            >
+              طباعة الكشف
+            </button>
+          </div>
+
+          {statementError && (
+            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs font-bold text-rose-800">
+              {statementError}
+            </div>
+          )}
+
+          {statementNumbers && (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                <div className="text-2xs font-bold text-slate-500">عدد الاشتراكات</div>
+                <div className="text-sm font-black text-slate-900">{statementNumbers.subscriptionLines.length}</div>
+              </div>
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
+                <div className="text-2xs font-bold text-emerald-700">إجمالي الاشتراكات</div>
+                <div className="text-sm font-black text-emerald-900">
+                  {statementMoney(statementNumbers.subscriptionsTotal)}
+                </div>
+              </div>
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2">
+                <div className="text-2xs font-bold text-rose-700">إجمالي المصاريف</div>
+                <div className="text-sm font-black text-rose-900">
+                  {statementMoney(statementNumbers.expensesTotal)}
+                </div>
+              </div>
+              <div className="rounded-lg border border-slate-300 bg-white px-3 py-2">
+                <div className="text-2xs font-bold text-slate-500">
+                  {statementNumbers.remainingWithHisham >= 0 ? 'الباقي مع هشام' : 'المطلوب لهشام'}
+                </div>
+                <div className="text-sm font-black text-red-700">
+                  {statementMoney(Math.abs(statementNumbers.remainingWithHisham))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {!statementNumbers && !statementError && (
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-500 font-medium">
+              اختار الفترة واضغط «اقرأ الفترة» تشوف الأرقام قبل الطباعة.
+            </div>
+          )}
         </div>
       )}
 
