@@ -32,7 +32,9 @@ import {
   SUBSCRIPTION_STATUS_LABEL,
   summarizeByCollector,
   subscriptionToRegistration,
+  buildRemainingReport,
 } from '../services/studentDispatchService';
+import type { CollectorSummary, RemainingRow } from '../services/studentDispatchService';
 import { printDriverSheets, PrintableBusSheet } from '../utils/printDriverSheet';
 import { getHishamStatementExpenses } from '../services/statementData';
 import type { DuplicateExpense, ExpenseBreakdownItem, FuelStationAccount } from '../services/statementData';
@@ -98,7 +100,7 @@ export default function StudentDispatchView() {
   const [selectedLineId, setSelectedLineId] = useState<'line-mit-ghamr' | 'line-mit-elamel'>('line-mit-ghamr');
   const [selectedSlot, setSelectedSlot] = useState<string>('06:30 ص');
   const [activeMainTab, setActiveMainTab] = useState<
-    'dispatch' | 'all_students' | 'sheet_connect' | 'statement'
+    'dispatch' | 'all_students' | 'sheet_connect' | 'statement' | 'remaining'
   >('dispatch');
 
   // Core Data
@@ -140,6 +142,83 @@ export default function StudentDispatchView() {
   const [expenseBreakdown, setExpenseBreakdown] = useState<ExpenseBreakdownItem[]>([]);
   const [statementDuplicates, setStatementDuplicates] = useState<DuplicateExpense[]>([]);
   const [statementFuelStation, setStatementFuelStation] = useState<FuelStationAccount>(emptyFuelStationAccount());
+  const [remainingAsOf, setRemainingAsOf] = useState<string>(getTodayString());
+  const [remainingCollector, setRemainingCollector] = useState<string>('');
+  const [remainingRows, setRemainingRows] = useState<RemainingRow[]>([]);
+  const [remainingAllRows, setRemainingAllRows] = useState<RemainingRow[]>([]);
+  const [remainingCollectors, setRemainingCollectors] = useState<CollectorSummary[]>([]);
+  const [remainingTotals, setRemainingTotals] = useState({ count: 0, price: 0, paid: 0, remaining: 0 });
+  const [remainingError, setRemainingError] = useState<string>('');
+  const [isRemainingLoading, setIsRemainingLoading] = useState<boolean>(false);
+  const [remainingLoaded, setRemainingLoaded] = useState<boolean>(false);
+
+  /** Reads what is still owed up to the chosen day, from the subscriptions themselves. */
+  const loadRemaining = async (asOf: string, collector: string) => {
+    setIsRemainingLoading(true);
+    setRemainingError('');
+    try {
+      const subs = await getStudentSubscriptions({ to: asOf });
+      const registrations = subs.map((row) => subscriptionToRegistration(row, settings));
+      const all = buildRemainingReport(registrations, asOf, '');
+      const shown = collector ? buildRemainingReport(registrations, asOf, collector) : all;
+      setRemainingAllRows(all.rows);
+      setRemainingRows(shown.rows);
+      setRemainingCollectors(all.collectors);
+      setRemainingTotals(shown.totals);
+      setRemainingLoaded(true);
+    } catch (err: any) {
+      setRemainingRows([]);
+      setRemainingAllRows([]);
+      setRemainingCollectors([]);
+      setRemainingTotals({ count: 0, price: 0, paid: 0, remaining: 0 });
+      setRemainingLoaded(false);
+      setRemainingError(err?.message || 'مش قادر أقرا البواقي.');
+    } finally {
+      setIsRemainingLoading(false);
+    }
+  };
+
+  /** One file, either for everyone or for the collector picked above. */
+  const exportRemaining = (scope: 'all' | 'collector') => {
+    const source = scope === 'all' ? remainingAllRows : remainingRows;
+    if (source.length === 0) {
+      setRemainingError('مفيش بواقي تتصدّر للاختيار ده.');
+      return;
+    }
+    const sheetRows = source.map((row, index) => ({
+      'م': index + 1,
+      'الطالب': row.name,
+      'رقم الطالب': row.number,
+      'الموبايل': row.phone,
+      'البلد': row.town,
+      'الجامعة': row.university,
+      'تاريخ الاشتراك': row.date,
+      'الاشتراك': row.price,
+      'المدفوع': row.paid,
+      'الباقي': row.remaining,
+      'المحصّل': row.collectedBy,
+    }));
+    const total = source.reduce((sum, row) => sum + row.remaining, 0);
+    sheetRows.push({
+      'م': '' as any,
+      'الطالب': 'الإجمالي',
+      'رقم الطالب': '',
+      'الموبايل': '',
+      'البلد': '',
+      'الجامعة': '',
+      'تاريخ الاشتراك': '',
+      'الاشتراك': source.reduce((sum, row) => sum + row.price, 0),
+      'المدفوع': source.reduce((sum, row) => sum + row.paid, 0),
+      'الباقي': Math.round(total * 100) / 100,
+      'المحصّل': '',
+    });
+    const ws = XLSX.utils.json_to_sheet(sheetRows);
+    const wb = XLSX.utils.book_new();
+    const sheetName = scope === 'all' ? 'بواقي كل الطلبة' : `بواقي ${remainingCollector || 'محصّل'}`.slice(0, 31);
+    XLSX.utils.book_append_sheet(wb, ws, sheetName);
+    const suffix = scope === 'all' ? 'كل_الطلبة' : (remainingCollector || 'محصل').replace(/\s+/g, '_');
+    XLSX.writeFile(wb, `بواقي_${suffix}_${remainingAsOf}.xlsx`);
+  };
   const [statementError, setStatementError] = useState<string | null>(null);
   const [isBuildingStatement, setIsBuildingStatement] = useState<boolean>(false);
   const [isLedgerLoading, setIsLedgerLoading] = useState<boolean>(false);
@@ -786,6 +865,17 @@ export default function StudentDispatchView() {
             }`}
           >
             كشف حساب هشام
+          </button>
+
+          <button
+            onClick={() => setActiveMainTab('remaining')}
+            className={`py-3 px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
+              activeMainTab === 'remaining'
+                ? 'border-slate-900 text-slate-950 font-black'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            كشف البواقي
           </button>
 
           <button
@@ -1487,6 +1577,188 @@ export default function StudentDispatchView() {
       )}
 
       {/* ===================== TAB 3: CONNECT GOOGLE SHEET ===================== */}
+      {activeMainTab === 'remaining' && (
+        <div className="bg-white rounded-xl p-4 border border-slate-200 space-y-3">
+          <div>
+            <h3 className="text-sm font-black text-slate-900">كشف البواقي</h3>
+            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+              الباقي على كل طالب لغاية اليوم اللي تختاره، من كشف الاشتراكات نفسه. الطالب اللي دفع كامل مش بيظهر
+              هنا. تقدر تصدّر الكشف لكل الطلبة مرة واحدة، أو لمحصّل واحد بس.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-end gap-3">
+            <div>
+              <label className="block text-2xs font-bold text-slate-500 mb-1">الباقي لغاية تاريخ</label>
+              <input
+                type="date"
+                value={remainingAsOf}
+                onChange={(e) => setRemainingAsOf(e.target.value)}
+                className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-2xs font-bold text-slate-500 mb-1">المحصّل</label>
+              <select
+                value={remainingCollector}
+                onChange={(e) => setRemainingCollector(e.target.value)}
+                className="w-44 shrink-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium outline-none"
+              >
+                <option value="">كل الطلبة</option>
+                {remainingCollectors.map((collector) => (
+                  <option key={collector.name} value={collector.name}>
+                    {collector.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button
+              type="button"
+              onClick={() => void loadRemaining(remainingAsOf, remainingCollector)}
+              disabled={isRemainingLoading}
+              className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold disabled:opacity-60"
+            >
+              {isRemainingLoading ? 'بيقرا…' : 'اعرض البواقي'}
+            </button>
+            <button
+              type="button"
+              onClick={() => exportRemaining('all')}
+              disabled={remainingAllRows.length === 0}
+              className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold disabled:opacity-40"
+            >
+              تصدير كل الطلبة
+            </button>
+            <button
+              type="button"
+              onClick={() => exportRemaining('collector')}
+              disabled={!remainingCollector || remainingRows.length === 0}
+              className="px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 rounded-lg text-xs font-bold disabled:opacity-40"
+            >
+              تصدير للمحصّل
+            </button>
+          </div>
+
+          {remainingError && (
+            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs font-bold text-rose-800">
+              {remainingError}
+            </div>
+          )}
+
+          {remainingLoaded && (
+            <>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                  <div className="text-2xs font-bold text-slate-500">عليهم باقي</div>
+                  <div className="text-sm font-black text-slate-900">{remainingTotals.count}</div>
+                </div>
+                <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                  <div className="text-2xs font-bold text-slate-500">إجمالي الاشتراكات</div>
+                  <div className="text-sm font-black text-slate-900">{moneyText(remainingTotals.price)}</div>
+                </div>
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
+                  <div className="text-2xs font-bold text-emerald-700">المدفوع منهم</div>
+                  <div className="text-sm font-black text-emerald-900">{moneyText(remainingTotals.paid)}</div>
+                </div>
+                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
+                  <div className="text-2xs font-bold text-amber-700">الباقي</div>
+                  <div className="text-sm font-black text-amber-900">{moneyText(remainingTotals.remaining)}</div>
+                </div>
+              </div>
+
+              {remainingCollectors.length > 1 && (
+                <div className="overflow-x-auto border border-slate-200 rounded-lg">
+                  <table className="w-full text-right text-xs">
+                    <thead className="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold">
+                      <tr>
+                        <th className="py-1.5 px-2">المحصّل</th>
+                        <th className="py-1.5 px-2 text-center">عدد الطلبة</th>
+                        <th className="py-1.5 px-2 text-center">الاشتراكات</th>
+                        <th className="py-1.5 px-2 text-center">المدفوع</th>
+                        <th className="py-1.5 px-2 text-center">الباقي</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {remainingCollectors.map((collector) => (
+                        <tr
+                          key={collector.name}
+                          className={`hover:bg-slate-50 cursor-pointer ${
+                            remainingCollector === collector.name ? 'bg-amber-50' : ''
+                          }`}
+                          onClick={() => {
+                            setRemainingCollector(collector.name);
+                            void loadRemaining(remainingAsOf, collector.name);
+                          }}
+                        >
+                          <td className="py-1.5 px-2 font-bold text-slate-900">{collector.name}</td>
+                          <td className="py-1.5 px-2 text-center font-mono text-slate-600">{collector.count}</td>
+                          <td className="py-1.5 px-2 text-center font-mono text-slate-700">{moneyText(collector.price)}</td>
+                          <td className="py-1.5 px-2 text-center font-mono text-emerald-700">{moneyText(collector.paid)}</td>
+                          <td className="py-1.5 px-2 text-center font-mono font-bold text-amber-700">
+                            {moneyText(collector.remaining)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {remainingRows.length === 0 ? (
+                <p className="text-xs text-slate-500 font-bold">مفيش بواقي في الفترة دي.</p>
+              ) : (
+                <div className="overflow-x-auto border border-slate-200 rounded-lg">
+                  <table className="w-full text-right text-xs">
+                    <thead className="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold">
+                      <tr>
+                        <th className="py-1.5 px-2">م</th>
+                        <th className="py-1.5 px-2">الطالب</th>
+                        <th className="py-1.5 px-2">الموبايل</th>
+                        <th className="py-1.5 px-2">البلد</th>
+                        <th className="py-1.5 px-2">الجامعة</th>
+                        <th className="py-1.5 px-2 text-center">التاريخ</th>
+                        <th className="py-1.5 px-2 text-center">الاشتراك</th>
+                        <th className="py-1.5 px-2 text-center">المدفوع</th>
+                        <th className="py-1.5 px-2 text-center">الباقي</th>
+                        <th className="py-1.5 px-2">المحصّل</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {remainingRows.map((row, index) => (
+                        <tr key={row.id} className="hover:bg-slate-50">
+                          <td className="py-1.5 px-2 font-mono text-slate-400">{index + 1}</td>
+                          <td className="py-1.5 px-2 font-bold text-slate-900">{row.name}</td>
+                          <td className="py-1.5 px-2 font-mono text-slate-600">{row.phone}</td>
+                          <td className="py-1.5 px-2 text-slate-600">{row.town}</td>
+                          <td className="py-1.5 px-2 text-slate-600">{row.university}</td>
+                          <td className="py-1.5 px-2 text-center font-mono text-slate-600">{dmy(row.date)}</td>
+                          <td className="py-1.5 px-2 text-center font-mono text-slate-700">{moneyText(row.price)}</td>
+                          <td className="py-1.5 px-2 text-center font-mono text-emerald-700">{moneyText(row.paid)}</td>
+                          <td className="py-1.5 px-2 text-center font-mono font-bold text-amber-700">
+                            {moneyText(row.remaining)}
+                          </td>
+                          <td className="py-1.5 px-2 text-slate-600">{row.collectedBy}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot className="bg-slate-50 border-t border-slate-200 font-black text-slate-900">
+                      <tr>
+                        <td className="py-1.5 px-2" colSpan={6}>
+                          الإجمالي ({remainingTotals.count} طالب)
+                        </td>
+                        <td className="py-1.5 px-2 text-center font-mono">{moneyText(remainingTotals.price)}</td>
+                        <td className="py-1.5 px-2 text-center font-mono text-emerald-800">{moneyText(remainingTotals.paid)}</td>
+                        <td className="py-1.5 px-2 text-center font-mono text-amber-800">{moneyText(remainingTotals.remaining)}</td>
+                        <td className="py-1.5 px-2"></td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
       {activeMainTab === 'sheet_connect' && (
         <div className="bg-white rounded-xl p-5 border border-slate-200 space-y-4 max-w-2xl">
           <h2 className="text-sm font-extrabold text-slate-900">ربط استمارة الردود في Google Sheet</h2>

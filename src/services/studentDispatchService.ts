@@ -430,6 +430,95 @@ export interface CollectorSummary {
   remaining: number;
 }
 
+export interface RemainingRow {
+  id: string;
+  name: string;
+  number: string;
+  phone: string;
+  town: string;
+  university: string;
+  date: string;
+  price: number;
+  paid: number;
+  remaining: number;
+  collectedBy: string;
+}
+
+export interface RemainingReport {
+  rows: RemainingRow[];
+  totals: { count: number; price: number; paid: number; remaining: number };
+  /** Every collector with money still on him, before any collector filter. */
+  collectors: CollectorSummary[];
+}
+
+/**
+ * What is still owed as of a day: one line per subscription that has money left
+ * on it. A subscription dated after that day is not in it yet, and one that is
+ * fully paid (or overpaid) is not owed anything, so it is not a باقي.
+ */
+export function buildRemainingReport(
+  rows: StudentRegistration[],
+  asOfDate: string,
+  collector?: string
+): RemainingReport {
+  const wanted = String(collector ?? '').trim();
+  const owing: RemainingRow[] = [];
+
+  for (const row of rows) {
+    const date = String(row.date ?? '').slice(0, 10);
+    if (asOfDate && date && date > asOfDate) continue;
+    const price = Number(row.price) || 0;
+    const paid = Number(row.paid) || 0;
+    const remaining = row.remaining ?? subscriptionRemaining(price, paid);
+    if (!(remaining > 0)) continue;
+    owing.push({
+      id: row.id,
+      name: String(row.studentName ?? '').trim(),
+      number: String(row.studentNumber ?? '').trim(),
+      phone: String(row.phone ?? '').trim(),
+      town: String(row.station ?? '').trim(),
+      university: String(row.university ?? '').trim(),
+      date,
+      price,
+      paid,
+      remaining: Math.round(remaining * 100) / 100,
+      collectedBy: String(row.collectedBy ?? '').trim() || 'غير محدد',
+    });
+  }
+
+  const byCollector = new Map<string, CollectorSummary>();
+  for (const row of owing) {
+    const item = byCollector.get(row.collectedBy) || { name: row.collectedBy, count: 0, price: 0, paid: 0, remaining: 0 };
+    item.count += 1;
+    item.price += row.price;
+    item.paid += row.paid;
+    item.remaining += row.remaining;
+    byCollector.set(row.collectedBy, item);
+  }
+  const collectors = Array.from(byCollector.values())
+    .map((item) => ({
+      ...item,
+      price: Math.round(item.price * 100) / 100,
+      paid: Math.round(item.paid * 100) / 100,
+      remaining: Math.round(item.remaining * 100) / 100,
+    }))
+    .sort((a, b) => b.remaining - a.remaining || a.name.localeCompare(b.name));
+
+  const rows2 = wanted ? owing.filter((row) => row.collectedBy === wanted) : owing;
+  rows2.sort((a, b) => b.remaining - a.remaining || a.name.localeCompare(b.name));
+
+  return {
+    rows: rows2,
+    totals: {
+      count: rows2.length,
+      price: Math.round(rows2.reduce((sum, row) => sum + row.price, 0) * 100) / 100,
+      paid: Math.round(rows2.reduce((sum, row) => sum + row.paid, 0) * 100) / 100,
+      remaining: Math.round(rows2.reduce((sum, row) => sum + row.remaining, 0) * 100) / 100,
+    },
+    collectors,
+  };
+}
+
 /** One line per collector, the way each of his sheets has its own header strip. */
 export function summarizeByCollector(rows: StudentRegistration[]): CollectorSummary[] {
   const map = new Map<string, CollectorSummary>();
