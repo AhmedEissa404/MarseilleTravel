@@ -55,6 +55,10 @@ import {
   groupSavedWeeksByRange,
   formatDateRangeLabel,
   deleteWeekFromArchive,
+  getDeletedWeeksArchive,
+  restoreWeekFromArchive,
+  deleteExternalWeeklySettlementFromSupabase,
+  DeletedWeekArchiveItem,
   createNewEmptyWeek,
   getMarsiliaCarsFromData,
   setMarsiliaCarsInData,
@@ -95,6 +99,9 @@ export default function ExternalWeeklySettlementView() {
 
   // Archive & Week Switcher state
   const [savedWeeks, setSavedWeeks] = useState<SavedWeekArchiveItem[]>(() => getSavedWeeksArchive());
+  const [deletedWeeks, setDeletedWeeks] = useState<DeletedWeekArchiveItem[]>(() => getDeletedWeeksArchive());
+  const [showDeletedWeeks, setShowDeletedWeeks] = useState(false);
+  const [isDeletingTarget, setIsDeletingTarget] = useState(false);
   const [selectedWeekId, setSelectedWeekId] = useState<string>('current');
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [selectedConsolidatedWeekIds, setSelectedConsolidatedWeekIds] = useState<string[]>([]);
@@ -157,10 +164,12 @@ export default function ExternalWeeklySettlementView() {
         setSavedWeeks(allRemote);
       }
     });
+    setDeletedWeeks(getDeletedWeeksArchive());
 
     const handleExternalChanged = () => {
       setData(getStoredDynamicExternalWeeklyData());
       setSavedWeeks(getSavedWeeksArchive());
+      setDeletedWeeks(getDeletedWeeksArchive());
     };
     // Someone else saved this week after it was opened here. The save was
     // refused so their work survives; say so and let him choose.
@@ -802,7 +811,7 @@ export default function ExternalWeeklySettlementView() {
   };
 
   // Delete modal executor
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (!deleteItemTarget) return;
     const { type, id, ownerId } = deleteItemTarget;
 
@@ -822,11 +831,38 @@ export default function ExternalWeeklySettlementView() {
     } else if (type === 'expense' || type === 'meeting') {
       handleDeleteMatrixRow(id);
     } else if (type === 'archive') {
-      deleteWeekFromArchive(id);
+      const label = formatDateRangeLabel(
+        savedWeeks.find((w) => w.id === id)?.startDate,
+        savedWeeks.find((w) => w.id === id)?.endDate
+      );
+      const removed = deleteWeekFromArchive(id);
       setSavedWeeks(getSavedWeeksArchive());
+      setDeletedWeeks(getDeletedWeeksArchive());
+      if (selectedWeekId === id) handleSelectArchivedWeek('current');
+      if (removed) {
+        setIsDeletingTarget(true);
+        const cloud = await deleteExternalWeeklySettlementFromSupabase(id);
+        setIsDeletingTarget(false);
+        setNewWeekToast(
+          `اتحذف أسبوع ${label || deleteItemTarget.title} من الأرشيف. ${cloud.message}. تقدر ترجّعه من «الأسابيع المحذوفة».`
+        );
+        setTimeout(() => setNewWeekToast(null), 6000);
+      }
     }
 
     setDeleteItemTarget(null);
+  };
+
+  const handleRestoreWeek = (weekId: string) => {
+    const target = deletedWeeks.find((w) => w.id === weekId);
+    if (!restoreWeekFromArchive(weekId)) return;
+    setSavedWeeks(getSavedWeeksArchive());
+    setDeletedWeeks(getDeletedWeeksArchive());
+    if (target?.data) {
+      saveDynamicExternalWeeklyDataToSupabase(target.data, weekId, { force: true }).catch(() => {});
+    }
+    setNewWeekToast('الأسبوع رجع للأرشيف.');
+    setTimeout(() => setNewWeekToast(null), 4000);
   };
 
   return (
@@ -977,25 +1013,73 @@ export default function ExternalWeeklySettlementView() {
             <div className="flex flex-wrap gap-1.5">
               {savedWeekGroups.map((w) => {
                 const isActive = selectedWeekId === w.id;
+                const weekLabel = formatDateRangeLabel(w.startDate, w.endDate) || w.period || 'الأسبوع';
                 return (
-                  <button
+                  <div
                     key={w.id}
-                    type="button"
-                    onClick={() => handleSelectArchivedWeek(w.id)}
-                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer flex flex-col items-start gap-0.5 ${
-                      isActive
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100'
+                    className={`relative rounded-lg border transition ${
+                      isActive ? 'border-slate-900' : 'border-slate-200'
                     }`}
                   >
-                    <span className="font-black">{formatDateRangeLabel(w.startDate, w.endDate) || w.period}</span>
-                    <span className={isActive ? 'text-white/70' : 'text-slate-500'}>
-                      {toArabicDigits(w.totalCars)} سيارة · {formatCurrency(w.grandTotal)}
-                    </span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectArchivedWeek(w.id)}
+                      className={`px-3 py-1.5 pl-7 rounded-lg text-[11px] font-bold cursor-pointer flex flex-col items-start gap-0.5 ${
+                        isActive
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-slate-50 text-slate-800 hover:bg-slate-100'
+                      }`}
+                    >
+                      <span className="font-black">{weekLabel}</span>
+                      <span className={isActive ? 'text-white/70' : 'text-slate-500'}>
+                        {toArabicDigits(w.totalCars)} سيارة · {formatCurrency(w.grandTotal)}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDeleteItemTarget({ type: 'archive', id: w.id, title: weekLabel })
+                      }
+                      aria-label="حذف الأسبوع من الأرشيف"
+                      title="حذف الأسبوع من الأرشيف"
+                      className={`absolute top-1 left-1 p-0.5 rounded-md cursor-pointer transition ${
+                        isActive
+                          ? 'text-white/70 hover:text-white hover:bg-white/10'
+                          : 'text-slate-400 hover:text-rose-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
                 );
               })}
             </div>
+
+            {deletedWeeks.length > 0 && (
+              <div className="pt-2 border-t border-slate-200/70 space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShowDeletedWeeks((v) => !v)}
+                  className="text-[11px] font-bold text-slate-600 hover:text-slate-900 cursor-pointer"
+                >
+                  الأسابيع المحذوفة ({toArabicDigits(deletedWeeks.length)})
+                </button>
+                {showDeletedWeeks && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {deletedWeeks.map((w) => (
+                      <button
+                        key={w.id}
+                        type="button"
+                        onClick={() => handleRestoreWeek(w.id)}
+                        className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                      >
+                        استرجاع {formatDateRangeLabel(w.startDate, w.endDate) || w.period}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -3161,11 +3245,15 @@ export default function ExternalWeeklySettlementView() {
       {deleteItemTarget && (
         <ConfirmModal
           isOpen={true}
-          title="تأكيد الحذف"
-          message={`هل أنت متأكد من حذف ${deleteItemTarget.title}؟`}
-          confirmText="حذف"
+          title={deleteItemTarget.type === 'archive' ? 'حذف الأسبوع من الأرشيف' : 'تأكيد الحذف'}
+          message={
+            deleteItemTarget.type === 'archive'
+              ? `هيتحذف أسبوع ${deleteItemTarget.title} من الأرشيف ومن السحابة. الأسبوع الحالي مش هيتأثر، وتقدر ترجّعه من «الأسابيع المحذوفة».`
+              : `هل أنت متأكد من حذف ${deleteItemTarget.title}؟`
+          }
+          confirmText={isDeletingTarget ? 'جارِ الحذف...' : 'حذف'}
           cancelText="تراجع"
-          isDeleting={true}
+          isDeleting={isDeletingTarget}
           onConfirm={handleConfirmDelete}
           onCancel={() => setDeleteItemTarget(null)}
         />

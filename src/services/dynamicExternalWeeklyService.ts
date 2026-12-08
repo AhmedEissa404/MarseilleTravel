@@ -46,6 +46,9 @@ export function rememberWeekBaseStamp(weekId: string, stamp?: string | null): vo
 
 export const STORAGE_DYNAMIC_EXTERNAL_KEY = 'marsilia_dynamic_external_weekly_v2';
 export const STORAGE_EXTERNAL_ARCHIVE_KEY = 'marsilia_external_saved_weeks';
+// A deleted week is kept here for a while instead of being dropped, so the
+// delete can be undone and a cloud sync cannot bring it back on its own.
+export const STORAGE_EXTERNAL_ARCHIVE_TRASH_KEY = 'marsilia_external_deleted_weeks';
 
 export const DEFAULT_WEEK_DAYS: DayDefinition[] = [
   { key: 'sat', dayName: 'السبت', dateLabel: '', fullDate: 'السبت' },
@@ -771,7 +774,8 @@ export async function fetchAllExternalWeeklySettlementsFromSupabase(): Promise<S
         }
       });
 
-      const merged = Array.from(existingMap.values());
+      const deletedIds = getDeletedWeekIds();
+      const merged = Array.from(existingMap.values()).filter((w) => !deletedIds.has(w.id));
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem(STORAGE_EXTERNAL_ARCHIVE_KEY, JSON.stringify(merged));
         window.dispatchEvent(new CustomEvent('marsilia-external-archive-changed'));
@@ -830,20 +834,106 @@ export async function saveCurrentWeekToArchive(
   }
 }
 
+export interface DeletedWeekArchiveItem extends SavedWeekArchiveItem {
+  deletedAt: string;
+}
+
 /**
- * Deletes a saved week from the archive
+ * Weeks that were removed from the archive. They stay here so a delete can be
+ * undone, and so a cloud sync does not quietly bring the week back.
+ */
+export function getDeletedWeeksArchive(): DeletedWeekArchiveItem[] {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem(STORAGE_EXTERNAL_ARCHIVE_TRASH_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    }
+  } catch (err) {
+    console.warn('Failed to read deleted weeks archive:', err);
+  }
+  return [];
+}
+
+/** Ids that must not be merged back from the cloud after a local delete. */
+export function getDeletedWeekIds(): Set<string> {
+  return new Set(getDeletedWeeksArchive().map((w) => w.id));
+}
+
+/**
+ * Deletes a saved week from the archive. The week is moved to the deleted list
+ * first, so it can be restored, and the active week can never be deleted here.
  */
 export function deleteWeekFromArchive(weekId: string): boolean {
+  if (!weekId || weekId === 'current' || weekId === 'current_week') return false;
   try {
+    if (typeof localStorage === 'undefined') return false;
     const existing = getSavedWeeksArchive();
-    const updated = existing.filter((w) => w.id !== weekId);
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(STORAGE_EXTERNAL_ARCHIVE_KEY, JSON.stringify(updated));
-      window.dispatchEvent(new CustomEvent('marsilia-external-archive-changed'));
+    const target = existing.find((w) => w.id === weekId);
+    const remaining = existing.filter((w) => w.id !== weekId);
+
+    if (target) {
+      const entry: DeletedWeekArchiveItem = { ...target, deletedAt: new Date().toISOString() };
+      const trash = getDeletedWeeksArchive().filter((w) => w.id !== weekId);
+      localStorage.setItem(
+        STORAGE_EXTERNAL_ARCHIVE_TRASH_KEY,
+        JSON.stringify([entry, ...trash].slice(0, 30))
+      );
     }
+
+    localStorage.setItem(STORAGE_EXTERNAL_ARCHIVE_KEY, JSON.stringify(remaining));
+    window.dispatchEvent(new CustomEvent('marsilia-external-archive-changed'));
     return true;
   } catch {
     return false;
+  }
+}
+
+/** Puts a deleted week back in the archive. */
+export function restoreWeekFromArchive(weekId: string): boolean {
+  if (!weekId) return false;
+  try {
+    if (typeof localStorage === 'undefined') return false;
+    const trash = getDeletedWeeksArchive();
+    const target = trash.find((w) => w.id === weekId);
+    if (!target) return false;
+
+    const { deletedAt, ...weekItem } = target;
+    const archive = getSavedWeeksArchive().filter((w) => w.id !== weekId);
+    localStorage.setItem(STORAGE_EXTERNAL_ARCHIVE_KEY, JSON.stringify([weekItem, ...archive]));
+    localStorage.setItem(
+      STORAGE_EXTERNAL_ARCHIVE_TRASH_KEY,
+      JSON.stringify(trash.filter((w) => w.id !== weekId))
+    );
+    window.dispatchEvent(new CustomEvent('marsilia-external-archive-changed'));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Removes the week's row from the cloud as well, so the archive and the cloud
+ * agree. A failure here is reported, never hidden: the local delete already
+ * happened and the week stays in the deleted list.
+ */
+export async function deleteExternalWeeklySettlementFromSupabase(
+  weekId: string
+): Promise<{ success: boolean; message: string }> {
+  const client = getSupabase();
+  if (!isSupabaseConfigured() || !client || isTableMissing('external_weekly_settlements')) {
+    return { success: false, message: 'السحابة مش متاحة، فالحذف على الجهاز بس' };
+  }
+  try {
+    const { error } = await client.from('external_weekly_settlements').delete().eq('id', weekId);
+    if (error) {
+      return { success: false, message: 'السحابة رفضت الحذف، فالحذف على الجهاز بس' };
+    }
+    return { success: true, message: 'واتحذف من السحابة كمان' };
+  } catch {
+    return { success: false, message: 'السحابة مش متاحة، فالحذف على الجهاز بس' };
   }
 }
 
@@ -887,7 +977,15 @@ export function createNewWeekWithPreviousContractors(
   const days = buildWeekDaysFromStartDate(startDateStr);
   const period = generateWeekPeriodTitle(startDateStr);
 
-  const cleanOwners: DynamicExternalOwner[] = (previousData.owners || []).map((o) => ({
+  const looksMarsilia = (name: string, isM?: boolean) => {
+    if (isM) return true;
+    const n = (name || '').trim().toLowerCase();
+    return n.includes('مارسيليا') || n.includes('مرسيليا') || n.includes('marsilia');
+  };
+
+  const cleanOwners: DynamicExternalOwner[] = (previousData.owners || [])
+    .filter((o) => !looksMarsilia(o.ownerName, o.isMarsilia))
+    .map((o) => ({
     id: `owner_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
     ownerName: o.ownerName,
     ratePerDay: o.ratePerDay,
@@ -900,16 +998,42 @@ export function createNewWeekWithPreviousContractors(
       ratePerDay: c.ratePerDay || o.ratePerDay,
       activeDays: [], // Clear attendance for the new week
     })),
-  }));
+    }));
 
-  const cleanMarsilia: DynamicExternalOwner[] = (previousData.marsiliaOwners || []).map((m) => ({
-    ...m,
-    cars: (m.cars || []).map((c) => ({
-      ...c,
-      activeDays: [], // Clear attendance
-      dayNotes: {},
-    })),
-  }));
+  // Marseille keeps the same cars and drivers, with every day left empty: the
+  // days worked belong to the week that just closed, never to the new one.
+  const previousMarsiliaCars: DynamicCar[] = [];
+  const seenMarsiliaCarIds = new Set<string>();
+  const addMarsiliaCars = (owner?: DynamicExternalOwner) => {
+    (owner?.cars || []).forEach((c) => {
+      if (seenMarsiliaCarIds.has(c.id)) return;
+      seenMarsiliaCarIds.add(c.id);
+      previousMarsiliaCars.push(c);
+    });
+  };
+  (previousData.marsiliaOwners || []).forEach(addMarsiliaCars);
+  (previousData.owners || [])
+    .filter((o) => looksMarsilia(o.ownerName, o.isMarsilia))
+    .forEach(addMarsiliaCars);
+
+  const cleanMarsilia: DynamicExternalOwner[] =
+    previousMarsiliaCars.length > 0
+      ? [
+          {
+            id: 'marsilia_fleet_primary',
+            ownerName: 'تشغيل سيارات مارسيليا',
+            isMarsilia: true,
+            ratePerDay: 0,
+            notes: 'تشغيل أسطول سيارات مارسيليا',
+            cars: previousMarsiliaCars.map((c) => ({
+              ...c,
+              id: `car_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+              activeDays: [],
+              dayNotes: {},
+            })),
+          },
+        ]
+      : [];
 
   return {
     id: `week_${Date.now()}`,
@@ -1332,9 +1456,10 @@ export function getMarsiliaCarsFromData(data: DynamicExternalWeeklyData): Dynami
       });
   }
 
-  // If no cars found at all, return the default realistic fleet
+  // If no cars found at all, show the default fleet names with an empty week:
+  // the demo days must never arrive pre-ticked on a fresh week.
   if (cars.length === 0) {
-    return INITIAL_MARSEILLE_FLEET_CARS;
+    return INITIAL_MARSEILLE_FLEET_CARS.map((c) => ({ ...c, activeDays: [], dayNotes: {} }));
   }
 
   return cars;
