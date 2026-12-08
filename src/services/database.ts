@@ -2370,25 +2370,6 @@ export async function getStudentSubscriptions(filters?: {
   from?: string;
   to?: string;
 }): Promise<StudentSubscription[]> {
-  if (import.meta.env.VITE_DEMO_LEDGER === '1') {
-    const names = ['احمد وحيد رشاد', 'سمر عادل عبدالرحمن', 'عمر ابراهيم بدوي', 'كريم السيد علي', 'ريم محمد فاروق', 'شروق إسلام عبدالكريم'];
-    return Array.from({ length: 250 }, (_, i) => ({
-      id: 'd' + i,
-      student_name: names[i % names.length] + ' ' + (i + 1),
-      amount: 2000 + (i % 5) * 500,
-      paid_amount: i % 3 === 0 ? 0 : 1000,
-      date: '2026-12-' + String(3 + (i % 6)).padStart(2, '0'),
-      collected_by: i % 2 === 0 ? 'هشام' : 'محمود',
-      payment_method: 'كاش',
-      student_number: 'S-' + (100 + i),
-      phone: '0100000' + String(1000 + i),
-      university: 'الجامعة',
-      subscription_type: 'شهري',
-      town: 'أجا',
-      time_slot: 'صباح',
-      id_card_delivered: i % 4 === 0,
-    })) as StudentSubscription[];
-  }
   const client = getActiveClient();
   if (!isSupabaseConfigured() || !client) {
     throw new Error(STUDENT_LEDGER_OFFLINE_MESSAGE);
