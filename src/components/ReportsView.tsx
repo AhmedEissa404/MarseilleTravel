@@ -89,6 +89,14 @@ export interface ReportsViewProps {
   initialTab?: AuditTab;
 }
 
+/**
+ * الملخص النهائي (تاب «الملخص النهائي» جوه التقارير).
+ *
+ * متوقف بطلب صاحب الحساب (8 ديسمبر 2026): الكود كله موجود زي ما هو، بس التاب
+ * مش بتظهر في البرنامج ومش بتترسم. لرجوعها: خلي القيمة true.
+ */
+const SHOW_SUMMARY_TAB = false;
+
 export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
   const now = new Date();
   const currentYear = now.getFullYear();
@@ -1651,15 +1659,17 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
             <span> المحفظة </span>
           </button>
 
-          <button
-            onClick={() => setActiveTab('summary')}
-            className={`px-3.5 py-2 rounded-xl font-bold transition cursor-pointer flex items-center gap-1.5 ${activeTab === 'summary'
-              ? 'bg-slate-900 text-white shadow-xs'
-              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-              }`}
-          >
-            <span>الملخص النهائي</span>
-          </button>
+          {SHOW_SUMMARY_TAB && (
+            <button
+              onClick={() => setActiveTab('summary')}
+              className={`px-3.5 py-2 rounded-xl font-bold transition cursor-pointer flex items-center gap-1.5 ${activeTab === 'summary'
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+            >
+              <span>الملخص النهائي</span>
+            </button>
+          )}
         </div>
 
         
@@ -3275,8 +3285,9 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
         </div>
       )}
 
-      {/* TAB 7: SUMMARY AUDIT (الملخص النهائي المبسط - لكل السيارات أو لسيارة محددة) */}
-      {activeTab === 'summary' && (
+      {/* TAB 7: SUMMARY AUDIT (الملخص النهائي المبسط - لكل السيارات أو لسيارة محددة)
+          متوقف: مش بيترسم لأن SHOW_SUMMARY_TAB = false فوق. */}
+      {SHOW_SUMMARY_TAB && activeTab === 'summary' && (
         <div className="space-y-5 select-none" dir="rtl">
           {/* 1. الشريط العلوي واختيار السيارات وأسعار المحروقات */}
           <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-3.5">
