@@ -19,6 +19,7 @@ export type NavSection =
   | 'weekly_settlements'
   | 'external_weekly'
   | 'audit_log'
+  | 'sheet_reconciliation'
   | 'settings';
 
 interface SidebarProps {
@@ -111,6 +112,7 @@ export default function Sidebar({
     // الفواتير والمطالبات موقوفة مؤقتاً
     // { id: 'invoices', label: 'الفواتير والمطالبات' },
     { id: 'reports', label: 'التقارير' },
+    { id: 'sheet_reconciliation', label: 'مطابقة الشيت' },
     { id: 'audit_log', label: 'سجل التعديلات' },
   ];
 

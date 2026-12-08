@@ -70,7 +70,7 @@ export const ACCESS_SECTION_GROUPS: { title: string; sections: AccessSectionDef[
  * ACCESS_SECTION_GROUPS, so the permissions screen never offers them to anyone
  * else, and the database refuses them to anyone else too.
  */
-export const ADMIN_ONLY_SECTION_IDS: string[] = ['audit_log'];
+export const ADMIN_ONLY_SECTION_IDS: string[] = ['audit_log', 'sheet_reconciliation'];
 
 export const ALL_SECTION_IDS: string[] = [
   ...ACCESS_SECTION_GROUPS.reduce<string[]>(
@@ -88,6 +88,7 @@ export function sectionLabel(id: string): string {
   if (id === 'home') return 'الرئيسية';
   if (id === 'invoices') return 'الفواتير';
   if (id === 'audit_log') return 'سجل التعديلات';
+  if (id === 'sheet_reconciliation') return 'مطابقة الشيت';
   return id;
 }
 
