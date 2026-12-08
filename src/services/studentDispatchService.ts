@@ -422,6 +422,39 @@ export function parseStudentRows(
   };
 }
 
+export interface CollectorSummary {
+  name: string;
+  count: number;
+  price: number;
+  paid: number;
+  remaining: number;
+}
+
+/** One line per collector, the way each of his sheets has its own header strip. */
+export function summarizeByCollector(rows: StudentRegistration[]): CollectorSummary[] {
+  const map = new Map<string, CollectorSummary>();
+
+  for (const row of rows) {
+    const name = String(row.collectedBy || '').trim() || 'غير محدد';
+    const item =
+      map.get(name) || { name, count: 0, price: 0, paid: 0, remaining: 0 };
+    item.count += 1;
+    item.price += Number(row.price) || 0;
+    item.paid += Number(row.paid) || 0;
+    item.remaining += row.remaining ?? subscriptionRemaining(row.price, row.paid);
+    map.set(name, item);
+  }
+
+  return Array.from(map.values())
+    .map((item) => ({
+      ...item,
+      price: Math.round(item.price * 100) / 100,
+      paid: Math.round(item.paid * 100) / 100,
+      remaining: Math.round(item.remaining * 100) / 100,
+    }))
+    .sort((a, b) => b.paid - a.paid || a.name.localeCompare(b.name));
+}
+
 /** A ledger row as the dispatch screen reads it. */
 export function subscriptionToRegistration(
   row: StudentSubscription,
