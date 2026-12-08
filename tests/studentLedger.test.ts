@@ -7,6 +7,7 @@ import {
   parseStudentRows,
   registrationToSubscription,
   subscriptionRemaining,
+  subscriptionStatus,
   subscriptionToRegistration,
   DEFAULT_DISPATCH_SETTINGS,
 } from '../src/services/studentDispatchService';
@@ -155,4 +156,13 @@ test('the write payload never carries the computed remainder', () => {
   assert.equal(payload.created_at, undefined, 'the database stamps this one');
   assert.equal(payload.amount, 4000);
   assert.equal(payload.paid_amount, 2500);
+});
+
+test('the status follows the money, and says it in his words', () => {
+  assert.equal(subscriptionStatus(4000, 4000), 'paid');
+  assert.equal(subscriptionStatus(4000, 2500), 'partial');
+  assert.equal(subscriptionStatus(4000, 0), 'unpaid');
+  assert.equal(subscriptionStatus(4000, 4500), 'over');
+  assert.equal(subscriptionStatus(4000, undefined), 'unpaid');
+  assert.equal(subscriptionStatus(0, 0), 'paid', 'a free place is settled, not owing');
 });

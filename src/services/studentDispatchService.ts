@@ -277,6 +277,23 @@ export function subscriptionRemaining(price: unknown, paid: unknown): number {
   return Math.round(((Number.isFinite(a) ? a : 0) - (Number.isFinite(b) ? b : 0)) * 100) / 100;
 }
 
+/** Where a subscription stands, in the words his لوحة التحكم uses. */
+export type SubscriptionStatus = 'paid' | 'partial' | 'unpaid' | 'over';
+
+export function subscriptionStatus(price: unknown, paid: unknown): SubscriptionStatus {
+  const left = subscriptionRemaining(price, paid);
+  if (left < 0) return 'over';
+  if (left === 0) return 'paid';
+  return Number(paid) > 0 ? 'partial' : 'unpaid';
+}
+
+export const SUBSCRIPTION_STATUS_LABEL: Record<SubscriptionStatus, string> = {
+  paid: 'سدد بالكامل',
+  partial: 'عليه باقي',
+  unpaid: 'ما دفعش',
+  over: 'دفع زيادة',
+};
+
 /** A cell from his sheet, as YYYY-MM-DD. Empty when it is not a date we know. */
 export function parseSheetDate(raw: unknown): string {
   if (raw instanceof Date && !Number.isNaN(raw.getTime())) {

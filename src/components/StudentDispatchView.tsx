@@ -28,6 +28,8 @@ import {
   parseMoney,
   registrationToSubscription,
   subscriptionRemaining,
+  subscriptionStatus,
+  SUBSCRIPTION_STATUS_LABEL,
   subscriptionToRegistration,
 } from '../services/studentDispatchService';
 import { printDriverSheets, PrintableBusSheet } from '../utils/printDriverSheet';
@@ -1114,6 +1116,7 @@ export default function StudentDispatchView() {
                   <th className="py-2 px-2 text-center">السعر</th>
                   <th className="py-2 px-2 text-center">المدفوع</th>
                   <th className="py-2 px-2 text-center">الباقي</th>
+                  <th className="py-2 px-2 text-center">الحالة</th>
                   <th className="py-2 px-2">طريقة الدفع</th>
                   <th className="py-2 px-2">المستلم</th>
                   <th className="py-2 px-2 text-center">الكارنيه</th>
@@ -1163,6 +1166,24 @@ export default function StudentDispatchView() {
                         >
                           {moneyText(remaining)}
                         </td>
+                        <td className="py-2 px-2 text-center">
+                          {(() => {
+                            const status = subscriptionStatus(st.price, st.paid);
+                            const tone =
+                              status === 'paid'
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                : status === 'over'
+                                  ? 'bg-sky-50 text-sky-800 border-sky-200'
+                                  : status === 'partial'
+                                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                    : 'bg-rose-50 text-rose-800 border-rose-200';
+                            return (
+                              <span className={`inline-block px-1.5 py-0.5 rounded border text-2xs font-bold whitespace-nowrap ${tone}`}>
+                                {SUBSCRIPTION_STATUS_LABEL[status]}
+                              </span>
+                            );
+                          })()}
+                        </td>
                         <td className="py-2 px-2 text-slate-600">{st.paymentMethod || '-'}</td>
                         <td className="py-2 px-2 text-slate-600">{st.collectedBy || '-'}</td>
                         <td className="py-2 px-2 text-center">
@@ -1196,7 +1217,7 @@ export default function StudentDispatchView() {
                   })}
                 {registrations.length === 0 && !isLedgerLoading && (
                   <tr>
-                    <td colSpan={16} className="py-6 text-center text-slate-400 font-bold">
+                    <td colSpan={17} className="py-6 text-center text-slate-400 font-bold">
                       مفيش اشتراكات مسجلة لسه.
                     </td>
                   </tr>
