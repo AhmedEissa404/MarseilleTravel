@@ -1,4 +1,5 @@
 import { usePager } from '../services/usePager';
+import { findVehicleWithPlate, plateKey } from '../services/duplicates';
 import Pager from './Pager';
 import { useState, useEffect } from 'react';
 import { toNumber } from '../utils/numbers';
@@ -254,6 +255,14 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
     e.preventDefault();
     if (!vehicleName.trim()) {
       setVehicleFormError('يرجى كتابة اسم السيارة أو الموديل');
+      return;
+    }
+    // Same plate on two vehicles is refused. Editing a vehicle whose plate did
+    // not change is left alone, so old data never blocks an unrelated edit.
+    const plateChanged = !editingVehicle || plateKey(editingVehicle.plate_number) !== plateKey(vehiclePlate);
+    const samePlate = plateChanged ? findVehicleWithPlate(vehicles, vehiclePlate, editingVehicle?.id) : undefined;
+    if (samePlate) {
+      setVehicleFormError(`اللوحة دي مسجلة بالفعل على «${samePlate.name}»`);
       return;
     }
 

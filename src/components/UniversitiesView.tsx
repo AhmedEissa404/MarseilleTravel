@@ -1,3 +1,5 @@
+import { findSameOperation } from '../services/duplicates';
+import { confirmDialog } from '../services/dialog';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { toLocalDateString } from '../utils/dates';
 import {
@@ -466,6 +468,17 @@ export default function UniversitiesView() {
       setTableNotice('اختر السائق أولاً — مش بينفع تحفظ تشغيلة من غير سائق');
       setTimeout(() => setTableNotice(''), 3500);
       return;
+    }
+
+    const sameRun = findSameOperation(operations, opData);
+    if (sameRun) {
+      const keepGoing = await confirmDialog({
+        title: 'تشغيلة شبه مكررة',
+        message: 'فيه تشغيلة بنفس التاريخ والسائق والعربية والخط والمبلغ. تحفظ برضه؟',
+        confirmText: 'احفظ برضه',
+        destructive: false,
+      });
+      if (!keepGoing) return;
     }
 
     setIsSavingInline(true);
