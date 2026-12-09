@@ -624,7 +624,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
       ) : (
         /* TAB 2: VEHICLES FLEET */
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-          <div className="overflow-x-auto">
+          <div className="hidden sm:block overflow-x-auto">
             <table className="w-full text-right border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 text-[11px]">
@@ -697,6 +697,56 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                 )}
               </tbody>
             </table>
+          </div>
+
+          {/* Mobile: vehicles as cards */}
+          <div className="sm:hidden divide-y divide-slate-100">
+            {filteredVehicles.length === 0 ? (
+              <div className="py-10 text-center text-slate-400 text-xs">لا توجد سيارات</div>
+            ) : (
+              filteredVehicles.map((veh) => {
+                const assignedDriver = drivers.find((d) => d.id === veh.driver_id);
+                return (
+                  <div key={veh.id} className="py-3 px-1 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-slate-900 text-xs">{veh.name}</span>
+                      <span className="font-mono text-[11px] text-slate-600">{veh.plate_number || '—'}</span>
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      السائق:{' '}
+                      <span className="text-slate-800 font-medium">
+                        {assignedDriver ? assignedDriver.name : 'غير محدد (متاحة لأي سائق)'}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      ملاحظات: <span className="text-slate-700">{veh.notes || '—'}</span>
+                    </div>
+                    <div className="flex items-center gap-2 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => handleEditVehicle(veh)}
+                        className="px-2 py-1 text-[11px] font-semibold text-slate-600 bg-slate-50 rounded transition cursor-pointer"
+                      >
+                        تعديل
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setItemToDelete({
+                            type: 'vehicle',
+                            id: veh.id,
+                            label: `السيارة (${veh.name})`,
+                          })
+                        }
+                        className="px-2 py-1 text-[11px] font-semibold text-slate-600 bg-slate-50 rounded transition cursor-pointer"
+                      >
+                        حذف
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
       )}
