@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Download, FileSpreadsheet, Upload } from 'lucide-react';
 import { getDrivers, getDriverExpenses } from '../services/database';
 import { toLocalDateString } from '../utils/dates';
@@ -10,6 +10,8 @@ import {
   exportComparisonToExcel,
   parseHishamWorkbook,
 } from '../services/sheetReconciliation';
+import { readDraft, saveDraft } from '../services/draft';
+import { toArabicDigits } from '../utils/arabic';
 
 function formatDay(iso: string): string {
   const [y, m, d] = iso.split('-');
@@ -49,6 +51,10 @@ export default function SheetReconciliationView() {
   const [appRows, setAppRows] = useState<AppExpenseRow[]>([]);
   const [isReading, setIsReading] = useState(false);
   const [error, setError] = useState('');
+
+  // Days he has looked at and confirmed. Kept on the device per week, so the
+  // ones that need his eye stay flagged until he says so, and no further.
+  const [confirmed, setConfirmed] = useState<string[]>([]);
 
   const loadAppRows = useCallback(async (week: SheetWeek) => {
     const [expenses, driverList] = await Promise.all([
@@ -106,6 +112,30 @@ export default function SheetReconciliationView() {
 
   const week = weeks[selected];
   const comparison = useMemo(() => (week ? compareWeekToApp(week, appRows) : null), [week, appRows]);
+
+  const confirmKey = week ? `marsilia_sheet_confirm_${week.startDate}_${week.endDate}` : '';
+
+  useEffect(() => {
+    if (!confirmKey) {
+      setConfirmed([]);
+      return;
+    }
+    const stored = readDraft<string[]>(confirmKey);
+    setConfirmed(Array.isArray(stored?.value) ? stored!.value : []);
+  }, [confirmKey]);
+
+  const toggleConfirmed = (date: string) => {
+    if (!confirmKey) return;
+    const next = confirmed.includes(date)
+      ? confirmed.filter((d) => d !== date)
+      : [...confirmed, date];
+    setConfirmed(next);
+    saveDraft<string[]>(confirmKey, next);
+  };
+
+  const pendingCount = comparison
+    ? comparison.days.filter((day) => day.status !== 'match' && !confirmed.includes(day.date)).length
+    : 0;
 
   const handleExport = () => {
     if (!week || !comparison) return;
@@ -236,6 +266,13 @@ export default function SheetReconciliationView() {
             <div className="px-5 py-3 border-b border-slate-100">
               <h2 className="text-sm font-bold text-slate-900">يوم بيوم</h2>
                           </div>
+            <div className="px-5 pb-3 -mt-1">
+              <span className={`text-xs font-semibold ${pendingCount > 0 ? 'text-amber-900' : 'text-slate-500'}`}>
+                {pendingCount > 0
+                  ? `فاضل ${toArabicDigits(pendingCount)} يوم محتاج مراجعة`
+                  : 'كل الأيام اللي فيها فرق اتأكدت'}
+              </span>
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead className="bg-slate-50/70">
@@ -274,6 +311,19 @@ export default function SheetReconciliationView() {
                         >
                           {STATUS_LABELS[day.status]}
                         </span>
+                        {day.status !== 'match' && (
+                          <button
+                            type="button"
+                            onClick={() => toggleConfirmed(day.date)}
+                            className={`mt-1 block text-[11px] font-semibold rounded-lg px-2 py-0.5 border transition cursor-pointer ${
+                              confirmed.includes(day.date)
+                                ? 'border-slate-200 text-slate-500 hover:bg-slate-50'
+                                : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+                            }`}
+                          >
+                            {confirmed.includes(day.date) ? 'اتأكدت ✓' : 'اتأكدت'}
+                          </button>
+                        )}
                         {day.status !== 'match' && day.appRows.length > 0 && (
                           <ul className="mt-1.5 space-y-0.5">
                             {day.appRows.map((row) => (
