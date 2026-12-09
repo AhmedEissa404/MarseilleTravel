@@ -1,3 +1,5 @@
+import { usePager } from '../services/usePager';
+import Pager from './Pager';
 import { useState, useEffect } from 'react';
 import { toNumber } from '../utils/numbers';
 import { DriverExpense, DriverPayment, Driver, Vehicle } from '../types';
@@ -342,6 +344,7 @@ export default function DriverExpensesView() {
     }
     return true;
   });
+  const expensePager = usePager(filteredExpenses);
 
   const filteredPayments = payments.filter((item) => {
     if (filterDriverId && item.driver_id !== filterDriverId) return false;
@@ -357,6 +360,7 @@ export default function DriverExpensesView() {
     }
     return true;
   });
+  const paymentPager = usePager(filteredPayments);
 
   const totalExpenseAmount = filteredExpenses.reduce((sum, item) => sum + toNumber(item.amount), 0);
   const totalUnpaidAmount = filteredExpenses
@@ -677,7 +681,7 @@ export default function DriverExpensesView() {
                     </td>
                   </tr>
                 ) : (
-                  filteredExpenses.map((item) => {
+                  expensePager.items.map((item) => {
                     const driver = drivers.find((d) => d.id === item.driver_id);
                     const vehicle = vehicles.find((v) => v.id === item.vehicle_id);
                     const isItemPaid = checkIsPaid(item);
@@ -775,6 +779,7 @@ export default function DriverExpensesView() {
               </tbody>
             </table>
           </div>
+          <Pager pager={expensePager} />
         </div>
       )}
 
@@ -806,7 +811,7 @@ export default function DriverExpensesView() {
                     </td>
                   </tr>
                 ) : (
-                  filteredPayments.map((pay) => {
+                  paymentPager.items.map((pay) => {
                     const driver = drivers.find((d) => d.id === pay.driver_id);
                     return (
                       <tr key={pay.id} className="hover:bg-slate-50/70 transition">
@@ -849,6 +854,7 @@ export default function DriverExpensesView() {
               </tbody>
             </table>
           </div>
+          <Pager pager={paymentPager} />
         </div>
       )}
 

@@ -1,3 +1,5 @@
+import { usePager } from '../services/usePager';
+import Pager from './Pager';
 import { useState, useEffect, useMemo } from 'react';
 import {
   Vehicle,
@@ -174,6 +176,7 @@ export default function FuelStationView() {
     if (endDate && p.date > endDate) return false;
     return true;
   });
+  const payPager = usePager(filteredPayments);
 
   // Filtered Oil Entries
   const filteredOilEntries = oilEntries.filter((o) => {
@@ -1487,7 +1490,7 @@ export default function FuelStationView() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {filteredPayments.map((p, idx) => (
+                  {payPager.items.map((p, idx) => (
                     <tr
                       key={p.id}
                       className={`transition-colors ${
@@ -1550,6 +1553,7 @@ export default function FuelStationView() {
                   </tr>
                 </tfoot>
               </table>
+              <Pager pager={payPager} />
             </div>
           )}
         </div>

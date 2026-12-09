@@ -1,3 +1,5 @@
+import { usePager } from '../services/usePager';
+import Pager from './Pager';
 import { useState, useEffect } from 'react';
 import { toNumber } from '../utils/numbers';
 import { Driver, Vehicle, University } from '../types';
@@ -305,6 +307,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
       s.assignedVehicles.some((v) => v.name.toLowerCase().includes(q) || v.plate_number.includes(q))
     );
   });
+  const statPager = usePager(filteredStats);
 
   const filteredVehicles = vehicles.filter((v) => {
     if (!searchTerm) return true;
@@ -316,6 +319,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
       (d?.name || '').toLowerCase().includes(q)
     );
   });
+  const vehPager = usePager(filteredVehicles);
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-10" dir="rtl">
@@ -418,7 +422,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                     </td>
                   </tr>
                 ) : (
-                  filteredStats.map((item) => (
+                  statPager.items.map((item) => (
                     <tr key={item.driver.id} className="hover:bg-slate-50/70 transition">
                       {/* اسم السائق */}
                       <td className="py-2.5 px-3">
@@ -538,7 +542,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
             {filteredStats.length === 0 ? (
               <div className="py-10 text-center text-slate-400 text-xs">لا يوجد</div>
             ) : (
-              filteredStats.map((item) => (
+              statPager.items.map((item) => (
                 <div key={item.driver.id} className="py-3 px-1 space-y-1.5">
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -620,6 +624,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
               ))
             )}
           </div>
+          <Pager pager={statPager} />
         </div>
       ) : (
         /* TAB 2: VEHICLES FLEET */
@@ -643,7 +648,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                     </td>
                   </tr>
                 ) : (
-                  filteredVehicles.map((veh) => {
+                  vehPager.items.map((veh) => {
                     const assignedDriver = drivers.find((d) => d.id === veh.driver_id);
                     return (
                       <tr key={veh.id} className="hover:bg-slate-50/70 transition">
@@ -704,7 +709,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
             {filteredVehicles.length === 0 ? (
               <div className="py-10 text-center text-slate-400 text-xs">لا توجد سيارات</div>
             ) : (
-              filteredVehicles.map((veh) => {
+              vehPager.items.map((veh) => {
                 const assignedDriver = drivers.find((d) => d.id === veh.driver_id);
                 return (
                   <div key={veh.id} className="py-3 px-1 space-y-1">
@@ -748,6 +753,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
               })
             )}
           </div>
+          <Pager pager={vehPager} />
         </div>
       )}
 

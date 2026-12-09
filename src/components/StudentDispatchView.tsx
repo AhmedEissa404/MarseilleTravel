@@ -1,3 +1,5 @@
+import { usePager } from '../services/usePager';
+import Pager from './Pager';
 import { notifyInfo } from '../services/notify';
 import { confirmDialog } from '../services/dialog';
 import { useState, useEffect, useMemo, useRef } from 'react';
@@ -790,7 +792,8 @@ export default function StudentDispatchView() {
         (st.university || '').includes(term)
     );
   }, [registrations, searchTerm]);
-  const shownLedgerRows = filteredLedgerRows.slice(0, ledgerRowLimit);
+  const ledgerPager = usePager(filteredLedgerRows);
+  const shownLedgerRows = ledgerPager.items;
 
   // A new search starts from the first page again.
   useEffect(() => {
@@ -1358,7 +1361,7 @@ export default function StudentDispatchView() {
                     const remaining = st.remaining ?? subscriptionRemaining(st.price, st.paid);
                     return (
                       <tr key={st.id} className="hover:bg-slate-50">
-                        <td className="py-2 px-2 text-center text-slate-400 font-mono">{i + 1}</td>
+                        <td className="py-2 px-2 text-center text-slate-400 font-mono">{ledgerPager.offset + i + 1}</td>
                         <td className="py-2 px-2 font-bold text-slate-900">{st.studentName}</td>
                         <td className="py-2 px-2 text-center font-mono text-slate-500">
                           {st.studentNumber || '-'}
@@ -1448,20 +1451,7 @@ export default function StudentDispatchView() {
                 )}
               </tbody>
             </table>
-            {filteredLedgerRows.length > shownLedgerRows.length && (
-              <div className="flex items-center justify-between gap-2 px-2 py-2 border-t border-slate-200 bg-slate-50">
-                <span className="text-2xs font-bold text-slate-500">
-                  ظاهر {shownLedgerRows.length} من {filteredLedgerRows.length} اشتراك
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setLedgerRowLimit((limit) => limit + 200)}
-                  className="px-3 py-1.5 text-2xs font-bold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-100"
-                >
-                  عرض 200 كمان
-                </button>
-              </div>
-            )}
+            <Pager pager={ledgerPager} />
           </div>
         </div>
       )}

@@ -1,3 +1,5 @@
+import { usePager } from '../services/usePager';
+import Pager from './Pager';
 import { useState, useEffect, useRef } from 'react';
 import { toNumber } from '../utils/numbers';
 import { MaintenanceRecord, Vehicle, Driver } from '../types';
@@ -260,6 +262,7 @@ export default function MaintenanceView() {
     const dateMatch = r.date.toLowerCase().includes(q);
     return descMatch || dateMatch;
   });
+  const recordPager = usePager(filteredActiveRecords);
 
   // Filtered vehicles for the cards overview
   const filteredVehicles = vehicles.filter((v) => {
@@ -509,7 +512,7 @@ export default function MaintenanceView() {
                       </td>
                     </tr>
                   ) : (
-                    filteredActiveRecords.map((item) => (
+                    recordPager.items.map((item) => (
                       <tr key={item.id} className="hover:bg-slate-50/70 transition">
                         {/* التاريخ */}
                         <td className="py-3 px-3.5 whitespace-nowrap font-mono text-slate-700">
@@ -566,6 +569,7 @@ export default function MaintenanceView() {
                 )}
               </table>
             </div>
+            <Pager pager={recordPager} />
           </div>
         </>
       )}

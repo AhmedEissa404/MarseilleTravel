@@ -1,3 +1,5 @@
+import { usePager } from '../services/usePager';
+import Pager from './Pager';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   HotelWorkRecord,
@@ -1064,6 +1066,7 @@ export default function HotelsView() {
       return true;
     });
   }, [advances, selectedHotel, searchWorker]);
+  const advPager = usePager(filteredAdvances);
 
   const totalAdvancesAmount = useMemo(() => {
     return filteredAdvances.reduce((sum, a) => sum + (Number(a.amount) || 0), 0);
@@ -1131,6 +1134,7 @@ export default function HotelsView() {
       return true;
     });
   }, [workRecords, selectedHotel, searchWorker, statusFilter]);
+  const workPager = usePager(filteredWorkRecords);
 
   // Metrics (Computes live entitled for unpaid workers up to today or up to vacation stop date, deducting advances)
   const metrics = useMemo(() => {
@@ -1195,6 +1199,7 @@ export default function HotelsView() {
       return true;
     });
   }, [fuelRecords, selectedHotel, searchWorker]);
+  const fuelPager = usePager(filteredFuelRecords);
 
   const totalFuelCost = useMemo(() => {
     return filteredFuelRecords.reduce((sum, f) => sum + (Number(f.total_cost) || 0), 0);
@@ -1222,6 +1227,7 @@ export default function HotelsView() {
       return true;
     });
   }, [vehicleExpenses, selectedHotel, expensePeriodRange]);
+  const vexpPager = usePager(filteredVehicleExpenses);
 
   const totalVehicleExpensesCost = useMemo(() => {
     return filteredVehicleExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
@@ -1490,7 +1496,7 @@ export default function HotelsView() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-150">
-                    {filteredWorkRecords.map((rec) => {
+                    {workPager.items.map((rec) => {
                       const isPaid = rec.status === 'paid';
                       const isVacation = Boolean(rec.is_vacation || rec.notes?.includes('إجازة'));
 
@@ -1713,6 +1719,7 @@ export default function HotelsView() {
                     })}
                   </tbody>
                 </table>
+                <Pager pager={workPager} />
               </div>
             )}
           </div>
@@ -1783,10 +1790,10 @@ export default function HotelsView() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-150">
-                  {filteredAdvances.map((adv, idx) => (
+                  {advPager.items.map((adv, idx) => (
                     <tr key={adv.id} className="hover:bg-slate-50 transition">
                       <td className="py-3 px-3 text-center font-mono text-slate-500 text-xs">
-                        {idx + 1}
+                        {advPager.offset + idx + 1}
                       </td>
                       <td className="py-3 px-3 whitespace-nowrap">
                         <div className="font-bold text-slate-900 font-mono text-xs">
@@ -1833,6 +1840,7 @@ export default function HotelsView() {
                   ))}
                 </tbody>
               </table>
+              <Pager pager={advPager} />
             </div>
           )}
         </div>
@@ -1964,10 +1972,10 @@ export default function HotelsView() {
                     </td>
                   </tr>
                 ) : (
-                  filteredVehicleExpenses.map((exp, idx) => (
+                  vexpPager.items.map((exp, idx) => (
                     <tr key={exp.id} className="hover:bg-slate-50/80 transition">
                       <td className="py-2.5 px-3 text-center text-slate-400 font-mono text-xs">
-                        {idx + 1}
+                        {vexpPager.offset + idx + 1}
                       </td>
                       <td className="py-2.5 px-3 font-mono text-slate-600 whitespace-nowrap">
                         {formatArabicDate(exp.date)}
@@ -2030,6 +2038,7 @@ export default function HotelsView() {
                 </tfoot>
               )}
             </table>
+            <Pager pager={vexpPager} />
           </div>
         </div>
       )}
@@ -2111,7 +2120,7 @@ export default function HotelsView() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {filteredFuelRecords.map((fuel) => (
+                  {fuelPager.items.map((fuel) => (
                     <tr key={fuel.id} className="hover:bg-slate-50/80">
                       <td className="py-2.5 px-3 font-mono text-slate-600 whitespace-nowrap">
                         {formatArabicDate(fuel.date)}
@@ -2166,6 +2175,7 @@ export default function HotelsView() {
                   ))}
                 </tbody>
               </table>
+              <Pager pager={fuelPager} />
             </div>
           )}
         </div>

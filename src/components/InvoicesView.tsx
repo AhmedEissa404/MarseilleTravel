@@ -1,3 +1,5 @@
+import { usePager } from '../services/usePager';
+import Pager from './Pager';
 import { useState, useEffect, useRef } from 'react';
 import { Invoice } from '../types';
 import {
@@ -230,6 +232,7 @@ export default function InvoicesView() {
     }
     return true;
   });
+  const invoicePager = usePager(filteredInvoices);
 
   const totalFilteredAmount = filteredInvoices.reduce(
     (sum, inv) => sum + (inv.total_amount ?? inv.amount ?? 0),
@@ -340,7 +343,7 @@ export default function InvoicesView() {
                   </td>
                 </tr>
               ) : (
-                filteredInvoices.map((inv) => {
+                invoicePager.items.map((inv) => {
                   const isPaidItem = inv.status === 'paid' || inv.status === 'مدفوعة';
                   return (
                     <tr key={inv.id} className="hover:bg-slate-50/70 transition">
@@ -429,6 +432,7 @@ export default function InvoicesView() {
             </tbody>
           </table>
         </div>
+        <Pager pager={invoicePager} />
       </div>
 
       {/* Add / Edit Invoice Modal */}

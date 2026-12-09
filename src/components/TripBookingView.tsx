@@ -1,3 +1,5 @@
+import { usePager } from '../services/usePager';
+import Pager from './Pager';
 import { confirmDialog } from '../services/dialog';
 import React, { useState, useEffect, useMemo } from 'react';
 import { toNumber } from '../utils/numbers';
@@ -147,6 +149,7 @@ export default function TripBookingView() {
       return true;
     });
   }, [bookings, statusFilter, selectedMonth, searchTerm]);
+  const bookingPager = usePager(filteredBookings);
 
   // Statistics
   const stats = useMemo(() => {
@@ -562,12 +565,12 @@ export default function TripBookingView() {
                       </td>
                     </tr>
                   ) : (
-                    filteredBookings.map((b, idx) => {
+                    bookingPager.items.map((b, idx) => {
                       const isOvernight = b.tripEndDate && b.tripEndDate > b.tripStartDate;
                       return (
                         <tr key={b.id} className="hover:bg-slate-50/80 transition-colors">
                           <td className="py-3 px-3 text-center font-mono text-slate-500 font-bold">
-                            {idx + 1}
+                            {bookingPager.offset + idx + 1}
                           </td>
                           <td className="py-3 px-3 whitespace-nowrap font-bold text-slate-900">
                             {formatDateDMY(b.tripStartDate)}
@@ -684,7 +687,7 @@ export default function TripBookingView() {
                   لا توجد رحلات مسجلة تطابق معايير البحث الحالية.
                 </div>
               ) : (
-                filteredBookings.map((b) => {
+                bookingPager.items.map((b) => {
                   const isOvernight = b.tripEndDate && b.tripEndDate > b.tripStartDate;
                   return (
                     <div key={b.id} className="py-3 px-2 space-y-1.5">
@@ -774,6 +777,7 @@ export default function TripBookingView() {
                 })
               )}
             </div>
+            <Pager pager={bookingPager} />
           </div>
         </div>
       )}
