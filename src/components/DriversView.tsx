@@ -394,7 +394,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
       {/* TAB 1: DRIVERS LIST */}
       {activeTab === 'drivers' ? (
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="hidden sm:block overflow-x-auto">
             <table className="w-full text-right border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200 text-[11px]">
@@ -531,6 +531,94 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                 )}
               </tbody>
             </table>
+          </div>
+
+          {/* Mobile: the same rows as cards so nothing scrolls sideways */}
+          <div className="sm:hidden divide-y divide-slate-100">
+            {filteredStats.length === 0 ? (
+              <div className="py-10 text-center text-slate-400 text-xs">لا يوجد</div>
+            ) : (
+              filteredStats.map((item) => (
+                <div key={item.driver.id} className="py-3 px-1 space-y-1.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span className="font-bold text-slate-900 text-xs block">{item.driver.name}</span>
+                      {item.driver.notes && (
+                        <span className="text-[11px] text-slate-400 block">{item.driver.notes}</span>
+                      )}
+                    </div>
+                    <div className="text-left">
+                      {item.driver.phone ? (
+                        <a href={`tel:${item.driver.phone}`} className="text-slate-600 font-mono text-[11px]">
+                          {item.driver.phone}
+                        </a>
+                      ) : (
+                        <span className="text-slate-400 text-[11px]">—</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    السيارة:{' '}
+                    <span className="text-slate-800 font-medium">
+                      {item.assignedVehicles.length > 0
+                        ? item.assignedVehicles.map((v) => v.name).join(', ')
+                        : 'غير محددة'}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] pt-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-500">شغل الجامعة</span>
+                      <span className="font-mono text-slate-700">{formatCurrency(item.totalUniversityPay)}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-500">المشاوير</span>
+                      <span className="font-mono text-slate-700">{formatCurrency(item.totalTripPay)}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-500">المصاريف</span>
+                      <span className="font-mono text-slate-700">{formatCurrency(item.totalExpenses)}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-500">المدفوع</span>
+                      <span className="font-mono text-slate-700">{formatCurrency(item.totalPaid)}</span>
+                    </div>
+                    <div className="flex items-center justify-between col-span-2 border-t border-slate-100 pt-1">
+                      <span className="text-slate-500">المتبقي له</span>
+                      <span className="font-mono font-bold text-slate-800">{formatCurrency(item.balanceDue)}</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => onNavigateToWeekly(item.driver.id)}
+                      className="px-2.5 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-semibold transition cursor-pointer"
+                    >
+                      كشف حساب
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleEditDriver(item.driver)}
+                      className="px-2 py-1 text-[11px] font-semibold text-slate-600 bg-slate-50 rounded transition cursor-pointer"
+                    >
+                      تعديل
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setItemToDelete({
+                          type: 'driver',
+                          id: item.driver.id,
+                          label: `السائق (${item.driver.name})`,
+                        })
+                      }
+                      className="px-2 py-1 text-[11px] font-semibold text-slate-600 bg-slate-50 rounded transition cursor-pointer"
+                    >
+                      حذف
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       ) : (
