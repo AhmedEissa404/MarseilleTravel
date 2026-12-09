@@ -176,7 +176,17 @@ export default function FuelStationView() {
     if (endDate && p.date > endDate) return false;
     return true;
   });
-  const payPager = usePager(filteredPayments);
+  const [payQuery, setPayQuery] = useState('');
+  // Search only narrows the rows shown; balances and totals still use every payment.
+  const shownPayments = payQuery.trim()
+    ? filteredPayments.filter((p) =>
+        [p.date, String(p.amount ?? ''), p.payment_method, p.details, p.notes]
+          .filter(Boolean)
+          .join(' ')
+          .includes(payQuery.trim())
+      )
+    : filteredPayments;
+  const payPager = usePager(shownPayments);
 
   // Filtered Oil Entries
   const filteredOilEntries = oilEntries.filter((o) => {
@@ -1478,6 +1488,15 @@ export default function FuelStationView() {
             </div>
           ) : (
             <div className="overflow-x-auto">
+              <div className="p-2.5 border-b border-slate-100 no-print">
+                <input
+                  type="text"
+                  value={payQuery}
+                  onChange={(e) => setPayQuery(e.target.value)}
+                  placeholder="بحث في الدفعات"
+                  className="w-full sm:w-64 px-3 py-1 border border-slate-200 rounded-md bg-slate-50 text-xs outline-none focus:bg-white focus:border-slate-400"
+                />
+              </div>
               <table className="w-full text-right text-xs">
                 <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold whitespace-nowrap">
                   <tr>
