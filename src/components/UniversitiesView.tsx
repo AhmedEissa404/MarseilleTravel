@@ -33,6 +33,7 @@ import {
   normalizeArabicText,
 } from '../utils/arabic';
 import { printOfficialReport } from '../utils/printReport';
+import { notifyError, arabicSaveError } from '../services/notify';
 import { getSystemPricing, saveSystemPricing, SystemPricing } from '../services/systemPricing';
 import ConfirmModal from './ConfirmModal';
 import MarsiliaLogo from './MarsiliaLogo';
@@ -593,6 +594,7 @@ export default function UniversitiesView() {
       setTimeout(() => setTableNotice(''), 4000);
     } catch (err) {
       console.error('Error deleting operation:', err);
+      notifyError(arabicSaveError(err, 'تعذر حذف التشغيلة'));
       await loadData();
     }
   };
@@ -726,6 +728,7 @@ export default function UniversitiesView() {
       });
     } catch (err) {
       console.error('PDF export failed', err);
+      notifyError('تعذر تجهيز ملف الـ PDF');
     } finally {
       setIsExportingPdf(false);
     }

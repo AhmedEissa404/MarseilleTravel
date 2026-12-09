@@ -18,6 +18,7 @@ import {
   getTodayString,
 } from '../utils/arabic';
 import { printOfficialReport } from '../utils/printReport';
+import { notifyError, arabicSaveError } from '../services/notify';
 import ConfirmModal from './ConfirmModal';
 import { X, Printer } from 'lucide-react';
 
@@ -119,6 +120,7 @@ export default function MaintenanceView() {
       await loadData();
     } catch (err) {
       console.error('Error deleting maintenance record:', err);
+      notifyError(arabicSaveError(err, 'تعذر حذف سجل الصيانة'));
       await loadData();
     }
   };
@@ -233,6 +235,7 @@ export default function MaintenanceView() {
       });
     } catch (err) {
       console.error('Failed to export PDF:', err);
+      notifyError('تعذر تجهيز ملف الـ PDF');
     } finally {
       setIsExportingPdf(false);
     }

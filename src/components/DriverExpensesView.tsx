@@ -21,6 +21,7 @@ import {
   getTodayString,
 } from '../utils/arabic';
 import { printOfficialReport } from '../utils/printReport';
+import { notifyError, arabicSaveError } from '../services/notify';
 import ConfirmModal from './ConfirmModal';
 import { X, Printer } from 'lucide-react';
 
@@ -459,6 +460,7 @@ export default function DriverExpensesView() {
       });
     } catch (err) {
       console.error('Error exporting driver expenses PDF:', err);
+      notifyError('تعذر تجهيز ملف الـ PDF');
     } finally {
       setIsExportingPdf(false);
     }

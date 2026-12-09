@@ -3,6 +3,7 @@ import Sidebar, { NavSection } from './components/Sidebar';
 import Login from './components/Login';
 import HomeQuickView from './components/HomeQuickView';
 import OfflineIndicator from './components/OfflineIndicator';
+import ToastHost from './components/ToastHost';
 import { AccessProvider, useAccess } from './context/AccessContext';
 import { AccessRefused, FullScreenLoading, SetPasswordScreen } from './components/AccessScreens';
 import { formatDateArabic, getTodayString } from './utils/arabic';
@@ -473,6 +474,7 @@ function AppShell() {
 
       {/* Connectivity Status Banner */}
       <OfflineIndicator />
+      <ToastHost />
 
 
       {/* Free Company Document & Official Sheet Modal - only loaded when opened */}

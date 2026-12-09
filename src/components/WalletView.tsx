@@ -14,6 +14,7 @@ import {
   getMonthDateRange,
 } from '../utils/arabic';
 import { printOfficialReport } from '../utils/printReport';
+import { notifyError, arabicSaveError } from '../services/notify';
 import { computeWalletLedger, isCreditWalletTx } from '../services/walletLedger';
 import ConfirmModal from './ConfirmModal';
 import MarsiliaLogo from './MarsiliaLogo';
@@ -268,6 +269,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
       });
     } catch (err) {
       console.error('Error exporting wallet PDF:', err);
+      notifyError('تعذر تجهيز ملف الـ PDF');
     } finally {
       setIsExportingPdf(false);
     }
