@@ -1067,7 +1067,7 @@ export default function TripBookingView() {
                 >
                   <div className="flex items-start justify-between">
                     <div>
-                      <h3 className="text-base font-black text-slate-900">
+                      <h3 className="text-base font-bold text-slate-900">
                         {ext.driverName}
                       </h3>
                       {ext.driverPhone && (

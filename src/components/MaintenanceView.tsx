@@ -318,13 +318,13 @@ export default function MaintenanceView() {
                       setSelectedVehicleId(v.id);
                       setSearchTerm('');
                     }}
-                    className="bg-white rounded-xl border border-slate-200 hover:border-slate-900 focus-within:border-slate-900 focus-within:ring-1 focus-within:ring-slate-900 hover:shadow-sm transition-all duration-200 p-4 sm:p-5 cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-4 group"
+                    className="bg-white rounded-xl border border-slate-200 hover:border-slate-400 hover:shadow-sm transition-all duration-200 p-3.5 sm:p-4 cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-3 group"
                   >
                     {/* Right side: Vehicle Info */}
                     <div className="flex items-center gap-4 min-w-0">
                       <div>
                         <div className="flex items-center gap-2.5 flex-wrap">
-                          <h3 className="font-black text-slate-900 text-base group-hover:text-black transition">
+                          <h3 className="font-bold text-slate-900 text-sm group-hover:text-slate-700 transition">
                             {v.name}
                           </h3>
                           {v.plate_number && (
@@ -352,7 +352,7 @@ export default function MaintenanceView() {
                     <div className="flex items-center justify-between md:justify-end gap-5 pt-3 md:pt-0 border-t md:border-t-0 border-slate-100 shrink-0">
                       <div className="text-right md:text-left">
                         <div className="text-[11px] text-slate-400 font-semibold">إجمالي مصاريف الصيانة</div>
-                        <div className="text-base sm:text-lg font-black text-slate-900 font-mono">
+                        <div className="text-base sm:text-base font-bold text-slate-900 font-mono">
                           {formatCurrency(vehTotal)}
                         </div>
                       </div>
@@ -364,7 +364,7 @@ export default function MaintenanceView() {
                           setSelectedVehicleId(v.id);
                           setSearchTerm('');
                         }}
-                        className="px-4 py-2 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+                        className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
                       >
                         <span>عرض الكشف</span>
                       </button>

@@ -1726,7 +1726,7 @@ export default function ExternalWeeklySettlementView() {
                   <Layers className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="text-base font-black text-slate-900">
+                  <h2 className="text-base font-bold text-slate-900">
                     تجميع وتصفية تقارير الأسابيع والشهور
                   </h2>
                                   </div>
@@ -2274,7 +2274,7 @@ export default function ExternalWeeklySettlementView() {
                           <span className="text-[11px] font-bold text-slate-600">ج.م</span>
                         </div>
                         <div>
-                          <h3 className="text-sm sm:text-base font-black text-slate-900">
+                          <h3 className="text-sm sm:text-base font-bold text-slate-900">
                             {owner.ownerName}
                           </h3>
                           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-0.5">
@@ -2403,7 +2403,7 @@ export default function ExternalWeeklySettlementView() {
           <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
-                <h2 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
+                <h2 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
               
                   <span> المصاريف والمقابلات</span>
                 </h2>
@@ -2647,7 +2647,7 @@ export default function ExternalWeeklySettlementView() {
             <div>
               <div className="flex items-center gap-2">
                
-                <h2 className="text-base sm:text-lg font-black text-slate-900">
+                <h2 className="text-base sm:text-base font-bold text-slate-900">
                   تشغيل مارسيليا
                 </h2>
                
@@ -2688,7 +2688,7 @@ export default function ExternalWeeklySettlementView() {
             <div className="overflow-x-auto">
               <table className="w-full text-center border-collapse text-xs">
                 <thead>
-                  <tr className="bg-slate-100 text-slate-800 font-extrabold border-b border-slate-300 text-[11px]">
+                  <tr className="bg-slate-50 text-slate-500 font-bold border-b border-slate-300 text-[11px]">
                     <th className="py-2.5 px-4 text-right border-l border-slate-300 w-36">البيان</th>
                     {days.map((d) => (
                       <th key={d.key} className="py-2.5 px-2 border-l border-slate-300 min-w-[70px]">
@@ -2752,7 +2752,7 @@ export default function ExternalWeeklySettlementView() {
             <div className="overflow-x-auto">
               <table className="w-full text-right border-collapse text-xs">
                 <thead>
-                  <tr className="bg-slate-100 text-slate-800 font-extrabold border-b-2 border-slate-300 text-[11px]">
+                  <tr className="bg-slate-50 text-slate-500 font-bold border-b-2 border-slate-300 text-[11px]">
                     <th className="py-3 px-3 text-center w-10 border-l border-slate-200">م</th>
                     <th className="py-3 px-3 border-l border-slate-200 min-w-[140px]">العربية</th>
                     <th className="py-3 px-3 border-l border-slate-200 min-w-[120px]">السواق</th>

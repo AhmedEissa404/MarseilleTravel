@@ -1077,7 +1077,7 @@ export default function UniversitiesView() {
         <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-230px)] min-h-[420px] relative border-b border-slate-200">
           <table className="w-full text-right border-collapse text-xs relative">
             <thead className="sticky top-0 z-20 bg-slate-100 shadow-xs">
-              <tr className="bg-slate-100 text-slate-800 font-extrabold border-b-2 border-slate-300 text-[11px]">
+              <tr className="bg-slate-50 text-slate-500 font-bold border-b-2 border-slate-300 text-[11px]">
                 <th className="sticky top-0 right-0 z-30 bg-slate-100 py-2.5 px-2.5 whitespace-nowrap border-b-2 border-slate-300 shadow-2xs">التاريخ</th>
                 <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 whitespace-nowrap border-b-2 border-slate-300 shadow-2xs">اسم السائق</th>
                 <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 border-b-2 border-slate-300 shadow-2xs">مكان الرحلة</th>

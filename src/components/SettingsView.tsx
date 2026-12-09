@@ -1257,7 +1257,7 @@ export default function SettingsView() {
             <div>
               <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
                 الأرشفة الشهرية في Google Drive
-                <span className="text-2xs px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold border border-slate-200">
+                <span className="text-2xs px-2 py-0.5 rounded-md bg-slate-50 text-slate-500 font-semibold border border-slate-200">
                   Google Drive Backup
                 </span>
               </h2>
@@ -1388,7 +1388,7 @@ export default function SettingsView() {
               <span className="text-xs font-bold text-slate-900">
                 المزامنة اليومية التلقائية (كل 24 ساعة بدون تكرار)
               </span>
-              <span className="text-2xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 font-bold border border-slate-200">
+              <span className="text-2xs px-2 py-0.5 rounded-full bg-slate-50 text-slate-500 font-bold border border-slate-200">
                 تحديث مباشر للملفات
               </span>
             </div>
@@ -1608,7 +1608,7 @@ export default function SettingsView() {
           <div>
             <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
               النسخ الاحتياطي وتصدير البيانات
-              <span className="text-2xs px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold border border-slate-200">
+              <span className="text-2xs px-2 py-0.5 rounded-md bg-slate-50 text-slate-500 font-semibold border border-slate-200">
                 JSON Backup
               </span>
             </h2>
@@ -1890,7 +1890,7 @@ export default function SettingsView() {
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6">
         <div className="flex items-start gap-3 pb-4 border-b border-slate-100">
           <div>
-            <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
+            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
               استرجاع نسخة احتياطية JSON
             </h2>
           </div>
@@ -2043,7 +2043,7 @@ export default function SettingsView() {
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6">
         <div className="flex items-start gap-3 pb-4 border-b border-slate-100">
           <div>
-            <h2 className="text-lg font-black text-slate-900">إعدادات التشغيل العامة</h2>
+            <h2 className="text-base font-bold text-slate-900">إعدادات التشغيل العامة</h2>
                       </div>
         </div>
 
@@ -2089,7 +2089,7 @@ export default function SettingsView() {
             <div>
               <h2 className="text-base font-black text-rose-950 flex items-center gap-2">
                 مسح وتصفير البيانات القديمة بالكامل
-                <span className="text-2xs px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 font-bold border border-slate-200">
+                <span className="text-2xs px-2 py-0.5 rounded-md bg-slate-50 text-slate-500 font-bold border border-slate-200">
                   إعادة ضبط المصنع
                 </span>
               </h2>
@@ -2189,7 +2189,7 @@ export default function SettingsView() {
             <div className="flex items-center justify-between pb-3 border-b border-slate-150">
               <div className="flex items-center gap-2 text-slate-600">
                 <Trash2 className="w-5 h-5" />
-                <h3 className="text-lg font-black text-slate-900">تأكيد مسح البيانات القديمة</h3>
+                <h3 className="text-base font-bold text-slate-900">تأكيد مسح البيانات القديمة</h3>
               </div>
               <button
                 type="button"

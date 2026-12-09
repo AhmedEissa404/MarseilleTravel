@@ -772,7 +772,7 @@ export default function CompanyDocumentModal({
                     />
                   </div>
 
-                  <h1 className="text-base sm:text-lg font-black text-slate-900">
+                  <h1 className="text-base sm:text-base font-bold text-slate-900">
                     مارسيليا تراڤيل - Marseille Travel
                   </h1>
                   <h2 className="text-sm sm:text-base font-extrabold text-slate-600 mt-0.5">

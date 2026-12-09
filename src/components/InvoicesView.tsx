@@ -706,7 +706,7 @@ export default function InvoicesView() {
               </div>
 
               <div className="border border-slate-200 rounded-md p-4 bg-slate-50">
-                <h2 className="text-lg font-black text-slate-900 mb-2">
+                <h2 className="text-base font-bold text-slate-900 mb-2">
                   {activeInvoiceForPrint.client_name || activeInvoiceForPrint.description}
                 </h2>
                 <div className="grid grid-cols-2 gap-4 text-xs">
