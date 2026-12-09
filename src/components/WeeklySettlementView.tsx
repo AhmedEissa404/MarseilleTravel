@@ -1,4 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import {
+  saveDraft,
+  readDraft,
+  clearDraft,
+  draftAgeText,
+  DRAFT_MAX_AGE_MS,
+  type StoredDraft,
+} from '../services/draft';
 import { toNumber } from '../utils/numbers';
 import { toLocalDateString } from '../utils/dates';
 import {
@@ -44,6 +52,15 @@ interface WeeklySettlementViewProps {
   readOnly?: boolean;
 }
 
+interface WeeklyDraft {
+  driverId: string;
+  startDate: string;
+  endDate: string;
+  viewMode: 'single' | 'all';
+}
+
+const WEEKLY_DRAFT_KEY = 'marsilia_weekly_settlement_draft';
+
 export default function WeeklySettlementView({
   initialDriverId,
   readOnly = false,
@@ -77,6 +94,47 @@ export default function WeeklySettlementView({
   const [settleBusy, setSettleBusy] = useState(false);
   const [confirmSettle, setConfirmSettle] = useState(false);
   const [settleMessage, setSettleMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+
+  // «فيه مسودة من ...» — where he was last time on this screen.
+  const [draftPrompt, setDraftPrompt] = useState<StoredDraft<WeeklyDraft> | null>(null);
+  const draftWatch = useRef(false);
+
+  useEffect(() => {
+    const stored = readDraft<WeeklyDraft>(WEEKLY_DRAFT_KEY);
+    if (!stored || Date.now() - stored.savedAt > DRAFT_MAX_AGE_MS) {
+      if (stored) clearDraft(WEEKLY_DRAFT_KEY);
+      return;
+    }
+    const sameWeek =
+      stored.value.startDate === startDate && stored.value.endDate === endDate;
+    const sameDriver = stored.value.driverId === (initialDriverId || '');
+    if (!sameWeek || !sameDriver) setDraftPrompt(stored);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!draftWatch.current) {
+      draftWatch.current = true;
+      return;
+    }
+    if (!selectedDriverId) return;
+    saveDraft<WeeklyDraft>(WEEKLY_DRAFT_KEY, { driverId: selectedDriverId, startDate, endDate, viewMode });
+  }, [selectedDriverId, startDate, endDate, viewMode]);
+
+  const resumeDraft = () => {
+    if (!draftPrompt) return;
+    const draft = draftPrompt.value;
+    setSelectedDriverId(draft.driverId);
+    setStartDate(draft.startDate);
+    setEndDate(draft.endDate);
+    setViewMode(draft.viewMode);
+    setDraftPrompt(null);
+  };
+
+  const discardDraft = () => {
+    clearDraft(WEEKLY_DRAFT_KEY);
+    setDraftPrompt(null);
+  };
   // Approving is the owner's call; the database enforces it too, this just
   // avoids offering a button that would refuse.
   const access = useAccess();
@@ -258,6 +316,7 @@ export default function WeeklySettlementView({
         settledAt: '',
       });
       setSettleMessage({ kind: result.ok ? 'ok' : 'error', text: result.message });
+      if (result.ok) clearDraft(WEEKLY_DRAFT_KEY);
       if (result.ok) {
         await Promise.all([loadWeekData(), loadSettlements()]);
       }
@@ -625,6 +684,30 @@ export default function WeeklySettlementView({
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-10 select-none" dir="rtl">
+      {draftPrompt && (
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 shadow-2xs">
+          <span className="text-xs text-slate-700">
+            فيه مسودة {draftAgeText(draftPrompt.savedAt)} — تحب تكمّل من عندها؟
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={resumeDraft}
+              className="px-3 py-1 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition cursor-pointer"
+            >
+              كمّل
+            </button>
+            <button
+              type="button"
+              onClick={discardDraft}
+              className="px-3 py-1 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition cursor-pointer"
+            >
+              من الأول
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200">
         <div>
