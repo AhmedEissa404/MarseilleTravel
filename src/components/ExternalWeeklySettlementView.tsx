@@ -95,6 +95,7 @@ export default function ExternalWeeklySettlementView() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [viewMode, setViewMode] = useState<ViewMode>('single_week');
   const [consolidatedMonthTab, setConsolidatedMonthTab] = useState<'contractors' | 'expenses_and_meetings' | 'marsilia'>('contractors');
+  const [openOwners, setOpenOwners] = useState<Record<string, boolean>>({});
   const [isPrinting, setIsPrinting] = useState(false);
 
   // Archive & Week Switcher state
@@ -2292,6 +2293,14 @@ export default function ExternalWeeklySettlementView() {
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
+                          onClick={() => setOpenOwners((prev) => ({ ...prev, [owner.id]: !prev[owner.id] }))}
+                          className="px-2.5 py-1 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold transition cursor-pointer"
+                          title="إظهار أو إخفاء تفاصيل سيارات المقاول"
+                        >
+                          <span>{openOwners[owner.id] ? 'إخفاء السيارات' : `عرض السيارات (${owner.cars.length})`}</span>
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => handleAddCarToContractor(owner.id)}
                           className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1"
                           title="إضافة سيارة أخرى لنفس المقاول"
@@ -2325,7 +2334,7 @@ export default function ExternalWeeklySettlementView() {
                     </div>
 
                     {/* Cars List with Interactive Day Checkboxes */}
-                    <div className="space-y-2">
+                    <div className={openOwners[owner.id] ? 'space-y-2' : 'hidden'}>
                       {owner.cars.map((car, cIdx) => {
                         const activeDays = car.activeDays || [];
                         const effectiveRate = car.ratePerDay && car.ratePerDay > 0 ? car.ratePerDay : (owner.ratePerDay || 0);
