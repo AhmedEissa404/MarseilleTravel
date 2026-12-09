@@ -6,7 +6,12 @@
 -- off again, which returns the database to exactly how it behaves today.
 --
 -- The app_users table stays; it is harmless and you will want it when the door
--- is closed again (just re-run part 2).
+-- is closed again (just re-run 09_access_control_run.sql).
+--
+-- Note: if 09 was the file that was run, it also took the public anon key off
+-- every table. This undo does NOT give that key back: the app never needs it
+-- (it always reads and writes as the signed-in person), so leaving it off is
+-- strictly safer and changes nothing about how the app behaves.
 --
 -- Paste this whole file into Supabase -> SQL Editor -> New query -> Run.
 -- If the app itself is the problem, the faster undo is Netlify: Deploys ->
@@ -34,6 +39,7 @@ begin
     'wallet_transactions',
     'hotel_work',
     'hotel_fuel',
+    'hotel_fuel_records',
     'hotel_vehicle_expenses',
     'external_weekly_settlements',
     'sync_logs',
@@ -48,6 +54,9 @@ begin
       execute format('drop policy if exists %I on public.%I', t || ' read', t);
       execute format('drop policy if exists %I on public.%I', t || ' write', t);
       execute format('drop policy if exists %I on public.%I', t || ' admin write', t);
+      execute format('drop policy if exists %I on public.%I', t || ' insert', t);
+      execute format('drop policy if exists %I on public.%I', t || ' update', t);
+      execute format('drop policy if exists %I on public.%I', t || ' delete', t);
       execute format('drop policy if exists %I on public.%I', 'Allow all for ' || t, t);
       execute format('alter table public.%I disable row level security', t);
       execute format(
