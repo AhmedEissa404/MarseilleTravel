@@ -37,6 +37,7 @@ import {
 } from '../utils/arabic';
 import { exportElementToPdf } from '../utils/pdfExport';
 import { printOfficialReport } from '../utils/printReport';
+import { notifyError, arabicSaveError } from '../services/notify';
 import ConfirmModal from './ConfirmModal';
 import { X, Printer, RotateCcw, Plus } from 'lucide-react';
 
@@ -461,6 +462,7 @@ export default function HotelsView() {
       });
     } catch (err) {
       console.error('PDF export error:', err);
+      notifyError('تعذر تجهيز ملف الـ PDF');
     } finally {
       setIsExportingPdf(false);
     }
@@ -501,6 +503,7 @@ export default function HotelsView() {
       });
     } catch (err) {
       console.error('Vehicle expenses PDF export error:', err);
+      notifyError('تعذر تجهيز ملف الـ PDF');
     } finally {
       setIsExportingVehiclePdf(false);
     }
@@ -551,6 +554,7 @@ export default function HotelsView() {
       });
     } catch (err) {
       console.error('Fuel PDF export error:', err);
+      notifyError('تعذر تجهيز ملف الـ PDF');
     } finally {
       setIsExportingFuelPdf(false);
     }
@@ -674,6 +678,7 @@ export default function HotelsView() {
       await loadData();
     } catch (err) {
       console.error('Error confirming payout:', err);
+      notifyError(arabicSaveError(err, 'تعذر تأكيد القبض'));
     } finally {
       setIsSavingPayout(false);
     }
@@ -695,6 +700,7 @@ export default function HotelsView() {
       await loadData();
     } catch (err) {
       console.error('Error reverting payout:', err);
+      notifyError(arabicSaveError(err, 'تعذر الرجوع عن القبض'));
     } finally {
       setIsSavingPayout(false);
     }
@@ -737,6 +743,7 @@ export default function HotelsView() {
       await loadData();
     } catch (err) {
       console.error('Error toggling paid status checkbox:', err);
+      notifyError(arabicSaveError(err, 'تعذر تغيير حالة الدفع'));
     }
   };
 
@@ -777,6 +784,7 @@ export default function HotelsView() {
       await loadData();
     } catch (err) {
       console.error('Error confirming vacation:', err);
+      notifyError(arabicSaveError(err, 'تعذر تسجيل الأجازة'));
     } finally {
       setIsSavingVacation(false);
     }
@@ -833,6 +841,7 @@ export default function HotelsView() {
       await loadData();
     } catch (err) {
       console.error('Error confirming return from vacation:', err);
+      notifyError(arabicSaveError(err, 'تعذر تسجيل العودة من الأجازة'));
     } finally {
       setIsSavingReturn(false);
     }
@@ -1015,6 +1024,7 @@ export default function HotelsView() {
       await loadData();
     } catch (err) {
       console.error('Error deleting record:', err);
+      notifyError(arabicSaveError(err, 'تعذر الحذف'));
     } finally {
       setIsDeleting(false);
     }

@@ -40,6 +40,7 @@ import {
   FileSpreadsheet,
   Users,
 } from 'lucide-react';
+import { notifyError, arabicSaveError } from '../services/notify';
 
 export default function TripBookingView() {
   const [activeTab, setActiveTab] = useState<'bookings' | 'calendar' | 'clients' | 'fleet'>('bookings');
@@ -106,6 +107,7 @@ export default function TripBookingView() {
       setCompanyVehicles(vehs);
     } catch (err) {
       console.error('Error loading trips data:', err);
+      notifyError('تعذر تحميل حجوزات الرحلات');
     } finally {
       setIsLoading(false);
     }

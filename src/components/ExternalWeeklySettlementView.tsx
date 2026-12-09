@@ -28,6 +28,7 @@ import {
   Square,
   History,
 } from 'lucide-react';
+import { notifyError, arabicSaveError } from '../services/notify';
 import {
   DynamicExternalWeeklyData,
   DynamicExternalOwner,
@@ -370,6 +371,7 @@ export default function ExternalWeeklySettlementView() {
       setTimeout(() => setNewWeekToast(null), 5000);
     } catch (err: any) {
       console.error('Failed to start new week:', err);
+      notifyError(arabicSaveError(err, 'تعذر بدء أسبوع جديد'));
     }
   };
 
@@ -756,6 +758,7 @@ export default function ExternalWeeklySettlementView() {
       await printPage1MasterWithCardsReport(reportData);
     } catch (err) {
       console.error('Print error:', err);
+      notifyError('تعذر تجهيز الطباعة');
     } finally {
       setIsPrinting(false);
     }
@@ -768,6 +771,7 @@ export default function ExternalWeeklySettlementView() {
       await printPage2SideBySideContractorsReport(reportData);
     } catch (err) {
       console.error('Statements print error:', err);
+      notifyError('تعذر تجهيز الطباعة');
     } finally {
       setIsPrinting(false);
     }
@@ -783,6 +787,7 @@ export default function ExternalWeeklySettlementView() {
       }
     } catch (err) {
       console.error('Single contractor print error:', err);
+      notifyError('تعذر تجهيز الطباعة');
     } finally {
       setIsPrinting(false);
     }
@@ -794,6 +799,7 @@ export default function ExternalWeeklySettlementView() {
       await printMarsiliaMatrixReport(marsiliaCars, days, data.period);
     } catch (err) {
       console.error('Fleet print error:', err);
+      notifyError('تعذر تجهيز الطباعة');
     } finally {
       setIsPrinting(false);
     }
@@ -806,6 +812,7 @@ export default function ExternalWeeklySettlementView() {
       await printConsolidatedMonthlyReport(consolidatedSummary);
     } catch (err) {
       console.error('Consolidated print error:', err);
+      notifyError('تعذر تجهيز الطباعة');
     } finally {
       setIsPrinting(false);
     }
