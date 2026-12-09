@@ -201,7 +201,7 @@ export default function Sidebar({
       )}
 
       <aside
-        className={`fixed top-0 bottom-0 right-0 z-50 w-64 bg-white text-slate-800 flex flex-col border-l border-slate-200 shadow-xl transition-all duration-200 ease-in-out ${
+        className={`fixed top-0 bottom-0 right-0 z-50 w-64 bg-white text-slate-800 flex flex-col border-l border-slate-200 shadow-sm transition-all duration-200 ease-in-out ${
           isOpenDesktop ? 'lg:translate-x-0 lg:visible' : 'lg:translate-x-full lg:invisible pointer-events-none'
         } ${isOpenMobile ? 'translate-x-0 visible pointer-events-auto' : 'translate-x-full invisible pointer-events-none'} no-print`}
         dir="rtl"
@@ -225,7 +225,7 @@ export default function Sidebar({
               <span className="font-bold text-slate-900 text-[17px] tracking-[0.15em] leading-tight select-none">
                 MARSEILLE
               </span>
-              <span className="text-[#ea8c16] text-[15px] font-bold tracking-[0.35em] leading-tight mt-1 select-none">
+              <span className="text-slate-700 text-[15px] font-bold tracking-[0.35em] leading-tight mt-1 select-none">
                 TRAVEL
               </span>
             </div>

@@ -1519,7 +1519,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               type="button"
               onClick={() => handleExportPdf()}
               disabled={isExportingPdf || isLoading}
-              className="p-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-lg transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
+              className="p-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-xl transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
               title={getExportButtonLabel() || "طباعة PDF"}
               aria-label={getExportButtonLabel() || "طباعة PDF"}
             >
@@ -1530,13 +1530,13 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
       </div>
 
       {/* Date Filters Bar */}
-      <div className="bg-white rounded-lg border border-slate-200 p-4">
+      <div className="bg-white rounded-xl border border-slate-200 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
               <button
                 onClick={() => setFilterMode('month')}
-                className={`px-3 py-1.5 rounded-lg font-bold transition cursor-pointer ${filterMode === 'month'
+                className={`px-3 py-1.5 rounded-xl font-bold transition cursor-pointer ${filterMode === 'month'
                   ? 'bg-white text-slate-900 shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
                   }`}
@@ -1545,7 +1545,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               </button>
               <button
                 onClick={() => setFilterMode('custom')}
-                className={`px-3 py-1.5 rounded-lg font-bold transition cursor-pointer ${filterMode === 'custom'
+                className={`px-3 py-1.5 rounded-xl font-bold transition cursor-pointer ${filterMode === 'custom'
                   ? 'bg-white text-slate-900 shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
                   }`}
@@ -1703,7 +1703,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               <button
                 onClick={() => setSelectedVehicleId('all')}
                 className={`px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer border ${selectedVehicleId === 'all'
-                  ? 'bg-slate-900 text-amber-400 border-slate-900 shadow-2xs ring-2 ring-slate-900/20'
+                  ? 'bg-slate-900 text-slate-700 border-slate-900 shadow-2xs ring-2 ring-slate-900/20'
                   : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border-slate-200'
                   }`}
               >
@@ -1717,8 +1717,8 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                     key={v.id}
                     onClick={() => setSelectedVehicleId(v.id)}
                     className={`px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 border ${isSelected
-                      ? 'bg-amber-500 text-slate-950 border-amber-600 shadow-xs ring-2 ring-amber-400/30'
-                      : 'bg-white text-slate-800 hover:bg-amber-50/60 border-slate-200 hover:border-amber-300'
+                      ? 'bg-slate-900 text-slate-950 border-slate-300 shadow-xs ring-2 border-slate-300/30'
+                      : 'bg-white text-slate-800 hover:bg-amber-50/60 border-slate-200 hover:border-slate-300'
                       }`}
                   >
                     <span>{v.name}</span>
@@ -1739,7 +1739,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
             <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3 text-xs">
               <span className="text-slate-500 font-bold">الأسعار :</span>
 
-              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
+              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-200">
                 <span className="text-slate-600 font-medium">  لتر السولار : </span>
                 <input
                   type="number"
@@ -1751,7 +1751,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 <span className="text-3xs text-slate-500">ج.م</span>
               </div>
 
-              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
+              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-200">
                 <span className="text-slate-600 font-medium">دخان لكل لتر : </span>
                 <input
                   type="number"
@@ -1763,14 +1763,14 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 <span className="text-3xs text-slate-500">ج.م</span>
               </div>
 
-               <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
-              {/* <div className="flex items-center gap-1 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200 text-3xs font-bold text-amber-900"> */}
+               <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-200">
+              {/* <div className="flex items-center gap-1 bg-amber-50 px-2.5 py-1 rounded-xl border border-amber-200 text-3xs font-bold text-amber-900"> */}
                 <span>سعر اللتر بالدخان :</span>
                 <span className="font-mono text-xs font-black">{(fuelPricePerLiter + smokePricePerLiter).toFixed(2)}</span>
                 <span>ج.م</span>
               </div>
 
-              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
+              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-200">
                 <span className="text-slate-600 font-medium"> چركن الزيت (20لتر) :</span>
                 <input
                   type="number"
@@ -1782,7 +1782,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 <span className="text-3xs text-slate-500">ج.م</span>
               </div>
 
-              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
+              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-200">
                 <span className="text-slate-600 font-medium">جركن صغير :</span>
                 <input
                   type="number"
@@ -1854,7 +1854,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 {/* صافي التشغيل */}
                 <div className="col-span-2 md:col-span-1 bg-white text-slate-900 p-3 sm:p-3.5 rounded-xl border-2 border-slate-900 shadow-xs flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
                   <span className="text-xs font-black text-slate-900 block">صافي التشغيل</span>
-                  <div className="text-base sm:text-lg font-black font-mono text-[#064e3b] leading-tight">
+                  <div className="text-base sm:text-lg font-black font-mono text-slate-900 leading-tight">
                     {formatCurrency(vehiclesTabTotals.totalNetProfit)}
                   </div>
                 </div>
@@ -2007,7 +2007,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                                       </div>
 
                   {/* Toggle between Net Profit and Total Revenue */}
-                  <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs self-start sm:self-auto">
+                  <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs self-start sm:self-auto">
                     <button
                       type="button"
                       onClick={() => setVehiclesChartMetric('net')}
@@ -2060,9 +2060,9 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                             if (active && payload && payload.length) {
                               const d = payload[0].payload;
                               return (
-                                <div className="bg-slate-900 text-white p-2.5 rounded-lg shadow-xl border border-slate-800 text-xs text-right font-sans min-w-[150px]">
+                                <div className="bg-slate-900 text-white p-2.5 rounded-xl shadow-sm border border-slate-800 text-xs text-right font-sans min-w-[150px]">
                                   <div className="flex items-center justify-between gap-2 border-b border-slate-700 pb-1 mb-1.5">
-                                    <span className="font-bold text-amber-400">{d.name}</span>
+                                    <span className="font-bold text-slate-700">{d.name}</span>
                                     {d.plate && <span className="font-mono text-2xs text-slate-300">({d.plate})</span>}
                                   </div>
                                   <div className="flex items-center justify-between gap-3 text-slate-200">
@@ -2084,13 +2084,13 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
                     {/* Donut Center Display */}
                     <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                      <span className="text-[10px] text-slate-500 font-bold">
+                      <span className="text-[11px] text-slate-500 font-bold">
                         {vehiclesChartMetric === 'net' ? 'إجمالي الصافي' : 'إجمالي التشغيل'}
                       </span>
                       <span className="text-sm sm:text-base font-black font-mono text-slate-900 mt-0.5">
                         {formatCurrency(totalVehiclesCircularChartValue)}
                       </span>
-                      <span className="text-[10px] text-slate-800 font-bold bg-slate-50 px-2 py-0.5 rounded-full mt-1 border border-slate-200">
+                      <span className="text-[11px] text-slate-800 font-bold bg-slate-50 px-2 py-0.5 rounded-full mt-1 border border-slate-200">
                         100%
                       </span>
                     </div>
@@ -2102,7 +2102,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       <div
                         key={`legend-${d.id}`}
                         onClick={() => setSelectedVehicleId(d.id)}
-                        className="flex items-center justify-between p-2.5 rounded-lg border border-slate-100 hover:border-slate-300 hover:bg-slate-50 transition cursor-pointer"
+                        className="flex items-center justify-between p-2.5 rounded-xl border border-slate-100 hover:border-slate-300 hover:bg-slate-50 transition cursor-pointer"
                         title="اضغط لعرض تفاصيل السيارة"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
@@ -2147,14 +2147,14 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                           كشف حساب وتشغيل: {item.vehicle.name}
                         </h2>
                         {item.vehicle.plate_number && (
-                          <span className="px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-mono text-xs border border-slate-700 font-bold">
+                          <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-700 font-mono text-xs border border-slate-700 font-bold">
                             {item.vehicle.plate_number}
                           </span>
                         )}
                       </div>
                       <div className="text-2xs text-slate-400 mt-1 flex flex-wrap items-center gap-2">
                         <span>السائقين:</span>
-                        <span className="text-amber-300 font-bold">
+                        <span className="text-slate-700 font-bold">
                           {item.driversWhoDrove.length > 0 ? item.driversWhoDrove.join(' • ') : 'لم تسجل تشغيلات'}
                         </span>
                       </div>
@@ -2290,7 +2290,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                         </span>
                       </div>
 
-                      <div className="overflow-x-auto rounded-lg border border-slate-200/60 bg-white">
+                      <div className="overflow-x-auto rounded-xl border border-slate-200/60 bg-white">
                         <table className="w-full text-right text-xs">
                           <thead className="bg-slate-50/70 text-rose-900 font-bold border-b border-slate-200">
                             <tr>
@@ -2334,7 +2334,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                           {toArabicDigits(formatCurrency(item.totalRevenue))}
                         </div>
                       </div>
-                      <div className="text-[10px] text-slate-400 mt-2">
+                      <div className="text-[11px] text-slate-400 mt-2">
                        
                       </div>
                     </div>
@@ -2365,7 +2365,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                           </div>
                         </div>
                       </div>
-                      <div className="mt-2 pt-1 border-t border-slate-100 text-[10px] text-slate-500 flex items-center justify-between">
+                      <div className="mt-2 pt-1 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
                         <span>الإجمالي :</span>
                         <span className="font-mono font-bold text-slate-800">{toArabicDigits(formatCurrency(item.totalDriverPayWithTolls))}</span>
                       </div>
@@ -2386,7 +2386,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                           {toArabicDigits(formatCurrency(item.totalMaintenance))}
                         </div>
                       </div>
-                      <div className="text-[10px] text-slate-400 mt-2">
+                      <div className="text-[11px] text-slate-400 mt-2">
                         {toArabicDigits(item.maintenance.length)} عملية صيانة
                       </div>
                     </div>
@@ -2454,7 +2454,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                         {toArabicDigits(formatCurrency(item.finalProfit))}
                       </div>
                       {splitVehicleIds[item.vehicle.id] ? (
-                        <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-300/80 px-3 py-1.5 rounded-lg text-xs font-mono font-bold">
+                        <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-300/80 px-3 py-1.5 rounded-xl text-xs font-mono font-bold">
                           <span className="text-slate-600 font-bold">÷ ٢ =</span>
                           <span className="text-slate-800 font-black text-sm sm:text-base">{toArabicDigits(formatCurrency(item.finalProfit / 2))}</span>
                         </div>
@@ -2474,7 +2474,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                             [item.vehicle.id]: checked,
                           }));
                         }}
-                        className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer"
+                        className="w-4 h-4 rounded text-slate-700 focus:ring-slate-300 border-slate-300 cursor-pointer"
                       />
                       <span>  ÷ 2 </span>
                     </label>
@@ -2514,7 +2514,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       </h3>
                       <div className="text-2xs text-slate-400 mt-0.5">
                         السيارات التي اشتغل عليها:{' '}
-                        <span className="text-blue-300 font-bold">
+                        <span className="text-slate-400 font-bold">
                           {item.vehiclesDriven.length > 0 ? item.vehiclesDriven.join(' • ') : '—'}
                         </span>
                       </div>
@@ -2523,35 +2523,35 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
                   {/* Driver Numbers */}
                   <div className="flex flex-wrap items-center gap-4 text-xs font-mono">
-                    <div className="bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700/60">
+                    <div className="bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-700/60">
                       <span className="text-slate-400 text-3xs block">القبض والكارتات معاً</span>
-                      <span className="font-bold text-amber-400">
+                      <span className="font-bold text-slate-700">
                         {formatCurrency(item.totalDriverPayWithTolls)}
                       </span>
                     </div>
 
-                    <div className="bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700/60">
+                    <div className="bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-700/60">
                       <span className="text-slate-400 text-3xs block">مصاريف مستردة</span>
                       <span className="font-bold text-slate-200">
                         {formatCurrency(item.totalReimbursedExpenses)}
                       </span>
                     </div>
 
-                    <div className="bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700/60">
+                    <div className="bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-700/60">
                       <span className="text-slate-400 text-3xs block">الإجمالي</span>
                       <span className="font-black text-slate-400">
                         {formatCurrency(item.totalEntitled)}
                       </span>
                     </div>
 
-                    <div className="bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700/60">
+                    <div className="bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-700/60">
                       <span className="text-slate-400 text-3xs block">السلف والمدفوع</span>
                       <span className="font-bold text-rose-400">
                         {formatCurrency(item.totalAdvancesPaid)}
                       </span>
                     </div>
 
-                    <div className="bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700/60">
+                    <div className="bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-700/60">
                       <span className="text-slate-400 text-3xs block">
                         {item.remainingBalance < 0 ? 'المطلوب منه' : 'المتبقي'}
                       </span>
@@ -2568,7 +2568,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 {/* Operations Table */}
                 <div className="p-4 border-b border-slate-100">
                   <h4 className="font-bold text-slate-800 text-xs mb-3 flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-blue-500" />
+                    <span className="w-2 h-2 rounded-full bg-slate-700" />
                     <span>تشغيلات السائق ({item.totalOpsCount} تشغيلة):</span>
                   </h4>
 
@@ -2581,7 +2581,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                           <th className="py-2.5 px-3">نوع التشغيلة</th>
                           <th className="py-2.5 px-3">المكان</th>
                           <th className="py-2.5 px-3 font-mono">سعر التشغيلة</th>
-                          <th className="py-2.5 px-3 font-mono font-bold text-slate-900 bg-amber-50">
+                          <th className="py-2.5 px-3 font-mono font-bold text-slate-900 bg-slate-50">
                             قبض السائق والكارتة
                           </th>
                         </tr>
@@ -2618,10 +2618,10 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                                       isMaint
                                         ? 'bg-slate-100 text-slate-800 border-slate-300'
                                         : isFuelOnly
-                                        ? 'bg-amber-100 text-amber-800 border-amber-300'
+                                        ? 'bg-amber-100 text-slate-700 border-slate-300'
                                         : op.operation_type === 'university'
-                                        ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                                        : 'bg-blue-50 text-blue-700 border border-blue-200'
+                                        ? 'bg-amber-50 text-slate-700 border border-amber-200'
+                                        : 'bg-slate-50 text-slate-800 border border-slate-200'
                                     }`}
                                   >
                                     {isMaint ? 'صيانة' : isFuelOnly ? 'تفويل فقط' : op.operation_type === 'university' ? 'جامعة' : 'مشوار'}
@@ -2645,13 +2645,13 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                                 <td className="py-2.5 px-3 font-mono text-slate-600">
                                   {isFuelOnly ? '—' : isMaint && !op.operation_amount ? '—' : formatCurrency(op.operation_amount)}
                                 </td>
-                                <td className="py-2.5 px-3 font-mono font-bold text-slate-900 bg-amber-50/40">
+                                <td className="py-2.5 px-3 font-mono font-bold text-slate-900 bg-slate-50/40">
                                   {(isMaint || isFuelOnly) && payWithToll === 0 ? (
                                     <span className="text-slate-400 font-mono text-xs">—</span>
                                   ) : (
                                     <>
                                       <div>{formatCurrency(payWithToll)}</div>
-                                      <div className="text-[10px] text-slate-500 font-normal">
+                                      <div className="text-[11px] text-slate-500 font-normal">
                                         قبض: {formatNumber(op.driver_amount)} + كارتة: {formatNumber(op.toll_amount)}
                                       </div>
                                     </>
@@ -2680,13 +2680,13 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                         {item.expenses.map((e) => (
                           <li
                             key={e.id}
-                            className="flex items-center justify-between bg-white p-2 rounded-lg border border-slate-200"
+                            className="flex items-center justify-between bg-white p-2 rounded-xl border border-slate-200"
                           >
                             <div>
                               <span className="font-bold text-slate-800 block">{e.description}</span>
                               <span className="text-3xs text-slate-500 font-mono">{e.date}</span>
                             </div>
-                            <span className="font-mono font-bold text-amber-700">
+                            <span className="font-mono font-bold text-slate-700">
                               {formatCurrency(e.amount)}
                             </span>
                           </li>
@@ -2705,7 +2705,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                         {item.payments.map((p) => (
                           <li
                             key={p.id}
-                            className="flex items-center justify-between bg-white p-2 rounded-lg border border-slate-200"
+                            className="flex items-center justify-between bg-white p-2 rounded-xl border border-slate-200"
                           >
                             <div>
                               <span className="font-bold text-slate-800 block">
@@ -2740,7 +2740,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 onClick={() => setSelectedVehicleId('all')}
                 className={`px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer border ${
                   selectedVehicleId === 'all'
-                    ? 'bg-slate-900 text-amber-400 border-slate-900 shadow-2xs ring-2 ring-slate-900/20'
+                    ? 'bg-slate-900 text-slate-700 border-slate-900 shadow-2xs ring-2 ring-slate-900/20'
                     : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border-slate-200'
                 }`}
               >
@@ -2756,8 +2756,8 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                     onClick={() => setSelectedVehicleId(v.id)}
                     className={`px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 border ${
                       isSelected
-                        ? 'bg-amber-500 text-slate-950 border-amber-600 shadow-xs ring-2 ring-amber-400/30'
-                        : 'bg-white text-slate-800 hover:bg-amber-50/60 border-slate-200 hover:border-amber-300'
+                        ? 'bg-slate-900 text-slate-950 border-slate-300 shadow-xs ring-2 border-slate-300/30'
+                        : 'bg-white text-slate-800 hover:bg-amber-50/60 border-slate-200 hover:border-slate-300'
                     }`}
                   >
                     <span>{v.name}</span>
@@ -2790,14 +2790,14 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                         سجل صيانة سيارة: {item.vehicle.name}
                       </h3>
                       {item.vehicle.plate_number && (
-                        <span className="px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-mono text-xs border border-slate-700 font-bold">
+                        <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-700 font-mono text-xs border border-slate-700 font-bold">
                           {item.vehicle.plate_number}
                         </span>
                       )}
                     </div>
                     <div className="text-2xs text-slate-400 mt-1 flex items-center gap-2">
                       <span>السائق:</span>
-                      <span className="text-amber-300 font-bold">
+                      <span className="text-slate-700 font-bold">
                         {assignedDriver ? assignedDriver.name : 'غير محدد'}
                       </span>
                       <span>•</span>
@@ -2817,7 +2817,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       type="button"
                       onClick={() => handleExportPdf(item.vehicle.id)}
                       disabled={isExportingPdf}
-                      className="p-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-lg transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
+                      className="p-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-xl transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
                       title="طباعة صيانة هذه السيارة PDF"
                       aria-label="طباعة صيانة هذه السيارة PDF"
                     >
@@ -2894,7 +2894,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 <button
                   type="button"
                   onClick={() => setSelectedHotelName('بورتو غالب')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
                     selectedHotelName === 'بورتو غالب'
                       ? 'bg-slate-900 text-white shadow-xs'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
@@ -2902,9 +2902,9 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 >
                   <span>بورتو غالب</span>
                   <span
-                    className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${
+                    className={`text-[11px] font-mono px-1.5 py-0.2 rounded ${
                       selectedHotelName === 'بورتو غالب'
-                        ? 'bg-slate-800 text-amber-300'
+                        ? 'bg-slate-800 text-slate-700'
                         : 'bg-slate-200 text-slate-600'
                     }`}
                   >
@@ -2915,7 +2915,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 <button
                   type="button"
                   onClick={() => setSelectedHotelName('بورتو فينو')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
                     selectedHotelName === 'بورتو فينو'
                       ? 'bg-slate-900 text-white shadow-xs'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
@@ -2923,9 +2923,9 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 >
                   <span>بورتو فينو</span>
                   <span
-                    className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${
+                    className={`text-[11px] font-mono px-1.5 py-0.2 rounded ${
                       selectedHotelName === 'بورتو فينو'
-                        ? 'bg-slate-800 text-amber-300'
+                        ? 'bg-slate-800 text-slate-700'
                         : 'bg-slate-200 text-slate-600'
                     }`}
                   >
@@ -2936,7 +2936,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 <button
                   type="button"
                   onClick={() => setSelectedHotelName('all')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
                     selectedHotelName === 'all'
                       ? 'bg-slate-900 text-white shadow-xs'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
@@ -2944,9 +2944,9 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 >
                   <span>الكل</span>
                   <span
-                    className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${
+                    className={`text-[11px] font-mono px-1.5 py-0.2 rounded ${
                       selectedHotelName === 'all'
-                        ? 'bg-slate-800 text-amber-300'
+                        ? 'bg-slate-800 text-slate-700'
                         : 'bg-slate-200 text-slate-600'
                     }`}
                   >
@@ -2961,7 +2961,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 type="button"
                 onClick={() => handleExportPdf()}
                 disabled={isExportingPdf}
-                className="p-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-lg transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
+                className="p-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-xl transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
                 title={`طباعة ${selectedHotelName === 'all' ? 'الفنادق' : selectedHotelName} PDF`}
                 aria-label={`طباعة ${selectedHotelName === 'all' ? 'الفنادق' : selectedHotelName} PDF`}
               >
@@ -2978,7 +2978,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
             </div>
             <div className="bg-white p-3 rounded-xl border border-slate-200 text-center shadow-2xs">
               <span className="text-[11px] font-bold text-slate-500 block mb-0.5">استهلاك البنزينة</span>
-              <span className="font-mono font-black text-amber-700 text-xs sm:text-sm">{formatCurrency(hotelMetrics.totalFuelCost)}</span>
+              <span className="font-mono font-black text-slate-700 text-xs sm:text-sm">{formatCurrency(hotelMetrics.totalFuelCost)}</span>
             </div>
             <div className="bg-white p-3 rounded-xl border border-slate-200 text-center shadow-2xs">
               <span className="text-[11px] font-bold text-slate-500 block mb-0.5">المصاريف والصيانة</span>
@@ -3013,7 +3013,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                     <th className="py-3 px-4 font-mono">اليومية</th>
                     <th className="py-3 px-4 font-mono font-bold">الإجمالي</th>
                     <th className="py-3 px-4 font-mono text-slate-600">المدفوع</th>
-                    <th className="py-3 px-4 font-mono text-amber-700">المتبقي</th>
+                    <th className="py-3 px-4 font-mono text-slate-700">المتبقي</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -3042,7 +3042,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                         <td className="py-3 px-4 font-mono font-bold text-slate-600">
                           {formatCurrency(h.paid_amount)}
                         </td>
-                        <td className="py-3 px-4 font-mono font-black text-amber-700">
+                        <td className="py-3 px-4 font-mono font-black text-slate-700">
                           {formatCurrency(h.remaining_amount)}
                         </td>
                       </tr>
@@ -3061,7 +3061,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       <td className="py-3 px-4 font-mono font-black text-slate-600">
                         {formatCurrency(hotelMetrics.totalPaid)}
                       </td>
-                      <td className="py-3 px-4 font-mono font-black text-amber-700">
+                      <td className="py-3 px-4 font-mono font-black text-slate-700">
                         {formatCurrency(hotelMetrics.totalRemaining)}
                       </td>
                     </tr>
@@ -3077,7 +3077,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               <h3 className="font-black text-slate-900 text-sm">
                     البنزينة - {selectedHotelName === 'all' ? 'جميع الفنادق' : selectedHotelName}
               </h3>
-              <span className="text-xs font-mono font-bold text-amber-700">
+              <span className="text-xs font-mono font-bold text-slate-700">
                 الإجمالي : {formatCurrency(hotelMetrics.totalFuelCost)}
               </span>
             </div>
@@ -3117,7 +3117,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                         <td className="py-3 px-4 font-mono text-slate-700 font-semibold">
                           {f.fuel_smoke_per_liter ? `${f.fuel_smoke_per_liter} ج.م/ل` : f.fuel_smoke_amount && f.fuel_liters ? `${(f.fuel_smoke_amount / f.fuel_liters).toFixed(2)} ج.م/ل` : '—'}
                         </td>
-                        <td className="py-3 px-4 font-mono font-black text-amber-700">
+                        <td className="py-3 px-4 font-mono font-black text-slate-700">
                           {formatCurrency(f.total_cost)}
                         </td>
                       </tr>
@@ -3135,7 +3135,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       </td>
                       <td className="py-3 px-4"></td>
                       <td className="py-3 px-4"></td>
-                      <td className="py-3 px-4 font-mono font-black text-amber-700">
+                      <td className="py-3 px-4 font-mono font-black text-slate-700">
                         {formatCurrency(hotelMetrics.totalFuelCost)}
                       </td>
                     </tr>
@@ -3313,7 +3313,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               <button
                 type="button"
                 onClick={() => setSummaryVehicleId('all')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1.5 border ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 border ${
                   summaryVehicleId === 'all'
                     ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
                     : 'bg-white text-slate-700 hover:bg-slate-50 border-slate-200'
@@ -3337,7 +3337,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                     key={v.id}
                     type="button"
                     onClick={() => setSummaryVehicleId(v.id)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1.5 border ${
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 border ${
                       isSelected
                         ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
                         : 'bg-white text-slate-700 hover:bg-slate-50 border-slate-200'
@@ -3346,7 +3346,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                     <span>{v.name}</span>
                     {v.plate_number && (
                       <span
-                        className={`text-[10px] font-mono px-1 py-0.2 rounded font-semibold ${
+                        className={`text-[11px] font-mono px-1 py-0.2 rounded font-semibold ${
                           isSelected ? 'bg-slate-800 text-slate-200' : 'bg-slate-100 text-slate-500'
                         }`}
                       >
@@ -3363,7 +3363,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
             <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3 text-xs">
               <span className="text-slate-500 font-bold">الأسعار :</span>
 
-              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
+              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-200">
                 <span className="text-slate-600 font-medium">  لتر السولار : </span>
                 <input
                   type="number"
@@ -3375,7 +3375,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 <span className="text-3xs text-slate-500">ج.م</span>
               </div>
 
-              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
+              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-200">
                 <span className="text-slate-600 font-medium">دخان لكل لتر : </span>
                 <input
                   type="number"
@@ -3387,13 +3387,13 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 <span className="text-3xs text-slate-500">ج.م</span>
               </div>
 
-              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
+              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-200">
                 <span>سعر اللتر بالدخان :</span>
                 <span className="font-mono text-xs font-black">{(fuelPricePerLiter + smokePricePerLiter).toFixed(2)}</span>
                 <span>ج.م</span>
               </div>
 
-              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
+              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-200">
                 <span className="text-slate-600 font-medium"> چركن الزيت (20لتر) :</span>
                 <input
                   type="number"
@@ -3405,7 +3405,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 <span className="text-3xs text-slate-500">ج.م</span>
               </div>
 
-              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
+              <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-200">
                 <span className="text-slate-600 font-medium">جركن صغير :</span>
                 <input
                   type="number"
@@ -3421,7 +3421,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
             {/* Vehicle Split Toggle (when single vehicle is selected) */}
             {!summaryData.isAll && summaryVehicle && (
               <div className="pt-2.5 mt-2 border-t border-slate-100 flex items-center justify-between flex-wrap gap-2 text-xs">
-                <label className="inline-flex items-center gap-2 cursor-pointer select-none font-bold text-slate-700 hover:text-slate-900 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg transition hover:bg-slate-100">
+                <label className="inline-flex items-center gap-2 cursor-pointer select-none font-bold text-slate-700 hover:text-slate-900 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl transition hover:bg-slate-100">
                   <input
                     type="checkbox"
                     checked={Boolean(splitVehicleIds[summaryVehicle.id])}
@@ -3432,7 +3432,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                         [summaryVehicle.id]: checked,
                       }));
                     }}
-                    className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer"
+                    className="w-4 h-4 rounded text-slate-700 focus:ring-slate-300 border-slate-300 cursor-pointer"
                   />
                   <span>  ÷2 | {summaryVehicle.name}</span>
                 </label>
@@ -3493,12 +3493,12 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
             {/* صافي التشغيل (مربع مميز بإطار أسود عادي وبدون تعبئة داخلية وكتابة خضراء داكنة) */}
             <div className="col-span-2 md:col-span-1 bg-white text-slate-900 p-3 sm:p-3.5 rounded-xl border-2 border-slate-900 shadow-xs flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
               <span className="text-xs font-black text-slate-900 block">صافي التشغيل</span>
-              <div className="text-base sm:text-lg font-black font-mono text-[#064e3b] leading-tight">
+              <div className="text-base sm:text-lg font-black font-mono text-slate-900 leading-tight">
                 {formatCurrency(summaryData.profitToSplit)}
               </div>
               {Boolean(!summaryData.isAll && summaryVehicle && splitVehicleIds[summaryVehicle.id]) && (
-                <div className="text-2xs font-mono font-bold text-[#064e3b] bg-slate-50 px-2 py-0.5 rounded border border-slate-300 mt-0.5">
-                  ÷ 2 = <span className="font-black text-[#022c22]">{formatCurrency(summaryData.profitToSplit / 2)}</span>
+                <div className="text-2xs font-mono font-bold text-slate-900 bg-slate-50 px-2 py-0.5 rounded border border-slate-300 mt-0.5">
+                  ÷ 2 = <span className="font-black text-slate-900">{formatCurrency(summaryData.profitToSplit / 2)}</span>
                 </div>
               )}
             </div>
@@ -3657,7 +3657,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                                       </div>
 
                   {/* Toggle between Net Profit and Total Revenue */}
-                  <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs self-start sm:self-auto">
+                  <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs self-start sm:self-auto">
                     <button
                       type="button"
                       onClick={() => setSummaryChartMetric('net')}
@@ -3710,9 +3710,9 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                             if (active && payload && payload.length) {
                               const d = payload[0].payload;
                               return (
-                                <div className="bg-slate-900 text-white p-2.5 rounded-lg shadow-xl border border-slate-800 text-xs text-right font-sans min-w-[150px]">
+                                <div className="bg-slate-900 text-white p-2.5 rounded-xl shadow-sm border border-slate-800 text-xs text-right font-sans min-w-[150px]">
                                   <div className="flex items-center justify-between gap-2 border-b border-slate-700 pb-1 mb-1.5">
-                                    <span className="font-bold text-amber-400">{d.name}</span>
+                                    <span className="font-bold text-slate-700">{d.name}</span>
                                     {d.plate && <span className="font-mono text-2xs text-slate-300">({d.plate})</span>}
                                   </div>
                                   <div className="flex items-center justify-between gap-3 text-slate-200">
@@ -3734,7 +3734,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
                     {/* Donut Center Display */}
                     <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                      <span className="text-[10px] text-slate-500 font-bold">
+                      <span className="text-[11px] text-slate-500 font-bold">
                         {summaryChartMetric === 'net' ? 'إجمالي الصافي' : 'إجمالي التشغيل'}
                       </span>
                       <span className="text-xs sm:text-sm font-mono font-black text-slate-900 mt-0.5">
@@ -3762,7 +3762,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                               {item.name}
                             </div>
                             {item.plate && (
-                              <div className="text-[10px] text-slate-500 font-mono truncate">
+                              <div className="text-[11px] text-slate-500 font-mono truncate">
                                 {item.plate}
                               </div>
                             )}
@@ -3776,7 +3776,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                           >
                             {item.percentage.toFixed(1)}%
                           </span>
-                          <span className="text-[10px] font-mono font-bold text-slate-700 mt-0.5">
+                          <span className="text-[11px] font-mono font-bold text-slate-700 mt-0.5">
                             {formatCurrency(item.value)}
                           </span>
                         </div>
@@ -3963,7 +3963,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                     <span className="font-semibold text-slate-600">6. تكلفة الزيت ({summaryData.totalOilCans} چركن)</span>
                     <span className="font-mono text-slate-800">- {formatCurrency(summaryData.totalOilCost)}</span>
                   </div>
-                  <div className="flex items-center justify-between py-3 bg-slate-50 px-3 rounded-lg font-bold">
+                  <div className="flex items-center justify-between py-3 bg-slate-50 px-3 rounded-xl font-bold">
                     <div>
                       <span className="text-slate-900 font-extrabold text-sm block"><strong>الصافي</strong></span>
                      
@@ -4029,7 +4029,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               </div>
 
               {/* Vehicle Sub-info */}
-              <div className="mb-4 bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-xs flex items-center justify-between">
+              <div className="mb-4 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs flex items-center justify-between">
                 <div>
                   <span className="font-bold text-slate-700">السائقين الذين عملوا عليها: </span>
                   <span className="font-bold text-slate-900">
@@ -4040,7 +4040,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
               {/* 1. جدول الأيام والتشغيلات */}
               <div className="mb-4">
-                <h2 className="text-xs font-black text-slate-900 mb-1.5 border-r-4 border-amber-500 pr-2">
+                <h2 className="text-xs font-black text-slate-900 mb-1.5 border-r-4 border-slate-300 pr-2">
                   جدول تشغيلات السيارة:
                 </h2>
                 <table className="w-full text-right text-3xs border border-slate-300 border-collapse">
@@ -4052,7 +4052,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       <th className="p-1 border-l border-slate-300">نوع التشغيلة</th>
                       <th className="p-1 border-l border-slate-300">خط السير / البيان</th>
                       <th className="p-1 border-l border-slate-300 font-mono">سعر التشغيلة</th>
-                      <th className="p-1 border-l border-slate-300 font-mono bg-amber-50">
+                      <th className="p-1 border-l border-slate-300 font-mono bg-slate-50">
                         قبض السائق والكارتة
                       </th>
                       <th className="p-1 font-mono font-bold text-emerald-900">الصافي</th>
@@ -4085,9 +4085,9 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                             <td className="p-1 border-l border-slate-300 font-mono">
                               {toArabicDigits(formatCurrency(op.operation_amount))}
                             </td>
-                            <td className="p-1 border-l border-slate-300 font-mono font-bold bg-amber-50/50">
+                            <td className="p-1 border-l border-slate-300 font-mono font-bold bg-slate-50/50">
                               {toArabicDigits(formatCurrency(payWithToll))}
-                              <span className="text-[9px] text-slate-500 font-normal mr-1">
+                              <span className="text-[10px] text-slate-500 font-normal mr-1">
                                 (قبض: {toArabicDigits(formatNumber(op.driver_amount))} + كارتة: {toArabicDigits(formatNumber(op.toll_amount))})
                               </span>
                             </td>
@@ -4108,7 +4108,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                         <td className="p-1.5 border-l border-slate-300 font-mono font-black">
                           {toArabicDigits(formatCurrency(item.totalRevenue))}
                         </td>
-                        <td className="p-1.5 border-l border-slate-300 font-mono font-black bg-amber-100/50">
+                        <td className="p-1.5 border-l border-slate-300 font-mono font-black bg-slate-100/50">
                           {toArabicDigits(formatCurrency(item.totalDriverPayWithTolls))}
                         </td>
                         <td className="p-1.5 font-mono font-black text-slate-800">
@@ -4123,7 +4123,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               {/* جدول الصيانة إن وجد */}
               {item.maintenance.length > 0 && (
                 <div className="mb-4">
-                  <h2 className="text-xs font-black text-rose-900 mb-1 border-r-4 border-rose-500 pr-2">
+                  <h2 className="text-xs font-black text-rose-900 mb-1 border-r-4 border-slate-200 pr-2">
                     صيانات السيارة خلال الشهر:
                   </h2>
                   <table className="w-full text-right text-3xs border border-slate-300 border-collapse">
@@ -4160,7 +4160,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               )}
 
               {/* 2. الحسابات التفصيلية الخاصة بالسيارة نهاية الشهر تحت الجدول */}
-              <div className="mb-6 bg-slate-50 p-3 rounded-lg border border-slate-300">
+              <div className="mb-6 bg-slate-50 p-3 rounded-xl border border-slate-300">
                 <h2 className="text-xs font-black text-slate-900 mb-2 border-r-4 border-slate-900 pr-2">
                   الحسابات التفصيلية للسيارة نهاية الشهر ({item.vehicle.name}):
                 </h2>
@@ -4176,7 +4176,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       </td>
                     </tr>
 
-                    <tr className="border-b border-slate-300 bg-amber-50/40">
+                    <tr className="border-b border-slate-300 bg-slate-50/40">
                       <td className="p-1.5 border-l border-slate-300 font-bold text-amber-950">
                         2. إجمالي قبض السائقين والكارتات 
                       </td>

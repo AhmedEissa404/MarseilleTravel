@@ -436,7 +436,7 @@ export default function CompanyDocumentModal({
       className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200 select-none"
       dir="rtl"
     >
-      <div className="bg-slate-100 rounded-2xl max-w-4xl w-full h-[94vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div className="bg-slate-100 rounded-2xl max-w-4xl w-full h-[94vh] flex flex-col shadow-sm border border-slate-200 overflow-hidden">
         {/* Top Control Bar: Circular Logo for Watermark + Icon Only Print + Close X */}
         <div className="bg-white border-b border-slate-200 px-4 py-2 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
@@ -447,7 +447,7 @@ export default function CompanyDocumentModal({
                 onClick={() => setIsWatermarkControlsOpen(!isWatermarkControlsOpen)}
                 className={`w-8 h-8 rounded-full border-2 transition cursor-pointer overflow-hidden p-0.5 shadow-xs flex items-center justify-center ${
                   showWatermark
-                    ? 'border-amber-500 ring-2 ring-amber-200 bg-amber-50 hover:scale-105'
+                    ? 'border-slate-300 ring-2 border-slate-300 bg-amber-50 hover:scale-105'
                     : 'border-slate-300 opacity-60 grayscale hover:opacity-100 hover:grayscale-0'
                 }`}
                 title="العلامة المائية (اضغط للضبط، الشفافية، الحجم، أو رفع صورة)"
@@ -465,7 +465,7 @@ export default function CompanyDocumentModal({
 
               {/* Watermark Popover */}
               {isWatermarkControlsOpen && (
-                <div className="absolute right-0 top-full mt-2 w-72 bg-white rounded-xl shadow-xl border border-slate-200 p-4 z-30 space-y-3.5 animate-in fade-in zoom-in-95 duration-150">
+                <div className="absolute right-0 top-full mt-2 w-72 bg-white rounded-xl shadow-sm border border-slate-200 p-4 z-30 space-y-3.5 animate-in fade-in zoom-in-95 duration-150">
                   {/* On/Off Switch */}
                   <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                     <span className="text-xs font-bold text-slate-800">العلامة المائية</span>
@@ -476,7 +476,7 @@ export default function CompanyDocumentModal({
                         onChange={(e) => setShowWatermark(e.target.checked)}
                         className="sr-only peer"
                       />
-                      <div className="w-8 h-4 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3.5 after:transition-all peer-checked:bg-amber-500"></div>
+                      <div className="w-8 h-4 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3.5 after:transition-all peer-checked:bg-slate-900"></div>
                     </label>
                   </div>
 
@@ -486,7 +486,7 @@ export default function CompanyDocumentModal({
                       <div className="space-y-1">
                         <div className="flex items-center justify-between text-2xs text-slate-600 font-medium">
                           <span>درجة الشفافية:</span>
-                          <span className="font-mono font-bold text-amber-700">
+                          <span className="font-mono font-bold text-slate-700">
                             {Math.round(watermarkOpacity * 100)}%
                           </span>
                         </div>
@@ -497,7 +497,7 @@ export default function CompanyDocumentModal({
                           step="0.01"
                           value={watermarkOpacity}
                           onChange={(e) => setWatermarkOpacity(parseFloat(e.target.value))}
-                          className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-amber-500"
+                          className="w-full h-1.5 bg-slate-200 rounded-xl appearance-none cursor-pointer accent-amber-500"
                         />
                       </div>
 
@@ -505,7 +505,7 @@ export default function CompanyDocumentModal({
                       <div className="space-y-1">
                         <div className="flex items-center justify-between text-2xs text-slate-600 font-medium">
                           <span>حجم العلامة المائية:</span>
-                          <span className="font-mono font-bold text-amber-700">
+                          <span className="font-mono font-bold text-slate-700">
                             {watermarkSize}px
                           </span>
                         </div>
@@ -516,7 +516,7 @@ export default function CompanyDocumentModal({
                           step="10"
                           value={watermarkSize}
                           onChange={(e) => setWatermarkSize(parseInt(e.target.value, 10))}
-                          className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-amber-500"
+                          className="w-full h-1.5 bg-slate-200 rounded-xl appearance-none cursor-pointer accent-amber-500"
                         />
 
                         {/* Quick Presets */}
@@ -524,9 +524,9 @@ export default function CompanyDocumentModal({
                           <button
                             type="button"
                             onClick={() => setWatermarkSize(240)}
-                            className={`flex-1 py-1 rounded text-[10px] font-bold transition cursor-pointer border ${
+                            className={`flex-1 py-1 rounded text-[11px] font-bold transition cursor-pointer border ${
                               watermarkSize === 240
-                                ? 'bg-amber-100 text-amber-800 border-amber-300'
+                                ? 'bg-amber-100 text-slate-700 border-slate-300'
                                 : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                             }`}
                           >
@@ -535,9 +535,9 @@ export default function CompanyDocumentModal({
                           <button
                             type="button"
                             onClick={() => setWatermarkSize(360)}
-                            className={`flex-1 py-1 rounded text-[10px] font-bold transition cursor-pointer border ${
+                            className={`flex-1 py-1 rounded text-[11px] font-bold transition cursor-pointer border ${
                               watermarkSize === 360
-                                ? 'bg-amber-100 text-amber-800 border-amber-300'
+                                ? 'bg-amber-100 text-slate-700 border-slate-300'
                                 : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                             }`}
                           >
@@ -546,9 +546,9 @@ export default function CompanyDocumentModal({
                           <button
                             type="button"
                             onClick={() => setWatermarkSize(480)}
-                            className={`flex-1 py-1 rounded text-[10px] font-bold transition cursor-pointer border ${
+                            className={`flex-1 py-1 rounded text-[11px] font-bold transition cursor-pointer border ${
                               watermarkSize === 480
-                                ? 'bg-amber-100 text-amber-800 border-amber-300'
+                                ? 'bg-amber-100 text-slate-700 border-slate-300'
                                 : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                             }`}
                           >
@@ -562,17 +562,17 @@ export default function CompanyDocumentModal({
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-amber-50 hover:text-amber-800 text-slate-700 border border-slate-200 text-2xs font-bold transition cursor-pointer"
+                          className="flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl bg-slate-100 hover:bg-slate-50 hover:text-slate-700 text-slate-700 border border-slate-200 text-2xs font-bold transition cursor-pointer"
                           title="رفع صورة الشعار الأصلية مباشرة من جهازك"
                         >
-                          <Upload className="w-3 h-3 text-amber-600" />
+                          <Upload className="w-3 h-3 text-slate-700" />
                           <span>رفع صورة من جهازك</span>
                         </button>
 
                         <button
                           type="button"
                           onClick={handleResetWatermarkImage}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 border border-slate-200 transition cursor-pointer"
+                          className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 border border-slate-200 transition cursor-pointer"
                           title="استعادة الصورة الأصلية"
                         >
                           <RotateCcw className="w-3 h-3" />
@@ -597,7 +597,7 @@ export default function CompanyDocumentModal({
               type="button"
               onClick={handlePrintDocument}
               disabled={isPrinting}
-              className="p-2 rounded-lg text-white bg-slate-800 hover:bg-slate-900 active:bg-slate-950 transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
+              className="p-2 rounded-xl text-white bg-slate-800 hover:bg-slate-900 active:bg-slate-950 transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
               title="طباعة"
               aria-label="طباعة"
             >
@@ -610,7 +610,7 @@ export default function CompanyDocumentModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
+              className="p-1.5 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
               title="إغلاق"
               aria-label="إغلاق"
             >
@@ -712,7 +712,7 @@ export default function CompanyDocumentModal({
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 flex justify-center bg-slate-200/70">
           {/* Printable A4 Styled Sheet */}
           <div
-            className="bg-white rounded-lg shadow-md border border-slate-300 w-full max-w-[800px] min-h-[920px] p-8 sm:p-10 relative flex flex-col justify-between"
+            className="bg-white rounded-xl shadow-md border border-slate-300 w-full max-w-[800px] min-h-[920px] p-8 sm:p-10 relative flex flex-col justify-between"
             style={{ minHeight: '920px' }}
           >
             {/* Watermark Layer (Real Image with Controlled Size, Opacity, and Multiply Blending) */}
@@ -752,7 +752,7 @@ export default function CompanyDocumentModal({
                       value={docDate}
                       onChange={(e) => setDocDate(e.target.value)}
                       style={{ width: `${Math.max(docDate.length * 8.5, 88)}px` }}
-                      className="font-bold text-slate-800 bg-transparent border-b border-dashed border-transparent hover:border-slate-400 focus:border-amber-500 outline-none text-xs text-right transition-colors"
+                      className="font-bold text-slate-800 bg-transparent border-b border-dashed border-transparent hover:border-slate-400 focus:border-slate-300 outline-none text-xs text-right transition-colors"
                       dir="rtl"
                       title="اضغط لتعديل التاريخ"
                     />
@@ -761,7 +761,7 @@ export default function CompanyDocumentModal({
 
                 {/* Center: Circular Logo & Marseille Travel */}
                 <div className="text-center flex flex-col items-center justify-center pt-1">
-                  <div className="w-[70px] h-[70px] rounded-full border-2 border-[#ea8c16] bg-white overflow-hidden flex items-center justify-center shadow-xs mb-1.5">
+                  <div className="w-[70px] h-[70px] rounded-full border-2 border-slate-200 bg-white overflow-hidden flex items-center justify-center shadow-xs mb-1.5">
                     <img
                       src="/marsilia-logo.jpg"
                       alt="Logo"
@@ -792,7 +792,7 @@ export default function CompanyDocumentModal({
             </div>
 
             {/* Footer - Marseille Travel copyright only, pinned to bottom */}
-            <div className="pt-4 mt-auto border-t border-slate-200 text-center text-[10px] text-slate-400 relative z-10 shrink-0">
+            <div className="pt-4 mt-auto border-t border-slate-200 text-center text-[11px] text-slate-400 relative z-10 shrink-0">
               <span>مارسيليا تراڤيل - لخدمات النقل © Marseille Travel {new Date().getFullYear()}</span>
             </div>
           </div>

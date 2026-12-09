@@ -107,12 +107,12 @@ export default function Login() {
   return (
     <div className="min-h-screen w-full flex flex-col items-center relative bg-slate-950 font-sans select-none overflow-hidden lg:justify-center" dir="rtl">
       {/* Right Side: Login Form (In RTL, this is on the right) */}
-      <div className="order-2 lg:order-none relative z-10 w-full max-w-md mx-4 my-6 bg-white rounded-2xl shadow-2xl flex flex-col justify-between p-6 sm:p-8">
+      <div className="order-2 lg:order-none relative z-10 w-full max-w-md mx-4 my-6 bg-white rounded-2xl shadow-sm flex flex-col justify-between p-6 sm:p-8">
         {/* Center Content */}
         <div className="w-full max-w-md mx-auto my-auto py-6">
           {/* Company Brand Header */}
           <div className="mb-8 flex flex-col items-center text-center">
-            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white p-1 border-2 border-amber-500/30 overflow-hidden flex items-center justify-center shadow-md mb-3">
+            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white p-1 border-2 border-slate-300/30 overflow-hidden flex items-center justify-center shadow-md mb-3">
               <img
                 src={marsiliaLogo}
                 alt="Marseilia Travel Logo"
@@ -125,20 +125,20 @@ export default function Login() {
               <span className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-tight">
                 MARSEILIA
               </span>
-              <span className="text-xs sm:text-sm font-black text-[#ea8c16] tracking-[0.25em] uppercase -mt-0.5">
+              <span className="text-xs sm:text-sm font-black text-slate-700 tracking-[0.25em] uppercase -mt-0.5">
                 TRAVEL
               </span>
             </div>
           </div>
 
           {error && (
-            <div className="mb-4 p-3 rounded-lg bg-slate-50 border border-slate-200 flex items-center gap-2.5 text-slate-800 text-xs font-medium">
+            <div className="mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2.5 text-slate-800 text-xs font-medium">
               <span>{error}</span>
             </div>
           )}
 
           {notice && (
-            <div className="mb-4 p-3 rounded-lg bg-slate-50 border border-slate-200 flex items-center gap-2.5 text-slate-800 text-xs font-medium">
+            <div className="mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2.5 text-slate-800 text-xs font-medium">
               <span>{notice}</span>
             </div>
           )}
@@ -156,7 +156,7 @@ export default function Login() {
                 autoComplete="username"
                 inputMode="email"
                 required
-                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 hover:border-slate-300 focus:border-[#ea8c16] focus:bg-white focus:ring-4 focus:ring-[#ea8c16]/10 rounded-xl text-slate-800 text-sm font-medium transition outline-none"
+                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 hover:border-slate-300 focus:border-slate-200 focus:bg-white focus:ring-4 focus:ring-slate-200/10 rounded-xl text-slate-800 text-sm font-medium transition outline-none"
                 dir="ltr"
               />
             </div>
@@ -174,7 +174,7 @@ export default function Login() {
                   placeholder="••••••••"
                   autoComplete="current-password"
                   required
-                  className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 hover:border-slate-300 focus:border-[#ea8c16] focus:bg-white focus:ring-4 focus:ring-[#ea8c16]/10 rounded-xl text-slate-800 text-sm font-medium transition outline-none"
+                  className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 hover:border-slate-300 focus:border-slate-200 focus:bg-white focus:ring-4 focus:ring-slate-200/10 rounded-xl text-slate-800 text-sm font-medium transition outline-none"
                   dir="ltr"
                 />
                 <button
@@ -193,7 +193,7 @@ export default function Login() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full mt-3 py-3.5 px-6 bg-[#ea8c16] hover:bg-[#d4740e] active:scale-[0.99] text-white font-bold text-sm rounded-xl transition-all duration-200 shadow-lg shadow-amber-600/25 flex items-center justify-center cursor-pointer disabled:opacity-60"
+              className="w-full mt-3 py-3.5 px-6 bg-slate-900 hover:bg-slate-900 active:scale-[0.99] text-white font-bold text-sm rounded-xl transition-all duration-200 shadow-sm shadow-amber-600/25 flex items-center justify-center cursor-pointer disabled:opacity-60"
             >
               {isLoading ? (
                 <div className="flex items-center gap-2">
@@ -209,7 +209,7 @@ export default function Login() {
               type="button"
               onClick={handleForgotPassword}
               disabled={isSendingReset}
-              className="w-full text-center text-xs font-bold text-slate-500 hover:text-[#ea8c16] transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5"
+              className="w-full text-center text-xs font-bold text-slate-500 hover:text-slate-700 transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5"
             >
               <Mail className="w-3.5 h-3.5" />
               <span>{isSendingReset ? 'جاري الإرسال...' : 'نسيت كلمة المرور؟'}</span>
@@ -224,7 +224,7 @@ export default function Login() {
             href="https://wa.me/201094910238"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-semibold text-slate-400 hover:text-[#ea8c16] hover:underline transition-colors cursor-pointer"
+            className="font-semibold text-slate-400 hover:text-slate-700 hover:underline transition-colors cursor-pointer"
             title="WhatsApp: 01094910238"
           >
             eissaivx

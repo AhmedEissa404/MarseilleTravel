@@ -36,7 +36,7 @@ const OWNER_PLACEHOLDER: AppUserRow = {
 
 function statusOf(row: AppUserRow): { label: string; tone: string } {
   if (!row.active) return { label: 'موقوف', tone: 'bg-slate-50 text-slate-800 border-slate-200' };
-  if (!row.user_id) return { label: 'لسه ما دخلش', tone: 'bg-amber-50 text-amber-700 border-amber-200' };
+  if (!row.user_id) return { label: 'لسه ما دخلش', tone: 'bg-amber-50 text-slate-700 border-amber-200' };
   return { label: 'مفعّل', tone: 'bg-slate-50 text-slate-800 border-slate-200' };
 }
 
@@ -60,7 +60,7 @@ function SectionPicker({
                   key={section.id}
                   type="button"
                   onClick={() => onToggle(section.id)}
-                  className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-xs font-semibold text-right transition cursor-pointer ${
+                  className={`flex items-center gap-2 px-2.5 py-2 rounded-xl border text-xs font-semibold text-right transition cursor-pointer ${
                     on
                       ? 'bg-slate-900 text-white border-slate-900'
                       : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'
@@ -193,11 +193,11 @@ export default function TeamAccessCard() {
             <span className="text-sm font-bold text-slate-900 truncate" dir="ltr">
               {row.email}
             </span>
-            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${status.tone}`}>
+            <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded border ${status.tone}`}>
               {status.label}
             </span>
             {isOwner && (
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded border border-slate-200 bg-slate-50 text-slate-600">
+              <span className="text-[11px] font-bold px-1.5 py-0.5 rounded border border-slate-200 bg-slate-50 text-slate-600">
                 صاحب المنظومة
               </span>
             )}
@@ -225,14 +225,14 @@ export default function TeamAccessCard() {
             <>
               <button
                 onClick={() => startEdit(row)}
-                className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                className="px-2.5 py-1.5 text-[11px] font-bold rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer"
               >
                 تعديل
               </button>
               <button
                 onClick={() => handleToggleActive(row)}
                 disabled={busyEmail === row.email}
-                className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer disabled:opacity-50 flex items-center gap-1"
+                className="px-2.5 py-1.5 text-[11px] font-bold rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer disabled:opacity-50 flex items-center gap-1"
                 title={row.active ? 'إيقاف الحساب' : 'تشغيل الحساب'}
               >
                 <Power className="w-3 h-3" />
@@ -241,7 +241,7 @@ export default function TeamAccessCard() {
               <button
                 onClick={() => handleInvite(row.email)}
                 disabled={busyEmail === row.email}
-                className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer disabled:opacity-50 flex items-center gap-1"
+                className="px-2.5 py-1.5 text-[11px] font-bold rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer disabled:opacity-50 flex items-center gap-1"
                 title="إرسال دعوة على الإيميل"
               >
                 <Mail className="w-3 h-3" />
@@ -250,7 +250,7 @@ export default function TeamAccessCard() {
               <button
                 onClick={() => handleDelete(row)}
                 disabled={busyEmail === row.email}
-                className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 transition cursor-pointer disabled:opacity-50"
+                className="p-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 transition cursor-pointer disabled:opacity-50"
                 title="حذف الإيميل"
                 aria-label="حذف الإيميل"
               >
@@ -274,7 +274,7 @@ export default function TeamAccessCard() {
         {!draft && (
           <button
             onClick={startNew}
-            className="px-3 py-2 text-xs font-bold rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer flex items-center gap-1.5 shrink-0"
+            className="px-3 py-2 text-xs font-bold rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer flex items-center gap-1.5 shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>إضافة إيميل</span>
@@ -284,7 +284,7 @@ export default function TeamAccessCard() {
 
       {notice && (
         <div
-          className={`px-3 py-2 rounded-lg border text-xs font-semibold ${
+          className={`px-3 py-2 rounded-xl border text-xs font-semibold ${
             notice.tone === 'ok'
               ? 'bg-slate-50 border-slate-200 text-slate-800'
               : 'bg-slate-50 border-slate-200 text-slate-800'
@@ -295,7 +295,7 @@ export default function TeamAccessCard() {
       )}
 
       {loadError && (
-        <div className="px-3 py-2 rounded-lg border bg-slate-50 border-slate-200 text-slate-800 text-xs font-semibold">
+        <div className="px-3 py-2 rounded-xl border bg-slate-50 border-slate-200 text-slate-800 text-xs font-semibold">
           {loadError}
         </div>
       )}
@@ -311,7 +311,7 @@ export default function TeamAccessCard() {
               onChange={(e) => setDraft({ ...draft, email: e.target.value })}
               placeholder="name@example.com"
               dir="ltr"
-              className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-[#ea8c16] rounded-lg text-sm text-slate-800 outline-none disabled:bg-slate-100 disabled:text-slate-500"
+              className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-slate-200 rounded-xl text-sm text-slate-800 outline-none disabled:bg-slate-100 disabled:text-slate-500"
             />
           </div>
 
@@ -324,14 +324,14 @@ export default function TeamAccessCard() {
             <button
               onClick={handleSave}
               disabled={saving}
-              className="px-3 py-2 text-xs font-bold rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
+              className="px-3 py-2 text-xs font-bold rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
             >
               <Check className="w-3.5 h-3.5" />
               <span>{saving ? 'جاري الحفظ…' : 'حفظ'}</span>
             </button>
             <button
               onClick={() => setDraft(null)}
-              className="px-3 py-2 text-xs font-bold rounded-lg border border-slate-200 text-slate-600 hover:bg-white transition cursor-pointer flex items-center gap-1.5"
+              className="px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 text-slate-600 hover:bg-white transition cursor-pointer flex items-center gap-1.5"
             >
               <X className="w-3.5 h-3.5" />
               <span>إلغاء</span>

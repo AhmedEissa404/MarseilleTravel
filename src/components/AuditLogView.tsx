@@ -178,7 +178,7 @@ export default function AuditLogView() {
 
       {notice && (
         <div
-          className={`rounded-lg border p-2.5 text-xs font-bold ${
+          className={`rounded-xl border p-2.5 text-xs font-bold ${
             notice.kind === 'ok'
               ? 'border-slate-200 bg-slate-50 text-slate-800'
               : 'border-slate-200 bg-slate-50 text-slate-800'
@@ -189,7 +189,7 @@ export default function AuditLogView() {
       )}
 
       {problem && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-bold text-amber-900 flex items-start gap-2">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-bold text-amber-900 flex items-start gap-2">
           <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0" />
           <span className="leading-relaxed">{problem}</span>
         </div>
@@ -208,11 +208,11 @@ export default function AuditLogView() {
             const isOpen = expanded === item.key;
             const single = item.rows[0];
             return (
-              <div key={item.key} className="bg-white rounded-lg border border-slate-200 px-3 py-2.5 shadow-2xs">
+              <div key={item.key} className="bg-white rounded-xl border border-slate-200 px-3 py-2.5 shadow-2xs">
                 <div className="flex items-start justify-between gap-3">
                   <p className="text-xs text-slate-800 leading-relaxed">{item.sentence}</p>
                   <div className="flex items-start gap-2 shrink-0">
-                    <div className="text-[10px] text-slate-400 font-mono text-left">
+                    <div className="text-[11px] text-slate-400 font-mono text-left">
                       <div>{date}</div>
                       <div dir="ltr">{time}</div>
                     </div>
@@ -220,7 +220,7 @@ export default function AuditLogView() {
                       <button
                         onClick={() => handleRestore(single)}
                         disabled={restoringId === single.id}
-                        className={`px-2 py-1 rounded text-[10px] font-bold transition flex items-center gap-1 ${
+                        className={`px-2 py-1 rounded text-[11px] font-bold transition flex items-center gap-1 ${
                           restoringId === single.id
                             ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
                             : 'bg-slate-900 hover:bg-slate-800 text-white cursor-pointer'
@@ -236,7 +236,7 @@ export default function AuditLogView() {
                 {item.rows.length > 1 && (
                   <button
                     onClick={() => setExpanded(isOpen ? null : item.key)}
-                    className="mt-1.5 text-[10px] font-bold text-slate-500 hover:text-slate-800 cursor-pointer flex items-center gap-1"
+                    className="mt-1.5 text-[11px] font-bold text-slate-500 hover:text-slate-800 cursor-pointer flex items-center gap-1"
                   >
                     {isOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronLeft className="w-3 h-3" />}
                     {isOpen ? 'اخفاء التفاصيل' : `التفاصيل (${toArabicDigits(item.rows.length)})`}
@@ -246,7 +246,7 @@ export default function AuditLogView() {
                 {isOpen && (
                   <div className="mt-2 pt-2 border-t border-slate-100 space-y-1">
                     {item.rows.map((row) => (
-                      <div key={row.id} className="text-[10px] text-slate-600 font-mono leading-relaxed">
+                      <div key={row.id} className="text-[11px] text-slate-600 font-mono leading-relaxed">
                         {tableLabel(row.table_name)} —{' '}
                         {row.action === 'update'
                           ? `تعديل: ${(row.changed_columns || []).map(columnLabel).join('، ')}`
@@ -264,7 +264,7 @@ export default function AuditLogView() {
           {hasMore && (
             <button
               onClick={() => setLimit((n) => n + 50)}
-              className="w-full py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition cursor-pointer"
+              className="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition cursor-pointer"
             >
               عرض 50 كمان
             </button>

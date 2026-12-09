@@ -140,7 +140,7 @@ export default function AutoBackupCard() {
                       type="button"
                       onClick={() => void handleDownload(item.date)}
                       disabled={busyDate === item.date}
-                      className="px-2.5 py-1.5 text-[11px] font-bold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition cursor-pointer disabled:opacity-60 flex items-center gap-1"
+                      className="px-2.5 py-1.5 text-[11px] font-bold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition cursor-pointer disabled:opacity-60 flex items-center gap-1"
                     >
                       <Download className="w-3 h-3" />
                       <span>تنزيل</span>
@@ -157,14 +157,14 @@ export default function AutoBackupCard() {
                             type="button"
                             onClick={() => void handleRestore(item.date)}
                             disabled={busyDate === item.date}
-                            className="px-2.5 py-1.5 text-[11px] font-bold text-white bg-slate-800 rounded-lg hover:bg-slate-900 transition cursor-pointer disabled:opacity-60"
+                            className="px-2.5 py-1.5 text-[11px] font-bold text-white bg-slate-800 rounded-xl hover:bg-slate-900 transition cursor-pointer disabled:opacity-60"
                           >
                             {busyDate === item.date ? 'بيرجّع…' : 'أيوة رجّعها'}
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDate(null)}
-                            className="px-2.5 py-1.5 text-[11px] font-bold text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition cursor-pointer"
+                            className="px-2.5 py-1.5 text-[11px] font-bold text-slate-600 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition cursor-pointer"
                           >
                             إلغاء
                           </button>
@@ -177,7 +177,7 @@ export default function AutoBackupCard() {
                           setConfirmDate(item.date);
                           setMessage(null);
                         }}
-                        className="px-2.5 py-1.5 text-[11px] font-bold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition cursor-pointer flex items-center gap-1"
+                        className="px-2.5 py-1.5 text-[11px] font-bold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition cursor-pointer flex items-center gap-1"
                       >
                         <RotateCcw className="w-3 h-3" />
                         <span>استرجاع</span>

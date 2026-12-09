@@ -495,7 +495,7 @@ export default function DriverExpensesView() {
             type="button"
             onClick={handleExportPdf}
             disabled={isExportingPdf || (filteredExpenses.length === 0 && filteredPayments.length === 0)}
-            className="p-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-lg transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
+            className="p-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-xl transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
             title="طباعة كشف مصاريف السائقين"
             aria-label="طباعة كشف مصاريف السائقين"
           >
@@ -505,7 +505,7 @@ export default function DriverExpensesView() {
       </div>
 
       {/* Filter Row & Status Tabs */}
-      <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs space-y-3">
+      <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
           <div className="flex items-center gap-1.5 flex-wrap">
             <button
@@ -640,7 +640,7 @@ export default function DriverExpensesView() {
 
       {/* Driver Expenses Table */}
       {filterPaymentStatus !== 'advances' && (
-        <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs">
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
           <div className="overflow-x-auto">
             <table className="w-full text-right border-collapse text-xs">
               <thead>
@@ -765,7 +765,7 @@ export default function DriverExpensesView() {
 
       {/* Driver Advances (السلف) Table */}
       {(filterPaymentStatus === 'advances' || (filterPaymentStatus === 'all' && filteredPayments.length > 0)) && (
-        <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs">
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
           <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs">
             <h3 className="font-bold text-slate-800">سلف السائقين</h3>
             <span className="font-mono font-bold text-slate-900">
@@ -840,7 +840,7 @@ export default function DriverExpensesView() {
       {/* Add / Edit Expense Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-slate-900/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg max-w-md w-full p-5 shadow-xl border border-slate-200">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-sm border border-slate-200">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
               <h3 className="font-bold text-sm text-slate-900">
                 {editingExpense ? 'تعديل مصاريف سائق' : 'إضافة مصاريف'}
@@ -857,7 +857,7 @@ export default function DriverExpensesView() {
             </div>
 
             {formError && (
-              <div className="mb-3.5 p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-lg flex items-center gap-2">
+              <div className="mb-3.5 p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl flex items-center gap-2">
                 <span>{formError}</span>
               </div>
             )}
@@ -1027,7 +1027,7 @@ export default function DriverExpensesView() {
       {/* Advance (تسجيل سلفة) Modal */}
       {isAdvanceModalOpen && (
         <div className="fixed inset-0 bg-slate-900/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg max-w-md w-full p-5 shadow-xl border border-slate-200">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-sm border border-slate-200">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
               <h3 className="font-bold text-sm text-slate-900">
                 {editingAdvance ? 'تعديل سلفة السائق' : 'تسجيل سلفة للسائق'}
@@ -1047,7 +1047,7 @@ export default function DriverExpensesView() {
             </div>
 
             {advanceError && (
-              <div className="mb-3.5 p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-lg flex items-center gap-2">
+              <div className="mb-3.5 p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl flex items-center gap-2">
                 <span>{advanceError}</span>
               </div>
             )}
@@ -1140,7 +1140,7 @@ export default function DriverExpensesView() {
       {/* Image Preview Modal */}
       {previewImage && (
         <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg max-w-lg w-full p-4 shadow-xl relative border border-slate-200">
+          <div className="bg-white rounded-xl max-w-lg w-full p-4 shadow-sm relative border border-slate-200">
             <div className="flex items-center justify-between pb-2 mb-2 border-b">
               <span className="text-xs font-bold text-slate-800">صورة الإيصال المرفقة</span>
               <button

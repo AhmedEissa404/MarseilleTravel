@@ -663,7 +663,7 @@ export default function WeeklySettlementView({
               type="button"
               onClick={handleExportSinglePdf}
               disabled={isExportingPdf || !activeDriver}
-              className="p-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-lg transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
+              className="p-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-xl transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
               title="طباعة كشف الحساب الأسبوعي"
               aria-label="طباعة كشف الحساب الأسبوعي"
             >
@@ -674,7 +674,7 @@ export default function WeeklySettlementView({
               type="button"
               onClick={handleExportManagerPdf}
               disabled={isExportingPdf}
-              className="p-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-lg transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
+              className="p-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-xl transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
               title="طباعة كشف حسابات الإدارة"
               aria-label="طباعة كشف حسابات الإدارة"
             >
@@ -685,7 +685,7 @@ export default function WeeklySettlementView({
       </div>
 
       {/* Date Range & Driver Selector Bar */}
-      <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
         {viewMode === 'single' ? (
           <div className="flex items-center gap-2">
             <span className="font-semibold text-slate-700">السائق:</span>
@@ -744,7 +744,7 @@ export default function WeeklySettlementView({
       {viewMode === 'single' && (
         <div className="space-y-5">
           {/* Summary Panel */}
-          <div className="bg-white rounded-lg p-5 border border-slate-200 shadow-2xs">
+          <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-2xs">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4 pb-3.5 border-b border-slate-100">
               <div>
                 <h2 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-1.5">
@@ -758,7 +758,7 @@ export default function WeeklySettlementView({
 
               <div className="flex items-center gap-3">
                 <div className="text-right sm:text-left">
-                  <span className="text-[10px] text-slate-500 block">
+                  <span className="text-[11px] text-slate-500 block">
                     الصافي
                   </span>
                   <span className={`text-lg sm:text-xl font-black font-mono ${netDueThursday < 0 ? 'text-slate-600' : 'text-slate-900'}`}>
@@ -776,7 +776,7 @@ export default function WeeklySettlementView({
                   <span className="text-xs font-bold text-slate-700">
                     الجامعة والكارتة
                   </span>
-                  <span className="text-[10px] text-slate-500 font-medium">
+                  <span className="text-[11px] text-slate-500 font-medium">
                     {universityOps.length} يوم
                   </span>
                 </div>
@@ -795,7 +795,7 @@ export default function WeeklySettlementView({
                   <span className="text-xs font-bold text-slate-700">
                     المشاوير والكارتة
                   </span>
-                  <span className="text-[10px] text-slate-500 font-medium">
+                  <span className="text-[11px] text-slate-500 font-medium">
                     {tripOps.length} رحلة
                   </span>
                 </div>
@@ -814,7 +814,7 @@ export default function WeeklySettlementView({
                   <span className="text-xs font-bold text-slate-700">
                     مصاريف السائق
                   </span>
-                  <span className="text-[10px] text-slate-500 font-medium">
+                  <span className="text-[11px] text-slate-500 font-medium">
                     {driverExpenses.length} مصروف
                   </span>
                 </div>
@@ -846,7 +846,7 @@ export default function WeeklySettlementView({
 
           {/* Approving the week */}
           <div
-            className={`rounded-lg border p-4 shadow-2xs ${
+            className={`rounded-xl border p-4 shadow-2xs ${
               existingSettlement ? 'bg-slate-50/70 border-slate-200' : 'bg-white border-slate-200'
             }`}
           >
@@ -926,7 +926,7 @@ export default function WeeklySettlementView({
                         الصافي {formatCurrency(toNumber(s.net_paid))}
                       </span>
                       {toNumber(s.advances_carried_over) > 0 && (
-                        <span className="text-amber-700 font-bold">
+                        <span className="text-slate-700 font-bold">
                           مرحّل {formatCurrency(toNumber(s.advances_carried_over))}
                         </span>
                       )}
@@ -964,7 +964,7 @@ export default function WeeklySettlementView({
           {/* Detailed Tables */}
           <div className="space-y-5">
             {/* Operations Table */}
-            <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs">
+            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
               <div className="p-3 bg-slate-50 border-b border-slate-200 flex justify-between items-center text-xs">
                 <h3 className="font-bold text-slate-800">
                   الجامعة والمشاوير (من السبت الي الخميس)
@@ -1024,7 +1024,7 @@ export default function WeeklySettlementView({
                                   isMaint
                                     ? 'bg-slate-100 text-slate-800 border-slate-300'
                                     : isFuelOnly
-                                    ? 'bg-amber-100 text-amber-800 border-amber-300'
+                                    ? 'bg-amber-100 text-slate-700 border-slate-300'
                                     : 'bg-slate-100 text-slate-700 border-slate-200'
                                 }`}
                               >
@@ -1113,7 +1113,7 @@ export default function WeeklySettlementView({
             {/* Expenses & Advances Side by Side */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Out-of-pocket expenses */}
-              <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs">
+              <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
                 <div className="p-3 bg-slate-50 border-b border-slate-200 flex justify-between items-center text-xs">
                   <h3 className="font-bold text-slate-800">
                     مصاريف دفعها السائق
@@ -1153,7 +1153,7 @@ export default function WeeklySettlementView({
               </div>
 
               {/* Advances / Payments */}
-              <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs">
+              <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
                 <div className="p-3 bg-slate-50 border-b border-slate-200 flex justify-between items-center text-xs">
                   <h3 className="font-bold text-slate-800">
                     سُلف
@@ -1199,7 +1199,7 @@ export default function WeeklySettlementView({
       {/* VIEW MODE 2: ALL DRIVERS MANAGER SUMMARY TABLE */}
       {viewMode === 'all' && (
         <div className="space-y-5">
-          <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs">
+          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
             <div className="p-4 bg-slate-50 border-b border-slate-200">
               <h3 className="font-bold text-sm text-slate-900">
                 كشف حسابات السائقين الإجمالي (خاص بالإدارة)

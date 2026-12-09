@@ -466,7 +466,7 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                 <button
                   type="button"
                   onClick={handlePrevMonth}
-                  className="p-1 hover:bg-white rounded-lg transition cursor-pointer text-slate-600"
+                  className="p-1 hover:bg-white rounded-xl transition cursor-pointer text-slate-600"
                   title="الشهر السابق"
                 >
                   <ChevronRight className="w-4 h-4" />
@@ -477,7 +477,7 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                 <button
                   type="button"
                   onClick={handleNextMonth}
-                  className="p-1 hover:bg-white rounded-lg transition cursor-pointer text-slate-600"
+                  className="p-1 hover:bg-white rounded-xl transition cursor-pointer text-slate-600"
                   title="الشهر التالي"
                 >
                   <ChevronLeft className="w-4 h-4" />
@@ -835,7 +835,7 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                 <button
                   type="button"
                   onClick={handlePrevMonth}
-                  className="p-1 hover:bg-white rounded-lg transition cursor-pointer text-slate-600"
+                  className="p-1 hover:bg-white rounded-xl transition cursor-pointer text-slate-600"
                   title="الشهر السابق"
                 >
                   <ChevronRight className="w-4 h-4" />
@@ -846,7 +846,7 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                 <button
                   type="button"
                   onClick={handleNextMonth}
-                  className="p-1 hover:bg-white rounded-lg transition cursor-pointer text-slate-600"
+                  className="p-1 hover:bg-white rounded-xl transition cursor-pointer text-slate-600"
                   title="الشهر التالي"
                 >
                   <ChevronLeft className="w-4 h-4" />

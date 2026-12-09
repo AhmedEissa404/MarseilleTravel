@@ -283,7 +283,7 @@ export default function MaintenanceView() {
           </div>
 
           {/* Search Bar for Vehicles */}
-          <div className="bg-white p-3.5 rounded-lg border border-slate-200 shadow-2xs flex items-center justify-between gap-3 text-xs">
+          <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex items-center justify-between gap-3 text-xs">
             <div className="font-bold text-slate-700">
               <span>السيارات  ({filteredVehicles.length}):</span>
             </div>
@@ -301,7 +301,7 @@ export default function MaintenanceView() {
           {/* Vehicles Cards - Stacked Rectangular Cards (فوق بعض ومستطيلة) */}
           <div className="flex flex-col gap-3">
             {filteredVehicles.length === 0 ? (
-              <div className="bg-white rounded-lg border border-slate-200 p-12 text-center text-slate-400 text-xs">
+              <div className="bg-white rounded-xl border border-slate-200 p-12 text-center text-slate-400 text-xs">
                 <span>لا توجد سيارات مسجلة</span>
               </div>
             ) : (
@@ -351,7 +351,7 @@ export default function MaintenanceView() {
                     {/* Left side: Cost + Action Button (أسود بدلاً من برتقالي) */}
                     <div className="flex items-center justify-between md:justify-end gap-5 pt-3 md:pt-0 border-t md:border-t-0 border-slate-100 shrink-0">
                       <div className="text-right md:text-left">
-                        <div className="text-[10px] text-slate-400 font-semibold">إجمالي مصاريف الصيانة</div>
+                        <div className="text-[11px] text-slate-400 font-semibold">إجمالي مصاريف الصيانة</div>
                         <div className="text-base sm:text-lg font-black text-slate-900 font-mono">
                           {formatCurrency(vehTotal)}
                         </div>
@@ -364,7 +364,7 @@ export default function MaintenanceView() {
                           setSelectedVehicleId(v.id);
                           setSearchTerm('');
                         }}
-                        className="px-4 py-2 bg-slate-900 hover:bg-black text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+                        className="px-4 py-2 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
                       >
                         <span>عرض الكشف</span>
                       </button>
@@ -387,7 +387,7 @@ export default function MaintenanceView() {
                 setSelectedVehicleId(null);
                 setSearchTerm('');
               }}
-              className="px-3.5 py-1.5 bg-white hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-bold border border-slate-200 flex items-center gap-2 transition cursor-pointer shadow-2xs"
+              className="px-3.5 py-1.5 bg-white hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold border border-slate-200 flex items-center gap-2 transition cursor-pointer shadow-2xs"
             >
               <span>العودة</span>
             </button>
@@ -397,7 +397,7 @@ export default function MaintenanceView() {
                 type="button"
                 onClick={handleExportPdf}
                 disabled={isExportingPdf || activeVehicleRecords.length === 0}
-                className="p-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-lg transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
+                className="p-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-xl transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
                 title="طباعة كشف صيانة هذه السيارة"
                 aria-label="طباعة كشف صيانة السيارة"
               >
@@ -417,7 +417,7 @@ export default function MaintenanceView() {
           </div>
 
           {/* Active Car Banner */}
-          <div className="bg-white p-5 rounded-lg border border-slate-200 shadow-2xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
               <div>
                 <div className="flex items-center gap-2">
@@ -440,7 +440,7 @@ export default function MaintenanceView() {
               </div>
             </div>
 
-            <div className="bg-slate-50 border border-slate-200 rounded-lg px-4 py-2.5 flex items-center gap-3">
+            <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 flex items-center gap-3">
               <div>
                 <div className="text-[11px] text-slate-500 font-semibold">إجمالي صيانة هذه السيارة</div>
                 <div className="text-lg font-black text-slate-800 font-mono">
@@ -451,7 +451,7 @@ export default function MaintenanceView() {
           </div>
 
           {/* Filter & Search Bar within this car's records */}
-          <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="font-bold text-slate-700">
               <span>جدول  السيارة ({filteredActiveRecords.length}):</span>
             </div>
@@ -468,7 +468,7 @@ export default function MaintenanceView() {
           </div>
 
           {/* Maintenance Records Table for this Car */}
-          <div className="bg-white rounded-lg border border-slate-200 shadow-2xs overflow-hidden">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-right text-xs">
                 <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 text-[11px]">
@@ -519,7 +519,7 @@ export default function MaintenanceView() {
                           <div className="inline-flex items-center gap-1">
                             <button
                               onClick={() => handleEdit(item)}
-                              className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-blue-600 hover:bg-blue-50 rounded-md transition cursor-pointer"
+                              className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-700 hover:bg-slate-50 rounded-md transition cursor-pointer"
                               title="تعديل الصيانة"
                             >
                               تعديل
@@ -559,7 +559,7 @@ export default function MaintenanceView() {
       {/* Add / Edit Maintenance Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-150">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-sm border border-slate-200 animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <h3 className="font-bold text-sm text-slate-900">
@@ -577,7 +577,7 @@ export default function MaintenanceView() {
             </div>
 
             {formError && (
-              <div className="mb-3.5 p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-lg flex items-center gap-2">
+              <div className="mb-3.5 p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl flex items-center gap-2">
                 <span>{formError}</span>
               </div>
             )}

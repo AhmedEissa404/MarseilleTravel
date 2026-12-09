@@ -29,7 +29,7 @@ export function AccessRefused({
     <div className="min-h-screen w-full flex items-center justify-center bg-slate-50 p-6" dir="rtl">
       <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-sm p-7 text-center space-y-4">
         <div className="w-14 h-14 mx-auto rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center">
-          <ShieldAlert className="w-7 h-7 text-amber-600" />
+          <ShieldAlert className="w-7 h-7 text-slate-700" />
         </div>
         <h1 className="text-lg font-bold text-slate-900">الحساب مش مفتوح على المنظومة</h1>
         <p className="text-sm text-slate-600 leading-relaxed">{message}</p>
@@ -118,7 +118,7 @@ export function SetPasswordScreen({
               onChange={(e) => setPassword(e.target.value)}
               required
               dir="ltr"
-              className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 focus:border-[#ea8c16] focus:bg-white focus:ring-4 focus:ring-[#ea8c16]/10 rounded-xl text-slate-800 text-sm font-medium transition outline-none"
+              className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 focus:border-slate-200 focus:bg-white focus:ring-4 focus:ring-slate-200/10 rounded-xl text-slate-800 text-sm font-medium transition outline-none"
             />
             <button
               type="button"
@@ -139,14 +139,14 @@ export function SetPasswordScreen({
             onChange={(e) => setConfirm(e.target.value)}
             required
             dir="ltr"
-            className="w-full px-4 py-3 bg-slate-50 border border-slate-200 focus:border-[#ea8c16] focus:bg-white focus:ring-4 focus:ring-[#ea8c16]/10 rounded-xl text-slate-800 text-sm font-medium transition outline-none"
+            className="w-full px-4 py-3 bg-slate-50 border border-slate-200 focus:border-slate-200 focus:bg-white focus:ring-4 focus:ring-slate-200/10 rounded-xl text-slate-800 text-sm font-medium transition outline-none"
           />
         </div>
 
         <button
           type="submit"
           disabled={saving}
-          className="w-full py-3 px-6 bg-[#ea8c16] hover:bg-[#d4740e] text-white font-bold text-sm rounded-xl transition shadow-lg shadow-amber-600/25 disabled:opacity-60 cursor-pointer"
+          className="w-full py-3 px-6 bg-slate-900 hover:bg-slate-900 text-white font-bold text-sm rounded-xl transition shadow-sm shadow-amber-600/25 disabled:opacity-60 cursor-pointer"
         >
           {saving ? 'جاري الحفظ…' : 'حفظ كلمة المرور والدخول'}
         </button>

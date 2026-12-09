@@ -342,7 +342,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
       </div>
 
       {/* Navigation Tabs: Drivers vs Vehicles */}
-      <div className="flex items-center justify-between bg-white p-2 rounded-lg border border-slate-200 flex-wrap gap-3">
+      <div className="flex items-center justify-between bg-white p-2 rounded-xl border border-slate-200 flex-wrap gap-3">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
@@ -354,7 +354,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
             }`}
           >
             <span>السائقين</span>
-            <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${activeTab === 'drivers' ? 'bg-slate-800 text-slate-200' : 'bg-slate-200 text-slate-600'}`}>
+            <span className={`text-[11px] font-mono px-1.5 py-0.2 rounded ${activeTab === 'drivers' ? 'bg-slate-800 text-slate-200' : 'bg-slate-200 text-slate-600'}`}>
               {drivers.length}
             </span>
           </button>
@@ -369,7 +369,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
             }`}
           >
             <span> السيارات</span>
-            <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${activeTab === 'vehicles' ? 'bg-slate-800 text-slate-200' : 'bg-slate-200 text-slate-600'}`}>
+            <span className={`text-[11px] font-mono px-1.5 py-0.2 rounded ${activeTab === 'vehicles' ? 'bg-slate-800 text-slate-200' : 'bg-slate-200 text-slate-600'}`}>
               {vehicles.length}
             </span>
           </button>
@@ -386,14 +386,14 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
             }
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full px-3 py-1.5 border border-slate-200 rounded-md bg-slate-50 text-xs outline-none focus:bg-white focus:border-[#ea8c16]"
+            className="w-full px-3 py-1.5 border border-slate-200 rounded-md bg-slate-50 text-xs outline-none focus:bg-white focus:border-slate-200"
           />
         </div>
       </div>
 
       {/* TAB 1: DRIVERS LIST */}
       {activeTab === 'drivers' ? (
-        <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-right border-collapse text-xs">
               <thead>
@@ -425,7 +425,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                         <div>
                           <span className="font-semibold text-slate-900 block">{item.driver.name}</span>
                           {item.driver.notes && (
-                            <span className="text-[10px] text-slate-400 block">{item.driver.notes}</span>
+                            <span className="text-[11px] text-slate-400 block">{item.driver.notes}</span>
                           )}
                         </div>
                       </td>
@@ -435,7 +435,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                         {item.driver.phone ? (
                           <a
                             href={`tel:${item.driver.phone}`}
-                            className="text-slate-600 font-mono hover:text-[#ea8c16] text-xs"
+                            className="text-slate-600 font-mono hover:text-slate-700 text-xs"
                           >
                             <span>{item.driver.phone}</span>
                           </a>
@@ -535,7 +535,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
         </div>
       ) : (
         /* TAB 2: VEHICLES FLEET */
-        <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs">
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
           <div className="overflow-x-auto">
             <table className="w-full text-right border-collapse text-xs">
               <thead>
@@ -616,7 +616,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
       {/* MODAL: ADD / EDIT DRIVER */}
       {isDriverModalOpen && (
         <div className="fixed inset-0 bg-slate-900/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg max-w-md w-full p-5 shadow-xl border border-slate-200">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-sm border border-slate-200">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
               <h3 className="font-bold text-sm text-slate-900">
                 {editingDriver ? 'تعديل بيانات السائق' : 'إضافة سائق'}
@@ -633,7 +633,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
             </div>
 
             {driverFormError && (
-              <div className="mb-3.5 p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-lg flex items-center gap-2">
+              <div className="mb-3.5 p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl flex items-center gap-2">
                 <span>{driverFormError}</span>
               </div>
             )}
@@ -648,7 +648,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                   required
                   value={driverName}
                   onChange={(e) => setDriverName(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-amber-500 outline-none"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-slate-300 outline-none"
                   autoFocus
                 />
               </div>
@@ -661,7 +661,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                   type="tel"
                   value={driverPhone}
                   onChange={(e) => setDriverPhone(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-mono bg-slate-50 focus:bg-white focus:border-amber-500 outline-none"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-mono bg-slate-50 focus:bg-white focus:border-slate-300 outline-none"
                 />
               </div>
 
@@ -673,7 +673,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                 <select
                   value={driverDefaultVehicleId}
                   onChange={(e) => setDriverDefaultVehicleId(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-medium bg-slate-50 focus:bg-white focus:border-amber-500 outline-none cursor-pointer"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-medium bg-slate-50 focus:bg-white focus:border-slate-300 outline-none cursor-pointer"
                 >
                   <option value="">بدون سيارة حالياً</option>
                   {vehicles.map((v) => (
@@ -693,7 +693,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                   
                   value={driverNotes}
                   onChange={(e) => setDriverNotes(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-amber-500 outline-none"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-slate-300 outline-none"
                 />
               </div>
 
@@ -720,7 +720,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
       {/* MODAL: ADD / EDIT VEHICLE */}
       {isVehicleModalOpen && (
         <div className="fixed inset-0 bg-slate-900/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg max-w-md w-full p-5 shadow-xl border border-slate-200">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-sm border border-slate-200">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
               <h3 className="font-bold text-sm text-slate-900">
                 {editingVehicle ? 'تعديل بيانات السيارة' : 'إضافة سيارة'}
@@ -737,7 +737,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
             </div>
 
             {vehicleFormError && (
-              <div className="mb-3.5 p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-lg flex items-center gap-2">
+              <div className="mb-3.5 p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl flex items-center gap-2">
                 <span>{vehicleFormError}</span>
               </div>
             )}
@@ -753,7 +753,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                  
                   value={vehicleName}
                   onChange={(e) => setVehicleName(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-amber-500 outline-none"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-slate-300 outline-none"
                   autoFocus
                 />
               </div>
@@ -767,7 +767,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                 
                   value={vehiclePlate}
                   onChange={(e) => setVehiclePlate(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-mono bg-slate-50 focus:bg-white focus:border-amber-500 outline-none"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-mono bg-slate-50 focus:bg-white focus:border-slate-300 outline-none"
                 />
               </div>
 
@@ -778,7 +778,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                 <select
                   value={vehicleDriverId}
                   onChange={(e) => setVehicleDriverId(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-medium bg-slate-50 focus:bg-white focus:border-amber-500 outline-none cursor-pointer"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-medium bg-slate-50 focus:bg-white focus:border-slate-300 outline-none cursor-pointer"
                 >
                   <option value="">بدون سائق مخصص</option>
                   {drivers.map((d) => (
@@ -798,7 +798,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                   type="text"
                   value={vehicleNotes}
                   onChange={(e) => setVehicleNotes(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-amber-500 outline-none"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-slate-300 outline-none"
                 />
               </div>
 

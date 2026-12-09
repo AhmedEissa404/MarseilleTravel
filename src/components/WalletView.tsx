@@ -300,7 +300,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
               type="button"
               onClick={handleExportPdf}
               disabled={isExportingPdf || listWithBalances.length === 0}
-              className="p-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-lg transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
+              className="p-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-xl transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
               title="طباعة كشف المحفظة"
               aria-label="طباعة كشف المحفظة"
             >
@@ -348,14 +348,14 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
       )}
 
       {/* Filter row */}
-      <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex flex-wrap items-center gap-3">
           {/* Status Filter Buttons with Arrows */}
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setFilterType('all')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                 filterType === 'all'
                   ? 'bg-slate-900 text-white font-bold'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -366,9 +366,9 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
             <button
               type="button"
               onClick={() => setFilterType('in')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
                 filterType === 'in'
-                  ? 'bg-emerald-700 text-white font-bold'
+                  ? 'bg-slate-900 text-white font-bold'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
@@ -378,9 +378,9 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
             <button
               type="button"
               onClick={() => setFilterType('out')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
                 filterType === 'out'
-                  ? 'bg-[#c0223c] text-white font-bold'
+                  ? 'bg-rose-700 text-white font-bold'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
@@ -398,7 +398,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
                   setStartDate('');
                   setEndDate('');
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                   !startDate && !endDate
                     ? 'bg-slate-900 text-white font-bold'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -412,7 +412,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
                   setStartDate(currentMonthRange.startDate);
                   setEndDate(currentMonthRange.endDate);
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                   startDate === currentMonthRange.startDate && endDate === currentMonthRange.endDate
                     ? 'bg-slate-900 text-white font-bold'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -427,7 +427,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
               <button
                 type="button"
                 onClick={() => setIsPeriodPickerOpen((prev) => !prev)}
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1.5 transition cursor-pointer border border-slate-200"
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1.5 transition cursor-pointer border border-slate-200"
                 title="تحديد فترة"
               >
               <Calendar className="w-3.5 h-3.5 text-slate-500" />
@@ -442,7 +442,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
             </button>
 
             {isPeriodPickerOpen && (
-              <div className="absolute right-0 top-full mt-2 w-72 bg-white rounded-xl shadow-xl border border-slate-200 p-3.5 z-30 space-y-3">
+              <div className="absolute right-0 top-full mt-2 w-72 bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 z-30 space-y-3">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                   <span className="font-bold text-xs text-slate-800">تحديد الفترة </span>
                   <button
@@ -461,7 +461,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
                       type="date"
                       value={startDate}
                       onChange={(e) => setStartDate(e.target.value)}
-                      className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs font-mono bg-slate-50 focus:bg-white focus:border-slate-900 focus:ring-1 focus:ring-slate-900 outline-none"
+                      className="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl text-xs font-mono bg-slate-50 focus:bg-white focus:border-slate-900 focus:ring-1 focus:ring-slate-900 outline-none"
                     />
                   </div>
                   <div>
@@ -470,7 +470,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
                       type="date"
                       value={endDate}
                       onChange={(e) => setEndDate(e.target.value)}
-                      className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs font-mono bg-slate-50 focus:bg-white focus:border-slate-900 focus:ring-1 focus:ring-slate-900 outline-none"
+                      className="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl text-xs font-mono bg-slate-50 focus:bg-white focus:border-slate-900 focus:ring-1 focus:ring-slate-900 outline-none"
                     />
                   </div>
                 </div>
@@ -483,7 +483,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
                       setEndDate(currentMonthRange.endDate);
                       setIsPeriodPickerOpen(false);
                     }}
-                    className="px-2 py-1 text-2xs font-bold text-amber-700 hover:bg-amber-50 rounded transition cursor-pointer"
+                    className="px-2 py-1 text-2xs font-bold text-slate-700 hover:bg-slate-50 rounded transition cursor-pointer"
                   >
                     الشهر الحالي
                   </button>
@@ -501,7 +501,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
                   <button
                     type="button"
                     onClick={() => setIsPeriodPickerOpen(false)}
-                    className="px-3 py-1 bg-slate-900 text-white rounded-lg text-2xs font-bold hover:bg-slate-800 transition cursor-pointer"
+                    className="px-3 py-1 bg-slate-900 text-white rounded-xl text-2xs font-bold hover:bg-slate-800 transition cursor-pointer"
                   >
                     تطبيق
                   </button>
@@ -518,13 +518,13 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
             placeholder="بحث ..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full px-3 py-1 border border-slate-200 rounded-md bg-slate-50 text-xs outline-none focus:bg-white focus:border-amber-500"
+            className="w-full px-3 py-1 border border-slate-200 rounded-md bg-slate-50 text-xs outline-none focus:bg-white focus:border-slate-300"
           />
         </div>
       </div>
 
       {/* Transactions Table & Print Wrapper */}
-      <div ref={tablePrintRef} className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs">
+      <div ref={tablePrintRef} className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
         {/* PDF Header (Only in Print / PDF export) */}
         <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -563,7 +563,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
             <button
               type="button"
               onClick={() => setVisibleRows((count) => count + 200)}
-              className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white cursor-pointer transition"
+              className="px-2.5 py-1 rounded-xl bg-slate-900 hover:bg-slate-800 text-white cursor-pointer transition"
             >
               عرض 200 كمان
             </button>
@@ -663,7 +663,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
                             <button
                               type="button"
                               onClick={() => handleOpenEdit(item)}
-                              className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-amber-600 hover:bg-amber-50 rounded transition cursor-pointer"
+                              className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-700 hover:bg-slate-50 rounded transition cursor-pointer"
                               title="تعديل العملية"
                             >
                               تعديل
@@ -691,7 +691,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
       {/* Modal (Add & Edit) */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-slate-900/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg max-w-md w-full p-5 shadow-xl border border-slate-200">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-sm border border-slate-200">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
               <h3 className="font-bold text-sm text-slate-900">
                 {editingTx
@@ -712,7 +712,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
             </div>
 
             {formError && (
-              <div className="mb-3.5 p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-lg flex items-center gap-2">
+              <div className="mb-3.5 p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl flex items-center gap-2">
                 <span>{formError}</span>
               </div>
             )}
@@ -728,7 +728,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
                       onClick={() => setType('in')}
                       className={`py-1.5 text-xs font-bold rounded-md border transition cursor-pointer ${
                         type === 'in'
-                          ? 'bg-slate-50 text-slate-800 border-emerald-400'
+                          ? 'bg-slate-50 text-slate-800 border-slate-200'
                           : 'bg-slate-50 text-slate-600 border-slate-200'
                       }`}
                     >
@@ -739,7 +739,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
                       onClick={() => setType('out')}
                       className={`py-1.5 text-xs font-bold rounded-md border transition cursor-pointer ${
                         type === 'out'
-                          ? 'bg-slate-50 text-slate-800 border-rose-400'
+                          ? 'bg-slate-50 text-slate-800 border-slate-200'
                           : 'bg-slate-50 text-slate-600 border-slate-200'
                       }`}
                     >
@@ -761,7 +761,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
                   step="any"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value === '' ? '' : Number(e.target.value))}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-sm font-mono font-bold bg-slate-50 focus:bg-white focus:border-amber-500 outline-none"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-sm font-mono font-bold bg-slate-50 focus:bg-white focus:border-slate-300 outline-none"
                   autoFocus
                 />
               </div>
@@ -781,7 +781,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
                   placeholder="0"
                   value={serviceFee}
                   onChange={(e) => setServiceFee(e.target.value === '' ? '' : Number(e.target.value))}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-sm font-mono bg-slate-50 focus:bg-white focus:border-amber-500 outline-none"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-sm font-mono bg-slate-50 focus:bg-white focus:border-slate-300 outline-none"
                 />
                 {Number(serviceFee) > 0 && (
                   <div className="mt-1.5 p-2 bg-slate-50/70 border border-slate-100 rounded-md text-[11px] text-slate-800 flex items-center justify-between font-medium">
@@ -810,7 +810,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
                   
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-amber-500 outline-none font-medium"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-slate-300 outline-none font-medium"
                 />
               </div>
 
@@ -822,7 +822,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
                   required
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-amber-500 outline-none font-mono"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-slate-300 outline-none font-mono"
                 />
               </div>
 
@@ -839,7 +839,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
                   disabled={isSaving}
                   className={`px-4 py-1.5 text-white rounded-md font-semibold cursor-pointer transition shadow-2xs ${
                     type === 'in'
-                      ? 'bg-emerald-700 hover:bg-emerald-800'
+                      ? 'bg-slate-900 hover:bg-slate-900'
                       : 'bg-slate-900 hover:bg-slate-800'
                   }`}
                 >

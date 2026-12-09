@@ -123,7 +123,7 @@ export default function SheetReconciliationView() {
           type="button"
           onClick={handleExport}
           disabled={!week || !comparison}
-          className="px-3.5 py-2 text-xs font-bold text-white bg-slate-800 rounded-lg hover:bg-slate-900 transition cursor-pointer disabled:opacity-40 flex items-center gap-1.5"
+          className="px-3.5 py-2 text-xs font-bold text-white bg-slate-800 rounded-xl hover:bg-slate-900 transition cursor-pointer disabled:opacity-40 flex items-center gap-1.5"
         >
           <Download className="w-3.5 h-3.5" />
           <span>تنزيل نتيجة المطابقة</span>
@@ -154,7 +154,7 @@ export default function SheetReconciliationView() {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isReading}
-              className="px-3.5 py-2 text-xs font-bold text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
+              className="px-3.5 py-2 text-xs font-bold text-slate-800 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
             >
               <Upload className="w-3.5 h-3.5" />
               <span>{isReading ? 'بيقرا الملف…' : 'اختار الملف'}</span>
@@ -180,7 +180,7 @@ export default function SheetReconciliationView() {
                 key={item.sheetName}
                 type="button"
                 onClick={() => void selectWeek(index)}
-                className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
                   index === selected
                     ? 'bg-slate-800 text-white border-slate-800'
                     : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
@@ -202,25 +202,25 @@ export default function SheetReconciliationView() {
       {week && comparison && (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="bg-slate-50 rounded-lg p-3 border border-slate-200/60">
+            <div className="bg-slate-50 rounded-xl p-3 border border-slate-200/60">
               <span className="text-slate-400 block mb-0.5 text-[11px] font-medium">الفترة</span>
               <span className="text-xs font-black text-slate-800">
                 {formatDay(week.startDate)} - {formatDay(week.endDate)}
               </span>
             </div>
-            <div className="bg-slate-50 rounded-lg p-3 border border-slate-200/60">
+            <div className="bg-slate-50 rounded-xl p-3 border border-slate-200/60">
               <span className="text-slate-400 block mb-0.5 text-[11px] font-medium">مصاريف الشيت</span>
               <span className="text-sm font-black text-slate-800">
                 <Money value={comparison.totalSheet} /> ج.م
               </span>
             </div>
-            <div className="bg-slate-50 rounded-lg p-3 border border-slate-200/60">
+            <div className="bg-slate-50 rounded-xl p-3 border border-slate-200/60">
               <span className="text-slate-400 block mb-0.5 text-[11px] font-medium">مصاريف البرنامج</span>
               <span className="text-sm font-black text-slate-800">
                 <Money value={comparison.totalApp} /> ج.م
               </span>
             </div>
-            <div className="bg-slate-50 rounded-lg p-3 border border-slate-200/60">
+            <div className="bg-slate-50 rounded-xl p-3 border border-slate-200/60">
               <span className="text-slate-400 block mb-0.5 text-[11px] font-medium">الفرق</span>
               <span
                 className={`text-sm font-black ${
@@ -261,7 +261,7 @@ export default function SheetReconciliationView() {
                       </td>
                       <td
                         className={`py-2 px-3 font-mono whitespace-nowrap ${
-                          Math.abs(day.difference) < 0.5 ? 'text-slate-400' : 'text-amber-800 font-bold'
+                          Math.abs(day.difference) < 0.5 ? 'text-slate-400' : 'text-slate-700 font-bold'
                         }`}
                       >
                         <Money value={day.difference} />

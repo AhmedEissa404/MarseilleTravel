@@ -259,7 +259,7 @@ export default function InvoicesView() {
       </div>
 
       {/* Filter and Search Row */}
-      <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
         {/* Status Pills */}
         <div className="flex items-center gap-1.5">
           <button
@@ -276,7 +276,7 @@ export default function InvoicesView() {
             onClick={() => setFilterStatus('paid')}
             className={`px-3 py-1 rounded-md text-xs font-semibold transition cursor-pointer ${
               filterStatus === 'paid'
-                ? 'bg-emerald-700 text-white'
+                ? 'bg-slate-900 text-white'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
@@ -286,7 +286,7 @@ export default function InvoicesView() {
             onClick={() => setFilterStatus('unpaid')}
             className={`px-3 py-1 rounded-md text-xs font-semibold transition cursor-pointer ${
               filterStatus === 'unpaid'
-                ? 'bg-rose-700 text-white'
+                ? 'bg-slate-900 text-white'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
@@ -313,13 +313,13 @@ export default function InvoicesView() {
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full px-3 py-1 border border-slate-200 rounded-md bg-slate-50 text-xs outline-none focus:bg-white focus:border-amber-500"
+            className="w-full px-3 py-1 border border-slate-200 rounded-md bg-slate-50 text-xs outline-none focus:bg-white focus:border-slate-300"
           />
         </div>
       </div>
 
       {/* Invoices Table */}
-      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs">
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
         <div className="overflow-x-auto">
           <table className="w-full text-right border-collapse text-xs">
             <thead>
@@ -383,7 +383,7 @@ export default function InvoicesView() {
                           className={`px-2.5 py-0.5 rounded text-[11px] font-semibold inline-flex items-center gap-1 transition cursor-pointer border ${
                             isPaidItem
                               ? 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                              : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                              : 'bg-amber-50 text-slate-700 border-amber-200 hover:bg-amber-100'
                           }`}
                         >
                           {isPaidItem ? (
@@ -434,7 +434,7 @@ export default function InvoicesView() {
       {/* Add / Edit Invoice Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-slate-900/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg max-w-md w-full p-5 shadow-xl border border-slate-200">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-sm border border-slate-200">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
               <h3 className="font-bold text-sm text-slate-900">
                 {editingInvoice ? 'تعديل بيانات الفاتورة' : 'إضافة فاتورة جديدة'}
@@ -450,7 +450,7 @@ export default function InvoicesView() {
             </div>
 
             {formError && (
-              <div className="mb-3.5 p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-lg flex items-center gap-2">
+              <div className="mb-3.5 p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl flex items-center gap-2">
                 <span>{formError}</span>
               </div>
             )}
@@ -466,7 +466,7 @@ export default function InvoicesView() {
                   required
                   value={invoiceName}
                   onChange={(e) => setInvoiceName(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-amber-500 outline-none"
+                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-slate-300 outline-none"
                   autoFocus
                 />
               </div>
@@ -485,7 +485,7 @@ export default function InvoicesView() {
                     onChange={(e) =>
                       setAmount(e.target.value === '' ? '' : Number(e.target.value))
                     }
-                    className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-mono font-bold bg-slate-50 focus:bg-white focus:border-amber-500 outline-none"
+                    className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-mono font-bold bg-slate-50 focus:bg-white focus:border-slate-300 outline-none"
                   />
                 </div>
 
@@ -498,7 +498,7 @@ export default function InvoicesView() {
                     required
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-amber-500 outline-none font-mono"
+                    className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-slate-300 outline-none font-mono"
                   />
                 </div>
               </div>
@@ -529,7 +529,7 @@ export default function InvoicesView() {
                     <span className="text-xs font-medium text-slate-700">
                       اضغط لإرفاق صورة الفاتورة أو الإيصال
                     </span>
-                    <span className="text-[10px] text-slate-400">PNG, JPG, JPEG</span>
+                    <span className="text-[11px] text-slate-400">PNG, JPG, JPEG</span>
                     <input
                       type="file"
                       accept="image/*"
@@ -578,7 +578,7 @@ export default function InvoicesView() {
       {/* View Invoice Modal */}
       {viewingInvoice && (
         <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg max-w-lg w-full p-5 shadow-xl border border-slate-200 max-h-[90vh] flex flex-col">
+          <div className="bg-white rounded-xl max-w-lg w-full p-5 shadow-sm border border-slate-200 max-h-[90vh] flex flex-col">
             <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <h3 className="font-bold text-sm text-slate-900">
@@ -599,24 +599,24 @@ export default function InvoicesView() {
               {/* Quick Details Card */}
               <div className="grid grid-cols-3 gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-md text-center">
                 <div>
-                  <span className="text-[10px] text-slate-500 block">التاريخ</span>
+                  <span className="text-[11px] text-slate-500 block">التاريخ</span>
                   <span className="text-xs font-semibold text-slate-800 font-mono">
                     {formatArabicDate(viewingInvoice.date)}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-500 block">المبلغ</span>
+                  <span className="text-[11px] text-slate-500 block">المبلغ</span>
                   <span className="text-xs font-bold text-slate-900 font-mono">
                     {formatCurrency(viewingInvoice.total_amount ?? viewingInvoice.amount ?? 0)}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-500 block">الحالة</span>
+                  <span className="text-[11px] text-slate-500 block">الحالة</span>
                   <span
                     className={`text-xs font-semibold ${
                       viewingInvoice.status === 'paid' || viewingInvoice.status === 'مدفوعة'
                         ? 'text-slate-800'
-                        : 'text-amber-700'
+                        : 'text-slate-700'
                     }`}
                   >
                     {viewingInvoice.status === 'paid' || viewingInvoice.status === 'مدفوعة'
@@ -660,7 +660,7 @@ export default function InvoicesView() {
                 }}
                 className={`px-3 py-1.5 rounded-md font-semibold transition cursor-pointer flex items-center gap-1 border ${
                   viewingInvoice.status === 'paid' || viewingInvoice.status === 'مدفوعة'
-                    ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
+                    ? 'bg-amber-50 hover:bg-amber-100 text-slate-700 border-amber-200'
                     : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
                 }`}
               >

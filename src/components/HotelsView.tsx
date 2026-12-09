@@ -1210,7 +1210,7 @@ export default function HotelsView() {
       </div>
 
       {/* Main Tab Switcher: Work vs Advances vs Vehicle Expenses vs Fuel Records */}
-      <div className="bg-white p-2 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white p-2 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 overflow-x-auto">
           <button
             type="button"
@@ -1221,7 +1221,7 @@ export default function HotelsView() {
               }`}
           >
             <span>سواقين الفنادق</span>
-            <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${activeMainTab === 'work' ? 'bg-slate-800 text-slate-200' : 'bg-slate-200 text-slate-600'}`}>
+            <span className={`text-[11px] font-mono px-1.5 py-0.2 rounded ${activeMainTab === 'work' ? 'bg-slate-800 text-slate-200' : 'bg-slate-200 text-slate-600'}`}>
               {filteredWorkRecords.length}
             </span>
           </button>
@@ -1235,7 +1235,7 @@ export default function HotelsView() {
               }`}
           >
             <span>سلف السائقين</span>
-            <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${activeMainTab === 'advances' ? 'bg-slate-800 text-slate-200' : 'bg-slate-200 text-slate-600'}`}>
+            <span className={`text-[11px] font-mono px-1.5 py-0.2 rounded ${activeMainTab === 'advances' ? 'bg-slate-800 text-slate-200' : 'bg-slate-200 text-slate-600'}`}>
               {filteredAdvances.length}
             </span>
           </button>
@@ -1249,7 +1249,7 @@ export default function HotelsView() {
               }`}
           >
             <span>مصاريف الصيانة</span>
-            <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${activeMainTab === 'vehicle_expenses' ? 'bg-slate-800 text-slate-200' : 'bg-slate-200 text-slate-600'}`}>
+            <span className={`text-[11px] font-mono px-1.5 py-0.2 rounded ${activeMainTab === 'vehicle_expenses' ? 'bg-slate-800 text-slate-200' : 'bg-slate-200 text-slate-600'}`}>
               {filteredVehicleExpenses.length}
             </span>
           </button>
@@ -1263,7 +1263,7 @@ export default function HotelsView() {
               }`}
           >
             <span>البنزينة</span>
-            <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${activeMainTab === 'fuel' ? 'bg-slate-800 text-slate-200' : 'bg-slate-200 text-slate-600'}`}>
+            <span className={`text-[11px] font-mono px-1.5 py-0.2 rounded ${activeMainTab === 'fuel' ? 'bg-slate-800 text-slate-200' : 'bg-slate-200 text-slate-600'}`}>
               {filteredFuelRecords.length}
             </span>
           </button>
@@ -1297,7 +1297,7 @@ export default function HotelsView() {
             <button
               type="button"
               onClick={() => setSelectedHotel('all')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${selectedHotel === 'all'
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${selectedHotel === 'all'
                   ? 'bg-white text-slate-900 shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
                 }`}
@@ -1310,7 +1310,7 @@ export default function HotelsView() {
 
       {/* Simple Rate Box: الشهر بكام ويحسب اليومية تلقائياً */}
       {activeMainTab === 'work' && (
-        <div className="bg-white p-3 rounded-lg border border-slate-200 flex flex-wrap items-center gap-3 text-xs">
+        <div className="bg-white p-3 rounded-xl border border-slate-200 flex flex-wrap items-center gap-3 text-xs">
           <div className="flex items-center gap-2">
             <label className="font-semibold text-slate-700 whitespace-nowrap">
               الشهر بكام؟
@@ -1327,9 +1327,9 @@ export default function HotelsView() {
                     e.target.value === '' ? '' : Number(e.target.value)
                   )
                 }
-                className="w-full pl-7 pr-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-md text-xs font-bold text-slate-900 font-mono focus:bg-white focus:border-amber-500 outline-hidden"
+                className="w-full pl-7 pr-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-md text-xs font-bold text-slate-900 font-mono focus:bg-white focus:border-slate-300 outline-hidden"
               />
-              <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 font-bold pointer-events-none">
+              <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 font-bold pointer-events-none">
                 ج.م
               </span>
             </div>
@@ -1358,7 +1358,7 @@ export default function HotelsView() {
                 value={searchWorker}
                 onChange={(e) => setSearchWorker(e.target.value)}
                 placeholder="بحث"
-                className="w-full pr-3 pl-3 py-1.5 bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 rounded-lg text-xs sm:text-sm font-medium focus:border-slate-400 transition outline-hidden"
+                className="w-full pr-3 pl-3 py-1.5 bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 rounded-xl text-xs sm:text-sm font-medium focus:border-slate-400 transition outline-hidden"
               />
               {searchWorker && (
                 <button
@@ -1370,7 +1370,7 @@ export default function HotelsView() {
               )}
             </div>
 
-            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg shrink-0 overflow-x-auto text-xs font-bold">
+            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl shrink-0 overflow-x-auto text-xs font-bold">
               <button
                 onClick={() => setStatusFilter('all')}
                 className={`px-3 py-1 rounded-md transition cursor-pointer ${statusFilter === 'all'
@@ -1427,7 +1427,7 @@ export default function HotelsView() {
                 type="button"
                 onClick={handleExportPdf}
                 disabled={isExportingPdf || filteredWorkRecords.length === 0}
-                className="p-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-lg transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
+                className="p-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-xl transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
                 title="طباعة كشف الشغل الرسمي"
                 aria-label="طباعة"
               >
@@ -1727,7 +1727,7 @@ export default function HotelsView() {
                 type="button"
                 onClick={handleExportAdvancesPdf}
                 disabled={isExportingAdvancesPdf || filteredAdvances.length === 0}
-                className="p-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
+                className="p-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
                 title="طباعة كشف السلف"
               >
                 <Printer className="w-4 h-4" />
@@ -1817,7 +1817,7 @@ export default function HotelsView() {
           {/* Period Filter Bar Only */}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-150 text-xs">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200">
+              <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
                 <button
                   type="button"
                   onClick={() => setExpenseFilterMode('month')}
@@ -1845,7 +1845,7 @@ export default function HotelsView() {
                   <select
                     value={expenseMonth}
                     onChange={(e) => setExpenseMonth(Number(e.target.value))}
-                    className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-800 focus:bg-white focus:border-slate-400 outline-hidden"
+                    className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:border-slate-400 outline-hidden"
                   >
                     {ARABIC_MONTH_NAMES.map((name, idx) => (
                       <option key={idx + 1} value={idx + 1}>
@@ -1857,7 +1857,7 @@ export default function HotelsView() {
                   <select
                     value={expenseYear}
                     onChange={(e) => setExpenseYear(Number(e.target.value))}
-                    className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold font-mono text-slate-800 focus:bg-white focus:border-slate-400 outline-hidden"
+                    className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold font-mono text-slate-800 focus:bg-white focus:border-slate-400 outline-hidden"
                   >
                     {[2024, 2025, 2026, 2027, 2028].map((yr) => (
                       <option key={yr} value={yr}>
@@ -1874,7 +1874,7 @@ export default function HotelsView() {
                       type="date"
                       value={expenseStartDate}
                       onChange={(e) => setExpenseStartDate(e.target.value)}
-                      className="px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-medium focus:bg-white focus:border-slate-400 outline-hidden"
+                      className="px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-medium focus:bg-white focus:border-slate-400 outline-hidden"
                     />
                   </div>
                   <div className="flex items-center gap-1">
@@ -1883,7 +1883,7 @@ export default function HotelsView() {
                       type="date"
                       value={expenseEndDate}
                       onChange={(e) => setExpenseEndDate(e.target.value)}
-                      className="px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-medium focus:bg-white focus:border-slate-400 outline-hidden"
+                      className="px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-medium focus:bg-white focus:border-slate-400 outline-hidden"
                     />
                   </div>
                 </div>
@@ -1905,7 +1905,7 @@ export default function HotelsView() {
                 type="button"
                 onClick={handleExportVehicleExpensesPdf}
                 disabled={isExportingVehiclePdf || filteredVehicleExpenses.length === 0}
-                className="p-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-lg transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
+                className="p-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-xl transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
                 title="طباعة كشف مصاريف السيارات"
                 aria-label="طباعة كشف مصاريف السيارات"
               >
@@ -1946,7 +1946,7 @@ export default function HotelsView() {
                       <td className="py-2.5 px-3 text-slate-900 font-medium">
                         <div className="font-semibold text-slate-900">{exp.description}</div>
                         {exp.vehicle_name && (
-                          <div className="text-[10px] text-slate-400 mt-0.5">
+                          <div className="text-[11px] text-slate-400 mt-0.5">
                             {exp.vehicle_name}
                           </div>
                         )}
@@ -2036,7 +2036,7 @@ export default function HotelsView() {
                 type="button"
                 onClick={handleExportFuelPdf}
                 disabled={isExportingFuelPdf || filteredFuelRecords.length === 0}
-                className="p-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-lg transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
+                className="p-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-xl transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
                 title="طباعة كشف الجاز"
                 aria-label="طباعة كشف الجاز"
               >
@@ -2112,7 +2112,7 @@ export default function HotelsView() {
                           <button
                             type="button"
                             onClick={() => openFuelModal(fuel)}
-                            className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-blue-600 hover:bg-blue-50 rounded transition cursor-pointer"
+                            className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-700 hover:bg-slate-50 rounded transition cursor-pointer"
                             title="تعديل"
                           >
                             تعديل
@@ -2150,19 +2150,19 @@ export default function HotelsView() {
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
           dir="rtl"
         >
-          <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-150">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-sm border border-slate-200 animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h3 className="text-base font-medium text-slate-900">
                   {editingWorkRecord ? 'تعديل شغل شخص' : 'تسجيل جديد'}
                 </h3>
-                <span className="text-2xs text-amber-700 font-normal block">
+                <span className="text-2xs text-slate-700 font-normal block">
                   فندق {activeHotelName}
                 </span>
               </div>
               <button
                 onClick={() => setIsWorkModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
+                className="p-1.5 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
                 title="إغلاق"
                 aria-label="إغلاق"
               >
@@ -2188,7 +2188,7 @@ export default function HotelsView() {
                   onChange={(e) => setWorkWorkerName(e.target.value)}
                   list="hotel-work-drivers-list"
                   placeholder="اختر أو اكتب اسم سائق الفندق"
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-normal text-slate-900 focus:bg-white focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition outline-hidden"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-normal text-slate-900 focus:bg-white focus:ring-2 focus:ring-slate-200 focus:border-slate-300 transition outline-hidden"
                   required
                   autoFocus
                 />
@@ -2208,7 +2208,7 @@ export default function HotelsView() {
                   type="date"
                   value={workStartDate}
                   onChange={(e) => setWorkStartDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-normal text-slate-900 focus:bg-white focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-hidden"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-normal text-slate-900 focus:bg-white focus:ring-2 focus:ring-slate-200 focus:border-slate-300 outline-hidden"
                   required
                 />
                 <span className="text-2xs text-slate-500 font-normal mt-1 block">
@@ -2244,7 +2244,7 @@ export default function HotelsView() {
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
           dir="rtl"
         >
-          <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-150">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-sm border border-slate-200 animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h3 className="text-base font-medium text-slate-900">
@@ -2256,7 +2256,7 @@ export default function HotelsView() {
               </div>
               <button
                 onClick={() => setPayoutRecord(null)}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
+                className="p-1.5 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
                 title="إغلاق"
                 aria-label="إغلاق"
               >
@@ -2290,7 +2290,7 @@ export default function HotelsView() {
                     type="date"
                     value={payoutDate}
                     onChange={(e) => setPayoutDate(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-normal text-slate-900 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-hidden"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-normal text-slate-900 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-slate-200 outline-hidden"
                     required
                   />
                 </div>
@@ -2320,7 +2320,7 @@ export default function HotelsView() {
                           setPayoutCustomDailyRate('');
                         }
                       }}
-                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-normal font-mono outline-hidden focus:border-emerald-500"
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-normal font-mono outline-hidden focus:border-slate-200"
                     />
                   </div>
 
@@ -2340,7 +2340,7 @@ export default function HotelsView() {
                           setPayoutCustomMonthlyRate('');
                         }
                       }}
-                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-normal font-mono outline-hidden focus:border-emerald-500"
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-normal font-mono outline-hidden focus:border-slate-200"
                     />
                   </div>
                 </div>
@@ -2419,7 +2419,7 @@ export default function HotelsView() {
                     type="button"
                     onClick={handleRevertPayout}
                     disabled={isSavingPayout}
-                    className="w-full py-2 px-3 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-xl text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5"
+                    className="w-full py-2 px-3 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-slate-300 rounded-xl text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <span>إلغاء القبض وإرجاعه إلى (لسة لم يقبض)</span>
                   </button>
@@ -2446,7 +2446,7 @@ export default function HotelsView() {
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
           dir="rtl"
         >
-          <div className="bg-white rounded-xl max-w-sm w-full p-5 shadow-xl border border-slate-200">
+          <div className="bg-white rounded-xl max-w-sm w-full p-5 shadow-sm border border-slate-200">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <div>
                 <h3 className="text-base font-bold text-slate-900">
@@ -2458,7 +2458,7 @@ export default function HotelsView() {
               </div>
               <button
                 onClick={() => setVacationModalRecord(null)}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
+                className="p-1.5 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
                 title="إغلاق"
                 aria-label="إغلاق"
               >
@@ -2467,7 +2467,7 @@ export default function HotelsView() {
             </div>
 
             <form onSubmit={handleConfirmVacation} className="space-y-4 mt-4">
-              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 flex items-center justify-between text-xs">
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between text-xs">
                 <span className="text-slate-600 font-normal">بادئ شغل من يوم:</span>
                 <span className="font-normal text-slate-800 font-mono">
                   {formatArabicDate(vacationModalRecord.start_date)}
@@ -2482,7 +2482,7 @@ export default function HotelsView() {
                   type="date"
                   value={vacationStopDate}
                   onChange={(e) => setVacationStopDate(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-normal text-slate-900 font-mono focus:bg-white focus:border-slate-500 outline-hidden"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-normal text-slate-900 font-mono focus:bg-white focus:border-slate-500 outline-hidden"
                   required
                 />
                 <span className="text-[11px] text-slate-500 mt-1 block">
@@ -2493,7 +2493,7 @@ export default function HotelsView() {
                 </span>
               </div>
 
-              <label className="flex items-center gap-2.5 p-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100/70 cursor-pointer select-none">
+              <label className="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100/70 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={vacationMarkPaid}
@@ -2509,14 +2509,14 @@ export default function HotelsView() {
                 <button
                   type="button"
                   onClick={() => setVacationModalRecord(null)}
-                  className="px-3.5 py-2 text-xs font-normal text-slate-600 hover:bg-slate-100 rounded-lg transition cursor-pointer"
+                  className="px-3.5 py-2 text-xs font-normal text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer"
                 >
                   إلغاء
                 </button>
                 <button
                   type="submit"
                   disabled={isSavingVacation}
-                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-normal transition cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-normal transition cursor-pointer disabled:opacity-50"
                 >
                   {isSavingVacation ? 'جاري الحفظ...' : 'تأكيد الإجازة'}
                 </button>
@@ -2534,7 +2534,7 @@ export default function HotelsView() {
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
           dir="rtl"
         >
-          <div className="bg-white rounded-xl max-w-sm w-full p-5 shadow-xl border border-slate-200">
+          <div className="bg-white rounded-xl max-w-sm w-full p-5 shadow-sm border border-slate-200">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <div>
                 <h3 className="text-base font-medium text-slate-900">
@@ -2546,7 +2546,7 @@ export default function HotelsView() {
               </div>
               <button
                 onClick={() => setReturnModalRecord(null)}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
+                className="p-1.5 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
                 title="إغلاق"
                 aria-label="إغلاق"
               >
@@ -2557,7 +2557,7 @@ export default function HotelsView() {
             <form onSubmit={handleConfirmReturn} className="space-y-4 mt-4">
               <div className="space-y-2">
                 <label
-                  className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition ${returnMode === 'new_period'
+                  className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition ${returnMode === 'new_period'
                       ? 'bg-slate-100 border-slate-400 text-slate-900'
                       : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                     }`}
@@ -2578,7 +2578,7 @@ export default function HotelsView() {
                 </label>
 
                 <label
-                  className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition ${returnMode === 'resume_same'
+                  className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition ${returnMode === 'resume_same'
                       ? 'bg-slate-100 border-slate-400 text-slate-900'
                       : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                     }`}
@@ -2608,7 +2608,7 @@ export default function HotelsView() {
                     type="date"
                     value={returnStartDate}
                     onChange={(e) => setReturnStartDate(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-normal text-slate-900 font-mono focus:bg-white focus:border-slate-500 outline-hidden"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-normal text-slate-900 font-mono focus:bg-white focus:border-slate-500 outline-hidden"
                     required
                   />
                   <span className="text-[11px] text-slate-500 mt-1 block">
@@ -2621,14 +2621,14 @@ export default function HotelsView() {
                 <button
                   type="button"
                   onClick={() => setReturnModalRecord(null)}
-                  className="px-3.5 py-2 text-xs font-normal text-slate-600 hover:bg-slate-100 rounded-lg transition cursor-pointer"
+                  className="px-3.5 py-2 text-xs font-normal text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer"
                 >
                   إلغاء
                 </button>
                 <button
                   type="submit"
                   disabled={isSavingReturn}
-                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-normal transition cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-normal transition cursor-pointer disabled:opacity-50"
                 >
                   {isSavingReturn ? 'جاري الحفظ...' : 'تأكيد الرجوع'}
                 </button>
@@ -2643,7 +2643,7 @@ export default function HotelsView() {
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
           dir="rtl"
         >
-          <div className="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-150">
+          <div className="bg-white rounded-2xl max-w-md w-full p-5 shadow-sm border border-slate-200 animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h3 className="text-base font-medium text-slate-900">
@@ -2655,7 +2655,7 @@ export default function HotelsView() {
               </div>
               <button
                 onClick={() => setIsFuelModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
+                className="p-1.5 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
                 title="إغلاق"
                 aria-label="إغلاق"
               >
@@ -2679,7 +2679,7 @@ export default function HotelsView() {
                   type="date"
                   value={fuelDate}
                   onChange={(e) => setFuelDate(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-normal focus:bg-white focus:ring-2 focus:ring-amber-500/20 outline-hidden"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-normal focus:bg-white focus:ring-2 focus:ring-slate-200 outline-hidden"
                   required
                 />
               </div>
@@ -2693,13 +2693,13 @@ export default function HotelsView() {
                   type="text"
                   value={fuelWorkerName}
                   onChange={(e) => setFuelWorkerName(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-normal focus:bg-white focus:ring-2 focus:ring-amber-500/20 outline-hidden"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-normal focus:bg-white focus:ring-2 focus:ring-slate-200 outline-hidden"
                   required
                 />
               </div>
 
               {/* 3. Liters, Price, Smoke Amount, Total */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 bg-amber-50/50 rounded-xl border border-amber-150">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 bg-slate-50/50 rounded-xl border border-slate-300">
                 <div>
                   <label className="block text-2xs font-normal text-slate-700 mb-1">
                     اللترات
@@ -2717,7 +2717,7 @@ export default function HotelsView() {
                         setFuelTotalCost(Math.round(Number(l) * Number(fuelPricePerLiter) + smokeAmt));
                       }
                     }}
-                    className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-normal text-slate-900 font-mono"
+                    className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-normal text-slate-900 font-mono"
                     required
                   />
                 </div>
@@ -2739,7 +2739,7 @@ export default function HotelsView() {
                         setFuelTotalCost(Math.round(Number(fuelLiters) * Number(p) + smokeAmt));
                       }
                     }}
-                    className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-normal text-slate-900 font-mono"
+                    className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-normal text-slate-900 font-mono"
                   />
                 </div>
 
@@ -2761,7 +2761,7 @@ export default function HotelsView() {
                         setFuelTotalCost(Math.round(Number(fuelLiters) * Number(fuelPricePerLiter) + smokeAmt));
                       }
                     }}
-                    className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-normal text-slate-900 font-mono"
+                    className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-normal text-slate-900 font-mono"
                   />
                 </div>
 
@@ -2774,7 +2774,7 @@ export default function HotelsView() {
                     min="0"
                     value={fuelTotalCost}
                     onChange={(e) => setFuelTotalCost(e.target.value === '' ? '' : Number(e.target.value))}
-                    className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-normal text-slate-800 font-mono"
+                    className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-normal text-slate-800 font-mono"
                     required
                   />
                 </div>
@@ -2810,7 +2810,7 @@ export default function HotelsView() {
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
           dir="rtl"
         >
-          <div className="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-150">
+          <div className="bg-white rounded-2xl max-w-md w-full p-5 shadow-sm border border-slate-200 animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between pb-3 border-b border-slate-150">
               <div>
                 <h3 className="text-base font-medium text-slate-900">
@@ -2823,7 +2823,7 @@ export default function HotelsView() {
               <button
                 type="button"
                 onClick={() => setIsVehicleExpenseModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
+                className="p-1.5 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
                 title="إغلاق"
                 aria-label="إغلاق"
               >
@@ -2850,7 +2850,7 @@ export default function HotelsView() {
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-normal focus:bg-white focus:border-slate-400 outline-hidden"
                   required
                 />
-                <span className="text-[10px] text-slate-500 font-normal block mt-0.5">
+                <span className="text-[11px] text-slate-500 font-normal block mt-0.5">
                   اليوم: {getArabicDayName(expenseDate)}
                 </span>
               </div>
@@ -2870,7 +2870,7 @@ export default function HotelsView() {
                   }}
                   list="hotel-cars-list"
 
-                  className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-normal text-slate-900 focus:bg-white focus:ring-2 focus:ring-amber-500/20 outline-hidden"
+                  className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-normal text-slate-900 focus:bg-white focus:ring-2 focus:ring-slate-200 outline-hidden"
                   required
                 />
                 <datalist id="hotel-cars-list">
@@ -2892,7 +2892,7 @@ export default function HotelsView() {
                     onChange={(e) => setExpenseDriverName(e.target.value)}
                     list="hotel-drivers-expense-list"
                     placeholder="اسم السائق بالفندق"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-normal focus:bg-white focus:ring-2 focus:ring-amber-500/20 outline-hidden"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-normal focus:bg-white focus:ring-2 focus:ring-slate-200 outline-hidden"
                   />
                   <datalist id="hotel-drivers-expense-list">
                     {hotelDriversList.map((name) => (
@@ -2929,7 +2929,7 @@ export default function HotelsView() {
                   value={expenseDescription}
                   onChange={(e) => setExpenseDescription(e.target.value)}
 
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-normal focus:bg-white focus:ring-2 focus:ring-amber-500/20 outline-hidden resize-none"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-normal focus:bg-white focus:ring-2 focus:ring-slate-200 outline-hidden resize-none"
                   required
                 />
               </div>
@@ -2963,7 +2963,7 @@ export default function HotelsView() {
           ========================================================================= */}
       {isAdvanceModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl border border-slate-200 space-y-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-sm border border-slate-200 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-150">
               <div>
                 <h3 className="text-base sm:text-lg font-bold text-slate-900">
@@ -2976,7 +2976,7 @@ export default function HotelsView() {
               <button
                 type="button"
                 onClick={() => setIsAdvanceModalOpen(false)}
-                className="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500 hover:text-slate-700 transition cursor-pointer"
+                className="w-8 h-8 rounded-xl hover:bg-slate-100 flex items-center justify-center text-slate-500 hover:text-slate-700 transition cursor-pointer"
                 title="إغلاق"
               >
                 <X className="w-5 h-5" />

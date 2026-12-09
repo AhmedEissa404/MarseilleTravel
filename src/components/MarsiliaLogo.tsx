@@ -23,14 +23,14 @@ export default function MarsiliaLogo({
     sm: {
       container: 'w-7 h-7 sm:w-8 sm:h-8',
       title: 'text-xs sm:text-sm font-black tracking-wider',
-      travel: 'text-[8px] sm:text-[9px] font-extrabold tracking-[0.26em]',
-      sub: 'text-[9px]',
+      travel: 'text-[10px] sm:text-[10px] font-extrabold tracking-[0.26em]',
+      sub: 'text-[10px]',
     },
     md: {
       container: 'w-9 h-9 sm:w-10 sm:h-10',
       title: 'text-base sm:text-lg font-black tracking-wider',
-      travel: 'text-[9px] sm:text-[10px] font-extrabold tracking-[0.3em]',
-      sub: 'text-[10px]',
+      travel: 'text-[10px] sm:text-[11px] font-extrabold tracking-[0.3em]',
+      sub: 'text-[11px]',
     },
     lg: {
       container: 'w-12 h-12 sm:w-14 sm:h-14',
@@ -43,8 +43,8 @@ export default function MarsiliaLogo({
   // Official Marseilla Travel Brand Logo Image
   const badgeElement = (
     <div
-      className={`${scaleClasses.container} rounded-full bg-[#ea8c16] shrink-0 shadow-sm flex items-center justify-center ring-2 ${
-        isLight ? 'ring-white/20' : 'ring-amber-500/25'
+      className={`${scaleClasses.container} rounded-full bg-slate-900 shrink-0 shadow-sm flex items-center justify-center ring-2 ${
+        isLight ? 'ring-white/20' : 'border-slate-300/25'
       } overflow-hidden`}
     >
       <img
@@ -84,8 +84,8 @@ export default function MarsiliaLogo({
         <span
           className={`${scaleClasses.travel} uppercase leading-none mt-1 ${travelAlignment} ${
             isLight
-              ? 'text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.35)]'
-              : 'text-[#ea8c16]'
+              ? 'text-slate-700 drop-shadow-[0_0_8px_rgba(251,191,36,0.35)]'
+              : 'text-slate-700'
           }`}
           style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}
         >
