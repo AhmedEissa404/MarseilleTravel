@@ -526,7 +526,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
       {/* Transactions Table & Print Wrapper */}
       <div ref={tablePrintRef} className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
         {/* PDF Header (Only in Print / PDF export) */}
-        <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+        <div className="p-4 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <MarsiliaLogo variant="dark" size="sm" showSubtitle={false} />
             <div>
@@ -547,8 +547,8 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
               )}
             </div>
           </div>
-          <div className="text-left font-mono">
-            <span className="text-[11px] text-slate-500 block">الرصيدالحالي بالمحفظة</span>
+          <div className="text-left font-mono shrink-0">
+            <span className="text-[11px] text-slate-500 block">الرصيد الحالي بالمحفظة</span>
             <span className="text-base font-black text-slate-800">
               {formatCurrency(currentBalance)}
             </span>
@@ -570,7 +570,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
           </div>
         )}
 
-        <div className="overflow-x-auto">
+        <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-right border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 text-[11px]">
@@ -685,6 +685,62 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile: same rows as cards so nothing needs sideways scrolling */}
+        <div className="sm:hidden divide-y divide-slate-100">
+          {listWithBalances.length === 0 ? (
+            <div className="py-10 text-center text-slate-400 text-xs">لا يوجد</div>
+          ) : (
+            listWithBalances.slice(0, visibleRows).map((item) => {
+              const isCredit = item.isCredit;
+              return (
+                <div key={item.id} className="py-3 px-1 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-slate-900 text-xs">
+                      {item.description || item.category || (isCredit ? 'استلام' : 'تحويل')}
+                    </span>
+                    <span className="px-2 py-0.5 rounded text-[11px] font-semibold border inline-flex items-center gap-1 bg-slate-50 text-slate-700 border-slate-200">
+                      {isCredit ? <ArrowDownLeft className="w-3 h-3 text-slate-600" /> : <ArrowUpRight className="w-3 h-3 text-slate-600" />}
+                      <span>{isCredit ? 'استلام' : 'تحويل'}</span>
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-xs font-mono">
+                    <span className="text-slate-600">{formatArabicDate(item.date)}</span>
+                    <span className="font-bold text-slate-800">{formatCurrency(item.amount)}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                    <span>
+                      مصاريف الخدمة:{' '}
+                      {item.service_fee && item.service_fee > 0 ? formatCurrency(item.service_fee) : '—'}
+                    </span>
+                    <span>
+                      الرصيد بعد العملية:{' '}
+                      <span className="font-mono font-semibold text-slate-700">{formatCurrency(item.balanceAfter)}</span>
+                    </span>
+                  </div>
+                  {!readOnly && (
+                    <div className="flex items-center gap-2 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEdit(item)}
+                        className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-700 bg-slate-50 hover:bg-slate-100 rounded transition cursor-pointer"
+                      >
+                        تعديل
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(item.id, item.description)}
+                        className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 rounded transition cursor-pointer"
+                      >
+                        حذف
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
         </div>
       </div>
 
