@@ -724,35 +724,35 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                      <span className="text-2xs font-bold text-slate-500 block">إجمالي التشغيل</span>
+                      <span className="text-2xs font-bold text-slate-500 block whitespace-nowrap">إجمالي التشغيل</span>
                       <span className="text-sm sm:text-base font-bold font-mono text-slate-900 mt-1 block">
                         {formatCurrency(selectedVehicleSummary.totalRevenue)}
                       </span>
                     </div>
 
                     <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                      <span className="text-2xs font-bold text-slate-500 block">قبض السائقين</span>
+                      <span className="text-2xs font-bold text-slate-500 block whitespace-nowrap">قبض السائقين</span>
                       <span className="text-sm sm:text-base font-bold font-mono text-slate-800 mt-1 block">
                         {formatCurrency(selectedVehicleSummary.totalDriverPay)}
                       </span>
                     </div>
 
                     <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                      <span className="text-2xs font-bold text-slate-500 block">الكارتات</span>
+                      <span className="text-2xs font-bold text-slate-500 block whitespace-nowrap">الكارتات</span>
                       <span className="text-sm sm:text-base font-bold font-mono text-slate-800 mt-1 block">
                         {formatCurrency(selectedVehicleSummary.totalTolls)}
                       </span>
                     </div>
 
                     <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                      <span className="text-2xs font-bold text-slate-500 block">تكلفة الصيانة</span>
+                      <span className="text-2xs font-bold text-slate-500 block whitespace-nowrap">تكلفة الصيانة</span>
                       <span className="text-sm sm:text-base font-bold font-mono text-slate-800 mt-1 block">
                         {formatCurrency(selectedVehicleSummary.totalMaintenanceCost)}
                       </span>
                     </div>
 
                     <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                      <span className="text-2xs font-bold text-slate-500 block">
+                      <span className="text-2xs font-bold text-slate-500 block whitespace-nowrap">
                         السولار ({formatNumber(selectedVehicleSummary.totalFuelLiters)} لتر)
                       </span>
                       <span className="text-sm sm:text-base font-bold font-mono text-slate-800 mt-1 block">
@@ -761,7 +761,7 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                     </div>
 
                     <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                      <span className="text-2xs font-bold text-slate-500 block">
+                      <span className="text-2xs font-bold text-slate-500 block whitespace-nowrap">
                         الزيت ({selectedVehicleSummary.totalOilCans} جركن)
                       </span>
                       <span className="text-sm sm:text-base font-bold font-mono text-slate-800 mt-1 block">
@@ -771,7 +771,7 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
 
                     {selectedVehicleSummary.totalSmoke > 0 && (
                       <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                        <span className="text-2xs font-bold text-slate-500 block">الدخان</span>
+                        <span className="text-2xs font-bold text-slate-500 block whitespace-nowrap">الدخان</span>
                         <span className="text-sm sm:text-base font-bold font-mono text-slate-800 mt-1 block">
                           {formatCurrency(selectedVehicleSummary.totalSmoke)}
                         </span>
@@ -779,7 +779,7 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                     )}
 
                     <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                      <span className="text-2xs font-bold text-slate-500 block">إجمالي المصاريف</span>
+                      <span className="text-2xs font-bold text-slate-500 block whitespace-nowrap">إجمالي المصاريف</span>
                       <span className="text-sm sm:text-base font-bold font-mono text-slate-800 mt-1 block">
                         {formatCurrency(selectedVehicleSummary.totalExpenses)}
                       </span>
@@ -1092,21 +1092,21 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                      <span className="text-2xs font-bold text-slate-500 block">قبض السائق</span>
+                      <span className="text-2xs font-bold text-slate-500 block whitespace-nowrap">قبض السائق</span>
                       <span className="text-sm sm:text-base font-bold font-mono text-slate-900 mt-1 block">
                         {formatCurrency(selectedDriverSummary.totalOpsDriverPay)}
                       </span>
                     </div>
 
                     <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                      <span className="text-2xs font-bold text-slate-500 block">مصاريف السائق</span>
+                      <span className="text-2xs font-bold text-slate-500 block whitespace-nowrap">مصاريف السائق</span>
                       <span className="text-sm sm:text-base font-bold font-mono text-slate-900 mt-1 block">
                         {formatCurrency(selectedDriverSummary.totalExpensesOwed)}
                       </span>
                     </div>
 
                     <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                      <span className="text-2xs font-bold text-slate-500 block">السلف المسلمة له</span>
+                      <span className="text-2xs font-bold text-slate-500 block whitespace-nowrap">السلف المسلمة له</span>
                       <span className="text-sm sm:text-base font-bold font-mono text-slate-900 mt-1 block">
                         {formatCurrency(selectedDriverSummary.totalPaymentsReceived)}
                       </span>

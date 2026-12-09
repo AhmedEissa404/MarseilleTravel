@@ -1078,7 +1078,7 @@ export default function UniversitiesView() {
           <table className="w-full text-right border-collapse text-xs relative">
             <thead className="sticky top-0 z-20 bg-slate-100 shadow-xs">
               <tr className="bg-slate-100 text-slate-800 font-extrabold border-b-2 border-slate-300 text-[11px]">
-                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 whitespace-nowrap border-b-2 border-slate-300 shadow-2xs">التاريخ</th>
+                <th className="sticky top-0 right-0 z-30 bg-slate-100 py-2.5 px-2.5 whitespace-nowrap border-b-2 border-slate-300 shadow-2xs">التاريخ</th>
                 <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 whitespace-nowrap border-b-2 border-slate-300 shadow-2xs">اسم السائق</th>
                 <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 border-b-2 border-slate-300 shadow-2xs">مكان الرحلة</th>
                 <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 whitespace-nowrap border-b-2 border-slate-300 shadow-2xs">اسم السيارة</th>
@@ -1619,7 +1619,7 @@ export default function UniversitiesView() {
                         >
                           {/* Date + Day */}
                           <td
-                            className="py-2.5 px-2.5 text-slate-700 font-mono whitespace-nowrap"
+                            className="py-2.5 px-2.5 text-slate-700 font-mono whitespace-nowrap sticky right-0 z-10 bg-white"
                             style={maintStrikeStyle}
                           >
                             <div className="flex flex-col">

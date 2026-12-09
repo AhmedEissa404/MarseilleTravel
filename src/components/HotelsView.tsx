@@ -2048,14 +2048,14 @@ export default function HotelsView() {
           {/* Fuel Summary Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="bg-slate-50 rounded-xl p-3 border border-slate-200">
-              <span className="text-xs font-bold text-slate-500 block mb-0.5">إجمالي تكلفة الجاز</span>
+              <span className="text-xs font-bold text-slate-500 block whitespace-nowrap mb-0.5">إجمالي تكلفة الجاز</span>
               <div className="text-lg sm:text-xl font-black text-slate-800 font-mono">
                 {formatCurrency(totalFuelCost)}
               </div>
             </div>
 
             <div className="bg-slate-50 rounded-xl p-3 border border-slate-200">
-              <span className="text-xs font-bold text-slate-500 block mb-0.5">الإجمالي</span>
+              <span className="text-xs font-bold text-slate-500 block whitespace-nowrap mb-0.5">الإجمالي</span>
               <div className="text-lg sm:text-xl font-black text-slate-900 font-mono">
                 {filteredFuelRecords.reduce((sum, f) => sum + (Number(f.fuel_liters) || 0), 0)} لتر
               </div>

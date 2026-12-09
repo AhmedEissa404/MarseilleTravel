@@ -1031,7 +1031,7 @@ export default function StudentDispatchView() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {/* Universities breakdown */}
             <div className="bg-white rounded-xl p-3.5 border border-slate-200 space-y-2">
-              <span className="text-xs font-bold text-slate-500 block">توزيع الطلاب على الجامعات:</span>
+              <span className="text-xs font-bold text-slate-500 block whitespace-nowrap">توزيع الطلاب على الجامعات:</span>
               <div className="flex flex-wrap gap-1.5">
                 {universityBreakdown.length === 0 ? (
                   <span className="text-xs text-slate-400">لا يوجد تسجيلات في هذا الميعاد</span>
@@ -1053,7 +1053,7 @@ export default function StudentDispatchView() {
 
             {/* Stations breakdown */}
             <div className="bg-white rounded-xl p-3.5 border border-slate-200 space-y-2">
-              <span className="text-xs font-bold text-slate-500 block">توزيع الطلاب على البلاد:</span>
+              <span className="text-xs font-bold text-slate-500 block whitespace-nowrap">توزيع الطلاب على البلاد:</span>
               <div className="flex flex-wrap gap-1.5">
                 {stationBreakdown.length === 0 ? (
                   <span className="text-xs text-slate-400">لا يوجد تسجيلات في هذا الميعاد</span>

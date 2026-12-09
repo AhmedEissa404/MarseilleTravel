@@ -103,6 +103,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
   const currentMonth = now.getMonth() + 1; // 1-indexed
 
   // Filters State
+  const [showRates, setShowRates] = useState(false);
   const [filterMode, setFilterMode] = useState<'month' | 'custom'>('month');
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
   const [selectedMonth, setSelectedMonth] = useState<number>(currentMonth);
@@ -1737,6 +1738,20 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
             {/* Quick Rates Input Strip for Solar, Smoke Tip, and Oil */}
             <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3 text-xs">
+              {!showRates ? (
+                <button
+                  type="button"
+                  onClick={() => setShowRates(true)}
+                  className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                  title="تعديل أسعار السولار والدخان والزيوت"
+                >
+                  <span className="text-slate-500 font-semibold">الأسعار:</span>
+                  <span className="font-mono text-slate-900">{fuelPricePerLiter} + {smokePricePerLiter} = {(fuelPricePerLiter + smokePricePerLiter).toFixed(2)} ج.م/ل</span>
+                  <span className="text-slate-300">|</span>
+                  <span className="font-mono text-slate-700">جركن {oilPricePerCan}/{oilPriceSmallCan}</span>
+                  <span className="text-slate-900 underline underline-offset-2">تعديل</span>
+                </button>
+              ) : (<>
               <span className="text-slate-500 font-bold">الأسعار :</span>
 
               <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-200">
@@ -1793,6 +1808,14 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 />
                 <span className="text-3xs text-slate-500">ج.م</span>
               </div>
+              <button
+                type="button"
+                onClick={() => setShowRates(false)}
+                className="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-100 text-xs font-bold text-slate-700 hover:bg-slate-200 transition cursor-pointer"
+              >
+                إخفاء
+              </button>
+              </>)}
             </div>
           </div>
 
@@ -1807,7 +1830,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
                 {/* إجمالي التشغيل */}
                 <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
-                  <span className="text-xs font-bold text-slate-600 block">إجمالي التشغيل</span>
+                  <span className="text-xs font-bold text-slate-600 block whitespace-nowrap">إجمالي التشغيل</span>
                   <div className="text-base sm:text-lg font-black font-mono text-slate-900 leading-tight">
                     {formatCurrency(vehiclesTabTotals.totalRevenue)}
                   </div>
@@ -1815,7 +1838,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
                 {/* قبض السائقين */}
                 <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
-                  <span className="text-xs font-bold text-slate-600 block">قبض السائقين</span>
+                  <span className="text-xs font-bold text-slate-600 block whitespace-nowrap">قبض السائقين</span>
                   <div className="text-base sm:text-lg font-black font-mono text-slate-800 leading-tight">
                     -{formatCurrency(vehiclesTabTotals.totalDriverPay)}
                   </div>
@@ -1823,7 +1846,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
                 {/* الكارتة */}
                 <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
-                  <span className="text-xs font-bold text-slate-600 block">الكارتة</span>
+                  <span className="text-xs font-bold text-slate-600 block whitespace-nowrap">الكارتة</span>
                   <div className="text-base sm:text-lg font-black font-mono text-slate-800 leading-tight">
                     {vehiclesTabTotals.totalTolls > 0 ? `-${formatCurrency(vehiclesTabTotals.totalTolls)}` : '0 ج.م'}
                   </div>
@@ -1831,7 +1854,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
                 {/* الصيانة */}
                 <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
-                  <span className="text-xs font-bold text-slate-600 block">الصيانة</span>
+                  <span className="text-xs font-bold text-slate-600 block whitespace-nowrap">الصيانة</span>
                   <div className="text-base sm:text-lg font-black font-mono text-slate-800 leading-tight">
                     {vehiclesTabTotals.totalMaintenance > 0 ? `-${formatCurrency(vehiclesTabTotals.totalMaintenance)}` : '0 ج.م'}
                   </div>
@@ -3445,7 +3468,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
             {/* إجمالي التشغيل */}
             <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
-              <span className="text-xs font-bold text-slate-600 block">إجمالي التشغيل</span>
+              <span className="text-xs font-bold text-slate-600 block whitespace-nowrap">إجمالي التشغيل</span>
               <div className="text-base sm:text-lg font-black font-mono text-slate-900 leading-tight">
                 {formatCurrency(summaryData.totalRevenue)}
               </div>
@@ -3453,7 +3476,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
             {/* قبض السائقين */}
             <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
-              <span className="text-xs font-bold text-slate-600 block">قبض السائقين</span>
+              <span className="text-xs font-bold text-slate-600 block whitespace-nowrap">قبض السائقين</span>
               <div className="text-base sm:text-lg font-black font-mono text-slate-800 leading-tight">
                 -{formatCurrency(summaryData.totalDriverPay)}
               </div>
@@ -3461,7 +3484,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
             {/* الكارتة */}
             <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
-              <span className="text-xs font-bold text-slate-600 block">الكارتة</span>
+              <span className="text-xs font-bold text-slate-600 block whitespace-nowrap">الكارتة</span>
               <div className="text-base sm:text-lg font-black font-mono text-slate-800 leading-tight">
                 {summaryData.totalTolls > 0 ? `-${formatCurrency(summaryData.totalTolls)}` : '0 ج.م'}
               </div>
@@ -3469,7 +3492,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
             {/* الصيانة */}
             <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-slate-200 shadow-2xs flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
-              <span className="text-xs font-bold text-slate-600 block">الصيانة</span>
+              <span className="text-xs font-bold text-slate-600 block whitespace-nowrap">الصيانة</span>
               <div className="text-base sm:text-lg font-black font-mono text-slate-800 leading-tight">
                 {summaryData.totalMaintenance > 0 ? `-${formatCurrency(summaryData.totalMaintenance)}` : '0 ج.م'}
               </div>
