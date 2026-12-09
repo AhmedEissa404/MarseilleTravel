@@ -5,6 +5,7 @@ import HomeQuickView from './components/HomeQuickView';
 import OfflineIndicator from './components/OfflineIndicator';
 import ToastHost from './components/ToastHost';
 import DialogHost from './components/DialogHost';
+import { installModalKeyboard } from './services/modalKeyboard';
 import { AccessProvider, useAccess } from './context/AccessContext';
 import { AccessRefused, FullScreenLoading, SetPasswordScreen } from './components/AccessScreens';
 import { formatDateArabic, getTodayString } from './utils/arabic';
@@ -62,6 +63,8 @@ function AppShell() {
   const [pendingExpensesCount, setPendingExpensesCount] = useState<number>(0);
   const [isFreeDocModalOpen, setIsFreeDocModalOpen] = useState<boolean>(false);
   const [isSupabaseModalOpen, setIsSupabaseModalOpen] = useState<boolean>(false);
+
+  useEffect(() => installModalKeyboard(), []);
 
   useEffect(() => {
     const handleOpenSupabaseModal = () => setIsSupabaseModalOpen(true);
