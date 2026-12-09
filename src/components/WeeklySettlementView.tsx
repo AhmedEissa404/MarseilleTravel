@@ -1,3 +1,4 @@
+import { notifyInfo } from '../services/notify';
 import { useState, useEffect, useRef } from 'react';
 import {
   saveDraft,
@@ -595,7 +596,7 @@ export default function WeeklySettlementView({
       const activeDriversToPrint = managerDriversSummary.filter((d) => d.hasWorked);
 
       if (activeDriversToPrint.length === 0) {
-        alert('لا يوجد أي سائقين قاموا بتشغيلات خلال هذه الفترة.');
+        notifyInfo('لا يوجد أي سائقين قاموا بتشغيلات خلال هذه الفترة.');
         return;
       }
 

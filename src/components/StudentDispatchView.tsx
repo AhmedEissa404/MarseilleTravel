@@ -1,3 +1,5 @@
+import { notifyInfo } from '../services/notify';
+import { confirmDialog } from '../services/dialog';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { toLocalDateString } from '../utils/dates';
 import {
@@ -377,9 +379,12 @@ export default function StudentDispatchView() {
       return;
     }
     const skipped = incoming.length - fresh.length;
-    const ok = confirm(
-      `${source}: هيتضاف ${fresh.length} صف للكشف${skipped > 0 ? `، و${skipped} موجود بالفعل` : ''}. نكمل؟`
-    );
+    const ok = await confirmDialog({
+      title: 'إضافة للكشف',
+      message: `${source}: هيتضاف ${fresh.length} صف${skipped > 0 ? `، و${skipped} موجود بالفعل` : ''}.`,
+      confirmText: 'إضافة',
+      destructive: false,
+    });
     if (!ok) return;
 
     setIsLedgerLoading(true);
@@ -476,8 +481,8 @@ export default function StudentDispatchView() {
   };
 
   // Delete a Bus
-  const handleDeleteBus = (busId: string) => {
-    if (!confirm('هل تريد حذف هذا الباص؟')) return;
+  const handleDeleteBus = async (busId: string) => {
+    if (!(await confirmDialog({ title: 'حذف الباص', message: 'هيتحذف الباص ده من اليوم.', confirmText: 'حذف' }))) return;
     const updated = busTrips.filter((b) => b.id !== busId);
     setBusTrips(updated);
     saveStoredBusTrips(selectedDate, updated);
@@ -613,7 +618,7 @@ export default function StudentDispatchView() {
       .map(preparePrintableSheet);
 
     if (sheets.length === 0) {
-      alert('لم يتم تخصيص أي طلاب على الباصات بعد للطباعة.');
+      notifyInfo('لم يتم تخصيص أي طلاب على الباصات بعد للطباعة.');
       return;
     }
     printDriverSheets(sheets, selectedDate);
@@ -696,7 +701,7 @@ export default function StudentDispatchView() {
 
   // Delete student
   const handleDeleteStudent = async (id: string) => {
-    if (!confirm('حذف هذا الطالب من الكشف؟')) return;
+    if (!(await confirmDialog({ title: 'حذف طالب', message: 'هيتحذف الطالب ده من الكشف.', confirmText: 'حذف' }))) return;
 
     setIsLedgerLoading(true);
     try {
@@ -751,7 +756,7 @@ export default function StudentDispatchView() {
   // Export Excel
   const handleExportExcel = () => {
     if (registrations.length === 0) {
-      alert('لا توجد بيانات لتصديرها.');
+      notifyInfo('لا توجد بيانات لتصديرها.');
       return;
     }
     const data = registrations.map((r, i) => ({
@@ -936,8 +941,8 @@ export default function StudentDispatchView() {
           </button>
 
           <button
-            onClick={() => {
-              if (confirm('مسح بيانات هذا اليوم لبدء يوم جديد؟')) {
+            onClick={async () => {
+              if (await confirmDialog({ title: 'تصفير اليوم', message: 'هتتمسح بيانات اليوم ده.', confirmText: 'تصفير' })) {
                 clearStoredDispatchData(selectedDate);
                 setRegistrations([]);
                 setBusTrips([]);

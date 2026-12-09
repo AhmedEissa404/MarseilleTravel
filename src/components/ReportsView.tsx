@@ -1,3 +1,4 @@
+import { notifyInfo } from '../services/notify';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   getDrivers,
@@ -1231,7 +1232,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
             : displayedDriverAuditList.filter((d) => d.driver.id === selectedDriverId);
 
         if (driversToPrint.length === 0) {
-          alert('لا يوجد أي سائقين قاموا بتشغيلات خلال هذه الفترة.');
+          notifyInfo('لا يوجد أي سائقين قاموا بتشغيلات خلال هذه الفترة.');
           return;
         }
 

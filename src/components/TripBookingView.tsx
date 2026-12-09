@@ -1,3 +1,4 @@
+import { confirmDialog } from '../services/dialog';
 import React, { useState, useEffect, useMemo } from 'react';
 import { toNumber } from '../utils/numbers';
 import { toLocalDateString } from '../utils/dates';
@@ -286,7 +287,7 @@ export default function TripBookingView() {
   };
 
   const handleDeleteBooking = async (id: string) => {
-    if (window.confirm('هل أنت متأكد من رغبتك في حذف هذا الحجز؟')) {
+    if (await confirmDialog({ title: 'حذف الحجز', message: 'هيتحذف الحجز ده.', confirmText: 'حذف' })) {
       await deleteTripBooking(id);
       await loadAllData();
     }
@@ -303,7 +304,7 @@ export default function TripBookingView() {
   };
 
   const handleDeleteExternalFleet = async (id: string) => {
-    if (window.confirm('هل تريد حذف هذا السائق الخارجي من أسطول الرحلات؟')) {
+    if (await confirmDialog({ title: 'حذف سائق خارجي', message: 'هيتحذف من أسطول الرحلات.', confirmText: 'حذف' })) {
       await deleteExternalTripFleet(id);
       await loadAllData();
     }
