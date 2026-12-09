@@ -15,6 +15,8 @@ export type ToastKind = 'success' | 'error' | 'info';
 export interface ToastPayload {
   text: string;
   kind: ToastKind;
+  /** When present, the toast shows a quiet «تراجع» button that runs this. */
+  action?: { label: string; run: () => void };
 }
 
 export const TOAST_EVENT = 'marsilia-toast';
@@ -40,6 +42,16 @@ export function notifyError(text: string): void {
 
 export function notifyInfo(text: string): void {
   emit(text, 'info');
+}
+
+/** A toast that carries one action, used for undoing a delete. */
+export function notifyUndo(text: string, onUndo: () => void, label = 'تراجع'): void {
+  if (typeof window === 'undefined') return;
+  const clean = (text || '').trim();
+  if (!clean) return;
+  const payload: ToastPayload = { text: clean, kind: 'info', action: { label, run: onUndo } };
+  window.dispatchEvent(new CustomEvent(TOAST_EVENT, { detail: payload }));
+  counter += 1;
 }
 
 export function nextToastId(): string {

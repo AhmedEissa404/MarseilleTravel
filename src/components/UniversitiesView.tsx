@@ -20,6 +20,7 @@ import {
   deletedNotice,
   STORAGE_KEYS,
   subscribeDataChanged,
+  restoreRowById,
 } from '../services/database';
 import {
   formatCurrency,
@@ -33,7 +34,7 @@ import {
   normalizeArabicText,
 } from '../utils/arabic';
 import { printOfficialReport } from '../utils/printReport';
-import { notifyError, arabicSaveError } from '../services/notify';
+import { notifyError, notifyInfo, notifyUndo, arabicSaveError } from '../services/notify';
 import { getSystemPricing, saveSystemPricing, SystemPricing } from '../services/systemPricing';
 import ConfirmModal from './ConfirmModal';
 import MarsiliaLogo from './MarsiliaLogo';
@@ -583,6 +584,7 @@ export default function UniversitiesView() {
     const targetId = opToDelete.id;
     setIsDeletingOp(true);
     const mark = beginWrite();
+    const removedOp = operations.find((o) => o.id === targetId);
     // Optimistic removal
     setOperations((prev) => prev.filter((o) => o.id !== targetId));
     setOpToDelete(null);
@@ -592,6 +594,15 @@ export default function UniversitiesView() {
       await loadData();
       setTableNotice(deletedNotice('تم حذف التشغيلة', writeOutcome(mark)));
       setTimeout(() => setTableNotice(''), 4000);
+      if (removedOp) {
+        const gone = removedOp;
+        notifyUndo('اتحذفت التشغيلة', async () => {
+          const result = await restoreRowById('operations', gone as unknown as Record<string, any>);
+          if (result.ok) notifyInfo('رجع زي ما كان');
+          else notifyError(result.message);
+          await loadData();
+        });
+      }
     } catch (err) {
       console.error('Error deleting operation:', err);
       notifyError(arabicSaveError(err, 'تعذر حذف التشغيلة'));

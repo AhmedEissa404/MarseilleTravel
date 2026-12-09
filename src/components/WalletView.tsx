@@ -6,6 +6,7 @@ import {
   createWalletTransaction,
   updateWalletTransaction,
   deleteWalletTransaction,
+  restoreRowById,
 } from '../services/database';
 import {
   formatCurrency,
@@ -14,7 +15,7 @@ import {
   getMonthDateRange,
 } from '../utils/arabic';
 import { printOfficialReport } from '../utils/printReport';
-import { notifyError, arabicSaveError } from '../services/notify';
+import { notifyError, notifyInfo, notifyUndo, arabicSaveError } from '../services/notify';
 import { computeWalletLedger, isCreditWalletTx } from '../services/walletLedger';
 import ConfirmModal from './ConfirmModal';
 import MarsiliaLogo from './MarsiliaLogo';
@@ -101,10 +102,19 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
   const handleConfirmDelete = async () => {
     if (!txToDelete) return;
     setIsDeleting(true);
+    const removed = transactions.find((t) => t.id === txToDelete.id);
     await deleteWalletTransaction(txToDelete.id);
     setIsDeleting(false);
     setTxToDelete(null);
     await loadData();
+    if (removed) {
+      notifyUndo('اتحذفت العملية', async () => {
+        const result = await restoreRowById('wallet_transactions', removed as unknown as Record<string, any>);
+        if (result.ok) notifyInfo('رجعت العملية زي ما كانت');
+        else notifyError(result.message);
+        await loadData();
+      });
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {

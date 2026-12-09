@@ -39,8 +39,8 @@ export default function ToastHost() {
       if (!detail || !detail.text) return;
       seq.current += 1;
       const id = seq.current;
-      setItems((prev) => [...prev.slice(-2), { id, text: detail.text, kind: detail.kind }]);
-      const life = detail.kind === 'error' ? 8000 : 4000;
+      setItems((prev) => [...prev.slice(-2), { id, text: detail.text, kind: detail.kind, action: detail.action }]);
+      const life = detail.action ? 12000 : detail.kind === 'error' ? 8000 : 4000;
       timers.current.set(id, window.setTimeout(() => drop(id), life));
     };
 
@@ -74,6 +74,21 @@ export default function ToastHost() {
               }`}
             />
             <span className="flex-1 text-xs text-slate-800 leading-relaxed">{item.text}</span>
+            {item.action && (
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    item.action!.run();
+                  } finally {
+                    drop(item.id);
+                  }
+                }}
+                className="shrink-0 px-2 py-0.5 -my-0.5 rounded-lg text-xs font-semibold text-slate-900 hover:bg-slate-100 transition cursor-pointer"
+              >
+                {item.action.label}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => drop(item.id)}

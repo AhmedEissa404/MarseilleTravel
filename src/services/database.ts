@@ -3355,6 +3355,24 @@ export async function restoreDeletedRow(entry: AuditEntry): Promise<RestoreResul
   }
 }
 
+/**
+ * Puts back a row the screen still holds in memory, by id, through the same
+ * path the change log uses. Nothing about the row changes: same id, same fields.
+ */
+export async function restoreRowById(
+  table: string,
+  row: Record<string, any>
+): Promise<RestoreResult> {
+  if (!row || !row.id) {
+    return { ok: false, message: 'السطر ده مش فيه رقم، مش هينفع أرجّعه بأمان.' };
+  }
+  return restoreDeletedRow({
+    action: 'delete',
+    table_name: table,
+    before_row: row,
+  } as unknown as AuditEntry);
+}
+
 export async function deleteWeeklySettlement(id: string): Promise<boolean> {
   const client = getActiveClient();
   if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {

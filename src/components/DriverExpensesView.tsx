@@ -14,6 +14,7 @@ import {
   getVehicles,
   STORAGE_KEYS,
   subscribeDataChanged,
+  restoreRowById,
 } from '../services/database';
 import {
   formatCurrency,
@@ -21,7 +22,7 @@ import {
   getTodayString,
 } from '../utils/arabic';
 import { printOfficialReport } from '../utils/printReport';
-import { notifyError, arabicSaveError } from '../services/notify';
+import { notifyError, notifyInfo, notifyUndo, arabicSaveError } from '../services/notify';
 import ConfirmModal from './ConfirmModal';
 import { X, Printer } from 'lucide-react';
 
@@ -232,7 +233,11 @@ export default function DriverExpensesView() {
   const handleConfirmDelete = async () => {
     if (!itemToDelete) return;
     setIsDeleting(true);
-    if (itemToDelete.type === 'expense') {
+    const isExpense = itemToDelete.type === 'expense';
+    const removedItem: any = isExpense
+      ? expenses.find((e) => e.id === itemToDelete.id)
+      : payments.find((p) => p.id === itemToDelete.id);
+    if (isExpense) {
       await deleteDriverExpense(itemToDelete.id);
     } else {
       await deleteDriverPayment(itemToDelete.id);
@@ -240,6 +245,14 @@ export default function DriverExpensesView() {
     setIsDeleting(false);
     setItemToDelete(null);
     await loadData();
+    if (removedItem) {
+      notifyUndo(isExpense ? 'اتحذف المصروف' : 'اتحذفت السلفة', async () => {
+        const result = await restoreRowById(isExpense ? 'driver_expenses' : 'driver_payments', removedItem);
+        if (result.ok) notifyInfo('رجع زي ما كان');
+        else notifyError(result.message);
+        await loadData();
+      });
+    }
   };
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {

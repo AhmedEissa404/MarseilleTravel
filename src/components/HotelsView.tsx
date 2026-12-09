@@ -24,6 +24,7 @@ import {
   updateHotelDriverAdvance,
   deleteHotelDriverAdvance,
   getVehicles,
+  restoreRowById,
 } from '../services/database';
 import { getSystemPricing } from '../services/systemPricing';
 import {
@@ -37,7 +38,7 @@ import {
 } from '../utils/arabic';
 import { exportElementToPdf } from '../utils/pdfExport';
 import { printOfficialReport } from '../utils/printReport';
-import { notifyError, arabicSaveError } from '../services/notify';
+import { notifyError, notifyInfo, notifyUndo, arabicSaveError } from '../services/notify';
 import ConfirmModal from './ConfirmModal';
 import { X, Printer, RotateCcw, Plus } from 'lucide-react';
 
@@ -1010,6 +1011,16 @@ export default function HotelsView() {
   const handleConfirmDelete = async () => {
     if (!itemToDelete) return;
     setIsDeleting(true);
+    const delType = itemToDelete.type;
+    const delId = itemToDelete.id;
+    const undoMap: Record<string, { table: string; rows: any[] }> = {
+      work: { table: 'hotel_work', rows: workRecords },
+      fuel: { table: 'hotel_fuel', rows: fuelRecords },
+      vehicle_expense: { table: 'hotel_vehicle_expenses', rows: vehicleExpenses },
+      advance: { table: 'hotel_advances', rows: advances },
+    };
+    const undoInfo = undoMap[delType];
+    const removedRow = undoInfo?.rows.find((x: any) => x.id === delId);
     try {
       if (itemToDelete.type === 'work') {
         await deleteHotelWorkRecord(itemToDelete.id);
@@ -1022,6 +1033,14 @@ export default function HotelsView() {
       }
       setItemToDelete(null);
       await loadData();
+      if (undoInfo && removedRow) {
+        notifyUndo('اتحذف السجل', async () => {
+          const result = await restoreRowById(undoInfo.table, removedRow);
+          if (result.ok) notifyInfo('رجع زي ما كان');
+          else notifyError(result.message);
+          await loadData();
+        });
+      }
     } catch (err) {
       console.error('Error deleting record:', err);
       notifyError(arabicSaveError(err, 'تعذر الحذف'));

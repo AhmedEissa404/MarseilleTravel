@@ -11,6 +11,7 @@ import {
   getDrivers,
   STORAGE_KEYS,
   subscribeDataChanged,
+  restoreRowById,
 } from '../services/database';
 import {
   formatCurrency,
@@ -18,7 +19,7 @@ import {
   getTodayString,
 } from '../utils/arabic';
 import { printOfficialReport } from '../utils/printReport';
-import { notifyError, arabicSaveError } from '../services/notify';
+import { notifyError, notifyInfo, notifyUndo, arabicSaveError } from '../services/notify';
 import ConfirmModal from './ConfirmModal';
 import { X, Printer } from 'lucide-react';
 
@@ -111,6 +112,7 @@ export default function MaintenanceView() {
     if (!recordToDelete) return;
     const targetId = recordToDelete.id;
     setIsDeleting(true);
+    const removedRec = records.find((r) => r.id === targetId);
     // Optimistic state update
     setRecords((prev) => prev.filter((r) => r.id !== targetId));
     setRecordToDelete(null);
@@ -118,6 +120,15 @@ export default function MaintenanceView() {
     try {
       await deleteMaintenanceRecord(targetId);
       await loadData();
+      if (removedRec) {
+        const gone = removedRec;
+        notifyUndo('اتحذف سجل الصيانة', async () => {
+          const result = await restoreRowById('maintenance', gone as unknown as Record<string, any>);
+          if (result.ok) notifyInfo('رجع زي ما كان');
+          else notifyError(result.message);
+          await loadData();
+        });
+      }
     } catch (err) {
       console.error('Error deleting maintenance record:', err);
       notifyError(arabicSaveError(err, 'تعذر حذف سجل الصيانة'));
