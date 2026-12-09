@@ -529,7 +529,7 @@ export default function TripBookingView() {
 
           {/* Bookings Table */}
           <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
-            <div className="overflow-x-auto">
+            <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-right text-xs">
                 <thead>
                   <tr className="bg-slate-900 text-white border-b border-slate-800 text-[11px]">
@@ -672,6 +672,104 @@ export default function TripBookingView() {
                   )}
                 </tbody>
               </table>
+            </div>
+
+            {/* Mobile: the same booking as a card, nothing needs sideways scrolling */}
+            <div className="sm:hidden divide-y divide-slate-100">
+              {filteredBookings.length === 0 ? (
+                <div className="py-10 text-center text-slate-400 font-medium text-xs">
+                  لا توجد رحلات مسجلة تطابق معايير البحث الحالية.
+                </div>
+              ) : (
+                filteredBookings.map((b) => {
+                  const isOvernight = b.tripEndDate && b.tripEndDate > b.tripStartDate;
+                  return (
+                    <div key={b.id} className="py-3 px-2 space-y-1.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-bold text-slate-900 text-xs">{b.route}</span>
+                        {b.status === 'confirmed' ? (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">مؤكد</span>
+                        ) : b.status === 'pending_deposit' ? (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-200 shrink-0">ناقص</span>
+                        ) : b.status === 'completed' ? (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-900 border border-slate-200 shrink-0">منتهي</span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">ملغي</span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-slate-600 font-mono">
+                        {formatDateDMY(b.tripStartDate)} ← {formatDateDMY(b.tripEndDate)}
+                        {isOvernight && (
+                          <span className="mr-1 px-1.5 py-0.2 rounded-md bg-amber-100 text-amber-900 font-bold">مبيت</span>
+                        )}
+                        <span className="text-slate-500"> · {b.dayName || getArabicDayName(b.tripStartDate)}</span>
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        العميل / الوسيط:{' '}
+                        <span className="text-slate-800 font-semibold">{b.clientName || 'عميل نقدي'}</span>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        {b.assignedVehicles && b.assignedVehicles.length > 0 ? (
+                          b.assignedVehicles.map((v, i) => (
+                            <span
+                              key={i}
+                              className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold ${
+                                v.isExternal
+                                  ? 'bg-amber-100 text-amber-900 border border-slate-300'
+                                  : 'bg-slate-100 text-slate-800 border border-slate-200'
+                              }`}
+                            >
+                              {v.vehicleName} {v.driverName ? `- ${v.driverName}` : ''}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-slate-400 text-[11px]">-</span>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] pt-1">
+                        <div className="flex items-center justify-between">
+                          <span className="text-slate-500">تشغيلة العربية</span>
+                          <span className="font-mono text-slate-700">{b.vehicleRate ? formatNumber(b.vehicleRate) : '-'}</span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-slate-500">إجمالي التشغيلة</span>
+                          <span className="font-mono font-bold text-slate-900">{formatNumber(b.totalAmount)}</span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-slate-500">العربون</span>
+                          <span className="font-mono text-slate-800">{formatNumber(b.depositAmount)}</span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-slate-500">المتبقي</span>
+                          <span className="font-mono font-bold text-slate-900">{formatNumber(b.remainingAmount)}</span>
+                        </div>
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        عدد العربيات: <span className="font-mono font-bold text-slate-900">{b.vehiclesCount}</span>
+                        <span className="mx-1">·</span>
+                        مستلم العربون: <span className="text-slate-700">{b.depositReceiver || '-'}</span>
+                      </div>
+                      {b.notes && (
+                        <div className="text-[11px] text-slate-500">ملاحظات: {b.notes}</div>
+                      )}
+                      <div className="flex items-center gap-2 pt-0.5">
+                        <button
+                          onClick={() => handleEditBooking(b)}
+                          className="px-2 py-1 rounded-xl text-[11px] font-semibold text-slate-600 bg-slate-50 transition"
+                        >
+                          تعديل
+                        </button>
+                        <button
+                          onClick={() => handleDeleteBooking(b.id)}
+                          className="px-2 py-1 rounded-xl text-[11px] font-semibold text-slate-600 bg-slate-50 transition"
+                        >
+                          حذف
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
         </div>
