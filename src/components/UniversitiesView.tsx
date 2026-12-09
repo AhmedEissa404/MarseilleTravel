@@ -73,6 +73,7 @@ export default function UniversitiesView() {
 
   // INLINE ADD ROW STATE
   const [isInlineAdding, setIsInlineAdding] = useState(false);
+  const [showPricing, setShowPricing] = useState(false);
   const [inlineDate, setInlineDate] = useState(getTodayString());
   const [inlineVehicleId, setInlineVehicleId] = useState('');
   const [inlineDriverId, setInlineDriverId] = useState('');
@@ -966,7 +967,22 @@ export default function UniversitiesView() {
             </span>
           </div>
 
+            {!showPricing && (
+              <button
+                type="button"
+                onClick={() => setShowPricing(true)}
+                className="inline-flex items-center gap-2 bg-white px-2.5 py-1 rounded-md border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                title="تعديل أسعار السولار والدخان والزيوت"
+              >
+                <span className="text-slate-500 font-semibold">الأسعار:</span>
+                <span className="font-mono text-slate-900">{fuelPricePerLiter} + {smokePricePerLiter} = {effectiveFuelPriceWithSmoke.toFixed(2)} ج.م/ل</span>
+                <span className="text-slate-300">|</span>
+                <span className="font-mono text-slate-700">جركن {oilPriceLargeCan}/{oilPriceSmallCan}</span>
+                <span className="text-slate-900 underline underline-offset-2">تعديل</span>
+              </button>
+            )}
           <div className="flex flex-wrap items-center gap-2">
+            {showPricing && (<>
             {/* سعر لتر السولار */}
             <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-md border border-slate-200 text-xs shadow-2xs">
               <span className="font-semibold text-slate-600">لتر السولار:</span>
@@ -1046,6 +1062,14 @@ export default function UniversitiesView() {
                 <span className="text-slate-500 text-[11px] font-bold">ج.م</span>
               </div>
             </div>
+              <button
+                type="button"
+                onClick={() => setShowPricing(false)}
+                className="px-2.5 py-1 rounded-md border border-slate-200 bg-slate-100 text-xs font-bold text-slate-700 hover:bg-slate-200 transition cursor-pointer"
+              >
+                إخفاء
+              </button>
+            </>)}
           </div>
         </div>
 

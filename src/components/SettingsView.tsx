@@ -100,6 +100,7 @@ export default function SettingsView() {
   const [isImporting, setIsImporting] = useState(false);
   const [importResult, setImportResult] = useState<{ success: boolean; message: string } | null>(null);
   const [showConfirmRestoreModal, setShowConfirmRestoreModal] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<'accounts' | 'data' | 'backup' | 'ops' | 'danger'>('data');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Supabase connection state
@@ -811,10 +812,33 @@ export default function SettingsView() {
 
       </div>
 
+      {/* Settings groups: one page, five tabs */}
+      <div className="flex flex-wrap items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl w-full sm:w-fit no-print">
+        {([
+          ...(access.isAdmin ? ([['accounts', 'الحسابات والصلاحيات']] as const) : []),
+          ['data', 'قاعدة البيانات والكاش'],
+          ['backup', 'النسخ والأرشفة'],
+          ['ops', 'التشغيل العام'],
+          ['danger', 'إعادة الضبط'],
+        ] as const).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setSettingsTab(id)}
+            className={`px-3 py-2 text-xs font-bold rounded-lg transition cursor-pointer ${
+              settingsTab === id ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       {/* Who may sign in, and which screens each email opens */}
-      {access.isAdmin && <TeamAccessCard />}
+      {settingsTab === 'accounts' && access.isAdmin && <TeamAccessCard />}
 
         {/* Quick Storage Status Strip */}
+      {settingsTab === 'data' && (<>
         <div className="mt-5 pt-4 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
           <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-200/60">
             <span className="text-slate-400 block mb-0.5 font-medium">إجمالي السجلات المحلية</span>
@@ -833,10 +857,12 @@ export default function SettingsView() {
             </span>
           </div>
         </div>
+      </>)}
 
       <AutoBackupCard />
 
       {/* SECTION: DEVICE CACHE (نسخة الجهاز من السحابة) */}
+      {settingsTab === 'data' && (<>
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 pb-4 border-b border-slate-100">
           <div>
@@ -958,8 +984,10 @@ export default function SettingsView() {
           </div>
         )}
       </div>
+      </>)}
 
       {/* SECTION: SUPABASE DATABASE CONFIGURATION */}
+      {settingsTab === 'data' && (<>
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 relative">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
           <div>
@@ -1219,8 +1247,10 @@ export default function SettingsView() {
           </div>
         )}
       </div>
+      </>)}
 
       {/* SECTION: GOOGLE DRIVE MONTHLY ARCHIVING */}
+      {settingsTab === 'backup' && (<>
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 relative">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
           <div>
@@ -1569,8 +1599,10 @@ export default function SettingsView() {
           </div>
         )}
       </div>
+      </>)}
 
       {/* SECTION 1: EXPORT BACKUP */}
+      {settingsTab === 'backup' && (<>
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 relative">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
           <div>
@@ -1851,8 +1883,10 @@ export default function SettingsView() {
           </div>
         )}
       </div>
+      </>)}
 
       {/* SECTION 2: IMPORT & RESTORE BACKUP */}
+      {settingsTab === 'backup' && (<>
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6">
         <div className="flex items-start gap-3 pb-4 border-b border-slate-100">
           <div>
@@ -2002,8 +2036,10 @@ export default function SettingsView() {
           )}
         </div>
       </div>
+      </>)}
 
       {/* SECTION 3: SYSTEM PREFERENCES & FUEL SETTINGS */}
+      {settingsTab === 'ops' && (<>
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6">
         <div className="flex items-start gap-3 pb-4 border-b border-slate-100">
           <div>
@@ -2043,8 +2079,10 @@ export default function SettingsView() {
                       </div>
         </div>
       </div>
+      </>)}
 
       {/* SECTION 4: DANGER ZONE (RESET & WIPE ALL DATA) */}
+      {settingsTab === 'danger' && (<>
       <div className="bg-slate-50/60 rounded-2xl border border-slate-200/90 p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/60">
           <div className="flex items-start gap-3">
@@ -2097,6 +2135,7 @@ export default function SettingsView() {
           </div>
         )}
       </div>
+      </>)}
 
       {/* Confirm Restore Modal */}
       <ConfirmModal
