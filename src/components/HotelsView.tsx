@@ -1478,7 +1478,8 @@ export default function HotelsView() {
                 <p className="text-xs font-normal text-slate-600">جاري التحميل...</p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              <div className="hidden sm:block overflow-x-auto">
                 <table className="w-full text-right text-xs sm:text-sm">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold text-xs">
@@ -1719,8 +1720,120 @@ export default function HotelsView() {
                     })}
                   </tbody>
                 </table>
-                <Pager pager={workPager} />
               </div>
+
+              {/* Mobile: each person as a card, every figure and control kept */}
+              <div className="sm:hidden divide-y divide-slate-100">
+                {workPager.items.map((rec) => {
+                  const isPaid = rec.status === 'paid';
+                  const isVacation = Boolean(rec.is_vacation || rec.notes?.includes('إجازة'));
+                  const effectiveEndDate = isVacation && rec.end_date ? rec.end_date : getTodayString();
+                  const daysSoFar = isPaid ? Number(rec.days_count) || 1 : computeDays(rec.start_date, effectiveEndDate);
+                  const rate = Number(rec.daily_rate) || Number(hotelDailyRate) || 400;
+                  const currentTotal = isPaid ? Number(rec.total_amount) || daysSoFar * rate : daysSoFar * rate;
+                  const driverAdvances = workerAdvancesMap[rec.worker_name.trim().toLowerCase()]?.total || 0;
+                  const netPayable = Math.max(0, currentTotal - driverAdvances);
+                  return (
+                    <div key={rec.id} className={`p-3 space-y-2 text-xs ${isVacation ? 'bg-slate-50/60' : ''}`}>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="font-bold text-slate-900 text-sm">{rec.worker_name}</span>
+                          {isVacation && (
+                            <span className="mr-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-bold bg-slate-200 text-slate-700">
+                              إجازة
+                            </span>
+                          )}
+                          {rec.vehicle_name && <div className="text-2xs text-slate-500 mt-0.5">{rec.vehicle_name}</div>}
+                        </div>
+                        <span className="text-left whitespace-nowrap">
+                          <span className="block text-[10px] text-slate-500">صافي القبض</span>
+                          <span className="font-mono font-bold text-slate-900 text-sm">{formatCurrency(netPayable)}</span>
+                        </span>
+                      </div>
+                      <div className="text-slate-600">
+                        بادئ شغل يوم{' '}
+                        <span className="font-mono text-slate-900 font-bold">{formatArabicDate(rec.start_date)}</span>{' '}
+                        <span className="text-slate-400">{getArabicDayName(rec.start_date)}</span>
+                      </div>
+                      <div className="text-slate-600">
+                        {isPaid ? (
+                          <button type="button" onClick={() => openPayoutModal(rec)} className="text-right cursor-pointer">
+                            يوم القبض:{' '}
+                            <span className="font-mono font-bold text-slate-900">{formatArabicDate(rec.payout_date || rec.end_date)}</span>
+                          </button>
+                        ) : isVacation && rec.end_date ? (
+                          <span>
+                            توقف للإجازة:{' '}
+                            <span className="font-mono font-bold text-slate-700">{formatArabicDate(rec.end_date)}</span>
+                          </span>
+                        ) : (
+                          <button type="button" onClick={() => openPayoutModal(rec)} className="text-slate-500 hover:underline cursor-pointer">
+                            مستمر حتى اليوم
+                          </button>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-4 gap-1.5 font-mono text-center bg-slate-50 rounded-lg py-1.5">
+                        <div>
+                          <div className="text-[10px] text-slate-500 font-sans">الأيام</div>
+                          <div className="text-slate-800">{daysSoFar}</div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] text-slate-500 font-sans">اليومية</div>
+                          <div className="text-slate-800">{formatCurrency(rate)}</div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] text-slate-500 font-sans">المستحق</div>
+                          <div className="text-slate-800">{formatCurrency(currentTotal)}</div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] text-slate-500 font-sans">السلف</div>
+                          <div className="text-slate-800">{driverAdvances > 0 ? formatCurrency(driverAdvances) : '—'}</div>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 no-print">
+                        <label
+                          className={`inline-flex items-center gap-2 px-3 py-1 rounded-md border text-xs font-bold cursor-pointer select-none ${
+                            isPaid ? 'bg-slate-100 border-slate-300 text-slate-900' : 'bg-white border-slate-300 text-slate-600'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isPaid}
+                            onChange={() => handleTogglePaidCheckbox(rec)}
+                            className="w-4 h-4 accent-slate-900 rounded border-slate-300 cursor-pointer"
+                          />
+                          <span>قبض</span>
+                        </label>
+                        {!isVacation ? (
+                          <button type="button" onClick={() => openVacationModal(rec)} className="px-3 py-1 rounded-md border border-slate-300 text-slate-700 font-semibold cursor-pointer">
+                            إجازة
+                          </button>
+                        ) : (
+                          <button type="button" onClick={() => openReturnModal(rec)} className="px-3 py-1 rounded-md border border-slate-300 text-slate-800 font-bold cursor-pointer">
+                            رجوع للشغل
+                          </button>
+                        )}
+                        <button type="button" onClick={() => openAdvanceModal(rec.worker_name)} className="px-3 py-1 rounded-md border border-slate-300 text-slate-700 font-semibold cursor-pointer">
+                          سلفة +
+                        </button>
+                        <span className="flex-1" />
+                        <button type="button" onClick={() => openWorkModal(rec)} className="px-2 py-1 text-slate-600 font-semibold cursor-pointer">
+                          تعديل
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setItemToDelete({ type: 'work', id: rec.id, label: `سجل عمل ${rec.worker_name}` })}
+                          className="px-2 py-1 text-slate-600 font-semibold cursor-pointer"
+                        >
+                          حذف
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <Pager pager={workPager} />
+              </>
             )}
           </div>
         </>

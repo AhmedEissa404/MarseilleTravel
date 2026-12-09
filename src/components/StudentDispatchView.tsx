@@ -1333,7 +1333,7 @@ export default function StudentDispatchView() {
             </div>
           )}
 
-          <div className="overflow-x-auto border border-slate-200 rounded-xl">
+          <div className="hidden sm:block overflow-x-auto border border-slate-200 rounded-xl">
             <table className="w-full text-right text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">
                 <tr>
@@ -1451,8 +1451,72 @@ export default function StudentDispatchView() {
                 )}
               </tbody>
             </table>
-            <Pager pager={ledgerPager} />
           </div>
+
+          {/* Mobile: each subscription as a card, every field kept */}
+          <div className="sm:hidden border border-slate-200 rounded-xl divide-y divide-slate-100">
+            {registrations.length === 0 && !isLedgerLoading && (
+              <div className="py-6 text-center text-slate-400 font-bold text-xs">مفيش اشتراكات مسجلة لسه.</div>
+            )}
+            {registrations.length > 0 && filteredLedgerRows.length === 0 && (
+              <div className="py-6 text-center text-slate-400 font-bold text-xs">مفيش اشتراك مطابق للبحث.</div>
+            )}
+            {shownLedgerRows.map((st, i) => {
+              const remaining = st.remaining ?? subscriptionRemaining(st.price, st.paid);
+              const status = subscriptionStatus(st.price, st.paid);
+              return (
+                <div key={st.id} className="p-3 space-y-1.5 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="font-mono text-slate-400 ml-1.5">{ledgerPager.offset + i + 1}</span>
+                      <span className="font-bold text-slate-900">{st.studentName}</span>
+                    </div>
+                    <span className="inline-block px-1.5 py-0.5 rounded border text-2xs font-bold whitespace-nowrap bg-slate-50 text-slate-700 border-slate-200">
+                      {SUBSCRIPTION_STATUS_LABEL[status]}
+                    </span>
+                  </div>
+                  <div className="text-slate-600">
+                    {st.university}
+                    {st.subscriptionType ? ` · ${st.subscriptionType}` : ''}
+                  </div>
+                  <div className="text-slate-600">
+                    {st.station} · <span className="font-bold text-slate-800">{st.timeSlot}</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 font-mono text-center bg-slate-50 rounded-lg py-1.5">
+                    <div>
+                      <div className="text-[10px] text-slate-500 font-sans">السعر</div>
+                      <div className="text-slate-700">{moneyText(st.price || 0)}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-slate-500 font-sans">المدفوع</div>
+                      <div className="text-slate-700">{moneyText(st.paid || 0)}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-slate-500 font-sans">الباقي</div>
+                      <div className={remaining > 0 ? 'text-slate-900 font-bold' : 'text-slate-400'}>{moneyText(remaining)}</div>
+                    </div>
+                  </div>
+                  <div className="text-slate-600 flex flex-wrap gap-x-3 gap-y-0.5">
+                    <span>رقم الطالب: <span className="font-mono">{st.studentNumber || '-'}</span></span>
+                    <span>الموبايل: <span className="font-mono dir-ltr">{st.phone || '-'}</span></span>
+                    <span>الدفع: {st.paymentMethod || '-'}</span>
+                    <span>المستلم: {st.collectedBy || '-'}</span>
+                    <span>الكارنيه: {st.idCardDelivered ? '✓' : '-'}</span>
+                    <span>التاريخ: <span className="font-mono">{st.date || '-'}</span></span>
+                  </div>
+                  <div className="flex items-center justify-end gap-3 pt-0.5">
+                    <button onClick={() => openEditStudent(st)} className="text-slate-600 hover:text-slate-900 font-bold px-1 cursor-pointer" title="تعديل">
+                      تعديل ✎
+                    </button>
+                    <button onClick={() => handleDeleteStudent(st.id)} className="text-slate-500 hover:text-slate-700 font-bold px-1 cursor-pointer" title="حذف">
+                      حذف ✕
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <Pager pager={ledgerPager} />
         </div>
       )}
 
