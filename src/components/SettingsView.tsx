@@ -74,6 +74,7 @@ import {
   UploadCloud,
   Download,
 } from 'lucide-react';
+import { PageHeader, Tabs } from './ui/primitives';
 
 export default function SettingsView() {
   const access = useAccess();
@@ -832,53 +833,39 @@ export default function SettingsView() {
 
   const entityBadges = [
     { label: 'الجامعة', count: counts.universities, color: 'text-slate-700 bg-amber-50 border-amber-200' },
-    { label: 'السائقين', count: counts.drivers, color: 'text-slate-700 bg-slate-50 border-slate-200' },
+    { label: 'السائقين', count: counts.drivers, color: 'text-slate-700 bg-canvas border-line' },
     { label: 'السيارات', count: counts.vehicles, color: 'text-slate-700 bg-amber-50 border-amber-200' },
-    { label: 'المشاوير والتشغيل', count: counts.operations, color: 'text-slate-600 bg-slate-50 border-slate-200' },
-    { label: 'شغل الفنادق', count: counts.hotelWork, color: 'text-slate-600 bg-slate-50 border-slate-200' },
-    { label: 'تفويل الجاز', count: counts.hotelFuel, color: 'text-slate-600 bg-slate-50 border-slate-200' },
-    { label: 'مصاريف السائقين', count: counts.driverExpenses, color: 'text-slate-600 bg-slate-50 border-slate-200' },
-    { label: 'الصيانة', count: counts.maintenance, color: 'text-slate-600 bg-slate-50 border-slate-200' },
-    { label: 'المحفظة', count: counts.walletTransactions, color: 'text-slate-600 bg-slate-50 border-slate-200' },
+    { label: 'المشاوير والتشغيل', count: counts.operations, color: 'text-slate-600 bg-canvas border-line' },
+    { label: 'شغل الفنادق', count: counts.hotelWork, color: 'text-slate-600 bg-canvas border-line' },
+    { label: 'تفويل الجاز', count: counts.hotelFuel, color: 'text-slate-600 bg-canvas border-line' },
+    { label: 'مصاريف السائقين', count: counts.driverExpenses, color: 'text-slate-600 bg-canvas border-line' },
+    { label: 'الصيانة', count: counts.maintenance, color: 'text-slate-600 bg-canvas border-line' },
+    { label: 'المحفظة', count: counts.walletTransactions, color: 'text-slate-600 bg-canvas border-line' },
   ];
 
   return (
     <div className="space-y-6 pb-12 select-none" dir="rtl">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            الإعدادات والنسخ الاحتياطي
-          </h1>
-        </div>
+      <PageHeader
+        title="الإعدادات"
+        subtitle="الحسابات والصلاحيات، قاعدة البيانات، النسخ الاحتياطي، وإعدادات التشغيل."
+      />
 
-      </div>
-
-      {/* Settings groups: one page, five tabs */}
-      <div className="flex flex-wrap items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl w-full sm:w-fit no-print">
-        {([
+      <Tabs
+        label="أقسام الإعدادات"
+        value={settingsTab}
+        onChange={setSettingsTab}
+        tabs={[
           ...(isAdmin
             ? ([
-                ['accounts', 'الحسابات والصلاحيات'],
-                ['data', 'قاعدة البيانات والكاش'],
-                ['backup', 'النسخ والأرشفة'],
+                { id: 'accounts', label: 'الحسابات والصلاحيات' },
+                { id: 'data', label: 'قاعدة البيانات والكاش' },
+                { id: 'backup', label: 'النسخ والأرشفة' },
               ] as const)
             : []),
-          ['ops', 'التشغيل العام'],
-          ...(isAdmin ? ([['danger', 'إعادة الضبط']] as const) : []),
-        ] as const).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setSettingsTab(id)}
-            className={`px-3 py-2 text-xs font-bold rounded-lg transition cursor-pointer ${
-              settingsTab === id ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+          { id: 'ops', label: 'التشغيل العام' },
+          ...(isAdmin ? ([{ id: 'danger', label: 'إعادة الضبط' }] as const) : []),
+        ]}
+      />
 
       {/* Who may sign in, and which screens each email opens */}
       {settingsTab === 'accounts' && isAdmin && <TeamAccessCard />}
@@ -886,17 +873,17 @@ export default function SettingsView() {
         {/* Quick Storage Status Strip */}
       {settingsTab === 'data' && isAdmin && (<>
         <div className="mt-5 pt-4 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
-          <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-200/60">
+          <div className="bg-canvas rounded-xl p-2.5 border border-line/60">
             <span className="text-slate-400 block mb-0.5 font-medium">إجمالي السجلات المحلية</span>
-            <span className="text-base font-black text-slate-800">{counts.total} سجل</span>
+            <span className="text-base font-bold text-slate-800">{counts.total} سجل</span>
           </div>
 
-          <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-200/60">
+          <div className="bg-canvas rounded-xl p-2.5 border border-line/60">
             <span className="text-slate-400 block mb-0.5 font-medium">حجم التخزين التقريبي</span>
-            <span className="text-base font-black text-slate-800">{storageMetrics.totalKb} KB</span>
+            <span className="text-base font-bold text-slate-800">{storageMetrics.totalKb} KB</span>
           </div>
 
-          <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-200/60">
+          <div className="bg-canvas rounded-xl p-2.5 border border-line/60">
             <span className="text-slate-400 block mb-0.5 font-medium">آخر تصدير احتياطي</span>
             <span className="text-xs font-bold text-slate-700 block truncate mt-1">
               {lastBackupDate ? lastBackupDate : 'لم يتم التصدير مؤخراً'}
@@ -909,11 +896,11 @@ export default function SettingsView() {
 
       {/* SECTION: DEVICE CACHE (نسخة الجهاز من السحابة) */}
       {settingsTab === 'data' && isAdmin && (<>
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6">
+      <div className="bg-white rounded-xl border border-line/80 shadow-card p-5 sm:p-6">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 pb-4 border-b border-slate-100">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-base sm:text-lg font-bold text-slate-900">كاش الجهاز (النسخة المحلية)</h2>
+              <h2 className="text-base sm:text-lg font-bold text-ink">كاش الجهاز (النسخة المحلية)</h2>
             </div>
                       </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -921,7 +908,7 @@ export default function SettingsView() {
               type="button"
               onClick={handleOpenClearCache}
               disabled={isCacheLoading}
-              className="px-3.5 py-2 text-xs font-bold text-slate-800 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
+              className="px-3.5 py-2 text-xs font-bold text-slate-800 bg-white border border-slate-300 rounded-xl hover:bg-canvas transition cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isCacheLoading ? 'animate-spin' : ''}`} />
               <span>{isCacheLoading ? 'بنراجع الكاش…' : 'مراجعة وتفريغ الكاش'}</span>
@@ -930,7 +917,7 @@ export default function SettingsView() {
         </div>
 
         {cacheResult && (
-          <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-emerald-900 font-semibold leading-relaxed">
+          <div className="mt-4 rounded-xl border border-line bg-canvas p-3 text-xs text-emerald-900 font-semibold leading-relaxed">
             <div className="flex items-start gap-1.5">
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
               <div>
@@ -961,7 +948,7 @@ export default function SettingsView() {
             )}
 
             {cacheReport.pendingWrites > 0 && (
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs font-semibold text-slate-800 flex items-start gap-1.5">
+              <div className="rounded-xl border border-line bg-canvas p-3 text-xs font-semibold text-slate-800 flex items-start gap-1.5">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>
                   في {cacheReport.pendingWrites} عملية لسه ما وصلتش للسحابة. طابور الإرسال مش هيتمسح خالص،
@@ -970,9 +957,9 @@ export default function SettingsView() {
               </div>
             )}
 
-            <div className="overflow-x-auto rounded-xl border border-slate-200">
+            <div className="overflow-x-auto rounded-xl border border-line">
               <table className="w-full text-right text-xs">
-                <thead className="bg-slate-50 text-slate-600 font-bold">
+                <thead className="bg-canvas text-slate-600 font-bold">
                   <tr>
                     <th className="py-2 px-3">القسم</th>
                     <th className="py-2 px-3 font-mono text-center">على الجهاز</th>
@@ -984,7 +971,7 @@ export default function SettingsView() {
                   {cacheReport.mirrored
                     .filter((m) => m.localRows > 0)
                     .map((m) => (
-                      <tr key={m.key} className="hover:bg-slate-50/60">
+                      <tr key={m.key} className="hover:bg-canvas/60">
                         <td className="py-2 px-3 font-semibold text-slate-800">{m.label}</td>
                         <td className="py-2 px-3 font-mono text-center text-slate-700">{m.localRows}</td>
                         <td className="py-2 px-3 font-mono text-center text-slate-700">
@@ -1013,7 +1000,7 @@ export default function SettingsView() {
             </div>
 
             {cacheReport.kept.length > 0 && (
-              <details className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+              <details className="rounded-xl border border-line bg-canvas p-3 text-xs text-slate-700">
                 <summary className="cursor-pointer font-bold text-slate-800">
                   محفوظ على الجهاز ومش هيتمسح ({cacheReport.kept.length})
                 </summary>
@@ -1034,26 +1021,26 @@ export default function SettingsView() {
 
       {/* SECTION: SUPABASE DATABASE CONFIGURATION */}
       {settingsTab === 'data' && isAdmin && (<>
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 relative">
+      <div className="bg-white rounded-xl border border-line/80 shadow-card p-5 sm:p-6 relative">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+              <h2 className="text-base sm:text-lg font-bold text-ink flex items-center gap-2">
                 ربط وإعداد قاعدة بيانات Supabase السحابية
               </h2>
             </div>
                       </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <span className="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50">
+            <span className="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl border border-line bg-canvas">
               {isSupabaseActive ? (
                 <>
-                  <span className="w-2.5 h-2.5 rounded-full bg-slate-500 animate-pulse" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-canvas0 animate-pulse" />
                   <span className="text-slate-800">متصل بـ Supabase</span>
                 </>
               ) : (
                 <>
-                  <span className="w-2.5 h-2.5 rounded-full bg-slate-900" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-brand-800" />
                   <span className="text-slate-700">وضع التخزين المحلي فقط</span>
                 </>
               )}
@@ -1075,7 +1062,7 @@ export default function SettingsView() {
                 onChange={(e) => setSupabaseUrlInput(e.target.value)}
                 placeholder="https://your-project-id.supabase.co"
                 dir="ltr"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono bg-white text-slate-900 outline-none focus:border-slate-200 focus:ring-2 focus:ring-emerald-500/20 transition"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono bg-white text-ink outline-none focus:border-line focus:ring-2 focus:ring-emerald-500/20 transition"
               />
                           </div>
 
@@ -1090,7 +1077,7 @@ export default function SettingsView() {
                 onChange={(e) => setSupabaseAnonKeyInput(e.target.value)}
                 placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..."
                 dir="ltr"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono bg-white text-slate-900 outline-none focus:border-slate-200 focus:ring-2 focus:ring-emerald-500/20 transition"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono bg-white text-ink outline-none focus:border-line focus:ring-2 focus:ring-emerald-500/20 transition"
               />
                           </div>
           </div>
@@ -1099,8 +1086,8 @@ export default function SettingsView() {
             <div
               className={`p-3.5 rounded-xl border text-xs flex items-center justify-between gap-2 animate-in fade-in ${
                 supabaseFeedback.success
-                  ? 'bg-slate-50 border-slate-200 text-emerald-900'
-                  : 'bg-slate-50 border-slate-200 text-rose-900'
+                  ? 'bg-canvas border-line text-emerald-900'
+                  : 'bg-canvas border-line text-rose-900'
               }`}
             >
               <div className="flex items-center gap-2">
@@ -1126,7 +1113,7 @@ export default function SettingsView() {
               <button
                 type="submit"
                 disabled={isTestingSupabase}
-                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer flex items-center gap-2 disabled:opacity-50"
+                className="px-4 py-2 bg-brand-700 hover:bg-brand-800 active:bg-slate-950 text-white rounded-xl text-xs font-bold transition shadow-card cursor-pointer flex items-center gap-2 disabled:opacity-50"
               >
                 {isTestingSupabase ? (
                   <>
@@ -1146,7 +1133,7 @@ export default function SettingsView() {
                   type="button"
                   onClick={handleSyncToSupabaseNow}
                   disabled={isSyncingToSupabase}
-                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer flex items-center gap-2 disabled:opacity-50"
+                  className="px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold transition shadow-card cursor-pointer flex items-center gap-2 disabled:opacity-50"
                 >
                   {isSyncingToSupabase ? (
                     <>
@@ -1166,7 +1153,7 @@ export default function SettingsView() {
                 type="button"
                 onClick={handleRunDeduplication}
                 disabled={isDeduplicating}
-                className="px-3.5 py-2 text-xs font-bold text-slate-800 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                className="px-3.5 py-2 text-xs font-bold text-slate-800 bg-white hover:bg-canvas border border-slate-300 rounded-xl transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                 title="فحص وإزالة أي أسماء سيارات أو سائقين مكررة محلياً وفي Supabase"
               >
                 <RefreshCw className={`w-3.5 h-3.5 text-slate-700 ${isDeduplicating ? 'animate-spin' : ''}`} />
@@ -1186,17 +1173,17 @@ export default function SettingsView() {
               <button
                 type="button"
                 onClick={() => setShowIndexesSql(!showIndexesSql)}
-                className="px-3.5 py-2 text-xs font-bold text-slate-800 hover:text-emerald-950 bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                className="px-3.5 py-2 text-xs font-bold text-slate-800 hover:text-emerald-950 bg-canvas hover:bg-slate-100 border border-slate-300 rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-card"
                 title="فهارس تسريع الاستعلامات والبحث بدون التأثير على أي بيانات موجودة"
               >
                 <FileCode2 className="w-3.5 h-3.5 text-slate-600" />
-                <span>{showIndexesSql ? 'إخفاء تعليمات السكيما' : '⚡ فهارس الأداء ضمن ملف السكيما'}</span>
+                <span>{showIndexesSql ? 'إخفاء تعليمات السكيما' : 'فهارس الأداء ضمن ملف السكيما'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setShowSqlSchema(!showSqlSchema)}
-                className="px-3.5 py-2 text-xs font-bold text-slate-700 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition cursor-pointer flex items-center gap-1.5"
+                className="px-3.5 py-2 text-xs font-bold text-slate-700 hover:text-ink bg-canvas hover:bg-slate-100 border border-line rounded-xl transition cursor-pointer flex items-center gap-1.5"
               >
                 <FileCode2 className="w-3.5 h-3.5 text-slate-500" />
                 <span>{showSqlSchema ? 'إخفاء تعليمات السكيما' : 'تعليمات تهيئة الجداول (ملف السكيما)'}</span>
@@ -1206,14 +1193,14 @@ export default function SettingsView() {
 
           {/* Performance Indexes Drawer */}
           {showIndexesSql && (
-            <div className="mt-4 p-4 rounded-xl bg-slate-900 text-slate-100 border border-slate-200/60 font-mono text-xs animate-in fade-in">
+            <div className="mt-4 p-4 rounded-xl bg-brand-800 text-slate-100 border border-line/60 font-mono text-xs animate-in fade-in">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-800">
                 <div>
                                                     </div>
                 <button
                   type="button"
                   onClick={handleCopyIndexesSql}
-                  className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer transition flex items-center gap-1.5 shrink-0 self-start sm:self-center"
+                  className="px-3 py-1.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold cursor-pointer transition flex items-center gap-1.5 shrink-0 self-start sm:self-center"
                 >
                   {indexesCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{indexesCopied ? 'تم نسخ اسم الملف!' : 'نسخ اسم ملف السكيما'}</span>
@@ -1230,7 +1217,7 @@ export default function SettingsView() {
               className={`p-3 rounded-xl border text-xs flex items-center justify-between gap-2 animate-in fade-in ${
                 dedupFeedback.success
                   ? 'bg-amber-50 border-slate-300 text-amber-950 font-bold'
-                  : 'bg-slate-50 border-slate-200 text-rose-900 font-bold'
+                  : 'bg-canvas border-line text-rose-900 font-bold'
               }`}
             >
               <div className="flex items-center gap-2">
@@ -1251,8 +1238,8 @@ export default function SettingsView() {
             <div
               className={`p-3 rounded-xl border text-xs flex items-center justify-between gap-2 animate-in fade-in ${
                 supabaseSyncMessage.success
-                  ? 'bg-slate-50 border-slate-200 text-emerald-900'
-                  : 'bg-slate-50 border-slate-200 text-rose-900'
+                  ? 'bg-canvas border-line text-emerald-900'
+                  : 'bg-canvas border-line text-rose-900'
               }`}
             >
               <div className="flex items-center gap-2">
@@ -1276,7 +1263,7 @@ export default function SettingsView() {
 
         {/* Collapsible SQL Script Drawer */}
         {showSqlSchema && (
-          <div className="mt-4 p-4 rounded-xl bg-slate-900 text-slate-100 border border-slate-800 font-mono text-xs animate-in fade-in">
+          <div className="mt-4 p-4 rounded-xl bg-brand-800 text-slate-100 border border-slate-800 font-mono text-xs animate-in fade-in">
             <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800">
                             <button
                 type="button"
@@ -1297,13 +1284,13 @@ export default function SettingsView() {
 
       {/* SECTION: GOOGLE DRIVE MONTHLY ARCHIVING */}
       {settingsTab === 'backup' && isAdmin && (<>
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 relative">
+      <div className="bg-white rounded-xl border border-line/80 shadow-card p-5 sm:p-6 relative">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
           <div>
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+              <h2 className="text-base sm:text-lg font-bold text-ink flex items-center gap-2">
                 الأرشفة الشهرية في Google Drive
-                <span className="text-2xs px-2 py-0.5 rounded-md bg-slate-50 text-slate-500 font-semibold border border-slate-200">
+                <span className="text-2xs px-2 py-0.5 rounded-md bg-canvas text-slate-500 font-semibold border border-line">
                   Google Drive Backup
                 </span>
               </h2>
@@ -1313,7 +1300,7 @@ export default function SettingsView() {
           {/* Connection status badge / sign-in button */}
           <div className="flex items-center gap-2 shrink-0">
             {currentUser ? (
-              <div className="flex items-center gap-3 bg-slate-50 border border-slate-200/90 rounded-xl px-3 py-1.5 text-xs">
+              <div className="flex items-center gap-3 bg-canvas border border-line/90 rounded-xl px-3 py-1.5 text-xs">
                 <div className="flex items-center gap-2">
                   <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-800 flex items-center justify-center font-bold text-2xs">
                     {currentUser.email ? currentUser.email[0].toUpperCase() : 'G'}
@@ -1339,7 +1326,7 @@ export default function SettingsView() {
                 type="button"
                 onClick={handleGoogleLogin}
                 disabled={isLoggingInToGoogle}
-                className="flex items-center gap-2.5 px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 shadow-2xs transition cursor-pointer hover:border-slate-400 disabled:opacity-50"
+                className="flex items-center gap-2.5 px-4 py-2 bg-white hover:bg-canvas border border-slate-300 rounded-xl text-xs font-bold text-slate-800 shadow-card transition cursor-pointer hover:border-slate-400 disabled:opacity-50"
               >
                 <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                   <path
@@ -1366,17 +1353,17 @@ export default function SettingsView() {
         </div>
 
         {/* Info & Account notice */}
-        <div className="mt-4 p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-          <div className="flex items-start sm:items-center gap-2.5 text-slate-900">
+        <div className="mt-4 p-3.5 rounded-xl bg-canvas/70 border border-line/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="flex items-start sm:items-center gap-2.5 text-ink">
             <span className="font-semibold">حساب المزامنة المعتمد:</span>
-            <span className="font-mono font-bold text-slate-800 bg-white px-2 py-0.5 rounded border border-slate-200">
+            <span className="font-mono font-bold text-slate-800 bg-white px-2 py-0.5 rounded border border-line">
               marseilletravel.a@gmail.com
             </span>
           </div>
                   </div>
 
         {loginError && (
-          <div className="mt-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-rose-900 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 animate-in fade-in">
+          <div className="mt-3 p-3.5 rounded-xl bg-canvas border border-line text-rose-900 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 animate-in fade-in">
             <div className="flex items-center gap-2 min-w-0">
               <AlertCircle className="w-4 h-4 shrink-0 text-slate-600" />
               <div>
@@ -1386,7 +1373,7 @@ export default function SettingsView() {
             <button
               type="button"
               onClick={() => { if (isAdmin) downloadLocalBackupJson(); }}
-              className="px-3 py-1.5 bg-slate-900 hover:bg-slate-900 text-white rounded-xl text-2xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs shrink-0 self-start sm:self-center"
+              className="px-3 py-1.5 bg-brand-800 hover:bg-brand-800 text-white rounded-xl text-2xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-card shrink-0 self-start sm:self-center"
             >
               <Download className="w-3 h-3" />
               <span>تنزيل نسخة اليوم يدوياً (JSON)</span>
@@ -1401,11 +1388,11 @@ export default function SettingsView() {
             onClick={() => setShowAdvancedGoogleConfig(!showAdvancedGoogleConfig)}
             className="text-[11px] font-semibold text-slate-500 hover:text-slate-700 flex items-center gap-1 cursor-pointer w-fit"
           >
-            <span>{showAdvancedGoogleConfig ? 'إخفاء إعدادات الربط المتقدمة (Google Client ID)' : '⚙️ إعدادات ربط Google Client ID المتقدمة (اختياري)'}</span>
+            <span>{showAdvancedGoogleConfig ? 'إخفاء إعدادات الربط المتقدمة (Google Client ID)' : 'إعدادات ربط Google Client ID المتقدمة (اختياري)'}</span>
           </button>
 
           {showAdvancedGoogleConfig && (
-            <div className="p-3 bg-slate-50/80 border border-slate-200 rounded-xl space-y-2 text-xs animate-in fade-in">
+            <div className="p-3 bg-canvas/80 border border-line rounded-xl space-y-2 text-xs animate-in fade-in">
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                 <input
                   type="text"
@@ -1418,7 +1405,7 @@ export default function SettingsView() {
                 <button
                   type="button"
                   onClick={handleSaveCustomClientId}
-                  className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl text-xs transition cursor-pointer shrink-0"
+                  className="px-3.5 py-1.5 bg-slate-800 hover:bg-brand-800 text-white font-bold rounded-xl text-xs transition cursor-pointer shrink-0"
                 >
                   {clientIdSavedToast ? 'تم الحفظ!' : 'حفظ المعرّف'}
                 </button>
@@ -1428,13 +1415,13 @@ export default function SettingsView() {
         </div>
 
         {/* Daily 24-hour Auto-Sync & End of Day Sync Banner */}
-        <div className="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="mt-4 p-4 rounded-xl bg-canvas border border-line flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-900">
+              <span className="text-xs font-bold text-ink">
                 المزامنة اليومية التلقائية (كل 24 ساعة بدون تكرار)
               </span>
-              <span className="text-2xs px-2 py-0.5 rounded-full bg-slate-50 text-slate-500 font-bold border border-slate-200">
+              <span className="text-2xs px-2 py-0.5 rounded-full bg-canvas text-slate-500 font-bold border border-line">
                 تحديث مباشر للملفات
               </span>
             </div>
@@ -1461,7 +1448,7 @@ export default function SettingsView() {
               type="button"
               onClick={handleManualDailySync}
               disabled={isDailySyncing}
-              className="flex items-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-slate-900 active:bg-slate-900 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer hover:shadow disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-brand-800 active:bg-brand-800 text-white rounded-xl text-xs font-bold transition shadow-card cursor-pointer hover:shadow disabled:opacity-50"
             >
               {isDailySyncing ? (
                 <>
@@ -1476,7 +1463,7 @@ export default function SettingsView() {
         </div>
 
         {dailySyncFeedback && (
-          <div className="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200 text-emerald-900 text-xs flex items-center justify-between gap-2 animate-in fade-in">
+          <div className="mt-3 p-3 rounded-xl bg-canvas border border-line text-emerald-900 text-xs flex items-center justify-between gap-2 animate-in fade-in">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-slate-600 shrink-0" />
               <span className="font-medium">{dailySyncFeedback}</span>
@@ -1494,7 +1481,7 @@ export default function SettingsView() {
         {/* Action Controls for Google Drive Archiving */}
         <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Card 1: Archive specific month */}
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
+          <div className="p-4 rounded-xl bg-canvas border border-line/80 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-slate-500" />
@@ -1513,7 +1500,7 @@ export default function SettingsView() {
                 type="button"
                 onClick={() => handleArchiveMonthToDrive(driveSelectedMonth)}
                 disabled={isArchivingToDrive}
-                className="flex items-center gap-1.5 px-4 py-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-900 text-white rounded-xl text-xs font-bold transition cursor-pointer shadow-2xs disabled:opacity-50 shrink-0"
+                className="flex items-center gap-1.5 px-4 py-2 bg-slate-800 hover:bg-brand-800 active:bg-brand-800 text-white rounded-xl text-xs font-bold transition cursor-pointer shadow-card disabled:opacity-50 shrink-0"
               >
                 {isArchivingToDrive ? (
                   <>
@@ -1528,7 +1515,7 @@ export default function SettingsView() {
           </div>
 
           {/* Card 2: Auto-archive Settings & Quick Month Archive */}
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between space-y-3">
+          <div className="p-4 rounded-xl bg-canvas border border-line/80 flex flex-col justify-between space-y-3">
             <div>
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-800">
@@ -1551,7 +1538,7 @@ export default function SettingsView() {
 
         {/* Success Feedback for Google Drive Archive */}
         {driveArchiveResult && (
-          <div className="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-emerald-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in duration-200">
+          <div className="mt-4 p-4 rounded-xl bg-canvas border border-line text-xs text-emerald-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in duration-200">
             <div className="flex items-center gap-2.5">
               <CheckCircle2 className="w-5 h-5 text-slate-600 shrink-0" />
               <div>
@@ -1568,7 +1555,7 @@ export default function SettingsView() {
                 href={driveArchiveResult.folderUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-900 text-white rounded-xl text-2xs font-bold transition shadow-2xs shrink-0 self-start sm:self-center"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-800 hover:bg-brand-800 text-white rounded-xl text-2xs font-bold transition shadow-card shrink-0 self-start sm:self-center"
               >
                 <span>فتح المجلد في Google Drive</span>
                 <ExternalLink className="w-3 h-3" />
@@ -1578,7 +1565,7 @@ export default function SettingsView() {
         )}
 
         {driveArchiveError && (
-          <div className="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-rose-900 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 animate-in fade-in">
+          <div className="mt-4 p-3.5 rounded-xl bg-canvas border border-line text-rose-900 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 animate-in fade-in">
             <div className="flex items-center gap-2 min-w-0">
               <AlertCircle className="w-4 h-4 text-slate-600 shrink-0" />
               <div>
@@ -1589,7 +1576,7 @@ export default function SettingsView() {
               <button
                 type="button"
                 onClick={() => { if (isAdmin) downloadLocalBackupJson(); }}
-                className="px-3 py-1.5 bg-slate-900 hover:bg-slate-900 text-white rounded-xl text-2xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                className="px-3 py-1.5 bg-brand-800 hover:bg-brand-800 text-white rounded-xl text-2xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-card"
               >
                 <Download className="w-3 h-3" />
                 <span>تنزيل نسخة احتياطية مباشرة</span>
@@ -1630,7 +1617,7 @@ export default function SettingsView() {
                   href={f.webViewLink || `https://drive.google.com/drive/folders/${f.id}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="p-2.5 rounded-xl border border-slate-200 hover:border-slate-300 bg-slate-50 hover:bg-slate-50/40 flex items-center justify-between transition group"
+                  className="p-2.5 rounded-xl border border-line hover:border-slate-300 bg-canvas hover:bg-canvas/40 flex items-center justify-between transition group"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0" />
@@ -1649,12 +1636,12 @@ export default function SettingsView() {
 
       {/* SECTION 1: EXPORT BACKUP */}
       {settingsTab === 'backup' && isAdmin && (<>
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 relative">
+      <div className="bg-white rounded-xl border border-line/80 shadow-card p-5 sm:p-6 relative">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+            <h2 className="text-base sm:text-lg font-bold text-ink flex items-center gap-2">
               النسخ الاحتياطي وتصدير البيانات
-              <span className="text-2xs px-2 py-0.5 rounded-md bg-slate-50 text-slate-500 font-semibold border border-slate-200">
+              <span className="text-2xs px-2 py-0.5 rounded-md bg-canvas text-slate-500 font-semibold border border-line">
                 JSON Backup
               </span>
             </h2>
@@ -1665,7 +1652,7 @@ export default function SettingsView() {
             <button
               type="button"
               onClick={handleTogglePreview}
-              className="px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition cursor-pointer"
+              className="px-3 py-2 text-xs font-semibold text-slate-700 bg-canvas hover:bg-slate-100 border border-line rounded-xl transition cursor-pointer"
             >
               <span>{showJsonPreview ? 'إخفاء المعاينة' : 'معاينة JSON'}</span>
             </button>
@@ -1674,7 +1661,7 @@ export default function SettingsView() {
               type="button"
               onClick={handleExportJson}
               disabled={isExporting}
-              className="flex items-center gap-2 px-4 sm:px-5 py-2 text-xs sm:text-sm font-bold text-white bg-slate-800 hover:bg-slate-900 active:bg-slate-950 rounded-xl transition cursor-pointer shadow-xs disabled:opacity-50"
+              className="flex items-center gap-2 px-4 sm:px-5 py-2 text-xs sm:text-sm font-bold text-white bg-slate-800 hover:bg-brand-800 active:bg-slate-950 rounded-xl transition cursor-pointer shadow-card disabled:opacity-50"
             >
               <span>
                 {isExporting
@@ -1688,15 +1675,15 @@ export default function SettingsView() {
         </div>
 
         {/* Date / Month Filter Bar */}
-        <div className="mt-4 p-3.5 sm:p-4 rounded-xl bg-slate-50/80 border border-slate-200/70 space-y-3">
+        <div className="mt-4 p-3.5 sm:p-4 rounded-xl bg-canvas/80 border border-line/70 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
               <Filter className="w-3.5 h-3.5 text-slate-500" />
               <span>فترة السجلات المراد تصديرها:</span>
             </span>
 
-            <span className="text-2xs font-semibold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600">
-              السجلات المحددة: <strong className="text-slate-900 font-mono">{activeBackupData.totalRecords}</strong> سجل
+            <span className="text-2xs font-semibold px-2 py-0.5 rounded-md bg-white border border-line text-slate-600">
+              السجلات المحددة: <strong className="text-ink font-mono">{activeBackupData.totalRecords}</strong> سجل
             </span>
           </div>
 
@@ -1715,8 +1702,8 @@ export default function SettingsView() {
                 onClick={() => setExportFilterMode(tab.id as any)}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition cursor-pointer border ${
                   exportFilterMode === tab.id
-                    ? 'bg-slate-800 text-white border-slate-800 shadow-2xs'
-                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-800'
+                    ? 'bg-slate-800 text-white border-slate-800 shadow-card'
+                    : 'bg-white text-slate-600 border-line hover:bg-slate-100 hover:text-slate-800'
                 }`}
               >
                 {tab.label}
@@ -1726,7 +1713,7 @@ export default function SettingsView() {
 
           {/* Specific Month Selector */}
           {exportFilterMode === 'month' && (
-            <div className="pt-2 border-t border-slate-200/60 flex items-center gap-3">
+            <div className="pt-2 border-t border-line/60 flex items-center gap-3">
               <label className="text-xs text-slate-600 font-medium">الشهر المطلوب:</label>
               <input
                 type="month"
@@ -1739,7 +1726,7 @@ export default function SettingsView() {
 
           {/* Custom Date Range Selector */}
           {exportFilterMode === 'custom' && (
-            <div className="pt-2 border-t border-slate-200/60 flex flex-wrap items-center gap-3 text-xs">
+            <div className="pt-2 border-t border-line/60 flex flex-wrap items-center gap-3 text-xs">
               <div className="flex items-center gap-1.5">
                 <span className="text-slate-500 font-medium">من تاريخ:</span>
                 <input
@@ -1765,7 +1752,7 @@ export default function SettingsView() {
 
         {/* Success Export Feedback Toast/Alert */}
         {exportSuccess && (
-          <div className="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs text-emerald-900 animate-in fade-in duration-200">
+          <div className="mt-4 p-3.5 rounded-xl bg-canvas border border-line flex items-center justify-between text-xs text-emerald-900 animate-in fade-in duration-200">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-slate-600 shrink-0" />
               <div>
@@ -1797,8 +1784,8 @@ export default function SettingsView() {
                 <span>اختر السكشن المراد تنزيله (تنزيل سكشن فردي باسمه، أو كامل المنظومة):</span>
               </span>
                           </div>
-            <span className="text-2xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 shrink-0 self-start sm:self-auto">
-              المحدد حالياً: <strong className="text-slate-900">{selectedExportSection === 'all' ? 'كامل المنظومة' : SYSTEM_SECTIONS.find((s) => s.id === selectedExportSection)?.name}</strong>
+            <span className="text-2xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-line shrink-0 self-start sm:self-auto">
+              المحدد حالياً: <strong className="text-ink">{selectedExportSection === 'all' ? 'كامل المنظومة' : SYSTEM_SECTIONS.find((s) => s.id === selectedExportSection)?.name}</strong>
             </span>
           </div>
 
@@ -1808,14 +1795,14 @@ export default function SettingsView() {
               onClick={() => setSelectedExportSection('all')}
               className={`p-3 rounded-xl border text-right transition cursor-pointer flex flex-col justify-between ${
                 selectedExportSection === 'all'
-                  ? 'bg-slate-900 text-white border-slate-900 shadow-sm ring-2 ring-slate-900/10'
-                  : 'bg-slate-50/70 hover:bg-slate-100/80 text-slate-800 border-slate-200/80'
+                  ? 'bg-brand-800 text-white border-brand-700 shadow-sm ring-2 ring-slate-900/10'
+                  : 'bg-canvas/70 hover:bg-slate-100/80 text-slate-800 border-line/80'
               }`}
             >
               <div className="flex items-center justify-between">
                 <span className="font-bold text-xs block">كامل المنظومة (الكل)</span>
                 {selectedExportSection === 'all' && (
-                  <span className="text-2xs px-1.5 py-0.2 rounded bg-white/20 text-white font-bold">✓ محدد</span>
+                  <span className="text-2xs px-1.5 py-0.2 rounded bg-white/20 text-white font-bold">محدد</span>
                 )}
               </div>
               <div className="flex items-center justify-between mt-2 pt-1 border-t border-current/10">
@@ -1873,14 +1860,14 @@ export default function SettingsView() {
                   onClick={() => setSelectedExportSection(sec.id)}
                   className={`p-3 rounded-xl border text-right transition cursor-pointer flex flex-col justify-between ${
                     isSelected
-                      ? 'bg-slate-900 text-white border-slate-900 shadow-sm ring-2 ring-slate-900/10'
-                      : 'bg-slate-50/70 hover:bg-slate-100/80 text-slate-800 border-slate-200/80'
+                      ? 'bg-brand-800 text-white border-brand-700 shadow-sm ring-2 ring-slate-900/10'
+                      : 'bg-canvas/70 hover:bg-slate-100/80 text-slate-800 border-line/80'
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-xs block truncate">{sec.name}</span>
                     {isSelected && (
-                      <span className="text-2xs px-1.5 py-0.2 rounded bg-white/20 text-white font-bold">✓ محدد</span>
+                      <span className="text-2xs px-1.5 py-0.2 rounded bg-white/20 text-white font-bold">محدد</span>
                     )}
                   </div>
                   <div className="flex items-center justify-between mt-2 pt-1 border-t border-current/10">
@@ -1899,7 +1886,7 @@ export default function SettingsView() {
 
         {/* JSON Preview drawer */}
         {showJsonPreview && (
-          <div className="mt-4 p-4 rounded-xl bg-slate-900 text-slate-100 border border-slate-800 font-mono text-xs">
+          <div className="mt-4 p-4 rounded-xl bg-brand-800 text-slate-100 border border-slate-800 font-mono text-xs">
             <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800">
                             <div className="flex items-center gap-2">
                 <button
@@ -1930,10 +1917,10 @@ export default function SettingsView() {
 
       {/* SECTION 2: IMPORT & RESTORE BACKUP */}
       {settingsTab === 'backup' && isAdmin && (<>
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6">
+      <div className="bg-white rounded-xl border border-line/80 shadow-card p-6">
         <div className="flex items-start gap-3 pb-4 border-b border-slate-100">
           <div>
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <h2 className="text-base font-bold text-ink flex items-center gap-2">
               استرجاع نسخة احتياطية JSON
             </h2>
           </div>
@@ -1942,7 +1929,7 @@ export default function SettingsView() {
         {/* Upload drop/select area */}
         <div className="mt-5">
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <label className="flex-1 border-2 border-dashed border-slate-200 hover:border-slate-300 rounded-xl p-4 text-center cursor-pointer transition bg-slate-50/50 hover:bg-slate-50/20 group">
+            <label className="flex-1 border-2 border-dashed border-line hover:border-slate-300 rounded-xl p-4 text-center cursor-pointer transition bg-canvas/50 hover:bg-canvas/20 group">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -1974,7 +1961,7 @@ export default function SettingsView() {
           </div>
 
           {importError && (
-            <div className="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 text-xs flex items-center gap-2">
+            <div className="mt-3 p-3 rounded-xl bg-canvas border border-line text-slate-800 text-xs flex items-center gap-2">
               <span>{importError}</span>
             </div>
           )}
@@ -1983,8 +1970,8 @@ export default function SettingsView() {
             <div
               className={`mt-3 p-3 rounded-xl border text-xs flex items-center justify-between ${
                 importResult.success
-                  ? 'bg-slate-50 border-slate-200 text-emerald-900'
-                  : 'bg-slate-50 border-slate-200 text-rose-900'
+                  ? 'bg-canvas border-line text-emerald-900'
+                  : 'bg-canvas border-line text-rose-900'
               }`}
             >
               <div className="flex items-center gap-2">
@@ -2004,11 +1991,11 @@ export default function SettingsView() {
 
           {/* Import Preview summary & Options */}
           {importPreview && (
-            <div className="mt-4 p-4 rounded-xl bg-slate-50/60 border border-slate-200/80 space-y-4 animate-in fade-in">
+            <div className="mt-4 p-4 rounded-xl bg-canvas/60 border border-line/80 space-y-4 animate-in fade-in">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                 <div>
-                  <span className="font-black text-slate-900">تفاصيل النسخة المرفوعة: </span>
-                  <span className="text-slate-900">تاريخ التصدير ({importPreview.date}) — إجمالي {importPreview.counts.total} سجل</span>
+                  <span className="font-bold text-ink">تفاصيل النسخة المرفوعة: </span>
+                  <span className="text-ink">تاريخ التصدير ({importPreview.date}) — إجمالي {importPreview.counts.total} سجل</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <label className="flex items-center gap-1.5 cursor-pointer font-bold text-slate-700">
@@ -2038,27 +2025,27 @@ export default function SettingsView() {
 
               {/* Counts inside file */}
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-[11px]">
-                <div className="bg-white p-2 rounded-xl border border-slate-200">
+                <div className="bg-white p-2 rounded-xl border border-line">
                   <span className="text-slate-400 block">الجامعة</span>
                   <span className="font-bold font-mono text-slate-800">{importPreview.counts.universities}</span>
                 </div>
-                <div className="bg-white p-2 rounded-xl border border-slate-200">
+                <div className="bg-white p-2 rounded-xl border border-line">
                   <span className="text-slate-400 block">السائقين</span>
                   <span className="font-bold font-mono text-slate-800">{importPreview.counts.drivers}</span>
                 </div>
-                <div className="bg-white p-2 rounded-xl border border-slate-200">
+                <div className="bg-white p-2 rounded-xl border border-line">
                   <span className="text-slate-400 block">السيارات</span>
                   <span className="font-bold font-mono text-slate-800">{importPreview.counts.vehicles}</span>
                 </div>
-                <div className="bg-white p-2 rounded-xl border border-slate-200">
+                <div className="bg-white p-2 rounded-xl border border-line">
                   <span className="text-slate-400 block">المشاوير</span>
                   <span className="font-bold font-mono text-slate-800">{importPreview.counts.operations}</span>
                 </div>
-                <div className="bg-white p-2 rounded-xl border border-slate-200">
+                <div className="bg-white p-2 rounded-xl border border-line">
                   <span className="text-slate-400 block">المصاريف</span>
                   <span className="font-bold font-mono text-slate-800">{importPreview.counts.driverExpenses}</span>
                 </div>
-                <div className="bg-white p-2 rounded-xl border border-slate-200">
+                <div className="bg-white p-2 rounded-xl border border-line">
                   <span className="text-slate-400 block">الفنادق والجاز</span>
                   <span className="font-bold font-mono text-slate-800">
                     {importPreview.counts.hotelWork + importPreview.counts.hotelFuel}
@@ -2070,7 +2057,7 @@ export default function SettingsView() {
                 <button
                   type="button"
                   onClick={() => setShowConfirmRestoreModal(true)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-slate-800 hover:bg-slate-900 transition cursor-pointer shadow-xs"
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-slate-800 hover:bg-brand-800 transition cursor-pointer shadow-card"
                 >
                   تأكيد واسترجاع البيانات الآن
                 </button>
@@ -2083,16 +2070,16 @@ export default function SettingsView() {
 
       {/* SECTION 3: SYSTEM PREFERENCES & FUEL SETTINGS */}
       {settingsTab === 'ops' && (<>
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6">
+      <div className="bg-white rounded-xl border border-line/80 shadow-card p-6">
         <div className="flex items-start gap-3 pb-4 border-b border-slate-100">
           <div>
-            <h2 className="text-base font-bold text-slate-900">إعدادات التشغيل العامة</h2>
+            <h2 className="text-base font-bold text-ink">إعدادات التشغيل العامة</h2>
                       </div>
         </div>
 
         <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-5">
           {/* Fuel Price Setting */}
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/70">
+          <div className="p-4 rounded-xl bg-canvas border border-line/70">
             <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
               <span>سعر لتر السولار الافتراضي (جنيه)</span>
             </label>
@@ -2108,14 +2095,14 @@ export default function SettingsView() {
               <span className="text-xs font-bold text-slate-600 shrink-0">ج.م / لتر</span>
               {fuelSavedFeedback && (
                 <span className="text-xs font-bold text-slate-600 shrink-0 animate-in fade-in">
-                  تم الحفظ ✓
+                  تم الحفظ
                 </span>
               )}
             </div>
           </div>
 
           {/* Storage & Privacy Note */}
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/70">
+          <div className="p-4 rounded-xl bg-canvas border border-line/70">
             <div className="flex items-center gap-2 mb-1">
               <span className="text-xs font-bold text-slate-800">أمان وخصوصية البيانات</span>
             </div>
@@ -2126,13 +2113,13 @@ export default function SettingsView() {
 
       {/* SECTION 4: DANGER ZONE (RESET & WIPE ALL DATA) */}
       {settingsTab === 'danger' && isAdmin && (<>
-      <div className="bg-slate-50/60 rounded-2xl border border-slate-200/90 p-5 sm:p-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/60">
+      <div className="bg-canvas/60 rounded-xl border border-line/90 p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-line/60">
           <div className="flex items-start gap-3">
             <div>
-              <h2 className="text-base font-black text-rose-950 flex items-center gap-2">
+              <h2 className="text-base font-bold text-rose-950 flex items-center gap-2">
                 مسح وتصفير البيانات القديمة بالكامل
-                <span className="text-2xs px-2 py-0.5 rounded-md bg-slate-50 text-slate-500 font-bold border border-slate-200">
+                <span className="text-2xs px-2 py-0.5 rounded-md bg-canvas text-slate-500 font-bold border border-line">
                   إعادة ضبط المصنع
                 </span>
               </h2>
@@ -2148,7 +2135,7 @@ export default function SettingsView() {
               setShowClearModal(true);
               setClearFeedback(null);
             }}
-            className="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-slate-900 hover:bg-slate-900 active:bg-slate-900 transition cursor-pointer shadow-xs shrink-0 self-start sm:self-center flex items-center gap-2"
+            className="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-brand-800 hover:bg-brand-800 active:bg-brand-800 transition cursor-pointer shadow-card shrink-0 self-start sm:self-center flex items-center gap-2"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>مسح وتصفير البيانات القديمة</span>
@@ -2160,7 +2147,7 @@ export default function SettingsView() {
           <div
             className={`p-3.5 rounded-xl border text-xs flex items-center justify-between gap-2 animate-in fade-in ${
               clearFeedback.success
-                ? 'bg-slate-50 border-slate-200 text-emerald-900'
+                ? 'bg-canvas border-line text-emerald-900'
                 : 'bg-slate-100 border-slate-300 text-rose-900'
             }`}
           >
@@ -2222,17 +2209,17 @@ export default function SettingsView() {
       {/* Custom Wipe & Clear Data Modal */}
       {showClearModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200 select-none"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-brand-800/60 backdrop-blur-xs animate-in fade-in duration-200 select-none"
           dir="rtl"
         >
           <div
-            className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-sm border border-slate-200 transform transition-all animate-in zoom-in-95 duration-200 space-y-5"
+            className="bg-white rounded-xl max-w-lg w-full p-6 shadow-sm border border-line transform transition-all animate-in zoom-in-95 duration-200 space-y-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-150">
               <div className="flex items-center gap-2 text-slate-600">
                 <Trash2 className="w-5 h-5" />
-                <h3 className="text-base font-bold text-slate-900">تأكيد مسح البيانات القديمة</h3>
+                <h3 className="text-base font-bold text-ink">تأكيد مسح البيانات القديمة</h3>
               </div>
               <button
                 type="button"
@@ -2247,7 +2234,7 @@ export default function SettingsView() {
             <div className="space-y-3 text-xs text-slate-700">
               <div className="space-y-2.5 pt-1">
                 {/* Option 1: Section specific wipe */}
-                <label className="flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer transition bg-slate-50/50 hover:bg-slate-100 border-slate-200 has-checked:border-slate-800 has-checked:bg-slate-100/90">
+                <label className="flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer transition bg-canvas/50 hover:bg-slate-100 border-line has-checked:border-slate-800 has-checked:bg-slate-100/90">
                   <input
                     type="radio"
                     name="wipeMode"
@@ -2257,19 +2244,19 @@ export default function SettingsView() {
                     className="mt-0.5 text-slate-800 focus:ring-slate-700"
                   />
                   <div className="flex-1">
-                    <span className="font-black text-slate-900 block text-xs">
+                    <span className="font-bold text-ink block text-xs">
                       مسح بيانات سكشن معين فقط (الموصى به — دون مساس بباقي الموقع)
                     </span>
                     
                     {wipeMode === 'section' && (
-                      <div className="mt-3 pt-2.5 border-t border-slate-200 space-y-2.5 animate-in fade-in">
+                      <div className="mt-3 pt-2.5 border-t border-line space-y-2.5 animate-in fade-in">
                         <label className="block text-2xs font-bold text-slate-700">
                           اختر السكشن المراد تفريغ ومسح بياناته:
                         </label>
                         <select
                           value={selectedWipeSection}
                           onChange={(e) => setSelectedWipeSection(e.target.value)}
-                          className="w-full p-2 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-slate-600"
+                          className="w-full p-2 bg-white border border-slate-300 rounded-xl text-xs font-bold text-ink outline-none focus:border-slate-600"
                         >
                           {SYSTEM_SECTIONS.map((sec) => (
                             <option key={sec.id} value={sec.id}>
@@ -2293,7 +2280,7 @@ export default function SettingsView() {
                 </label>
 
                 {/* Option 2: Full Wipe */}
-                <label className="flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer transition bg-slate-50/50 hover:bg-slate-100/30 border-slate-200 has-checked:border-slate-200 has-checked:bg-slate-50/40">
+                <label className="flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer transition bg-canvas/50 hover:bg-slate-100/30 border-line has-checked:border-line has-checked:bg-canvas/40">
                   <input
                     type="radio"
                     name="wipeMode"
@@ -2303,14 +2290,14 @@ export default function SettingsView() {
                     className="mt-0.5 text-slate-600 focus:ring-rose-500"
                   />
                   <div>
-                    <span className="font-black text-slate-900 block text-xs">
+                    <span className="font-bold text-ink block text-xs">
                       مسح شامل وكامل للموقع كله (الذاكرة المحلية + قاعدة بيانات Supabase السحابية)
                     </span>
                                       </div>
                 </label>
 
                 {/* Option 3: Local Storage Wipe */}
-                <label className="flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer transition bg-slate-50/50 hover:bg-slate-100 border-slate-200 has-checked:border-slate-700 has-checked:bg-slate-100">
+                <label className="flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer transition bg-canvas/50 hover:bg-slate-100 border-line has-checked:border-slate-700 has-checked:bg-slate-100">
                   <input
                     type="radio"
                     name="wipeMode"
@@ -2320,7 +2307,7 @@ export default function SettingsView() {
                     className="mt-0.5 text-slate-700 focus:ring-slate-500"
                   />
                   <div>
-                    <span className="font-black text-slate-900 block text-xs">
+                    <span className="font-bold text-ink block text-xs">
                       مسح الذاكرة المحلية فقط لهذا الجهاز
                     </span>
                   </div>
@@ -2358,7 +2345,7 @@ export default function SettingsView() {
                 type="button"
                 onClick={handleExecuteWipe}
                 disabled={isClearing}
-                className="px-5 py-2 text-xs font-bold text-white bg-slate-900 hover:bg-slate-900 active:bg-slate-900 rounded-xl transition cursor-pointer shadow-xs flex items-center gap-2 disabled:opacity-50"
+                className="px-5 py-2 text-xs font-bold text-white bg-brand-800 hover:bg-brand-800 active:bg-brand-800 rounded-xl transition cursor-pointer shadow-card flex items-center gap-2 disabled:opacity-50"
               >
                 {isClearing ? (
                   <>

@@ -741,10 +741,10 @@ export default function FuelStationView() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12 select-none" dir="rtl">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-line">
         <div>
           <div className="flex items-baseline gap-3 flex-wrap">
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-xl font-bold text-ink sm:text-2xl">
               حساب البنزينة
             </h1>
             <span className="text-slate-300">·</span>
@@ -759,7 +759,7 @@ export default function FuelStationView() {
           <button
             type="button"
             onClick={handleOpenSettings}
-            className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl transition shadow-2xs cursor-pointer flex items-center justify-center"
+            className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-line rounded-xl transition shadow-card cursor-pointer flex items-center justify-center"
             title="إعدادات المحطة والرصيد السابق"
             aria-label="إعدادات المحطة"
           >
@@ -770,7 +770,7 @@ export default function FuelStationView() {
             type="button"
             onClick={handleExportPdf}
             disabled={isExportingPdf}
-            className="p-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-xl transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
+            className="p-2 bg-slate-800 hover:bg-brand-800 active:bg-slate-950 text-white rounded-xl transition shadow-card cursor-pointer disabled:opacity-50 flex items-center justify-center"
             title="طباعة تقرير حساب البنزينة"
             aria-label="طباعة كشف البنزينة"
           >
@@ -782,21 +782,21 @@ export default function FuelStationView() {
       {/* Financial Summary Cards (مطابق لصندوق ملخص الحساب في شيت الإكسل صفحة 1) */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         {/* 1. الحساب السابق */}
-        <div className="bg-white border border-slate-200 rounded-xl p-3 text-right shadow-2xs">
+        <div className="bg-white border border-line rounded-xl p-3 text-right shadow-card">
           <span className="text-[11px] text-slate-500 font-medium block">
             الحساب السابق (لغاية {settings.opening_balance_date ? formatArabicDate(settings.opening_balance_date) : 'البداية'})
           </span>
-          <span className="text-base sm:text-lg font-bold font-mono text-slate-900 mt-1 block">
+          <span className="text-base sm:text-lg font-bold font-mono text-ink mt-1 block">
             {formatCurrency(openingBal)}
           </span>
         </div>
 
         {/* 2. إجمالي السولار */}
-        <div className="bg-white border border-slate-200 rounded-xl p-3 text-right shadow-2xs">
+        <div className="bg-white border border-line rounded-xl p-3 text-right shadow-card">
           <span className="text-[11px] text-slate-500 font-medium block">
             إجمالي السولار (بالدخان)
           </span>
-          <span className="text-base sm:text-lg font-bold font-mono text-slate-900 mt-1 block">
+          <span className="text-base sm:text-lg font-bold font-mono text-ink mt-1 block">
             {formatCurrency(totalSolarCostAll)}
           </span>
           <span className="text-[11px] text-slate-500 font-mono block">
@@ -810,11 +810,11 @@ export default function FuelStationView() {
         </div>
 
         {/* 3. إجمالي الزيت */}
-        <div className="bg-white border border-slate-200 rounded-xl p-3 text-right shadow-2xs">
+        <div className="bg-white border border-line rounded-xl p-3 text-right shadow-card">
           <span className="text-[11px] text-slate-500 font-medium block">
             إجمالي الزيت
           </span>
-          <span className="text-base sm:text-lg font-bold font-mono text-slate-900 mt-1 block">
+          <span className="text-base sm:text-lg font-bold font-mono text-ink mt-1 block">
             {formatCurrency(totalOilCostAll)}
           </span>
           <span className="text-[11px] text-slate-400 font-mono block">
@@ -825,18 +825,18 @@ export default function FuelStationView() {
         {/* 4. إجمالي المدفوع للبنزينة */}
         <div
           onClick={() => setActiveTab('payments')}
-          className="bg-white border border-slate-200 rounded-xl p-3 text-right shadow-2xs hover:border-slate-400 hover:bg-slate-50/70 transition-all cursor-pointer group"
+          className="bg-white border border-line rounded-xl p-3 text-right shadow-card hover:border-slate-400 hover:bg-canvas/70 transition-all cursor-pointer group"
           title="اضغط لعرض سجل المدفوعات"
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-slate-500 font-medium block">
               إجمالي المدفوع
             </span>
-            {/* <span className="text-[11px] text-slate-400 group-hover:text-slate-900 transition-colors font-medium">
+            {/* <span className="text-[11px] text-slate-400 group-hover:text-ink transition-colors font-medium">
               عرض السجل ←
             </span> */}
           </div>
-          <span className="text-base sm:text-lg font-bold font-mono text-slate-900 mt-1 block">
+          <span className="text-base sm:text-lg font-bold font-mono text-ink mt-1 block">
             {formatCurrency(totalPaymentsAll)}
           </span>
           <span className="text-[11px] text-slate-400 block">
@@ -845,7 +845,7 @@ export default function FuelStationView() {
         </div>
 
         {/* 5. المتبقي علينا للبنزينة (Highlight) */}
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 text-right shadow-2xs text-white">
+        <div className="bg-brand-800 border border-slate-800 rounded-xl p-3 text-right shadow-card text-white">
           <span className="text-[11px] text-slate-300 font-bold block">
             المتبقي علينا للبنزينة
           </span>
@@ -857,7 +857,7 @@ export default function FuelStationView() {
         {/* 6. آخر دفعة */}
         <div
           onClick={() => setActiveTab('payments')}
-          className="bg-white border border-slate-200 rounded-xl p-3 text-right shadow-2xs hover:border-slate-400 hover:bg-slate-50/70 transition-all cursor-pointer group"
+          className="bg-white border border-line rounded-xl p-3 text-right shadow-card hover:border-slate-400 hover:bg-canvas/70 transition-all cursor-pointer group"
           title="اضغط لعرض سجل المدفوعات"
         >
           <div className="flex items-center justify-between">
@@ -865,7 +865,7 @@ export default function FuelStationView() {
               آخر دفعة مسددة
             </span>
             {lastPayment && (
-              <span className="text-[11px] text-slate-400 group-hover:text-slate-900 transition-colors font-medium">
+              <span className="text-[11px] text-slate-400 group-hover:text-ink transition-colors font-medium">
               </span>
             )}
           </div>
@@ -885,7 +885,7 @@ export default function FuelStationView() {
       </div>
 
       {/* Filters & Tabs Bar */}
-      <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs space-y-3">
+      <div className="bg-white p-3 rounded-xl border border-line shadow-card space-y-3">
         {/* Navigation Tabs (Text-only, Segmented Control) */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-2.5">
           <div className="flex items-center gap-1.5 flex-wrap">
@@ -894,7 +894,7 @@ export default function FuelStationView() {
               onClick={() => setActiveTab('summary')}
               className={`px-3 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer ${
                 activeTab === 'summary'
-                  ? 'bg-slate-900 text-white font-bold'
+                  ? 'bg-brand-800 text-white font-bold'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
@@ -906,7 +906,7 @@ export default function FuelStationView() {
               onClick={() => setActiveTab('daily_solar')}
               className={`px-3 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer ${
                 activeTab === 'daily_solar'
-                  ? 'bg-slate-900 text-white font-bold'
+                  ? 'bg-brand-800 text-white font-bold'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
@@ -918,7 +918,7 @@ export default function FuelStationView() {
               onClick={() => setActiveTab('daily_oil')}
               className={`px-3 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer ${
                 activeTab === 'daily_oil'
-                  ? 'bg-slate-900 text-white font-bold'
+                  ? 'bg-brand-800 text-white font-bold'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
@@ -930,7 +930,7 @@ export default function FuelStationView() {
               onClick={() => setActiveTab('payments')}
               className={`px-3 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer ${
                 activeTab === 'payments'
-                  ? 'bg-slate-900 text-white font-bold'
+                  ? 'bg-brand-800 text-white font-bold'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
@@ -974,7 +974,7 @@ export default function FuelStationView() {
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="px-2.5 py-1 border border-slate-200 rounded-md bg-slate-50 text-xs font-mono outline-none focus:border-slate-300 focus:bg-white"
+              className="px-2.5 py-1 border border-line rounded-md bg-canvas text-xs font-mono outline-none focus:border-slate-300 focus:bg-white"
             />
 
             <span className="text-slate-500 font-medium">إلى:</span>
@@ -982,7 +982,7 @@ export default function FuelStationView() {
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="px-2.5 py-1 border border-slate-200 rounded-md bg-slate-50 text-xs font-mono outline-none focus:border-slate-300 focus:bg-white"
+              className="px-2.5 py-1 border border-line rounded-md bg-canvas text-xs font-mono outline-none focus:border-slate-300 focus:bg-white"
             />
           </div>
 
@@ -991,7 +991,7 @@ export default function FuelStationView() {
             <select
               value={selectedVehicleFilter}
               onChange={(e) => setSelectedVehicleFilter(e.target.value)}
-              className="px-2.5 py-1 border border-slate-200 rounded-md bg-slate-50 text-xs text-slate-800 outline-none focus:border-slate-300 focus:bg-white"
+              className="px-2.5 py-1 border border-line rounded-md bg-canvas text-xs text-slate-800 outline-none focus:border-slate-300 focus:bg-white"
             >
               <option value="all">جميع السيارات ({vehicles.length})</option>
               {vehicles.map((v) => (
@@ -1009,8 +1009,8 @@ export default function FuelStationView() {
       {/* --------------------------------------------------------------------- */}
       {activeTab === 'summary' && (
         <>
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-          <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <div className="bg-white rounded-xl border border-line overflow-hidden shadow-card">
+          <div className="p-3 bg-canvas border-b border-line flex items-center justify-between">
             <h2 className="text-xs font-bold text-slate-800">
               الحساب الإجمالي لكل عربية (السولار والزيت)
             </h2>
@@ -1021,7 +1021,7 @@ export default function FuelStationView() {
 
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">
+              <thead className="bg-canvas border-b border-line text-slate-700 font-bold">
                 <tr>
                   <th className="py-2.5 px-3 text-center w-10">م</th>
                   <th className="py-2.5 px-3">العربية</th>
@@ -1040,11 +1040,11 @@ export default function FuelStationView() {
                     : 0;
 
                   return (
-                    <tr key={item.vehicle.id} className="hover:bg-slate-50/80 transition-colors">
+                    <tr key={item.vehicle.id} className="hover:bg-canvas/80 transition-colors">
                       <td className="py-2 px-3 text-center text-slate-400 font-mono text-[11px]">
                         {idx + 1}
                       </td>
-                      <td className="py-2 px-3 font-semibold text-slate-900">
+                      <td className="py-2 px-3 font-semibold text-ink">
                         {item.vehicle.name}
                         {item.vehicle.plate_number && (
                           <span className="text-slate-400 text-[11px] mr-1.5 font-normal">
@@ -1064,7 +1064,7 @@ export default function FuelStationView() {
                       <td className="py-2 px-3 text-left font-mono text-slate-700">
                         {item.oilAmount > 0 ? formatCurrency(item.oilAmount) : '—'}
                       </td>
-                      <td className="py-2 px-3 text-left font-mono font-bold text-slate-900">
+                      <td className="py-2 px-3 text-left font-mono font-bold text-ink">
                         {item.totalAmount > 0 ? formatCurrency(item.totalAmount) : '—'}
                       </td>
                       <td className="py-2 px-3 text-center font-mono text-xs font-bold text-slate-600">
@@ -1074,7 +1074,7 @@ export default function FuelStationView() {
                   );
                 })}
               </tbody>
-              <tfoot className="bg-slate-50 border-t-2 border-slate-300 font-bold text-slate-900">
+              <tfoot className="bg-canvas border-t-2 border-slate-300 font-bold text-ink">
                 <tr>
                   <td colSpan={2} className="py-2.5 px-3 text-right">
                     الإجمالي:
@@ -1104,8 +1104,8 @@ export default function FuelStationView() {
         </div>
 
         {/* Recent Payments Section on Summary Page */}
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs mt-4">
-          <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <div className="bg-white rounded-xl border border-line overflow-hidden shadow-card mt-4">
+          <div className="p-3 bg-canvas border-b border-line flex items-center justify-between">
             <div className="flex items-center gap-2">
               <h2 className="text-xs font-bold text-slate-800">
                 سجل الدفعات المسددة لمحطة البنزين
@@ -1118,7 +1118,7 @@ export default function FuelStationView() {
               <button
                 type="button"
                 onClick={handleOpenAddPayment}
-                className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded text-xs font-semibold cursor-pointer"
+                className="px-2.5 py-1 bg-brand-700 hover:bg-brand-800 text-white rounded text-xs font-semibold cursor-pointer"
               >
                 + تسجيل دفعة جديدة
               </button>
@@ -1126,7 +1126,7 @@ export default function FuelStationView() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('payments')}
-                  className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded text-xs font-semibold cursor-pointer"
+                  className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-line rounded text-xs font-semibold cursor-pointer"
                 >
                   عرض كامل السجل ({payments.length}) ←
                 </button>
@@ -1136,7 +1136,7 @@ export default function FuelStationView() {
 
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold whitespace-nowrap">
+              <thead className="bg-canvas border-b border-line text-slate-700 font-bold whitespace-nowrap">
                 <tr>
                   <th className="py-2.5 px-3 text-center w-12">م</th>
                   <th className="py-2.5 px-3 text-center">التاريخ</th>
@@ -1158,7 +1158,7 @@ export default function FuelStationView() {
                     <tr
                       key={p.id}
                       className={`transition-colors ${
-                        p.id === highlightPaymentId ? 'bg-amber-100/80 font-bold' : 'hover:bg-slate-50/80'
+                        p.id === highlightPaymentId ? 'bg-amber-100/80 font-bold' : 'hover:bg-canvas/80'
                       }`}
                     >
                       <td className="py-2 px-3 text-center text-slate-400 font-mono text-[11px]">
@@ -1167,7 +1167,7 @@ export default function FuelStationView() {
                       <td className="py-2 px-3 text-center font-mono text-slate-800">
                         {getArabicDayName(p.date)} {formatArabicDate(p.date)}
                       </td>
-                      <td className="py-2 px-3 text-left font-mono font-bold text-slate-900">
+                      <td className="py-2 px-3 text-left font-mono font-bold text-ink">
                         {formatCurrency(p.amount)}
                       </td>
                       <td className="py-2 px-3 text-slate-700 font-medium">
@@ -1181,7 +1181,7 @@ export default function FuelStationView() {
                           <button
                             type="button"
                             onClick={() => handleOpenEditPayment(p)}
-                            className="text-xs text-slate-700 hover:text-slate-900 font-semibold cursor-pointer"
+                            className="text-xs text-slate-700 hover:text-ink font-semibold cursor-pointer"
                           >
                             تعديل
                           </button>
@@ -1208,11 +1208,11 @@ export default function FuelStationView() {
               </tbody>
             </table>
             {payments.length > 10 && (
-              <div className="p-2.5 bg-slate-50 border-t border-slate-200 text-center">
+              <div className="p-2.5 bg-canvas border-t border-line text-center">
                 <button
                   type="button"
                   onClick={() => setActiveTab('payments')}
-                  className="text-xs font-bold text-slate-700 hover:text-slate-900 cursor-pointer"
+                  className="text-xs font-bold text-slate-700 hover:text-ink cursor-pointer"
                 >
                   عرض جميع الدفعات ({payments.length} دفعة) ←
                 </button>
@@ -1227,8 +1227,8 @@ export default function FuelStationView() {
       {/* TAB 2: كشف السولار اليومي (صفحة 2 من الإكسل: مصفوفة الأيام والعربيات) */}
       {/* --------------------------------------------------------------------- */}
       {activeTab === 'daily_solar' && (
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-          <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <div className="bg-white rounded-xl border border-line overflow-hidden shadow-card">
+          <div className="p-3 bg-canvas border-b border-line flex items-center justify-between">
             <h2 className="text-xs font-bold text-slate-800">
               جدول التفويل لكل سيارة  
             </h2>
@@ -1244,7 +1244,7 @@ export default function FuelStationView() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-right text-xs">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold whitespace-nowrap">
+                <thead className="bg-canvas border-b border-line text-slate-700 font-bold whitespace-nowrap">
                   <tr>
                     <th className="py-2.5 px-3 text-center">التاريخ</th>
                     {targetVehicles.map((v) => (
@@ -1252,15 +1252,15 @@ export default function FuelStationView() {
                         {v.name}
                       </th>
                     ))}
-                    <th className="py-2.5 px-3 text-center bg-slate-100 font-black">إجمالي اللترات</th>
+                    <th className="py-2.5 px-3 text-center bg-slate-100 font-bold">إجمالي اللترات</th>
                     <th className="py-2.5 px-3 text-center">سعر اللتر</th>
-                    <th className="py-2.5 px-3 text-left bg-slate-100 font-black">قيمة السولار</th>
+                    <th className="py-2.5 px-3 text-left bg-slate-100 font-bold">قيمة السولار</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 whitespace-nowrap">
                   {dailySolarMatrix.map((row) => (
-                    <tr key={row.date} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-2 px-3 text-center font-mono text-slate-900 font-medium">
+                    <tr key={row.date} className="hover:bg-canvas/80 transition-colors">
+                      <td className="py-2 px-3 text-center font-mono text-ink font-medium">
                         {getArabicDayName(row.date)} {formatArabicDate(row.date)}
                       </td>
                       {targetVehicles.map((v) => {
@@ -1269,26 +1269,26 @@ export default function FuelStationView() {
                           <td
                             key={v.id}
                             className={`py-2 px-3 text-center font-mono ${
-                              liters > 0 ? 'font-bold text-slate-900 bg-amber-50/40' : 'text-slate-300'
+                              liters > 0 ? 'font-bold text-ink bg-amber-50/40' : 'text-slate-300'
                             }`}
                           >
                             {liters > 0 ? `${liters} لتر` : '—'}
                           </td>
                         );
                       })}
-                      <td className="py-2 px-3 text-center font-mono font-bold text-slate-900 bg-slate-50">
+                      <td className="py-2 px-3 text-center font-mono font-bold text-ink bg-canvas">
                         {formatNumber(row.totalLiters)} لتر
                       </td>
                       <td className="py-2 px-3 text-center font-mono text-slate-600">
                         {formatCurrency(row.pricePerLiter)}
                       </td>
-                      <td className="py-2 px-3 text-left font-mono font-bold text-slate-800 bg-slate-50">
+                      <td className="py-2 px-3 text-left font-mono font-bold text-slate-800 bg-canvas">
                         {formatCurrency(row.totalCost)}
                       </td>
                     </tr>
                   ))}
                 </tbody>
-                <tfoot className="bg-slate-50 border-t-2 border-slate-300 font-bold text-slate-900 whitespace-nowrap">
+                <tfoot className="bg-canvas border-t-2 border-slate-300 font-bold text-ink whitespace-nowrap">
                   <tr>
                     <td className="py-2.5 px-3 text-center">
                       الإجمالي:
@@ -1303,13 +1303,13 @@ export default function FuelStationView() {
                         </td>
                       );
                     })}
-                    <td className="py-2.5 px-3 text-center font-mono font-black text-slate-900 bg-slate-100">
+                    <td className="py-2.5 px-3 text-center font-mono font-bold text-ink bg-slate-100">
                       {formatNumber(totalSolarLitersAll)} لتر
                     </td>
                     <td className="py-2.5 px-3 text-center font-mono text-slate-500">
                       —
                     </td>
-                    <td className="py-2.5 px-3 text-left font-mono font-black text-slate-800 bg-slate-100">
+                    <td className="py-2.5 px-3 text-left font-mono font-bold text-slate-800 bg-slate-100">
                       {formatCurrency(totalSolarCostAll)}
                     </td>
                   </tr>
@@ -1324,8 +1324,8 @@ export default function FuelStationView() {
       {/* TAB 3: كشف الزيت اليومي (صفحة 3 من الإكسل: جراكن الزيت) */}
       {/* --------------------------------------------------------------------- */}
       {activeTab === 'daily_oil' && (
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-          <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <div className="bg-white rounded-xl border border-line overflow-hidden shadow-card">
+          <div className="p-3 bg-canvas border-b border-line flex items-center justify-between">
             <div>
               <h2 className="text-xs font-bold text-slate-800">
                 كشف جراكن الزيت اليومي لكل سيارة
@@ -1340,7 +1340,7 @@ export default function FuelStationView() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-right text-xs">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold whitespace-nowrap">
+                <thead className="bg-canvas border-b border-line text-slate-700 font-bold whitespace-nowrap">
                   <tr>
                     <th className="py-2.5 px-3 text-center">التاريخ</th>
                     {targetVehicles.map((v) => (
@@ -1348,14 +1348,14 @@ export default function FuelStationView() {
                         {v.name}
                       </th>
                     ))}
-                    <th className="py-2.5 px-3 text-center bg-slate-100 font-black">إجمالي الجراكن</th>
-                    <th className="py-2.5 px-3 text-left bg-slate-100 font-black">إجمالي قيمة الزيت</th>
+                    <th className="py-2.5 px-3 text-center bg-slate-100 font-bold">إجمالي الجراكن</th>
+                    <th className="py-2.5 px-3 text-left bg-slate-100 font-bold">إجمالي قيمة الزيت</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 whitespace-nowrap">
                   {dailyOilMatrix.map((row) => (
-                    <tr key={row.date} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-2 px-3 text-center font-mono text-slate-900 font-medium">
+                    <tr key={row.date} className="hover:bg-canvas/80 transition-colors">
+                      <td className="py-2 px-3 text-center font-mono text-ink font-medium">
                         {getArabicDayName(row.date)} {formatArabicDate(row.date)}
                       </td>
                       {targetVehicles.map((v) => {
@@ -1364,23 +1364,23 @@ export default function FuelStationView() {
                           <td
                             key={v.id}
                             className={`py-2 px-3 text-center font-mono ${
-                              count > 0 ? 'font-bold text-slate-900 bg-amber-50/40' : 'text-slate-300'
+                              count > 0 ? 'font-bold text-ink bg-amber-50/40' : 'text-slate-300'
                             }`}
                           >
                             {count > 0 ? `${count} جركن` : '—'}
                           </td>
                         );
                       })}
-                      <td className="py-2 px-3 text-center font-mono font-bold text-slate-900 bg-slate-50">
+                      <td className="py-2 px-3 text-center font-mono font-bold text-ink bg-canvas">
                         {row.totalJerricans} جركن
                       </td>
-                      <td className="py-2 px-3 text-left font-mono font-bold text-slate-800 bg-slate-50">
+                      <td className="py-2 px-3 text-left font-mono font-bold text-slate-800 bg-canvas">
                         {formatCurrency(row.totalCost)}
                       </td>
                     </tr>
                   ))}
                 </tbody>
-                <tfoot className="bg-slate-50 border-t-2 border-slate-300 font-bold text-slate-900 whitespace-nowrap">
+                <tfoot className="bg-canvas border-t-2 border-slate-300 font-bold text-ink whitespace-nowrap">
                   <tr>
                     <td className="py-2.5 px-3 text-center">
                       الإجمالي:
@@ -1399,10 +1399,10 @@ export default function FuelStationView() {
                         </td>
                       );
                     })}
-                    <td className="py-2.5 px-3 text-center font-mono font-black text-slate-900 bg-slate-100">
+                    <td className="py-2.5 px-3 text-center font-mono font-bold text-ink bg-slate-100">
                       {formatNumber(totalOilJerricansAll)} جركن
                     </td>
-                    <td className="py-2.5 px-3 text-left font-mono font-black text-slate-900 bg-slate-100">
+                    <td className="py-2.5 px-3 text-left font-mono font-bold text-ink bg-slate-100">
                       {formatCurrency(totalOilCostAll)}
                     </td>
                   </tr>
@@ -1417,15 +1417,15 @@ export default function FuelStationView() {
       {/* TAB 4: سجل المدفوعات المسددة للمحطة (صفحة 4 من الإكسل) */}
       {/* --------------------------------------------------------------------- */}
       {activeTab === 'payments' && (
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-          <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <div className="bg-white rounded-xl border border-line overflow-hidden shadow-card">
+          <div className="p-3 bg-canvas border-b border-line flex items-center justify-between">
             <h2 className="text-xs font-bold text-slate-800">
             المبالغ المدفوعة للبنزينة
             </h2>
             <button
               type="button"
               onClick={handleOpenAddPayment}
-              className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded text-xs font-semibold cursor-pointer"
+              className="px-2.5 py-1 bg-brand-700 hover:bg-brand-800 text-white rounded text-xs font-semibold cursor-pointer"
             >
           تسجيل دفعة جديدة
             </button>
@@ -1453,7 +1453,7 @@ export default function FuelStationView() {
           {payments.length === 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full text-right text-xs">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold whitespace-nowrap">
+                <thead className="bg-canvas border-b border-line text-slate-700 font-bold whitespace-nowrap">
                   <tr>
                     <th className="py-2.5 px-3 text-center w-12">م</th>
                     <th className="py-2.5 px-3 text-center">التاريخ</th>
@@ -1482,7 +1482,7 @@ export default function FuelStationView() {
                   setStartDate('');
                   setEndDate('');
                 }}
-                className="px-3.5 py-1.5 bg-slate-900 text-white rounded text-xs font-semibold hover:bg-slate-800 cursor-pointer"
+                className="px-3.5 py-1.5 bg-brand-800 text-white rounded text-xs font-semibold hover:bg-slate-800 cursor-pointer"
               >
                 إلغاء فلتر التاريخ وعرض كل الدفعات ({payments.length})
               </button>
@@ -1495,11 +1495,11 @@ export default function FuelStationView() {
                   value={payQuery}
                   onChange={(e) => setPayQuery(e.target.value)}
                   placeholder="بحث في الدفعات"
-                  className="w-full sm:w-64 px-3 py-1 border border-slate-200 rounded-md bg-slate-50 text-xs outline-none focus:bg-white focus:border-slate-400"
+                  className="w-full sm:w-64 px-3 py-1 border border-line rounded-md bg-canvas text-xs outline-none focus:bg-white focus:border-slate-400"
                 />
               </div>
               <table className="w-full text-right text-xs">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold whitespace-nowrap">
+                <thead className="bg-canvas border-b border-line text-slate-700 font-bold whitespace-nowrap">
                   <tr>
                     <th className="py-2.5 px-3 text-center w-12">م</th>
                     <th className="py-2.5 px-3 text-center">التاريخ</th>
@@ -1514,7 +1514,7 @@ export default function FuelStationView() {
                     <tr
                       key={p.id}
                       className={`transition-colors ${
-                        p.id === highlightPaymentId ? 'bg-amber-100/80 font-bold' : 'hover:bg-slate-50/80'
+                        p.id === highlightPaymentId ? 'bg-amber-100/80 font-bold' : 'hover:bg-canvas/80'
                       }`}
                     >
                       <td className="py-2 px-3 text-center text-slate-400 font-mono text-[11px]">
@@ -1523,7 +1523,7 @@ export default function FuelStationView() {
                       <td className="py-2 px-3 text-center font-mono text-slate-800">
                         {getArabicDayName(p.date)} {formatArabicDate(p.date)}
                       </td>
-                      <td className="py-2 px-3 text-left font-mono font-bold text-slate-900">
+                      <td className="py-2 px-3 text-left font-mono font-bold text-ink">
                         {formatCurrency(p.amount)}
                       </td>
                       <td className="py-2 px-3 text-slate-700 font-medium">
@@ -1537,7 +1537,7 @@ export default function FuelStationView() {
                           <button
                             type="button"
                             onClick={() => handleOpenEditPayment(p)}
-                            className="text-xs text-slate-700 hover:text-slate-900 font-semibold cursor-pointer"
+                            className="text-xs text-slate-700 hover:text-ink font-semibold cursor-pointer"
                           >
                             تعديل
                           </button>
@@ -1561,7 +1561,7 @@ export default function FuelStationView() {
                     </tr>
                   ))}
                 </tbody>
-                <tfoot className="bg-slate-50 border-t-2 border-slate-300 font-bold text-slate-900">
+                <tfoot className="bg-canvas border-t-2 border-slate-300 font-bold text-ink">
                   <tr>
                     <td colSpan={2} className="py-2.5 px-3 text-right">
                       إجمالي الدفعات المسددة:
@@ -1584,12 +1584,12 @@ export default function FuelStationView() {
       {/* --------------------------------------------------------------------- */}
       {isPaymentModalOpen && (
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs select-none"
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-brand-800/60 backdrop-blur-xs select-none"
           dir="rtl"
         >
-          <div className="bg-white rounded-xl max-w-md w-full p-5 border border-slate-200 shadow-sm space-y-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 border border-line shadow-sm space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-sm font-bold text-slate-900">
+              <h3 className="text-sm font-bold text-ink">
                 {editingPayment ? 'تعديل دفعة للمحطة' : 'تسجيل دفعة سداد للبنزينة'}
               </h3>
               <button
@@ -1601,7 +1601,7 @@ export default function FuelStationView() {
             </div>
 
             {paymentError && (
-              <div className="p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-md font-medium">
+              <div className="p-2.5 bg-canvas border border-line text-slate-800 text-xs rounded-md font-medium">
                 {paymentError}
               </div>
             )}
@@ -1616,7 +1616,7 @@ export default function FuelStationView() {
                   required
                   value={paymentDate}
                   onChange={(e) => setPaymentDate(e.target.value)}
-                  className="w-full px-2.5 py-1.5 border border-slate-200 rounded-md bg-slate-50 font-mono outline-none focus:border-slate-300 focus:bg-white text-xs"
+                  className="w-full px-2.5 py-1.5 border border-line rounded-md bg-canvas font-mono outline-none focus:border-slate-300 focus:bg-white text-xs"
                 />
               </div>
 
@@ -1631,7 +1631,7 @@ export default function FuelStationView() {
             
                   value={paymentAmount}
                   onChange={(e) => setPaymentAmount(e.target.value === '' ? '' : Number(e.target.value))}
-                  className="w-full px-2.5 py-1.5 border border-slate-200 rounded-md bg-slate-50 font-mono font-bold text-slate-900 outline-none focus:border-slate-300 focus:bg-white text-xs"
+                  className="w-full px-2.5 py-1.5 border border-line rounded-md bg-canvas font-mono font-bold text-ink outline-none focus:border-slate-300 focus:bg-white text-xs"
                 />
               </div>
 
@@ -1644,7 +1644,7 @@ export default function FuelStationView() {
                 
                   value={paymentMethod}
                   onChange={(e) => setPaymentMethod(e.target.value)}
-                  className="w-full px-2.5 py-1.5 border border-slate-200 rounded-md bg-slate-50 outline-none focus:border-slate-300 focus:bg-white text-xs"
+                  className="w-full px-2.5 py-1.5 border border-line rounded-md bg-canvas outline-none focus:border-slate-300 focus:bg-white text-xs"
                 />
               </div>
 
@@ -1657,7 +1657,7 @@ export default function FuelStationView() {
                 
                   value={paymentDetails}
                   onChange={(e) => setPaymentDetails(e.target.value)}
-                  className="w-full px-2.5 py-1.5 border border-slate-200 rounded-md bg-slate-50 outline-none focus:border-slate-300 focus:bg-white text-xs"
+                  className="w-full px-2.5 py-1.5 border border-line rounded-md bg-canvas outline-none focus:border-slate-300 focus:bg-white text-xs"
                 />
               </div>
 
@@ -1672,7 +1672,7 @@ export default function FuelStationView() {
                 <button
                   type="submit"
                   disabled={isSavingPayment}
-                  className="px-4 py-1.5 rounded-md text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+                  className="px-4 py-1.5 rounded-md text-xs font-bold text-white bg-brand-700 hover:bg-brand-800 disabled:opacity-50 cursor-pointer"
                 >
                   {isSavingPayment ? 'جاري الحفظ...' : 'حفظ الدفعة'}
                 </button>
@@ -1687,12 +1687,12 @@ export default function FuelStationView() {
       {/* --------------------------------------------------------------------- */}
       {isOilModalOpen && (
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs select-none"
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-brand-800/60 backdrop-blur-xs select-none"
           dir="rtl"
         >
-          <div className="bg-white rounded-xl max-w-md w-full p-5 border border-slate-200 shadow-sm space-y-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 border border-line shadow-sm space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-sm font-bold text-slate-900">
+              <h3 className="text-sm font-bold text-ink">
                 {editingOil ? 'تعديل استهلاك زيت' : 'إضافة صرف جركن زيت لسيارة'}
               </h3>
               <button
@@ -1704,7 +1704,7 @@ export default function FuelStationView() {
             </div>
 
             {oilError && (
-              <div className="p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-md font-medium">
+              <div className="p-2.5 bg-canvas border border-line text-slate-800 text-xs rounded-md font-medium">
                 {oilError}
               </div>
             )}
@@ -1719,7 +1719,7 @@ export default function FuelStationView() {
                   required
                   value={oilDate}
                   onChange={(e) => setOilDate(e.target.value)}
-                  className="w-full px-2.5 py-1.5 border border-slate-200 rounded-md bg-slate-50 font-mono outline-none focus:border-slate-300 focus:bg-white text-xs"
+                  className="w-full px-2.5 py-1.5 border border-line rounded-md bg-canvas font-mono outline-none focus:border-slate-300 focus:bg-white text-xs"
                 />
               </div>
 
@@ -1731,7 +1731,7 @@ export default function FuelStationView() {
                   required
                   value={oilVehicleId}
                   onChange={(e) => setOilVehicleId(e.target.value)}
-                  className="w-full px-2.5 py-1.5 border border-slate-200 rounded-md bg-slate-50 text-slate-900 outline-none focus:border-slate-300 focus:bg-white text-xs"
+                  className="w-full px-2.5 py-1.5 border border-line rounded-md bg-canvas text-ink outline-none focus:border-slate-300 focus:bg-white text-xs"
                 >
                   <option value="">اختر السيارة...</option>
                   {vehicles.map((v) => (
@@ -1755,8 +1755,8 @@ export default function FuelStationView() {
                     }}
                     className={`py-1.5 px-3 rounded-md text-xs font-bold border transition cursor-pointer flex items-center justify-center gap-1.5 ${
                       oilSize === 'large'
-                        ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                        ? 'bg-brand-800 text-white border-brand-700 shadow-card'
+                        : 'bg-canvas text-slate-700 border-line hover:bg-slate-100'
                     }`}
                   >
                     <span>جركن كبير</span>
@@ -1773,8 +1773,8 @@ export default function FuelStationView() {
                     }}
                     className={`py-1.5 px-3 rounded-md text-xs font-bold border transition cursor-pointer flex items-center justify-center gap-1.5 ${
                       oilSize === 'small'
-                        ? 'bg-slate-800 text-white border-slate-800 shadow-2xs'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                        ? 'bg-slate-800 text-white border-slate-800 shadow-card'
+                        : 'bg-canvas text-slate-700 border-line hover:bg-slate-100'
                     }`}
                   >
                     <span>جركن صغير</span>
@@ -1793,7 +1793,7 @@ export default function FuelStationView() {
                     required
                     value={oilJerricans}
                     onChange={(e) => setOilJerricans(e.target.value === '' ? '' : Number(e.target.value))}
-                    className="w-full px-2.5 py-1.5 border border-slate-200 rounded-md bg-slate-50 font-mono font-bold text-slate-900 outline-none focus:border-slate-300 focus:bg-white text-xs"
+                    className="w-full px-2.5 py-1.5 border border-line rounded-md bg-canvas font-mono font-bold text-ink outline-none focus:border-slate-300 focus:bg-white text-xs"
                   />
                 </div>
                 <div>
@@ -1806,7 +1806,7 @@ export default function FuelStationView() {
                     placeholder="0"
                     value={oilPrice}
                     onChange={(e) => setOilPrice(e.target.value === '' ? '' : Number(e.target.value))}
-                    className="w-full px-2.5 py-1.5 border border-slate-200 rounded-md bg-slate-50 font-mono text-slate-900 outline-none focus:border-slate-300 focus:bg-white text-xs"
+                    className="w-full px-2.5 py-1.5 border border-line rounded-md bg-canvas font-mono text-ink outline-none focus:border-slate-300 focus:bg-white text-xs"
                   />
                 </div>
               </div>
@@ -1820,7 +1820,7 @@ export default function FuelStationView() {
                  
                   value={oilNotes}
                   onChange={(e) => setOilNotes(e.target.value)}
-                  className="w-full px-2.5 py-1.5 border border-slate-200 rounded-md bg-slate-50 outline-none focus:border-slate-300 focus:bg-white text-xs"
+                  className="w-full px-2.5 py-1.5 border border-line rounded-md bg-canvas outline-none focus:border-slate-300 focus:bg-white text-xs"
                 />
               </div>
 
@@ -1835,7 +1835,7 @@ export default function FuelStationView() {
                 <button
                   type="submit"
                   disabled={isSavingOil}
-                  className="px-4 py-1.5 rounded-md text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+                  className="px-4 py-1.5 rounded-md text-xs font-bold text-white bg-brand-700 hover:bg-brand-800 disabled:opacity-50 cursor-pointer"
                 >
                   {isSavingOil ? 'جاري الحفظ...' : 'حفظ القيد'}
                 </button>
@@ -1850,12 +1850,12 @@ export default function FuelStationView() {
       {/* --------------------------------------------------------------------- */}
       {isSettingsModalOpen && (
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs select-none"
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-brand-800/60 backdrop-blur-xs select-none"
           dir="rtl"
         >
-          <div className="bg-white rounded-xl max-w-md w-full p-5 border border-slate-200 shadow-sm space-y-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 border border-line shadow-sm space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-sm font-bold text-slate-900">
+              <h3 className="text-sm font-bold text-ink">
                 إعدادات حساب البنزينة  
               </h3>
               <button
@@ -1877,7 +1877,7 @@ export default function FuelStationView() {
                 
                   value={editStationName}
                   onChange={(e) => setEditStationName(e.target.value)}
-                  className="w-full px-2.5 py-1.5 border border-slate-200 rounded-md bg-slate-50 outline-none focus:border-slate-300 focus:bg-white text-xs font-medium"
+                  className="w-full px-2.5 py-1.5 border border-line rounded-md bg-canvas outline-none focus:border-slate-300 focus:bg-white text-xs font-medium"
                 />
               </div>
 
@@ -1890,7 +1890,7 @@ export default function FuelStationView() {
                     <button
                       type="button"
                       onClick={() => setEditOpeningBalance(0)}
-                      className="text-[11px] text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-1.5 py-0.5 rounded cursor-pointer font-bold transition"
+                      className="text-[11px] text-slate-700 hover:text-ink bg-slate-100 hover:bg-slate-200 px-1.5 py-0.5 rounded cursor-pointer font-bold transition"
                       title="تصفير الرصيد"
                     >
                       تصفير
@@ -1903,7 +1903,7 @@ export default function FuelStationView() {
                     placeholder="0"
                     value={editOpeningBalance}
                     onChange={(e) => setEditOpeningBalance(e.target.value === '' ? '' : Number(e.target.value))}
-                    className="w-full px-2.5 py-1.5 border border-slate-200 rounded-md bg-slate-50 font-mono font-bold text-slate-900 outline-none focus:border-slate-300 focus:bg-white text-xs"
+                    className="w-full px-2.5 py-1.5 border border-line rounded-md bg-canvas font-mono font-bold text-ink outline-none focus:border-slate-300 focus:bg-white text-xs"
                   />
                 </div>
                 <div>
@@ -1915,7 +1915,7 @@ export default function FuelStationView() {
                     required
                     value={editOpeningDate}
                     onChange={(e) => setEditOpeningDate(e.target.value)}
-                    className="w-full px-2.5 py-1.5 border border-slate-200 rounded-md bg-slate-50 font-mono outline-none focus:border-slate-300 focus:bg-white text-xs"
+                    className="w-full px-2.5 py-1.5 border border-line rounded-md bg-canvas font-mono outline-none focus:border-slate-300 focus:bg-white text-xs"
                   />
                   {/* <p className="text-[11px] text-slate-500 mt-1 leading-tight">
                     أي سولار مسجل قبل هذا التاريخ في تشغيل مارسيليا لن يدخل في الحساب.
@@ -1934,7 +1934,7 @@ export default function FuelStationView() {
                     required
                     value={editFuelPrice}
                     onChange={(e) => setEditFuelPrice(e.target.value === '' ? '' : Number(e.target.value))}
-                    className="w-full px-2.5 py-1.5 border border-slate-200 rounded-md bg-slate-50 font-mono font-bold text-slate-900 outline-none focus:border-slate-300 focus:bg-white text-xs"
+                    className="w-full px-2.5 py-1.5 border border-line rounded-md bg-canvas font-mono font-bold text-ink outline-none focus:border-slate-300 focus:bg-white text-xs"
                   />
                 </div>
                 <div>
@@ -1946,7 +1946,7 @@ export default function FuelStationView() {
                     step="0.05"
                     value={editSmokePrice}
                     onChange={(e) => setEditSmokePrice(e.target.value === '' ? '' : Number(e.target.value))}
-                    className="w-full px-2.5 py-1.5 border border-slate-200 rounded-md bg-slate-50 font-mono font-bold text-slate-900 outline-none focus:border-slate-300 focus:bg-white text-xs"
+                    className="w-full px-2.5 py-1.5 border border-line rounded-md bg-canvas font-mono font-bold text-ink outline-none focus:border-slate-300 focus:bg-white text-xs"
                   />
                 </div>
               </div>
@@ -1962,7 +1962,7 @@ export default function FuelStationView() {
                     placeholder="0"
                     value={editOilPrice}
                     onChange={(e) => setEditOilPrice(e.target.value === '' ? '' : Number(e.target.value))}
-                    className="w-full px-2.5 py-1.5 border border-slate-200 rounded-md bg-slate-50 font-mono text-slate-900 outline-none focus:border-slate-800 focus:bg-white text-xs"
+                    className="w-full px-2.5 py-1.5 border border-line rounded-md bg-canvas font-mono text-ink outline-none focus:border-slate-800 focus:bg-white text-xs"
                   />
                 </div>
                 <div>
@@ -1975,15 +1975,15 @@ export default function FuelStationView() {
                     placeholder="0"
                     value={editSmallOilPrice}
                     onChange={(e) => setEditSmallOilPrice(e.target.value === '' ? '' : Number(e.target.value))}
-                    className="w-full px-2.5 py-1.5 border border-slate-200 rounded-md bg-slate-50 font-mono text-slate-900 outline-none focus:border-slate-800 focus:bg-white text-xs"
+                    className="w-full px-2.5 py-1.5 border border-line rounded-md bg-canvas font-mono text-ink outline-none focus:border-slate-800 focus:bg-white text-xs"
                   />
                 </div>
               </div>
 
               {/* معاينة السعر الإجمالي شامل الدخان */}
-              <div className="bg-slate-100 p-2.5 rounded-xl border border-slate-200 flex items-center justify-between text-xs">
+              <div className="bg-slate-100 p-2.5 rounded-xl border border-line flex items-center justify-between text-xs">
                 <span className="font-semibold text-slate-700">سعر اللتر الإجمالي شامل الدخان:</span>
-                <span className="font-mono font-black text-slate-900 text-sm">
+                <span className="font-mono font-bold text-ink text-sm">
                   {((Number(editFuelPrice) || 0) + (Number(editSmokePrice) || 0)).toFixed(2)} ج.م/لتر
                 </span>
               </div>
@@ -1999,7 +1999,7 @@ export default function FuelStationView() {
                 <button
                   type="submit"
                   disabled={isSavingSettings}
-                  className="px-4 py-1.5 rounded-md text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+                  className="px-4 py-1.5 rounded-md text-xs font-bold text-white bg-brand-700 hover:bg-brand-800 disabled:opacity-50 cursor-pointer"
                 >
                   {isSavingSettings ? 'جاري الحفظ...' : 'حفظ الإعدادات'}
                 </button>

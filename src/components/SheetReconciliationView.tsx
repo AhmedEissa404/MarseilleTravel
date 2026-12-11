@@ -37,10 +37,10 @@ function Money({ value, className = '' }: { value: number; className?: string })
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  match: 'bg-slate-100 text-slate-700 border-slate-200',
+  match: 'bg-slate-100 text-slate-700 border-line',
   differs: 'bg-amber-50 text-amber-900 border-amber-100',
-  'sheet-only': 'bg-slate-50/70 text-rose-900 border-slate-100',
-  'app-only': 'bg-slate-50 text-slate-900 border-slate-200',
+  'sheet-only': 'bg-canvas/70 text-rose-900 border-slate-100',
+  'app-only': 'bg-canvas text-ink border-line',
 };
 
 export default function SheetReconciliationView() {
@@ -146,15 +146,15 @@ export default function SheetReconciliationView() {
 
   return (
     <div className="space-y-6 pb-12 select-none" dir="rtl">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200">
-        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-line">
+        <h1 className="text-xl font-bold text-ink sm:text-2xl">
           مطابقة شيت هشام مع البرنامج
         </h1>
         <button
           type="button"
           onClick={handleExport}
           disabled={!week || !comparison}
-          className="px-3.5 py-2 text-xs font-bold text-white bg-slate-800 rounded-xl hover:bg-slate-900 transition cursor-pointer disabled:opacity-40 flex items-center gap-1.5"
+          className="px-3.5 py-2 text-xs font-bold text-white bg-slate-800 rounded-xl hover:bg-brand-800 transition cursor-pointer disabled:opacity-40 flex items-center gap-1.5"
         >
           <Download className="w-3.5 h-3.5" />
           <span>تنزيل نتيجة المطابقة</span>
@@ -166,10 +166,10 @@ export default function SheetReconciliationView() {
         الملف بيتقرأ هنا في المتصفح بس، مفيش رفع ومفيش كتابة في الشيت ولا في البرنامج، وأول ما تقفل الصفحة النتيجة بتختفي.
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6">
+      <div className="bg-white rounded-xl border border-line/80 shadow-card p-5 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-slate-900">
+            <h2 className="text-base font-bold text-ink">
               اختار ملف مصاريف الأسابيع
             </h2>
                       </div>
@@ -185,7 +185,7 @@ export default function SheetReconciliationView() {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isReading}
-              className="px-3.5 py-2 text-xs font-bold text-slate-800 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
+              className="px-3.5 py-2 text-xs font-bold text-slate-800 bg-white border border-slate-300 rounded-xl hover:bg-canvas transition cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
             >
               <Upload className="w-3.5 h-3.5" />
               <span>{isReading ? 'بيقرا الملف…' : 'اختار الملف'}</span>
@@ -198,7 +198,7 @@ export default function SheetReconciliationView() {
         )}
 
         {error && (
-          <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-xs font-semibold text-rose-900 flex items-start gap-2">
+          <div className="mt-3 rounded-xl border border-slate-100 bg-canvas/70 p-3 text-xs font-semibold text-rose-900 flex items-start gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{error}</span>
           </div>
@@ -214,7 +214,7 @@ export default function SheetReconciliationView() {
                 className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
                   index === selected
                     ? 'bg-slate-800 text-white border-slate-800'
-                    : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
+                    : 'bg-white text-slate-600 border-slate-300 hover:bg-canvas'
                 }`}
               >
                 {item.sheetName}
@@ -233,28 +233,28 @@ export default function SheetReconciliationView() {
       {week && comparison && (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="bg-slate-50 rounded-xl p-3 border border-slate-200/60">
+            <div className="bg-canvas rounded-xl p-3 border border-line/60">
               <span className="text-slate-400 block mb-0.5 text-[11px] font-medium">الفترة</span>
-              <span className="text-xs font-black text-slate-800">
+              <span className="text-xs font-bold text-slate-800">
                 {formatDay(week.startDate)} - {formatDay(week.endDate)}
               </span>
             </div>
-            <div className="bg-slate-50 rounded-xl p-3 border border-slate-200/60">
+            <div className="bg-canvas rounded-xl p-3 border border-line/60">
               <span className="text-slate-400 block mb-0.5 text-[11px] font-medium">مصاريف الشيت</span>
-              <span className="text-sm font-black text-slate-800">
+              <span className="text-sm font-bold text-slate-800">
                 <Money value={comparison.totalSheet} /> ج.م
               </span>
             </div>
-            <div className="bg-slate-50 rounded-xl p-3 border border-slate-200/60">
+            <div className="bg-canvas rounded-xl p-3 border border-line/60">
               <span className="text-slate-400 block mb-0.5 text-[11px] font-medium">مصاريف البرنامج</span>
-              <span className="text-sm font-black text-slate-800">
+              <span className="text-sm font-bold text-slate-800">
                 <Money value={comparison.totalApp} /> ج.م
               </span>
             </div>
-            <div className="bg-slate-50 rounded-xl p-3 border border-slate-200/60">
+            <div className="bg-canvas rounded-xl p-3 border border-line/60">
               <span className="text-slate-400 block mb-0.5 text-[11px] font-medium">الفرق</span>
               <span
-                className={`text-sm font-black ${
+                className={`text-sm font-bold ${
                   Math.abs(comparison.totalDifference) < 0.5 ? 'text-slate-600' : 'text-amber-900'
                 }`}
               >
@@ -263,9 +263,9 @@ export default function SheetReconciliationView() {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+          <div className="bg-white rounded-xl border border-line/80 shadow-card overflow-hidden">
             <div className="px-5 py-3 border-b border-slate-100">
-              <h2 className="text-sm font-bold text-slate-900">يوم بيوم</h2>
+              <h2 className="text-sm font-bold text-ink">يوم بيوم</h2>
                           </div>
             <div className="px-5 pb-3 -mt-1">
               <span className={`text-xs font-semibold ${pendingCount > 0 ? 'text-amber-900' : 'text-slate-500'}`}>
@@ -276,7 +276,7 @@ export default function SheetReconciliationView() {
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="bg-slate-50/70">
+                <thead className="bg-canvas/70">
                   <tr className="text-slate-500 font-bold text-[11px]">
                     <th className="text-right py-2 px-3">التاريخ</th>
                     <th className="text-right py-2 px-3">اليوم في الشيت</th>
@@ -318,11 +318,11 @@ export default function SheetReconciliationView() {
                             onClick={() => toggleConfirmed(day.date)}
                             className={`mt-1 block text-[11px] font-semibold rounded-lg px-2 py-0.5 border transition cursor-pointer ${
                               confirmed.includes(day.date)
-                                ? 'border-slate-200 text-slate-500 hover:bg-slate-50'
-                                : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+                                ? 'border-line text-slate-500 hover:bg-canvas'
+                                : 'border-slate-300 text-slate-700 hover:bg-canvas'
                             }`}
                           >
-                            {confirmed.includes(day.date) ? 'اتأكدت ✓' : 'اتأكدت'}
+                            {confirmed.includes(day.date) ? 'تم التأكيد' : 'اتأكدت'}
                           </button>
                         )}
                         {day.status !== 'match' && day.appRows.length > 0 && (
@@ -337,7 +337,7 @@ export default function SheetReconciliationView() {
                       </td>
                     </tr>
                   ))}
-                  <tr className="border-t-2 border-slate-200 bg-slate-50/60 font-black text-slate-900">
+                  <tr className="border-t-2 border-line bg-canvas/60 font-bold text-ink">
                     <td className="py-2 px-3">الإجمالي</td>
                     <td className="py-2 px-3" />
                     <td className="py-2 px-3 font-mono">
@@ -357,7 +357,7 @@ export default function SheetReconciliationView() {
           </div>
 
           {week.subscriptionLines.length > 0 && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div className="rounded-xl border border-line bg-canvas p-4">
               <h3 className="text-xs font-bold text-slate-800">سطور الاشتراكات في الشيت</h3>
                             <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-600">
                 {week.subscriptionLines.map((line, index) => (
@@ -370,7 +370,7 @@ export default function SheetReconciliationView() {
           )}
 
           {week.sideExpenseLines.length > 0 && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div className="rounded-xl border border-line bg-canvas p-4">
               <h3 className="text-xs font-bold text-slate-800">مصاريف جانبية في الشيت</h3>
               <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
                 دي كمان مش داخلة المقارنة، لأنها متسجلة في الشيت لوحدها مش في مصاريف اليوم.
@@ -386,7 +386,7 @@ export default function SheetReconciliationView() {
           )}
 
           {comparison.days.every((day) => day.status === 'match') && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs font-semibold text-slate-800 flex items-center gap-2">
+            <div className="rounded-xl border border-line bg-canvas p-3 text-xs font-semibold text-slate-800 flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>كل أيام الأسبوع دي زي بعض، مفيش فرق بين الشيت والبرنامج.</span>
             </div>
@@ -395,7 +395,7 @@ export default function SheetReconciliationView() {
       )}
 
       {!week && !error && (
-        <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+        <div className="bg-white rounded-xl border border-dashed border-slate-300 p-8 text-center">
           <p className="text-xs text-slate-500 leading-relaxed">
             لسه مفيش ملف. اختار ملف مصاريف الأسابيع من فوق، والنتيجة هتظهر هنا يوم بيوم.
           </p>

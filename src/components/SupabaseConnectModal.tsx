@@ -138,16 +138,16 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in" dir="rtl">
-      <div className="bg-white w-full max-w-2xl rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-brand-800/60 backdrop-blur-xs animate-in fade-in" dir="rtl">
+      <div className="bg-white w-full max-w-2xl rounded-xl shadow-sm border border-line overflow-hidden flex flex-col max-h-[92vh]">
         {/* Header */}
-        <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        <div className="px-5 py-4 bg-brand-800 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <div>
               <h2 className="text-sm sm:text-base font-bold flex items-center gap-2">
                 ربط وحفظ البيانات في Supabase السحابية
                 <span className={`text-[11px] px-2 py-0.5 rounded-full font-bold ${
-                  isConfigured ? 'bg-slate-500/20 text-emerald-300 border border-slate-200/30' : 'bg-slate-900/20 text-slate-700 border border-slate-300/30'
+                  isConfigured ? 'bg-canvas0/20 text-emerald-300 border border-line/30' : 'bg-brand-800/20 text-slate-700 border border-slate-300/30'
                 }`}>
                   {isConfigured ? 'متصل سحابياً' : 'تخزين محلي فقط'}
                 </span>
@@ -168,7 +168,7 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
           {/* Current Status Banner */}
           <div className={`p-3.5 rounded-xl border text-xs flex items-start gap-3 ${
             isConfigured
-              ? 'bg-slate-50 border-slate-200 text-emerald-950'
+              ? 'bg-canvas border-line text-emerald-950'
               : 'bg-amber-50 border-amber-200 text-amber-950'
           }`}>
             {isConfigured ? (
@@ -186,7 +186,7 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
           </div>
 
           {/* Form */}
-          <form onSubmit={handleSaveAndTest} className="space-y-3.5 bg-slate-50/80 p-4 rounded-xl border border-slate-200">
+          <form onSubmit={handleSaveAndTest} className="space-y-3.5 bg-canvas/80 p-4 rounded-xl border border-line">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
                 <Globe className="w-3.5 h-3.5 text-slate-500" />
@@ -198,7 +198,7 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
                 onChange={(e) => setUrlInput(e.target.value)}
                 placeholder="https://your-project-id.supabase.co"
                 dir="ltr"
-                className="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-slate-200 outline-hidden transition"
+                className="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-line outline-hidden transition"
                 required
               />
                           </div>
@@ -214,7 +214,7 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
                 onChange={(e) => setKeyInput(e.target.value)}
                 placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..."
                 dir="ltr"
-                className="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-slate-200 outline-hidden transition"
+                className="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-line outline-hidden transition"
                 required
               />
                           </div>
@@ -224,7 +224,7 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
                 <button
                   type="submit"
                   disabled={isTesting}
-                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                  className="px-4 py-2 bg-brand-700 hover:bg-brand-800 active:bg-slate-950 text-white rounded-xl text-xs font-bold transition shadow-card cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                 >
                   {isTesting ? (
                     <>
@@ -253,7 +253,7 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
               <button
                 type="button"
                 onClick={() => setShowSqlDrawer(!showSqlDrawer)}
-                className="text-xs text-slate-700 hover:text-slate-900 font-bold flex items-center gap-1 cursor-pointer py-1"
+                className="text-xs text-slate-700 hover:text-ink font-bold flex items-center gap-1 cursor-pointer py-1"
               >
                 <FileCode2 className="w-3.5 h-3.5" />
                 <span>{showSqlDrawer ? 'إخفاء تعليمات السكيما' : 'تعليمات تهيئة الجداول (ملف السكيما)'}</span>
@@ -266,8 +266,8 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
             <div
               className={`p-3.5 rounded-xl border text-xs flex items-start gap-2.5 animate-in fade-in ${
                 testResult.success
-                  ? 'bg-slate-50 border-slate-200 text-emerald-950'
-                  : 'bg-slate-50 border-slate-200 text-rose-950'
+                  ? 'bg-canvas border-line text-emerald-950'
+                  : 'bg-canvas border-line text-rose-950'
               }`}
             >
               {testResult.success ? (
@@ -284,12 +284,12 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
                         key={t.name}
                         className={`px-1.5 py-0.5 rounded font-mono flex items-center justify-between border ${
                           t.exists
-                            ? 'bg-white border-slate-200 text-slate-800'
-                            : 'bg-white border-slate-200 text-slate-800'
+                            ? 'bg-white border-line text-slate-800'
+                            : 'bg-white border-line text-slate-800'
                         }`}
                       >
                         <span>{t.name}</span>
-                        <span>{t.exists ? '✓' : '✗'}</span>
+                        <span>{t.exists ? 'موجود' : 'غير موجود'}</span>
                       </span>
                     ))}
                   </div>
@@ -300,13 +300,13 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
 
           {/* Sync Local Data to Supabase Card */}
           {isConfigured && (
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-4 rounded-xl bg-canvas border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                <h3 className="text-xs font-bold text-ink flex items-center gap-1.5">
                   <span>مزامنة ورفع البيانات الحالية إلى Supabase</span>
                 </h3>
                 <p className="text-[11px] text-slate-500 mt-0.5">
-                  لديك حالياً <strong className="font-mono text-slate-900">{dataCounts.total}</strong> سجل محلياً.
+                  لديك حالياً <strong className="font-mono text-ink">{dataCounts.total}</strong> سجل محلياً.
                 </p>
               </div>
 
@@ -314,7 +314,7 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
                 type="button"
                 onClick={handleSyncDataNow}
                 disabled={isSyncing}
-                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer flex items-center gap-2 shrink-0 disabled:opacity-50"
+                className="px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold transition shadow-card cursor-pointer flex items-center gap-2 shrink-0 disabled:opacity-50"
               >
                 {isSyncing ? (
                   <>
@@ -336,8 +336,8 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
             <div
               className={`p-3.5 rounded-xl border text-xs space-y-1.5 animate-in fade-in ${
                 syncFeedback.success
-                  ? 'bg-slate-50 border-slate-200 text-emerald-950'
-                  : 'bg-slate-50 border-slate-200 text-rose-950'
+                  ? 'bg-canvas border-line text-emerald-950'
+                  : 'bg-canvas border-line text-rose-950'
               }`}
             >
               <div className="flex items-center gap-2 font-bold">
@@ -361,7 +361,7 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
                     <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-950 text-2xs space-y-1.5 animate-in fade-in">
                       <div className="font-bold flex items-center gap-1 text-slate-700">
                         <AlertCircle className="w-3.5 h-3.5" />
-                        <span>💡 سبب هذا الخطأ: جداول المشروع غير موجودة بعد في Supabase</span>
+                        <span>سبب هذا الخطأ: جداول المشروع غير موجودة بعد في Supabase</span>
                       </div>
                       <p className="text-amber-900 leading-relaxed">
                         مشروع Supabase الخاص بك جديد والجداول لم يتم إنشاؤها بعد. لحل المشكلة: افتح ملف <strong>supabase_schema.sql</strong> من مستودع المشروع، وانسخ محتواه في <strong>Supabase Dashboard &gt; SQL Editor</strong> واضغط <strong>Run</strong> مرة واحدة.
@@ -369,7 +369,7 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
                       <button
                         type="button"
                         onClick={handleCopySql}
-                        className="mt-1 px-3 py-1.5 bg-slate-900 hover:bg-slate-900 text-white font-bold rounded-xl flex items-center gap-1.5 cursor-pointer transition shadow-2xs"
+                        className="mt-1 px-3 py-1.5 bg-brand-800 hover:bg-brand-800 text-white font-bold rounded-xl flex items-center gap-1.5 cursor-pointer transition shadow-card"
                       >
                         <Copy className="w-3 h-3" />
                         <span>{copiedSql ? 'تم نسخ اسم الملف!' : 'نسخ اسم ملف السكيما'}</span>
@@ -391,14 +391,14 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
                 <button
                   type="button"
                   onClick={handleCopySql}
-                  className="px-3 py-1 rounded bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold cursor-pointer transition flex items-center gap-1.5"
+                  className="px-3 py-1 rounded bg-brand-700 hover:bg-brand-800 text-white text-[11px] font-bold cursor-pointer transition flex items-center gap-1.5"
                 >
                   {copiedSql ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedSql ? 'تم نسخ اسم الملف!' : 'نسخ اسم الملف'}</span>
                 </button>
               </div>
 
-              <div className="text-[11px] text-slate-400 space-y-1 bg-slate-900/80 p-2.5 rounded-xl border border-slate-800/80">
+              <div className="text-[11px] text-slate-400 space-y-1 bg-brand-800/80 p-2.5 rounded-xl border border-slate-800/80">
                 <div><strong>طريقة التشغيل السريعة:</strong></div>
                 <div>1. افتح لوحة تحكم مشروعك في Supabase (supabase.com) واضغط على <strong>SQL Editor</strong> من القائمة الجانبية.</div>
                 <div>2. افتح ملف <strong>supabase_schema.sql</strong> من مستودع المشروع وانسخ محتواه كاملًا.</div>
@@ -413,7 +413,7 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
+        <div className="px-5 py-3 bg-canvas border-t border-line flex items-center justify-between shrink-0">
           <a
             href="https://supabase.com/dashboard"
             target="_blank"
@@ -427,7 +427,7 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition cursor-pointer"
+            className="px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold transition cursor-pointer"
           >
             إغلاق النافذة
           </button>

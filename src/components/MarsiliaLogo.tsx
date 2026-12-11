@@ -22,20 +22,20 @@ export default function MarsiliaLogo({
   const scaleClasses = {
     sm: {
       container: 'w-7 h-7 sm:w-8 sm:h-8',
-      title: 'text-xs sm:text-sm font-black tracking-wider',
-      travel: 'text-[10px] sm:text-[10px] font-extrabold tracking-[0.26em]',
+      title: 'text-xs sm:text-sm font-bold tracking-wider',
+      travel: 'text-[10px] sm:text-[10px] font-bold tracking-[0.26em]',
       sub: 'text-[10px]',
     },
     md: {
       container: 'w-9 h-9 sm:w-10 sm:h-10',
-      title: 'text-base sm:text-lg font-black tracking-wider',
-      travel: 'text-[10px] sm:text-[11px] font-extrabold tracking-[0.3em]',
+      title: 'text-base sm:text-lg font-bold tracking-wider',
+      travel: 'text-[10px] sm:text-[11px] font-bold tracking-[0.3em]',
       sub: 'text-[11px]',
     },
     lg: {
       container: 'w-12 h-12 sm:w-14 sm:h-14',
-      title: 'text-xl sm:text-2xl font-black tracking-wider',
-      travel: 'text-xs font-black tracking-[0.32em]',
+      title: 'text-xl sm:text-2xl font-bold tracking-wider',
+      travel: 'text-xs font-bold tracking-[0.32em]',
       sub: 'text-xs',
     },
   }[size];
@@ -43,7 +43,7 @@ export default function MarsiliaLogo({
   // Official Marseilla Travel Brand Logo Image
   const badgeElement = (
     <div
-      className={`${scaleClasses.container} rounded-full bg-slate-900 shrink-0 shadow-sm flex items-center justify-center ring-2 ${
+      className={`${scaleClasses.container} rounded-full bg-brand-800 shrink-0 shadow-sm flex items-center justify-center ring-2 ${
         isLight ? 'ring-white/20' : 'border-slate-300/25'
       } overflow-hidden`}
     >
@@ -73,7 +73,7 @@ export default function MarsiliaLogo({
       <div className="flex flex-col text-left justify-center leading-none">
         <span
           className={`${scaleClasses.title} leading-none ${
-            isLight ? 'text-white' : 'text-slate-900'
+            isLight ? 'text-white' : 'text-ink'
           }`}
           style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}
         >

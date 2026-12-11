@@ -52,7 +52,7 @@ export default function ConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 select-none"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-brand-800/40 select-none"
       dir="rtl"
       role="dialog"
       aria-modal="true"
@@ -60,10 +60,10 @@ export default function ConfirmModal({
       onClick={onCancel}
     >
       <div
-        className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-sm border border-slate-200"
+        className="bg-white rounded-xl max-w-sm w-full p-6 shadow-sm border border-line"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="text-base font-medium text-slate-900">{title}</h3>
+        <h3 className="text-base font-medium text-ink">{title}</h3>
         {(message || object) && (
           <p className="mt-2 text-sm text-slate-600 leading-relaxed font-normal">
             {message}
@@ -86,7 +86,7 @@ export default function ConfirmModal({
             onClick={onConfirm}
             disabled={isDeleting}
             className={`px-4 py-2 text-sm font-normal rounded-xl transition cursor-pointer disabled:opacity-50 hover:bg-slate-100 ${
-              destructive ? 'text-red-600' : 'text-slate-900'
+              destructive ? 'text-red-600' : 'text-ink'
             }`}
           >
             {isDeleting ? 'جاري الحذف...' : confirmText}

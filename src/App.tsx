@@ -2,7 +2,8 @@ import { useState, useEffect, lazy, Suspense } from 'react';
 import Sidebar, { NavSection } from './components/Sidebar';
 import Login from './components/Login';
 import HomeQuickView from './components/HomeQuickView';
-import OfflineIndicator from './components/OfflineIndicator';
+import OfflineIndicator, { useOnlineStatus } from './components/OfflineIndicator';
+import { LoadingState, IconButton } from './components/ui/primitives';
 import ToastHost from './components/ToastHost';
 import DialogHost from './components/DialogHost';
 import { installModalKeyboard } from './services/modalKeyboard';
@@ -12,7 +13,7 @@ import { formatDateArabic, getTodayString } from './utils/arabic';
 import { getPendingDriverExpensesCount } from './services/database';
 import { runDailyAutoBackup } from './services/autoBackup';
 import { loadSystemPricingFromCloud } from './services/systemPricing';
-import { Settings, LogOut, PenLine, Home, Menu } from 'lucide-react';
+import { Settings, PenLine, Menu } from 'lucide-react';
 
 // Every section is its own chunk: the app used to ship one 2.5 MB file, so opening
 // the home screen meant downloading the reports, the hotels and the settings code
@@ -33,19 +34,16 @@ const ExternalWeeklySettlementView = lazy(() => import('./components/ExternalWee
 const StudentDispatchView = lazy(() => import('./components/StudentDispatchView'));
 const TripBookingView = lazy(() => import('./components/TripBookingView'));
 const CompanyDocumentModal = lazy(() => import('./components/CompanyDocumentModal'));
+const ManagerDashboardView = lazy(() => import('./components/ManagerDashboardView'));
 const SupabaseConnectModal = lazy(() => import('./components/SupabaseConnectModal'));
 
 function SectionLoading() {
-  return (
-    <div className="flex items-center justify-center gap-2 py-16 text-sm font-bold text-slate-500">
-      <span className="w-4 h-4 rounded-full border-2 border-slate-300 border-t-slate-700 animate-spin" />
-      <span>جاري التحميل…</span>
-    </div>
-  );
+  return <LoadingState />;
 }
 
 function AppShell() {
   const access = useAccess();
+  const isOnline = useOnlineStatus();
 
   const [currentSection, setCurrentSection] = useState<NavSection>(() => {
     try {
@@ -58,7 +56,6 @@ function AppShell() {
   });
   const [selectedDriverForWeekly, setSelectedDriverForWeekly] = useState<string>('');
   const [isOpenMobile, setIsOpenMobile] = useState(false);
-  const [isSidebarOpenDesktop, setIsSidebarOpenDesktop] = useState<boolean>(false);
   const [refreshTrigger] = useState(0);
   const [pendingExpensesCount, setPendingExpensesCount] = useState<number>(0);
   const [isFreeDocModalOpen, setIsFreeDocModalOpen] = useState<boolean>(false);
@@ -97,37 +94,6 @@ function AppShell() {
     void loadSystemPricingFromCloud();
   }, [access.status]);
 
-  // Keyboard shortcut: Spacebar toggles the sidebar when not typing inside input/textarea fields
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'Space' || e.key === ' ') {
-        const target = document.activeElement as HTMLElement | null;
-        if (!target) return;
-
-        const tagName = target.tagName ? target.tagName.toUpperCase() : '';
-        const isEditable =
-          tagName === 'INPUT' ||
-          tagName === 'TEXTAREA' ||
-          tagName === 'SELECT' ||
-          target.isContentEditable ||
-          target.getAttribute('contenteditable') === 'true' ||
-          Boolean(target.closest('input, textarea, select, [contenteditable="true"]'));
-
-        if (!isEditable) {
-          e.preventDefault();
-          if (window.innerWidth >= 1024) {
-            setIsSidebarOpenDesktop((prev) => !prev);
-          } else {
-            setIsOpenMobile((prev) => !prev);
-          }
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
   const changeSection = (sec: NavSection) => {
     setCurrentSection(sec);
     try {
@@ -150,10 +116,6 @@ function AppShell() {
       }
     }
   }, [access, currentSection]);
-
-  const toggleSidebarDesktop = () => {
-    setIsSidebarOpenDesktop((prev) => !prev);
-  };
 
   useEffect(() => {
     if (access.status !== 'ready' && access.status !== 'local') return;
@@ -245,205 +207,96 @@ function AppShell() {
   const activeSection: NavSection = access.can(currentSection) ? currentSection : 'home';
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex flex-col antialiased text-slate-800 font-sans overflow-x-hidden w-full max-w-full" dir="rtl">
-      {/* Mobile Top Header (Light, Clean, Functional) */}
-      <header className="lg:hidden sticky top-0 z-30 bg-white text-slate-800 px-3 py-2.5 flex items-center justify-between border-b border-slate-200 no-print">
-        <div className="flex items-center gap-1.5">
-          {/* زر الـ 3 شرط لفتح القائمة الجانبية في الموبايل */}
-          <button
-            onClick={() => setIsOpenMobile(true)}
-            title="القائمة الجانبية"
-            aria-label="القائمة الجانبية"
-            className="p-1.5 rounded-md text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer relative"
-          >
-            <Menu className="w-5 h-5" />
-            {pendingExpensesCount > 0 && (
-              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-slate-900 ring-2 ring-white" />
-            )}
-          </button>
+    <div className="flex min-h-screen w-full bg-canvas font-sans text-ink antialiased" dir="rtl">
+      <Sidebar
+        currentSection={activeSection}
+        onSelectSection={(sec) => {
+          changeSection(sec);
+          if (sec !== 'weekly_settlements') setSelectedDriverForWeekly('');
+        }}
+        onLogout={handleLogout}
+        isOpenMobile={isOpenMobile}
+        onCloseMobile={() => setIsOpenMobile(false)}
+        pendingExpensesCount={pendingExpensesCount}
+        allowedSections={access.sections}
+        userLabel={access.displayName || access.email || ''}
+        isAdmin={access.isAdmin}
+      />
 
-          <button
-            onClick={() => changeSection('home')}
-            title="الصفحة الرئيسية"
-            aria-label="الرئيسية"
-            className={`p-1.5 rounded-md transition cursor-pointer ${
-              activeSection === 'home'
-                ? 'text-slate-900 bg-slate-100 font-bold'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
-          >
-            <Home className="w-4 h-4" />
-          </button>
-          {activeSection !== 'home' && sectionTitles[activeSection] && (
-            <>
-              <div className="h-4 w-[1px] bg-slate-200" />
-              <span className="text-xs font-semibold text-slate-700">{sectionTitles[activeSection]}</span>
-            </>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          {/* Pen Button for blank document */}
-          {access.isAdmin && (
-            <button
-              onClick={() => setIsFreeDocModalOpen(true)}
-              title="محرر وطباعة ورقة العمل"
-              className={`p-1.5 rounded-md transition cursor-pointer ${
-                isFreeDocModalOpen
-                  ? 'text-slate-900 bg-slate-200'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-              }`}
-              aria-label="محرر وطباعة"
+      <main className="flex min-w-0 flex-1 flex-col">
+        {/* Top bar: where you are, sync state, and the two global actions. */}
+        <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-line bg-surface/95 px-4 backdrop-blur sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2">
+            <IconButton
+              label="فتح القائمة"
+              onClick={() => setIsOpenMobile(true)}
+              className="relative lg:hidden"
             >
-              <PenLine className="w-4 h-4" />
-            </button>
-          )}
-
-          {/* Settings Icon Button */}
-          {access.can('settings') && (
-            <button
-              onClick={() => changeSection('settings')}
-              title="إعدادات المنظومة"
-              className={`p-1.5 rounded-md transition cursor-pointer ${
-                activeSection === 'settings'
-                  ? 'text-slate-900 bg-slate-200 font-bold'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-              }`}
-              aria-label="الإعدادات"
-            >
-              <Settings className="w-4 h-4" />
-            </button>
-          )}
-
-          {/* Logout Icon Button */}
-          <button
-            onClick={handleLogout}
-            title="تسجيل الخروج"
-            className="p-1.5 rounded-md text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-            aria-label="تسجيل الخروج"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
-        </div>
-      </header>
-
-      {/* Main Layout Body */}
-      <div className="flex flex-1 relative overflow-x-hidden w-full max-w-full">
-        {/* Light Minimal Sidebar */}
-        <Sidebar
-          currentSection={activeSection}
-          onSelectSection={(sec) => {
-            changeSection(sec);
-            if (sec !== 'weekly_settlements') {
-              setSelectedDriverForWeekly('');
-            }
-          }}
-          onLogout={handleLogout}
-          isOpenMobile={isOpenMobile}
-          onCloseMobile={() => setIsOpenMobile(false)}
-          isOpenDesktop={isSidebarOpenDesktop}
-          onToggleDesktop={toggleSidebarDesktop}
-          onOpenDesktop={() => setIsSidebarOpenDesktop(true)}
-          onCloseDesktop={() => setIsSidebarOpenDesktop(false)}
-          pendingExpensesCount={pendingExpensesCount}
-          onOpenExternalWeekly={() => changeSection('external_weekly')}
-          allowedSections={access.sections}
-          userLabel={access.displayName || access.email || ''}
-        />
-
-        {/* Dynamic Content Area */}
-        <main className="flex-1 flex flex-col min-w-0 overflow-x-hidden w-full">
-          {/* Top Desktop Navigation & Context Bar */}
-          <div className="hidden lg:flex items-center justify-between px-8 py-3.5 bg-white border-b border-slate-200 sticky top-0 z-20 no-print">
-            {/* Page Context */}
-            <div className="flex items-center gap-2 text-xs text-slate-500">
-              <button
-                onClick={() => changeSection('home')}
-                title="الصفحة الرئيسية"
-                aria-label="الرئيسية"
-                className={`p-1.5 rounded-md transition cursor-pointer ${
-                  activeSection === 'home'
-                    ? 'text-slate-900 bg-slate-100 font-bold'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                }`}
-              >
-                <Home className="w-4 h-4" />
-              </button>
-              {activeSection !== 'home' && sectionTitles[activeSection] && (
-                <>
-                  <div className="h-4 w-[1px] bg-slate-200" />
-                  <span className="text-sm font-semibold text-slate-700">{sectionTitles[activeSection]}</span>
-                </>
-              )}
-            </div>
-
-            {/* Context Actions */}
-            <div className="flex items-center gap-2">
-              {/* Date */}
-              <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium ml-1">
-                <span>{todayFormatted}</span>
-              </div>
-
-              <div className="h-4 w-[1px] bg-slate-200" />
-
-              {/* Pen Button for blank document */}
-              {access.isAdmin && (
-                <button
-                  onClick={() => setIsFreeDocModalOpen(true)}
-                  className={`p-1.5 rounded-md transition cursor-pointer ${
-                    isFreeDocModalOpen
-                      ? 'text-slate-900 bg-slate-200'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                  }`}
-                  title="محرر وطباعة ورقة العمل"
-                  aria-label="محرر وطباعة"
-                >
-                  <PenLine className="w-4 h-4" />
-                </button>
-              )}
-
-              {/* Settings Icon Button */}
-              {access.can('settings') && (
-                <button
-                  onClick={() => changeSection('settings')}
-                  className={`p-1.5 rounded-md transition cursor-pointer ${
-                    activeSection === 'settings'
-                      ? 'text-slate-900 bg-slate-200 font-bold'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                  }`}
-                  title="إعدادات المنظومة"
-                  aria-label="الإعدادات"
-                >
-                  <Settings className="w-4 h-4" />
-                </button>
-              )}
-
-              {/* Logout Icon Button */}
-              <button
-                onClick={handleLogout}
-                className="p-1.5 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-md transition cursor-pointer"
-                title="تسجيل الخروج"
-                aria-label="تسجيل الخروج"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
+              <Menu className="h-5 w-5" />
+              {pendingExpensesCount > 0 ? (
+                <span className="absolute left-2 top-2 h-2 w-2 rounded-full bg-accent-500" aria-hidden />
+              ) : null}
+            </IconButton>
+            <div className="min-w-0 leading-tight">
+              <p className="truncate text-[15px] font-bold text-ink">
+                {activeSection === 'home' && access.isAdmin
+                  ? 'لوحة المدير'
+                  : sectionTitles[activeSection]}
+              </p>
+              <p className="hidden truncate text-xs text-muted sm:block">{todayFormatted}</p>
             </div>
           </div>
 
-          {/* View Content */}
-          <div className="flex-1 p-5 sm:p-7 max-w-7xl w-full mx-auto" key={`${activeSection}-${refreshTrigger}`}>
-            <Suspense fallback={<SectionLoading />}>
-            {activeSection === 'home' && (
-              <HomeQuickView
-                onNavigate={(sec) => {
-                  changeSection(sec);
-                  if (sec !== 'weekly_settlements') {
-                    setSelectedDriverForWeekly('');
-                  }
-                }}
-                onOpenExternalWeekly={() => changeSection('external_weekly')}
+          <div className="flex items-center gap-1.5">
+            <span
+              className="me-1 hidden items-center gap-1.5 text-xs font-medium text-muted sm:inline-flex"
+              role="status"
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${isOnline ? 'bg-success-700' : 'bg-warning-700'}`}
+                aria-hidden
               />
-            )}
+              {isOnline ? 'متصل' : 'غير متصل'}
+            </span>
+            {access.isAdmin ? (
+              <IconButton label="محرر وطباعة ورقة العمل" onClick={() => setIsFreeDocModalOpen(true)}>
+                <PenLine className="h-[18px] w-[18px]" />
+              </IconButton>
+            ) : null}
+            {access.can('settings') ? (
+              <IconButton
+                label="الإعدادات"
+                onClick={() => changeSection('settings')}
+                className={activeSection === 'settings' ? 'bg-brand-50 text-brand-800' : ''}
+              >
+                <Settings className="h-[18px] w-[18px]" />
+              </IconButton>
+            ) : null}
+          </div>
+        </header>
+
+          {/* View Content */}
+          <div className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8" key={`${activeSection}-${refreshTrigger}`}>
+            <Suspense fallback={<SectionLoading />}>
+            {activeSection === 'home' &&
+              (access.isAdmin ? (
+                <ManagerDashboardView
+                  onNavigate={(sec) => {
+                    changeSection(sec);
+                    if (sec !== 'weekly_settlements') setSelectedDriverForWeekly('');
+                  }}
+                />
+              ) : (
+                <HomeQuickView
+                  onNavigate={(sec) => {
+                    changeSection(sec);
+                    if (sec !== 'weekly_settlements') {
+                      setSelectedDriverForWeekly('');
+                    }
+                  }}
+                  onOpenExternalWeekly={() => changeSection('external_weekly')}
+                />
+              ))}
 
             {activeSection === 'trip_booking' && <TripBookingView />}
 
@@ -479,9 +332,7 @@ function AppShell() {
             {activeSection === 'settings' && <SettingsView />}
             </Suspense>
           </div>
-
-        </main>
-      </div>
+      </main>
 
       {/* Connectivity Status Banner */}
       <OfflineIndicator />

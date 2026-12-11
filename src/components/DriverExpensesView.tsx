@@ -495,9 +495,9 @@ export default function DriverExpensesView() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-10 select-none" dir="rtl">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-line">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-xl font-bold text-ink sm:text-2xl">
             مصاريف السائقين
           </h1>
         </div>
@@ -506,7 +506,7 @@ export default function DriverExpensesView() {
           <button
             type="button"
             onClick={handleOpenAdd}
-            className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+            className="px-3.5 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-md text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
           >
             <span>إضافة مصاريف</span>
           </button>
@@ -514,7 +514,7 @@ export default function DriverExpensesView() {
           <button
             type="button"
             onClick={handleOpenAdvanceModal}
-            className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 rounded-md text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+            className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-line rounded-md text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
           >
             <span>تسجيل سلفة</span>
           </button>
@@ -523,7 +523,7 @@ export default function DriverExpensesView() {
             type="button"
             onClick={handleExportPdf}
             disabled={isExportingPdf || (filteredExpenses.length === 0 && filteredPayments.length === 0)}
-            className="p-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-xl transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
+            className="p-2 bg-slate-800 hover:bg-brand-800 active:bg-slate-950 text-white rounded-xl transition shadow-card cursor-pointer disabled:opacity-50 flex items-center justify-center"
             title="طباعة كشف مصاريف السائقين"
             aria-label="طباعة كشف مصاريف السائقين"
           >
@@ -533,7 +533,7 @@ export default function DriverExpensesView() {
       </div>
 
       {/* Filter Row & Status Tabs */}
-      <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs space-y-3">
+      <div className="bg-white p-3 rounded-xl border border-line shadow-card space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
           <div className="flex items-center gap-1.5 flex-wrap">
             <button
@@ -541,7 +541,7 @@ export default function DriverExpensesView() {
               onClick={() => setFilterPaymentStatus('all')}
               className={`px-3 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer ${
                 filterPaymentStatus === 'all'
-                  ? 'bg-slate-900 text-white font-bold'
+                  ? 'bg-brand-800 text-white font-bold'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
@@ -553,7 +553,7 @@ export default function DriverExpensesView() {
               onClick={() => setFilterPaymentStatus('unpaid')}
               className={`px-3 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer ${
                 filterPaymentStatus === 'unpaid'
-                  ? 'bg-slate-900 text-white font-bold'
+                  ? 'bg-brand-800 text-white font-bold'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
@@ -565,7 +565,7 @@ export default function DriverExpensesView() {
               onClick={() => setFilterPaymentStatus('paid')}
               className={`px-3 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer ${
                 filterPaymentStatus === 'paid'
-                  ? 'bg-slate-900 text-white font-bold'
+                  ? 'bg-brand-800 text-white font-bold'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
@@ -577,7 +577,7 @@ export default function DriverExpensesView() {
               onClick={() => setFilterPaymentStatus('advances')}
               className={`px-3 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer ${
                 filterPaymentStatus === 'advances'
-                  ? 'bg-slate-900 text-white font-bold'
+                  ? 'bg-brand-800 text-white font-bold'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
@@ -587,15 +587,15 @@ export default function DriverExpensesView() {
 
           {/* Quick Metrics */}
           <div className="flex items-center gap-3 text-xs font-mono font-bold text-slate-700 flex-wrap">
-            <span>الإجمالي: <strong className="text-slate-900">{formatCurrency(totalExpenseAmount)}</strong></span>
+            <span>الإجمالي: <strong className="text-ink">{formatCurrency(totalExpenseAmount)}</strong></span>
             <span className="text-slate-300">|</span>
-            <span>غير خالص: <strong className="text-slate-900">{formatCurrency(totalUnpaidAmount)}</strong></span>
+            <span>غير خالص: <strong className="text-ink">{formatCurrency(totalUnpaidAmount)}</strong></span>
             <span className="text-slate-300">|</span>
             <span>خالص: <strong className="text-slate-700">{formatCurrency(totalPaidAmount)}</strong></span>
             {totalAdvancesAmount > 0 && (
               <>
                 <span className="text-slate-300">|</span>
-                <span>السلف: <strong className="text-slate-900">{formatCurrency(totalAdvancesAmount)}</strong></span>
+                <span>السلف: <strong className="text-ink">{formatCurrency(totalAdvancesAmount)}</strong></span>
               </>
             )}
           </div>
@@ -609,7 +609,7 @@ export default function DriverExpensesView() {
               <select
                 value={filterDriverId}
                 onChange={(e) => setFilterDriverId(e.target.value)}
-                className="px-2.5 py-1 border border-slate-200 rounded-md bg-slate-50 outline-none text-slate-800 focus:bg-white focus:border-slate-400 cursor-pointer"
+                className="px-2.5 py-1 border border-line rounded-md bg-canvas outline-none text-slate-800 focus:bg-white focus:border-slate-400 cursor-pointer"
               >
                 <option value="">كل السائقين ({drivers.length})</option>
                 {drivers.map((d) => (
@@ -625,7 +625,7 @@ export default function DriverExpensesView() {
               <select
                 value={filterVehicleId}
                 onChange={(e) => setFilterVehicleId(e.target.value)}
-                className="px-2.5 py-1 border border-slate-200 rounded-md bg-slate-50 outline-none text-slate-800 focus:bg-white focus:border-slate-400 cursor-pointer"
+                className="px-2.5 py-1 border border-line rounded-md bg-canvas outline-none text-slate-800 focus:bg-white focus:border-slate-400 cursor-pointer"
               >
                 <option value="">كل السيارات ({vehicles.length})</option>
                 {vehicles.map((v) => (
@@ -636,7 +636,7 @@ export default function DriverExpensesView() {
 
             <span className="text-slate-300">|</span>
 
-            <div className="flex items-center gap-1.5 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
+            <div className="flex items-center gap-1.5 bg-canvas px-2 py-0.5 rounded border border-line">
               <span className="text-slate-500 text-[11px]">من:</span>
               <input
                 type="date"
@@ -660,7 +660,7 @@ export default function DriverExpensesView() {
               placeholder="بحث..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full px-3 py-1 border border-slate-200 rounded-md bg-slate-50 text-xs outline-none focus:bg-white focus:border-slate-400"
+              className="w-full px-3 py-1 border border-line rounded-md bg-canvas text-xs outline-none focus:bg-white focus:border-slate-400"
             />
           </div>
         </div>
@@ -668,16 +668,16 @@ export default function DriverExpensesView() {
 
       {/* Driver Expenses Table */}
       {filterPaymentStatus !== 'advances' && (
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+        <div className="bg-white rounded-xl border border-line overflow-hidden shadow-card">
           <div className="overflow-x-auto">
             <table className="w-full text-right border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 text-[11px]">
+                <tr className="bg-canvas text-slate-700 font-bold border-b border-line text-[11px]">
                   <th className="py-2.5 px-3.5">التاريخ</th>
                   <th className="py-2.5 px-3.5">اسم السائق</th>
                   <th className="py-2.5 px-3.5">السيارة</th>
                   <th className="py-2.5 px-3.5">المصاريف</th>
-                  <th className="py-2.5 px-3.5 text-slate-900">المبلغ</th>
+                  <th className="py-2.5 px-3.5 text-ink">المبلغ</th>
                   <th className="py-2.5 px-3.5 text-center">حالة السداد</th>
                   <th className="py-2.5 px-3.5 text-center no-print">الإجراءات</th>
                 </tr>
@@ -696,12 +696,12 @@ export default function DriverExpensesView() {
                     const isItemPaid = checkIsPaid(item);
 
                     return (
-                      <tr key={item.id} className="hover:bg-slate-50/70 transition">
+                      <tr key={item.id} className="hover:bg-canvas/70 transition">
                         <td className="py-2.5 px-3.5 font-mono text-slate-600 whitespace-nowrap">
                           {formatArabicDate(item.date)}
                         </td>
 
-                        <td className="py-2.5 px-3.5 font-bold text-slate-900">
+                        <td className="py-2.5 px-3.5 font-bold text-ink">
                           {driver ? driver.name : '—'}
                         </td>
 
@@ -713,17 +713,17 @@ export default function DriverExpensesView() {
                           {item.description || item.category || 'مصاريف تشغيل'}
                         </td>
 
-                        <td className="py-2.5 px-3.5 font-mono font-bold whitespace-nowrap text-slate-900">
+                        <td className="py-2.5 px-3.5 font-mono font-bold whitespace-nowrap text-ink">
                           {formatCurrency(item.amount)}
                         </td>
 
                         <td className="py-2.5 px-3.5 text-center whitespace-nowrap">
                           {isItemPaid ? (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-800 border border-slate-200">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-800 border border-line">
                               خالص
                             </span>
                           ) : (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[11px] font-semibold bg-white text-slate-600 border border-slate-200">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[11px] font-semibold bg-white text-slate-600 border border-line">
                               غير خالص
                             </span>
                           )}
@@ -735,7 +735,7 @@ export default function DriverExpensesView() {
                               <button
                                 type="button"
                                 onClick={() => handleTogglePaid(item)}
-                                className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 rounded text-[11px] font-semibold transition cursor-pointer"
+                                className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-line rounded text-[11px] font-semibold transition cursor-pointer"
                                 title="تسجيل المصروف كخالص وتم سداده للسائق"
                               >
                                 تسجيل كخالص
@@ -744,7 +744,7 @@ export default function DriverExpensesView() {
                               <button
                                 type="button"
                                 onClick={() => handleTogglePaid(item)}
-                                className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded transition cursor-pointer"
+                                className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-ink hover:bg-slate-100 rounded transition cursor-pointer"
                                 title="إرجاع الحالة كغير خالص"
                               >
                                 إرجاع
@@ -757,7 +757,7 @@ export default function DriverExpensesView() {
                               <button
                                 type="button"
                                 onClick={() => setPreviewImage(item.receipt_url || null)}
-                                className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded transition cursor-pointer"
+                                className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-ink hover:bg-slate-100 rounded transition cursor-pointer"
                                 title="عرض صورة الإيصال"
                               >
                                 الإيصال
@@ -766,7 +766,7 @@ export default function DriverExpensesView() {
                             <button
                               type="button"
                               onClick={() => handleEdit(item)}
-                              className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded transition cursor-pointer"
+                              className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-ink hover:bg-slate-100 rounded transition cursor-pointer"
                               title="تعديل"
                             >
                               تعديل
@@ -794,21 +794,21 @@ export default function DriverExpensesView() {
 
       {/* Driver Advances (السلف) Table */}
       {(filterPaymentStatus === 'advances' || (filterPaymentStatus === 'all' && filteredPayments.length > 0)) && (
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-          <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs">
+        <div className="bg-white rounded-xl border border-line overflow-hidden shadow-card">
+          <div className="p-3 bg-canvas border-b border-line flex items-center justify-between text-xs">
             <h3 className="font-bold text-slate-800">سلف السائقين</h3>
-            <span className="font-mono font-bold text-slate-900">
+            <span className="font-mono font-bold text-ink">
               الإجمالي: {formatCurrency(totalAdvancesAmount)}
             </span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-right border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 text-[11px]">
+                <tr className="bg-canvas text-slate-700 font-bold border-b border-line text-[11px]">
                   <th className="py-2.5 px-3.5">التاريخ</th>
                   <th className="py-2.5 px-3.5">اسم السائق</th>
                   <th className="py-2.5 px-3.5">السلفة</th>
-                  <th className="py-2.5 px-3.5 text-slate-900">المبلغ</th>
+                  <th className="py-2.5 px-3.5 text-ink">المبلغ</th>
                   <th className="py-2.5 px-3.5 text-center no-print">الإجراءات</th>
                 </tr>
               </thead>
@@ -823,17 +823,17 @@ export default function DriverExpensesView() {
                   paymentPager.items.map((pay) => {
                     const driver = drivers.find((d) => d.id === pay.driver_id);
                     return (
-                      <tr key={pay.id} className="hover:bg-slate-50/70 transition">
+                      <tr key={pay.id} className="hover:bg-canvas/70 transition">
                         <td className="py-2.5 px-3.5 font-mono text-slate-600 whitespace-nowrap">
                           {formatArabicDate(pay.date)}
                         </td>
-                        <td className="py-2.5 px-3.5 font-bold text-slate-900">
+                        <td className="py-2.5 px-3.5 font-bold text-ink">
                           {driver ? driver.name : '—'}
                         </td>
                         <td className="py-2.5 px-3.5 text-slate-700">
                           {pay.notes || pay.description || 'سلفة نقدية'}
                         </td>
-                        <td className="py-2.5 px-3.5 font-mono font-bold text-slate-900 whitespace-nowrap">
+                        <td className="py-2.5 px-3.5 font-mono font-bold text-ink whitespace-nowrap">
                           {formatCurrency(pay.amount)}
                         </td>
                         <td className="py-2.5 px-3.5 text-center whitespace-nowrap no-print">
@@ -841,7 +841,7 @@ export default function DriverExpensesView() {
                             <button
                               type="button"
                               onClick={() => handleEditAdvance(pay)}
-                              className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded transition cursor-pointer"
+                              className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-ink hover:bg-slate-100 rounded transition cursor-pointer"
                               title="تعديل السلفة"
                             >
                               تعديل
@@ -869,10 +869,10 @@ export default function DriverExpensesView() {
 
       {/* Add / Edit Expense Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-sm border border-slate-200">
+        <div className="fixed inset-0 bg-brand-800/40 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-sm border border-line">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
-              <h3 className="font-bold text-sm text-slate-900">
+              <h3 className="font-bold text-sm text-ink">
                 {editingExpense ? 'تعديل مصاريف سائق' : 'إضافة مصاريف'}
               </h3>
               <button
@@ -887,7 +887,7 @@ export default function DriverExpensesView() {
             </div>
 
             {formError && (
-              <div className="mb-3.5 p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl flex items-center gap-2">
+              <div className="mb-3.5 p-2.5 bg-canvas border border-line text-slate-800 text-xs rounded-xl flex items-center gap-2">
                 <span>{formError}</span>
               </div>
             )}
@@ -902,7 +902,7 @@ export default function DriverExpensesView() {
                   required
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-slate-400 outline-none font-mono"
+                  className="w-full px-3 py-1.5 border border-line rounded-md text-xs bg-canvas focus:bg-white focus:border-slate-400 outline-none font-mono"
                 />
               </div>
 
@@ -914,7 +914,7 @@ export default function DriverExpensesView() {
                   required
                   value={driverId}
                   onChange={(e) => handleDriverSelect(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-semibold bg-slate-50 focus:bg-white focus:border-slate-400 outline-none cursor-pointer"
+                  className="w-full px-3 py-1.5 border border-line rounded-md text-xs font-semibold bg-canvas focus:bg-white focus:border-slate-400 outline-none cursor-pointer"
                 >
                   <option value="">-- اختر السائق --</option>
                   {drivers.map((d) => (
@@ -932,7 +932,7 @@ export default function DriverExpensesView() {
                 <select
                   value={vehicleId}
                   onChange={(e) => setVehicleId(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-slate-400 outline-none cursor-pointer"
+                  className="w-full px-3 py-1.5 border border-line rounded-md text-xs bg-canvas focus:bg-white focus:border-slate-400 outline-none cursor-pointer"
                 >
                   <option value="">-- سيارة غير محددة --</option>
                   {vehicles.map((v) => (
@@ -952,7 +952,7 @@ export default function DriverExpensesView() {
                   required
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-slate-400 outline-none"
+                  className="w-full px-3 py-1.5 border border-line rounded-md text-xs bg-canvas focus:bg-white focus:border-slate-400 outline-none"
                   autoFocus
                 />
               </div>
@@ -970,7 +970,7 @@ export default function DriverExpensesView() {
                   onChange={(e) =>
                     setAmount(e.target.value === '' ? '' : Number(e.target.value))
                   }
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-mono font-bold bg-slate-50 focus:bg-white focus:border-slate-400 outline-none"
+                  className="w-full px-3 py-1.5 border border-line rounded-md text-xs font-mono font-bold bg-canvas focus:bg-white focus:border-slate-400 outline-none"
                 />
               </div>
 
@@ -984,8 +984,8 @@ export default function DriverExpensesView() {
                     onClick={() => setIsPaid(false)}
                     className={`py-2 px-3 text-xs font-bold rounded-md border flex items-center justify-center gap-1.5 transition cursor-pointer ${
                       !isPaid
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-slate-50 text-slate-600 border-slate-200'
+                        ? 'bg-brand-800 text-white border-brand-700'
+                        : 'bg-canvas text-slate-600 border-line'
                     }`}
                   >
                     <span>غير خالص</span>
@@ -996,8 +996,8 @@ export default function DriverExpensesView() {
                     onClick={() => setIsPaid(true)}
                     className={`py-2 px-3 text-xs font-bold rounded-md border flex items-center justify-center gap-1.5 transition cursor-pointer ${
                       isPaid
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-slate-50 text-slate-600 border-slate-200'
+                        ? 'bg-brand-800 text-white border-brand-700'
+                        : 'bg-canvas text-slate-600 border-line'
                     }`}
                   >
                     <span>خالص</span>
@@ -1010,7 +1010,7 @@ export default function DriverExpensesView() {
                   صورة الإيصال
                 </label>
                 {receiptUrl ? (
-                  <div className="flex items-center justify-between p-2 border border-slate-200 rounded-md bg-slate-50">
+                  <div className="flex items-center justify-between p-2 border border-line rounded-md bg-canvas">
                     <img src={receiptUrl} alt="إيصال" className="h-10 w-14 object-cover rounded" />
                     <button
                       type="button"
@@ -1021,7 +1021,7 @@ export default function DriverExpensesView() {
                     </button>
                   </div>
                 ) : (
-                  <label className="border border-dashed border-slate-200 rounded-md p-2.5 flex items-center justify-center gap-2 cursor-pointer bg-slate-50 hover:bg-slate-100 transition">
+                  <label className="border border-dashed border-line rounded-md p-2.5 flex items-center justify-center gap-2 cursor-pointer bg-canvas hover:bg-slate-100 transition">
                     <span className="text-xs text-slate-600">رفع صورة الإيصال</span>
                     <input
                       type="file"
@@ -1037,14 +1037,14 @@ export default function DriverExpensesView() {
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-3 py-1.5 border border-slate-200 text-slate-600 rounded-md font-medium hover:bg-slate-50 cursor-pointer"
+                  className="px-3 py-1.5 border border-line text-slate-600 rounded-md font-medium hover:bg-canvas cursor-pointer"
                 >
                   إلغاء
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-md font-semibold cursor-pointer"
+                  className="px-4 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded-md font-semibold cursor-pointer"
                 >
                   {isSaving ? 'جاري الحفظ...' : 'حفظ'}
                 </button>
@@ -1056,10 +1056,10 @@ export default function DriverExpensesView() {
 
       {/* Advance (تسجيل سلفة) Modal */}
       {isAdvanceModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-sm border border-slate-200">
+        <div className="fixed inset-0 bg-brand-800/40 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-sm border border-line">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
-              <h3 className="font-bold text-sm text-slate-900">
+              <h3 className="font-bold text-sm text-ink">
                 {editingAdvance ? 'تعديل سلفة السائق' : 'تسجيل سلفة للسائق'}
               </h3>
               <button
@@ -1077,7 +1077,7 @@ export default function DriverExpensesView() {
             </div>
 
             {advanceError && (
-              <div className="mb-3.5 p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl flex items-center gap-2">
+              <div className="mb-3.5 p-2.5 bg-canvas border border-line text-slate-800 text-xs rounded-xl flex items-center gap-2">
                 <span>{advanceError}</span>
               </div>
             )}
@@ -1091,7 +1091,7 @@ export default function DriverExpensesView() {
                   required
                   value={advanceDriverId}
                   onChange={(e) => setAdvanceDriverId(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-semibold bg-slate-50 focus:bg-white focus:border-slate-400 outline-none cursor-pointer"
+                  className="w-full px-3 py-1.5 border border-line rounded-md text-xs font-semibold bg-canvas focus:bg-white focus:border-slate-400 outline-none cursor-pointer"
                 >
                   <option value="">-- اختر السائق --</option>
                   {drivers.map((d) => (
@@ -1113,7 +1113,7 @@ export default function DriverExpensesView() {
                   step="any"
                   value={advanceAmount}
                   onChange={(e) => setAdvanceAmount(e.target.value === '' ? '' : Number(e.target.value))}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-mono font-bold bg-slate-50 focus:bg-white focus:border-slate-400 outline-none"
+                  className="w-full px-3 py-1.5 border border-line rounded-md text-xs font-mono font-bold bg-canvas focus:bg-white focus:border-slate-400 outline-none"
                   autoFocus
                 />
               </div>
@@ -1127,7 +1127,7 @@ export default function DriverExpensesView() {
                   required
                   value={advanceDate}
                   onChange={(e) => setAdvanceDate(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-slate-400 outline-none font-mono"
+                  className="w-full px-3 py-1.5 border border-line rounded-md text-xs bg-canvas focus:bg-white focus:border-slate-400 outline-none font-mono"
                 />
               </div>
 
@@ -1139,7 +1139,7 @@ export default function DriverExpensesView() {
                   type="text"
                   value={advanceNotes}
                   onChange={(e) => setAdvanceNotes(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-slate-400 outline-none"
+                  className="w-full px-3 py-1.5 border border-line rounded-md text-xs bg-canvas focus:bg-white focus:border-slate-400 outline-none"
                 />
               </div>
 
@@ -1150,14 +1150,14 @@ export default function DriverExpensesView() {
                     setIsAdvanceModalOpen(false);
                     setEditingAdvance(null);
                   }}
-                  className="px-3 py-1.5 border border-slate-200 text-slate-600 rounded-md font-medium hover:bg-slate-50 cursor-pointer"
+                  className="px-3 py-1.5 border border-line text-slate-600 rounded-md font-medium hover:bg-canvas cursor-pointer"
                 >
                   إلغاء
                 </button>
                 <button
                   type="submit"
                   disabled={isSavingAdvance}
-                  className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-md font-semibold cursor-pointer"
+                  className="px-4 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded-md font-semibold cursor-pointer"
                 >
                   {isSavingAdvance ? 'جاري الحفظ...' : (editingAdvance ? 'حفظ التعديل' : 'تسجيل السلفة')}
                 </button>
@@ -1169,8 +1169,8 @@ export default function DriverExpensesView() {
 
       {/* Image Preview Modal */}
       {previewImage && (
-        <div className="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-lg w-full p-4 shadow-sm relative border border-slate-200">
+        <div className="fixed inset-0 bg-brand-800/60 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-lg w-full p-4 shadow-sm relative border border-line">
             <div className="flex items-center justify-between pb-2 mb-2 border-b">
               <span className="text-xs font-bold text-slate-800">صورة الإيصال المرفقة</span>
               <button
@@ -1183,7 +1183,7 @@ export default function DriverExpensesView() {
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="max-h-[70vh] overflow-auto flex items-center justify-center bg-slate-50 rounded-md p-2">
+            <div className="max-h-[70vh] overflow-auto flex items-center justify-center bg-canvas rounded-md p-2">
               <img src={previewImage} alt="الإيصال" className="max-h-[65vh] object-contain rounded" />
             </div>
           </div>

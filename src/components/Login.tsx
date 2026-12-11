@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Eye, EyeOff, Mail } from 'lucide-react';
-import MarsiliaLogo from './MarsiliaLogo';
 import { vanLogin, marsiliaLogo } from '../assets/images';
 import { getSupabase } from '../services/supabase';
+import { Button, Field, inputClass } from './ui/primitives';
 
 /**
  * Real sign-in. The email and password are checked by Supabase, not by anything
@@ -105,140 +105,109 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center relative bg-slate-950 font-sans select-none overflow-hidden lg:justify-center" dir="rtl">
-      {/* Right Side: Login Form (In RTL, this is on the right) */}
-      <div className="order-2 lg:order-none relative z-10 w-full max-w-md mx-4 my-6 bg-white rounded-2xl shadow-sm flex flex-col justify-between p-6 sm:p-8">
-        {/* Center Content */}
-        <div className="w-full max-w-md mx-auto my-auto py-6">
-          {/* Company Brand Header */}
-          <div className="mb-8 flex flex-col items-center text-center">
-            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white p-1 border-2 border-slate-300/30 overflow-hidden flex items-center justify-center shadow-md mb-3">
-              <img
-                src={marsiliaLogo}
-                alt="Marseilia Travel Logo"
-                className="w-full h-full object-cover rounded-full"
-              />
-            </div>
+    <div className="grid min-h-screen w-full bg-brand-950 font-sans lg:grid-cols-[1.1fr_1fr]" dir="rtl">
+      {/* Brand panel: the fleet photo, quiet and full-height on desktop. */}
+      <div className="relative order-1 h-44 overflow-hidden sm:h-56 lg:order-2 lg:h-auto">
+        <img
+          src={vanLogin}
+          alt="أسطول مارسيليا ترافيل"
+          className="absolute inset-0 h-full w-full object-cover object-top"
+          referrerPolicy="no-referrer"
+        />
+        <div className="absolute inset-0 bg-brand-950/25" aria-hidden />
+      </div>
 
-            {/* Company Brand Title */}
-            <div className="flex flex-col items-center justify-center text-center" dir="ltr">
-              <span className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-tight">
-                MARSEILIA
-              </span>
-              <span className="text-xs sm:text-sm font-black text-slate-700 tracking-[0.25em] uppercase -mt-0.5">
-                TRAVEL
-              </span>
+      {/* Sign-in panel */}
+      <div className="order-2 flex items-center justify-center bg-surface px-5 py-10 sm:px-10 lg:order-1">
+        <div className="w-full max-w-sm">
+          <div className="mb-8 flex items-center gap-3">
+            <img
+              src={marsiliaLogo}
+              alt=""
+              className="h-12 w-12 rounded-full border border-line object-cover"
+            />
+            <div className="leading-tight">
+              <p className="text-lg font-bold text-ink">مارسيليا ترافيل</p>
+              <p className="text-sm text-muted">منظومة التشغيل والحسابات</p>
             </div>
           </div>
 
-          {error && (
-            <div className="mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2.5 text-slate-800 text-xs font-medium">
-              <span>{error}</span>
-            </div>
-          )}
+          <h1 className="text-xl font-bold text-ink">تسجيل الدخول</h1>
+          <p className="mb-6 mt-1 text-sm text-muted">ادخل بالإيميل وكلمة المرور الخاصة بحسابك.</p>
 
-          {notice && (
-            <div className="mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2.5 text-slate-800 text-xs font-medium">
-              <span>{notice}</span>
+          {error ? (
+            <div className="mb-4 rounded-lg border border-danger-700/20 bg-danger-50 px-3.5 py-3 text-sm text-danger-700" role="alert">
+              {error}
             </div>
-          )}
+          ) : null}
+          {notice ? (
+            <div className="mb-4 rounded-lg border border-success-700/20 bg-success-50 px-3.5 py-3 text-sm text-success-700" role="status">
+              {notice}
+            </div>
+          ) : null}
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Email */}
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                الإيميل
-              </label>
+            <Field label="الإيميل" htmlFor="login-email">
               <input
+                id="login-email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="username"
                 inputMode="email"
                 required
-                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 hover:border-slate-300 focus:border-slate-200 focus:bg-white focus:ring-4 focus:ring-slate-200/10 rounded-xl text-slate-800 text-sm font-medium transition outline-none"
+                className={inputClass}
                 dir="ltr"
               />
-            </div>
+            </Field>
 
-            {/* Password */}
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                كلمة المرور
-              </label>
+            <Field label="كلمة المرور" htmlFor="login-password">
               <div className="relative">
                 <input
+                  id="login-password"
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   autoComplete="current-password"
                   required
-                  className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 hover:border-slate-300 focus:border-slate-200 focus:bg-white focus:ring-4 focus:ring-slate-200/10 rounded-xl text-slate-800 text-sm font-medium transition outline-none"
+                  className={`${inputClass} pe-11`}
                   dir="ltr"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 left-0 pl-3.5 pr-2 flex items-center text-slate-400 hover:text-slate-600 transition cursor-pointer"
-                  title={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                  className="absolute inset-y-0 end-0 flex w-11 items-center justify-center text-muted transition-colors hover:text-ink"
                   aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
                 </button>
               </div>
-            </div>
+            </Field>
 
-            {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full mt-3 py-3.5 px-6 bg-slate-900 hover:bg-slate-900 active:scale-[0.99] text-white font-bold text-sm rounded-xl transition-all duration-200 shadow-sm shadow-amber-600/25 flex items-center justify-center cursor-pointer disabled:opacity-60"
-            >
+            <Button type="submit" variant="primary" size="lg" disabled={isLoading} className="w-full">
               {isLoading ? (
-                <div className="flex items-center gap-2">
-                  <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>جاري الدخول...</span>
-                </div>
+                <>
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                  جاري الدخول…
+                </>
               ) : (
-                <span>تسجيل الدخول</span>
+                'تسجيل الدخول'
               )}
-            </button>
+            </Button>
 
             <button
               type="button"
               onClick={handleForgotPassword}
               disabled={isSendingReset}
-              className="w-full text-center text-xs font-bold text-slate-500 hover:text-slate-700 transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5"
+              className="flex min-h-10 w-full items-center justify-center gap-1.5 text-sm font-medium text-brand-700 transition-colors hover:text-brand-800 disabled:opacity-55"
             >
-              <Mail className="w-3.5 h-3.5" />
-              <span>{isSendingReset ? 'جاري الإرسال...' : 'نسيت كلمة المرور؟'}</span>
+              <Mail className="h-4 w-4" />
+              {isSendingReset ? 'جاري الإرسال…' : 'نسيت كلمة المرور؟'}
             </button>
           </form>
         </div>
-
-        {/* Footer */}
-        <div className="pt-4 text-center text-xs text-slate-400 font-mono flex items-center justify-center gap-1" dir="ltr">
-          <span>All Rights Reserved ©</span>
-          <a
-            href="https://wa.me/201094910238"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold text-slate-400 hover:text-slate-700 hover:underline transition-colors cursor-pointer"
-            title="WhatsApp: 01094910238"
-          >
-            eissaivx
-          </a>
-        </div>
       </div>
-
-      {/* The photo: the whole frame, behind the form on a wide screen, above it on a phone */}
-      <img
-        src={vanLogin}
-        alt="Marseilla Travel buses at sunset"
-        className="order-1 w-full h-auto lg:order-none lg:absolute lg:inset-0 lg:w-full lg:h-full lg:object-cover lg:object-top"
-        referrerPolicy="no-referrer"
-      />
     </div>
   );
 }

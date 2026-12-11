@@ -65,7 +65,7 @@ export default function ToastHost() {
         return (
           <div
             key={item.id}
-            className="pointer-events-auto w-full max-w-sm bg-white border border-slate-200 rounded-xl shadow-sm px-3.5 py-2.5 flex items-start gap-2.5 text-right"
+            className="pointer-events-auto w-full max-w-sm bg-white border border-line rounded-xl shadow-sm px-3.5 py-2.5 flex items-start gap-2.5 text-right"
             dir="rtl"
           >
             <Icon
@@ -84,7 +84,7 @@ export default function ToastHost() {
                     drop(item.id);
                   }
                 }}
-                className="shrink-0 px-2 py-0.5 -my-0.5 rounded-lg text-xs font-semibold text-slate-900 hover:bg-slate-100 transition cursor-pointer"
+                className="shrink-0 px-2 py-0.5 -my-0.5 rounded-lg text-xs font-semibold text-ink hover:bg-slate-100 transition cursor-pointer"
               >
                 {item.action.label}
               </button>

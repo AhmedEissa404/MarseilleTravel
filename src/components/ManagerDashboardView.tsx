@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo } from 'react';
 import type { StudentSubscription } from '../types';
 import {
   ArrowRight,
-  LogOut,
   ChevronLeft,
   ChevronRight,
   Car,
@@ -36,21 +35,33 @@ import {
   getMonthDateRange,
   parseOilJerricans,
 } from '../utils/arabic';
-import { marsiliaLogo } from '../assets/images';
 import {
   MarseilleOperationsIcon,
   WalletCardsIcon,
   DriversVehiclesIcon,
 } from './icons/HomeIllustrations';
 import WalletView from './WalletView';
+import type { NavSection } from './Sidebar';
+import {
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  PageHeader,
+  Stat,
+  SummaryStrip,
+  Tabs,
+} from './ui/primitives';
 
 interface ManagerDashboardViewProps {
-  onLogout: () => void;
+  /** Jump to a full section from the overview shortcuts. */
+  onNavigate?: (section: NavSection) => void;
 }
 
 type ManagerActiveTab = 'home' | 'operations_summary' | 'wallet' | 'drivers_account';
 
-export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewProps) {
+export default function ManagerDashboardView({ onNavigate }: ManagerDashboardViewProps) {
   const [activeTab, setActiveTab] = useState<ManagerActiveTab>('home');
 
   // Month & Year state
@@ -73,6 +84,8 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
   const [driverExpenses, setDriverExpenses] = useState<DriverExpense[]>([]);
   const [subscriptions, setSubscriptions] = useState<StudentSubscription[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<boolean>(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Load database entities
   useEffect(() => {
@@ -80,6 +93,7 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
     const fetchData = async () => {
       try {
         setIsLoading(true);
+        setLoadError(false);
         const [vehs, drvs, ops, maints, pmts, exps] = await Promise.all([
           getVehicles(),
           getDrivers(),
@@ -106,6 +120,7 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
         }
       } catch (err) {
         console.error('Error fetching data for Manager Dashboard:', err);
+        if (isMounted) setLoadError(true);
       } finally {
         if (isMounted) setIsLoading(false);
       }
@@ -115,7 +130,7 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   // Date range for the selected month
   const { startDate, endDate } = useMemo(() => {
@@ -342,100 +357,136 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
     };
   }, [selectedDriverId, drivers, monthOps, monthPayments, monthExpenses]);
 
+  const monthTotals = useMemo(
+    () => ({
+      ops: monthOps.length,
+      revenue: monthOps.reduce((sum, o) => sum + (Number(o.operation_amount) || 0), 0),
+      driverPay: monthOps.reduce((sum, o) => sum + (Number(o.driver_amount) || 0), 0),
+      maintenance: monthMaint.reduce((sum, m) => sum + (Number(m.amount) || 0), 0),
+    }),
+    [monthOps, monthMaint]
+  );
+
+  const monthSelector = (
+    <div className="flex items-center gap-1 rounded-lg border border-line bg-surface p-1">
+      <button
+        type="button"
+        onClick={handlePrevMonth}
+        className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-canvas hover:text-ink"
+        aria-label="الشهر السابق"
+        title="الشهر السابق"
+      >
+        <ChevronRight className="h-4 w-4" />
+      </button>
+      <span className="num min-w-28 text-center text-sm font-semibold text-ink">
+        {ARABIC_MONTH_NAMES[selectedMonth - 1]} {selectedYear}
+      </span>
+      <button
+        type="button"
+        onClick={handleNextMonth}
+        className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-canvas hover:text-ink"
+        aria-label="الشهر التالي"
+        title="الشهر التالي"
+      >
+        <ChevronLeft className="h-4 w-4" />
+      </button>
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans select-none flex flex-col antialiased" dir="rtl">
-      {/* Top Header - Clean Brand & Simple Logout */}
-      <header className="bg-white border-b border-slate-200/90 sticky top-0 z-30">
-        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-          {/* Brand Info */}
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-full bg-white border border-slate-200 overflow-hidden flex items-center justify-center shrink-0 shadow-xs">
-              <img
-                src={marsiliaLogo}
-                alt="Marseille Travel Logo"
-                className="w-full h-full object-cover rounded-full"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = '/icon.svg';
-                }}
-              />
-            </div>
-            <div>
-              <span className="font-extrabold text-sm sm:text-base text-slate-800 block leading-tight">
-                مارسيليا ترافيل
-              </span>
-              <span className="text-[11px] text-slate-500 font-medium block mt-0.5">
-                أيمن عطية
-              </span>
-            </div>
-          </div>
-
-          {/* Logout Button */}
-          <button
-            type="button"
-            onClick={onLogout}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition text-xs font-bold cursor-pointer"
-            title="تسجيل الخروج"
-          >
-            <LogOut className="w-3.5 h-3.5 text-slate-600" />
-            <span>خروج</span>
-          </button>
-        </div>
-      </header>
-
-      {/* Main Body */}
-      <main className="max-w-5xl mx-auto w-full px-4 py-6 sm:py-8 flex-1 flex flex-col">
+    <div dir="rtl">
+      <PageHeader
+        title="لوحة المدير"
+        subtitle="ملخص التشغيل والحسابات الشهرية لكل سيارة وسائق."
+        actions={monthSelector}
+      />
+      <Tabs
+        label="أقسام لوحة المدير"
+        value={activeTab}
+        onChange={(tab) => {
+          setActiveTab(tab);
+          if (tab !== 'operations_summary') setSelectedVehicleId(null);
+          if (tab !== 'drivers_account') setSelectedDriverId(null);
+        }}
+        tabs={[
+          { id: 'home', label: 'نظرة عامة' },
+          { id: 'operations_summary', label: 'السيارات' },
+          { id: 'drivers_account', label: 'السائقين' },
+          { id: 'wallet', label: 'المحفظة' },
+        ]}
+      />
+      {loadError ? (
+        <Card>
+          <ErrorState
+            hint="اتأكد من الاتصال وحاول تاني. البيانات المحفوظة على الجهاز لم تتغير."
+            onRetry={() => setReloadKey((k) => k + 1)}
+          />
+        </Card>
+      ) : isLoading ? (
+        <LoadingState label="جاري تحميل ملخص الشهر…" />
+      ) : (
+        <>
+          <SummaryStrip>
+            <Stat label="عمليات الشهر" value={formatNumber(monthTotals.ops)} />
+            <Stat label="إجمالي التشغيل" value={formatCurrency(monthTotals.revenue)} />
+            <Stat label="قبض السائقين" value={formatCurrency(monthTotals.driverPay)} />
+            <Stat
+              label="باقي اشتراكات الطلاب"
+              value={formatCurrency(monthSubscriptions.remaining)}
+              hint={monthSubscriptions.count > 0 ? `${formatNumber(monthSubscriptions.count)} اشتراك هذا الشهر` : 'لا اشتراكات هذا الشهر'}
+            />
+          </SummaryStrip>
         {/* ========================================================================= */}
         {/* 1. HOME: THREE CLEAN CARDS (Icon + Title Only)                            */}
         {/* ========================================================================= */}
         {activeTab === 'home' && (
-          <div className="w-full my-auto py-8 max-w-sm sm:max-w-md mx-auto space-y-4">
-            {/* Card 1: تشغيل وحسابات مارسيليا */}
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedVehicleId(null);
-                setActiveTab('operations_summary');
-              }}
-              className="w-full relative flex flex-col items-center justify-center py-6 px-4 rounded-2xl border border-slate-200 hover:border-slate-800 focus:border-slate-800 focus:outline-none bg-white hover:bg-slate-50/70 transition-all duration-200 cursor-pointer group text-center shadow-xs hover:shadow-md"
-            >
-              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-slate-50/70 group-hover:bg-slate-100/80 p-2 sm:p-2.5 flex items-center justify-center mb-3 transition-all duration-200 group-hover:scale-105">
-                <MarseilleOperationsIcon className="w-full h-full" />
-              </div>
-              <span className="text-base sm:text-lg font-bold text-slate-800 group-hover:text-slate-900 transition-colors">
-                تشغيل وحسابات مارسيليا
-              </span>
-            </button>
-
-            {/* Card 2: المحفظة */}
-            <button
-              type="button"
-              onClick={() => setActiveTab('wallet')}
-              className="w-full relative flex flex-col items-center justify-center py-6 px-4 rounded-2xl border border-slate-200 hover:border-slate-800 focus:border-slate-800 focus:outline-none bg-white hover:bg-slate-50/70 transition-all duration-200 cursor-pointer group text-center shadow-xs hover:shadow-md"
-            >
-              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-slate-50/70 group-hover:bg-slate-100/80 p-2 sm:p-2.5 flex items-center justify-center mb-3 transition-all duration-200 group-hover:scale-105">
-                <WalletCardsIcon className="w-full h-full" />
-              </div>
-              <span className="text-base sm:text-lg font-bold text-slate-800 group-hover:text-slate-900 transition-colors">
-                المحفظة
-              </span>
-            </button>
-
-            {/* Card 3: حساب السائقين */}
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedDriverId(null);
-                setActiveTab('drivers_account');
-              }}
-              className="w-full relative flex flex-col items-center justify-center py-6 px-4 rounded-2xl border border-slate-200 hover:border-slate-800 focus:border-slate-800 focus:outline-none bg-white hover:bg-slate-50/70 transition-all duration-200 cursor-pointer group text-center shadow-xs hover:shadow-md"
-            >
-              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-slate-50/70 group-hover:bg-slate-100/80 p-2 sm:p-2.5 flex items-center justify-center mb-3 transition-all duration-200 group-hover:scale-105">
-                <DriversVehiclesIcon className="w-full h-full" />
-              </div>
-              <span className="text-base sm:text-lg font-bold text-slate-800 group-hover:text-slate-900 transition-colors">
-                حساب السائقين
-              </span>
-            </button>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {[
+              {
+                tab: 'operations_summary' as const,
+                title: 'تشغيل وحسابات السيارات',
+                hint: 'ملخص شهري لكل سيارة: تشغيل وصيانة وصافي.',
+                Icon: MarseilleOperationsIcon,
+              },
+              {
+                tab: 'drivers_account' as const,
+                title: 'حساب السائقين',
+                hint: 'مشاوير وسلف ومصاريف وصافي كل سائق.',
+                Icon: DriversVehiclesIcon,
+              },
+              {
+                tab: 'wallet' as const,
+                title: 'المحفظة',
+                hint: 'حركة المحفظة للقراءة فقط.',
+                Icon: WalletCardsIcon,
+              },
+            ].map(({ tab, title, hint, Icon }) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => {
+                  setSelectedVehicleId(null);
+                  setSelectedDriverId(null);
+                  setActiveTab(tab);
+                }}
+                className="group rounded-xl border border-line bg-surface p-5 text-start shadow-card transition-colors hover:border-brand-200 hover:bg-brand-50/50"
+              >
+                <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-lg bg-brand-50 p-1.5">
+                  <Icon className="h-full w-full" />
+                </span>
+                <span className="block text-[15px] font-bold text-ink">{title}</span>
+                <span className="mt-1 block text-sm leading-relaxed text-muted">{hint}</span>
+              </button>
+            ))}
+            {onNavigate ? (
+              <Card className="flex flex-wrap items-center gap-2 p-4 sm:col-span-3">
+                <span className="me-1 text-sm font-semibold text-ink">اختصارات:</span>
+                <Button size="sm" onClick={() => onNavigate('universities')}>تشغيل مارسيليا</Button>
+                <Button size="sm" onClick={() => onNavigate('weekly_settlements')}>الحسابات الأسبوعية</Button>
+                <Button size="sm" onClick={() => onNavigate('reports')}>التقارير</Button>
+                <Button size="sm" onClick={() => onNavigate('driver_expenses')}>مصاريف السائقين</Button>
+              </Card>
+            ) : null}
           </div>
         )}
 
@@ -444,61 +495,26 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
         {/* ========================================================================= */}
         {activeTab === 'operations_summary' && (
           <div className="space-y-5">
-            {/* Top Bar: Back to Home & Month Selector */}
-            <div className="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  if (selectedVehicleId) {
-                    setSelectedVehicleId(null);
-                  } else {
-                    setActiveTab('home');
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition cursor-pointer"
-              >
-                <ArrowRight className="w-4 h-4" />
-                <span>{selectedVehicleId ? 'قائمة السيارات' : 'الرئيسية'}</span>
-              </button>
-
-              {/* Month Selector */}
-              <div className="flex items-center gap-2 bg-slate-100 px-2.5 py-1 rounded-xl border border-slate-200 text-xs font-bold text-slate-800">
-                <button
-                  type="button"
-                  onClick={handlePrevMonth}
-                  className="p-1 hover:bg-white rounded-xl transition cursor-pointer text-slate-600"
-                  title="الشهر السابق"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-                <span className="font-bold px-1.5">
-                  {ARABIC_MONTH_NAMES[selectedMonth - 1]} {selectedYear}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleNextMonth}
-                  className="p-1 hover:bg-white rounded-xl transition cursor-pointer text-slate-600"
-                  title="الشهر التالي"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
+            {selectedVehicleId ? (
+              <Button size="sm" onClick={() => setSelectedVehicleId(null)}>
+                <ArrowRight className="h-4 w-4" /> قائمة السيارات
+              </Button>
+            ) : null}
 
             {/* اشتراكات الطلبة لهذا الشهر، من كشف الاشتراكات */}
             {monthSubscriptions.count > 0 && (
-              <div className="bg-white rounded-2xl border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-3">
-                <span className="text-xs font-bold text-slate-700">
+              <div className="bg-surface rounded-xl border border-line p-3 flex flex-wrap items-center justify-between gap-3">
+                <span className="text-xs font-bold text-ink-soft">
                   اشتراكات الطلبة هذا الشهر ({monthSubscriptions.count})
                 </span>
                 <div className="flex flex-wrap items-center gap-4 font-mono text-xs">
-                  <span className="text-slate-600">
-                    إجمالي <b className="text-slate-900">{monthSubscriptions.price.toLocaleString('en-US')}</b>
+                  <span className="text-muted">
+                    إجمالي <b className="text-ink">{monthSubscriptions.price.toLocaleString('en-US')}</b>
                   </span>
-                  <span className="text-slate-700">
+                  <span className="text-ink-soft">
                     متحصّل <b>{monthSubscriptions.paid.toLocaleString('en-US')}</b>
                   </span>
-                  <span className="text-slate-900">
+                  <span className="text-ink">
                     باقي <b>{monthSubscriptions.remaining.toLocaleString('en-US')}</b>
                   </span>
                 </div>
@@ -508,18 +524,14 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
             {/* VIEW A: LIST OF VEHICLES (كروت بأسماء العربيات مستطيل تحت بعضهم) */}
             {!selectedVehicleId && (
               <div className="space-y-3">
-                <div className="px-1 text-xs font-bold text-slate-600">
+                <div className="px-1 text-xs font-bold text-muted">
                   اختر السيارة لعرض التشغيل والصيانة والحسابات:
                 </div>
 
-                {isLoading ? (
-                  <div className="p-8 text-center text-xs text-slate-400">
-                    جاري تحميل السيارات...
-                  </div>
-                ) : vehicles.length === 0 ? (
-                  <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">
-                    لا توجد سيارات مسجلة بالنظام
-                  </div>
+                {vehicles.length === 0 ? (
+                  <Card>
+                    <EmptyState title="لا توجد سيارات مسجلة" hint="أضف السيارات من قسم السائقين والسيارات." />
+                  </Card>
                 ) : (
                   <div className="flex flex-col gap-2.5">
                     {vehicles.map((veh) => {
@@ -530,25 +542,25 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                           key={veh.id}
                           type="button"
                           onClick={() => setSelectedVehicleId(veh.id)}
-                          className="w-full bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 hover:border-slate-800 hover:bg-slate-50/50 transition-all cursor-pointer flex items-center justify-between text-right shadow-2xs group"
+                          className="w-full bg-surface rounded-xl border border-line p-4 sm:p-5 hover:border-brand-300 hover:bg-canvas/50 transition-all cursor-pointer flex items-center justify-between text-right shadow-card group"
                         >
                           <div className="flex items-center gap-3">
-                            {/* <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 transition">
+                            {/* <div className="w-10 h-10 rounded-xl bg-canvas group-hover:bg-slate-200 text-ink-soft flex items-center justify-center shrink-0 transition">
                               <Car className="w-5 h-5" />
                             </div> */}
                             <div>
                               <div className="flex items-center gap-2">
-                                <span className="font-bold text-sm sm:text-base text-slate-900 group-hover:text-slate-950">
+                                <span className="font-bold text-sm sm:text-base text-ink group-hover:text-ink">
                                   {veh.name}
                                 </span>
                                 {veh.plate_number && (
-                                  <span className="text-[11px] font-mono font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
+                                  <span className="text-[11px] font-mono font-medium text-muted bg-canvas px-2 py-0.5 rounded-md border border-line">
                                     {veh.plate_number}
                                   </span>
                                 )}
                               </div>
                               {assignedDriver && (
-                                <span className="text-xs text-slate-500 block mt-0.5">
+                                <span className="text-xs text-muted block mt-0.5">
                                   السائق: {assignedDriver.name}
                                 </span>
                               )}
@@ -556,7 +568,7 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                           </div>
 
                           <div className="flex items-center gap-3">
-                            <span className="text-xs text-slate-500 font-mono">
+                            <span className="text-xs text-muted font-mono">
                               {vehOpsCount} تشغيلة
                             </span>
                           </div>
@@ -572,20 +584,20 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
             {selectedVehicleId && selectedVehicleSummary && (
               <div className="space-y-6">
                 {/* Vehicle Header Card */}
-                <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+                <div className="bg-surface rounded-xl border border-line p-4 flex flex-wrap items-center justify-between gap-3 shadow-card">
                   <div>
                     <div className="flex items-center gap-2">
-                      <h2 className="font-bold text-base sm:text-lg text-slate-900">
+                      <h2 className="font-bold text-base sm:text-lg text-ink">
                         {selectedVehicleSummary.vehicle.name}
                       </h2>
                       {selectedVehicleSummary.vehicle.plate_number && (
-                        <span className="text-xs font-mono font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
+                        <span className="text-xs font-mono font-semibold text-muted bg-canvas px-2 py-0.5 rounded-md border border-line">
                           {selectedVehicleSummary.vehicle.plate_number}
                         </span>
                       )}
                     </div>
                     {selectedVehicleSummary.assignedDriver && (
-                      <span className="text-xs text-slate-500 block mt-0.5">
+                      <span className="text-xs text-muted block mt-0.5">
                         السائق: {selectedVehicleSummary.assignedDriver.name}
                       </span>
                     )}
@@ -594,7 +606,7 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                   <button
                     type="button"
                     onClick={() => setSelectedVehicleId(null)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition cursor-pointer border border-slate-200"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-canvas hover:bg-canvas-deep text-ink-soft rounded-xl text-xs font-bold transition cursor-pointer border border-line"
                   >
                     <ArrowRight className="w-3.5 h-3.5" />
                     <span>تغيير السيارة</span>
@@ -602,25 +614,25 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                 </div>
 
                 {/* 1. جدول التشغيل بتاعها */}
-                <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-3">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <h3 className="font-bold text-sm text-slate-900">
+                <div className="bg-surface rounded-xl border border-line p-4 sm:p-5 shadow-card space-y-3">
+                  <div className="flex items-center justify-between border-b border-line pb-2">
+                    <h3 className="font-bold text-sm text-ink">
                       <span>جدول التشغيل</span>
                     </h3>
-                    <span className="text-xs text-slate-500 font-mono">
+                    <span className="text-xs text-muted font-mono">
                       ({selectedVehicleSummary.operations.length} رحلة)
                     </span>
                   </div>
 
                   {selectedVehicleSummary.operations.length === 0 ? (
-                    <div className="py-8 text-center text-xs text-slate-400">
+                    <div className="py-8 text-center text-xs text-faint">
                       لا توجد رحلات مسجلة لهذه السيارة في هذا الشهر
                     </div>
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full text-right text-xs border-collapse">
                         <thead>
-                          <tr className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
+                          <tr className="bg-canvas text-ink-soft font-bold border-b border-line">
                             <th className="p-2.5">م</th>
                             <th className="p-2.5">اليوم والتاريخ</th>
                             <th className="p-2.5">البيان</th>
@@ -638,26 +650,26 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                             const dayName = getArabicDayName(op.date);
                             const oilCans = parseOilJerricans(op.oil_liters);
                             return (
-                              <tr key={op.id} className="hover:bg-slate-50/60 transition">
-                                <td className="p-2.5 font-mono text-slate-400">{idx + 1}</td>
+                              <tr key={op.id} className="hover:bg-canvas/60 transition">
+                                <td className="p-2.5 font-mono text-faint">{idx + 1}</td>
                                 <td className="p-2.5 font-medium whitespace-nowrap">
                                   {dayName} • {formatDateArabic(op.date, false)}
                                 </td>
-                                <td className="p-2.5 text-slate-700">{op.description || '-'}</td>
-                                <td className="p-2.5 text-slate-700">{driver?.name || '-'}</td>
-                                <td className="p-2.5 font-bold font-mono text-slate-900">
+                                <td className="p-2.5 text-ink-soft">{op.description || '-'}</td>
+                                <td className="p-2.5 text-ink-soft">{driver?.name || '-'}</td>
+                                <td className="p-2.5 font-bold font-mono text-ink">
                                   {formatCurrency(op.operation_amount)}
                                 </td>
-                                <td className="p-2.5 font-mono text-slate-700">
+                                <td className="p-2.5 font-mono text-ink-soft">
                                   {Number(op.driver_amount) > 0 ? formatCurrency(op.driver_amount) : '-'}
                                 </td>
-                                <td className="p-2.5 font-mono text-slate-700">
+                                <td className="p-2.5 font-mono text-ink-soft">
                                   {Number(op.toll_amount) > 0 ? formatCurrency(op.toll_amount) : '-'}
                                 </td>
-                                <td className="p-2.5 font-mono text-slate-700">
+                                <td className="p-2.5 font-mono text-ink-soft">
                                   {Number(op.fuel_liters) > 0 ? `${op.fuel_liters} لتر` : '-'}
                                 </td>
-                                <td className="p-2.5 font-mono text-slate-700">
+                                <td className="p-2.5 font-mono text-ink-soft">
                                   {oilCans > 0 ? `${oilCans} جركن` : '-'}
                                 </td>
                               </tr>
@@ -670,25 +682,25 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                 </div>
 
                 {/* 2. وتحته الصيانة */}
-                <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-3">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <h3 className="font-bold text-sm text-slate-900">
+                <div className="bg-surface rounded-xl border border-line p-4 sm:p-5 shadow-card space-y-3">
+                  <div className="flex items-center justify-between border-b border-line pb-2">
+                    <h3 className="font-bold text-sm text-ink">
                       <span>سجلات الصيانة</span>
                     </h3>
-                    <span className="text-xs text-slate-500 font-mono">
+                    <span className="text-xs text-muted font-mono">
                       ({selectedVehicleSummary.maintenance.length} عملية)
                     </span>
                   </div>
 
                   {selectedVehicleSummary.maintenance.length === 0 ? (
-                    <div className="py-6 text-center text-xs text-slate-400">
+                    <div className="py-6 text-center text-xs text-faint">
                       لا توجد عمليات صيانة مسجلة لهذه السيارة في هذا الشهر
                     </div>
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full text-right text-xs border-collapse">
                         <thead>
-                          <tr className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
+                          <tr className="bg-canvas text-ink-soft font-bold border-b border-line">
                             <th className="p-2.5">م</th>
                             <th className="p-2.5">التاريخ</th>
                             <th className="p-2.5">بيان الصيانة</th>
@@ -698,14 +710,14 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                           {selectedVehicleSummary.maintenance.map((m, idx) => (
-                            <tr key={m.id} className="hover:bg-slate-50/60 transition">
-                              <td className="p-2.5 font-mono text-slate-400">{idx + 1}</td>
+                            <tr key={m.id} className="hover:bg-canvas/60 transition">
+                              <td className="p-2.5 font-mono text-faint">{idx + 1}</td>
                               <td className="p-2.5 font-mono whitespace-nowrap">{m.date}</td>
-                              <td className="p-2.5 font-medium text-slate-800">
+                              <td className="p-2.5 font-medium text-ink">
                                 {m.description || m.type || 'صيانة'}
                               </td>
-                              <td className="p-2.5 text-slate-600">{m.workshop || '-'}</td>
-                              <td className="p-2.5 font-bold font-mono text-slate-900">
+                              <td className="p-2.5 text-muted">{m.workshop || '-'}</td>
+                              <td className="p-2.5 font-bold font-mono text-ink">
                                 {formatCurrency(m.amount)}
                               </td>
                             </tr>
@@ -717,86 +729,86 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                 </div>
 
                 {/* 3. ويبقي الملخص تحت بتاع الحسابات بتاعة كل عربية */}
-                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
-                  <h3 className="font-bold text-sm text-slate-900 border-b border-slate-100 pb-2">
+                <div className="bg-surface rounded-xl border border-line p-5 shadow-card space-y-4">
+                  <h3 className="font-bold text-sm text-ink border-b border-line pb-2">
                     ملخص حسابات السيارة
                   </h3>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                      <span className="text-2xs font-bold text-slate-500 block whitespace-nowrap">إجمالي التشغيل</span>
-                      <span className="text-sm sm:text-base font-bold font-mono text-slate-900 mt-1 block">
+                    <div className="bg-canvas p-3 rounded-xl border border-line/80">
+                      <span className="text-2xs font-bold text-muted block whitespace-nowrap">إجمالي التشغيل</span>
+                      <span className="text-sm sm:text-base font-bold font-mono text-ink mt-1 block">
                         {formatCurrency(selectedVehicleSummary.totalRevenue)}
                       </span>
                     </div>
 
-                    <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                      <span className="text-2xs font-bold text-slate-500 block whitespace-nowrap">قبض السائقين</span>
-                      <span className="text-sm sm:text-base font-bold font-mono text-slate-800 mt-1 block">
+                    <div className="bg-canvas p-3 rounded-xl border border-line/80">
+                      <span className="text-2xs font-bold text-muted block whitespace-nowrap">قبض السائقين</span>
+                      <span className="text-sm sm:text-base font-bold font-mono text-ink mt-1 block">
                         {formatCurrency(selectedVehicleSummary.totalDriverPay)}
                       </span>
                     </div>
 
-                    <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                      <span className="text-2xs font-bold text-slate-500 block whitespace-nowrap">الكارتات</span>
-                      <span className="text-sm sm:text-base font-bold font-mono text-slate-800 mt-1 block">
+                    <div className="bg-canvas p-3 rounded-xl border border-line/80">
+                      <span className="text-2xs font-bold text-muted block whitespace-nowrap">الكارتات</span>
+                      <span className="text-sm sm:text-base font-bold font-mono text-ink mt-1 block">
                         {formatCurrency(selectedVehicleSummary.totalTolls)}
                       </span>
                     </div>
 
-                    <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                      <span className="text-2xs font-bold text-slate-500 block whitespace-nowrap">تكلفة الصيانة</span>
-                      <span className="text-sm sm:text-base font-bold font-mono text-slate-800 mt-1 block">
+                    <div className="bg-canvas p-3 rounded-xl border border-line/80">
+                      <span className="text-2xs font-bold text-muted block whitespace-nowrap">تكلفة الصيانة</span>
+                      <span className="text-sm sm:text-base font-bold font-mono text-ink mt-1 block">
                         {formatCurrency(selectedVehicleSummary.totalMaintenanceCost)}
                       </span>
                     </div>
 
-                    <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                      <span className="text-2xs font-bold text-slate-500 block whitespace-nowrap">
+                    <div className="bg-canvas p-3 rounded-xl border border-line/80">
+                      <span className="text-2xs font-bold text-muted block whitespace-nowrap">
                         السولار ({formatNumber(selectedVehicleSummary.totalFuelLiters)} لتر)
                       </span>
-                      <span className="text-sm sm:text-base font-bold font-mono text-slate-800 mt-1 block">
+                      <span className="text-sm sm:text-base font-bold font-mono text-ink mt-1 block">
                         {formatCurrency(selectedVehicleSummary.totalFuelCost)}
                       </span>
                     </div>
 
-                    <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                      <span className="text-2xs font-bold text-slate-500 block whitespace-nowrap">
+                    <div className="bg-canvas p-3 rounded-xl border border-line/80">
+                      <span className="text-2xs font-bold text-muted block whitespace-nowrap">
                         الزيت ({selectedVehicleSummary.totalOilCans} جركن)
                       </span>
-                      <span className="text-sm sm:text-base font-bold font-mono text-slate-800 mt-1 block">
+                      <span className="text-sm sm:text-base font-bold font-mono text-ink mt-1 block">
                         {formatCurrency(selectedVehicleSummary.totalOilCost)}
                       </span>
                     </div>
 
                     {selectedVehicleSummary.totalSmoke > 0 && (
-                      <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                        <span className="text-2xs font-bold text-slate-500 block whitespace-nowrap">الدخان</span>
-                        <span className="text-sm sm:text-base font-bold font-mono text-slate-800 mt-1 block">
+                      <div className="bg-canvas p-3 rounded-xl border border-line/80">
+                        <span className="text-2xs font-bold text-muted block whitespace-nowrap">الدخان</span>
+                        <span className="text-sm sm:text-base font-bold font-mono text-ink mt-1 block">
                           {formatCurrency(selectedVehicleSummary.totalSmoke)}
                         </span>
                       </div>
                     )}
 
-                    <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                      <span className="text-2xs font-bold text-slate-500 block whitespace-nowrap">إجمالي المصاريف</span>
-                      <span className="text-sm sm:text-base font-bold font-mono text-slate-800 mt-1 block">
+                    <div className="bg-canvas p-3 rounded-xl border border-line/80">
+                      <span className="text-2xs font-bold text-muted block whitespace-nowrap">إجمالي المصاريف</span>
+                      <span className="text-sm sm:text-base font-bold font-mono text-ink mt-1 block">
                         {formatCurrency(selectedVehicleSummary.totalExpenses)}
                       </span>
                     </div>
                   </div>
 
                 
-                  <div className="bg-slate-900 text-white rounded-xl p-4 flex flex-wrap items-center justify-between gap-4 mt-2">
+                  <div className="bg-brand-800 text-white rounded-xl p-4 flex flex-wrap items-center justify-between gap-4 mt-2">
                     <div>
-                      <span className="text-xs text-slate-400 block font-medium">صافي التصفية (التشغيل - المصاريف)</span>
+                      <span className="text-xs text-faint block font-medium">صافي التصفية (التشغيل - المصاريف)</span>
                       <span className="text-lg sm:text-xl font-bold font-mono text-white mt-0.5 block">
                         {formatCurrency(selectedVehicleSummary.netProfit)}
                       </span>
                     </div>
 
                     <div className="text-left font-mono">
-                      <span className="text-xs text-slate-400 block font-medium">النصف (÷ 2)</span>
+                      <span className="text-xs text-faint block font-medium">النصف (÷ 2)</span>
                       <span className="text-lg sm:text-xl font-bold text-slate-100 mt-0.5 block">
                         {formatCurrency(selectedVehicleSummary.profitHalf)}
                       </span>
@@ -813,62 +825,23 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
         {/* ========================================================================= */}
         {activeTab === 'drivers_account' && (
           <div className="space-y-5">
-            {/* Top Bar: Back to Home & Month Selector */}
-            <div className="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  if (selectedDriverId) {
-                    setSelectedDriverId(null);
-                  } else {
-                    setActiveTab('home');
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition cursor-pointer"
-              >
-                <ArrowRight className="w-4 h-4" />
-                <span>{selectedDriverId ? 'قائمة السائقين' : 'الرئيسية'}</span>
-              </button>
-
-              {/* Month Selector */}
-              <div className="flex items-center gap-2 bg-slate-100 px-2.5 py-1 rounded-xl border border-slate-200 text-xs font-bold text-slate-800">
-                <button
-                  type="button"
-                  onClick={handlePrevMonth}
-                  className="p-1 hover:bg-white rounded-xl transition cursor-pointer text-slate-600"
-                  title="الشهر السابق"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-                <span className="font-bold px-1.5">
-                  {ARABIC_MONTH_NAMES[selectedMonth - 1]} {selectedYear}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleNextMonth}
-                  className="p-1 hover:bg-white rounded-xl transition cursor-pointer text-slate-600"
-                  title="الشهر التالي"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
+            {selectedDriverId ? (
+              <Button size="sm" onClick={() => setSelectedDriverId(null)}>
+                <ArrowRight className="h-4 w-4" /> قائمة السائقين
+              </Button>
+            ) : null}
 
             {/* VIEW A: LIST OF DRIVERS (كروت بأسماء السواقين مستطيل تحت بعضهم) */}
             {!selectedDriverId && (
               <div className="space-y-3">
-                <div className="px-1 text-xs font-bold text-slate-600">
+                <div className="px-1 text-xs font-bold text-muted">
                   اختر السائق لعرض حساباته وتشغيلاته:
                 </div>
 
-                {isLoading ? (
-                  <div className="p-8 text-center text-xs text-slate-400">
-                    جاري تحميل السائقين...
-                  </div>
-                ) : drivers.length === 0 ? (
-                  <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">
-                    لا يوجد سائقين مسجلين بالنظام
-                  </div>
+                {drivers.length === 0 ? (
+                  <Card>
+                    <EmptyState title="لا يوجد سائقين مسجلين" hint="أضف السائقين من قسم السائقين والسيارات." />
+                  </Card>
                 ) : (
                   <div className="flex flex-col gap-2.5">
                     {drivers.map((drv) => {
@@ -879,21 +852,21 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                           key={drv.id}
                           type="button"
                           onClick={() => setSelectedDriverId(drv.id)}
-                          className="w-full bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 hover:border-slate-800 hover:bg-slate-50/50 transition-all cursor-pointer flex items-center justify-between text-right shadow-2xs group"
+                          className="w-full bg-surface rounded-xl border border-line p-4 sm:p-5 hover:border-brand-300 hover:bg-canvas/50 transition-all cursor-pointer flex items-center justify-between text-right shadow-card group"
                         >
                           <div className="flex items-center gap-3">
                             <div>
-                              <span className="font-bold text-sm sm:text-base text-slate-900 group-hover:text-slate-950 block">
+                              <span className="font-bold text-sm sm:text-base text-ink group-hover:text-ink block">
                                 {drv.name}
                               </span>
                               <div className="flex items-center gap-2 mt-0.5">
                                 {drv.phone && (
-                                  <span className="text-xs text-slate-500 font-mono" dir="ltr">
+                                  <span className="text-xs text-muted font-mono" dir="ltr">
                                     {drv.phone}
                                   </span>
                                 )}
                                 {assignedVeh && (
-                                  <span className="text-[11px] text-slate-500 bg-slate-100 px-2 py-0.2 rounded border border-slate-200">
+                                  <span className="text-[11px] text-muted bg-canvas px-2 py-0.2 rounded border border-line">
                                     {assignedVeh.name}
                                   </span>
                                 )}
@@ -902,7 +875,7 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                           </div>
 
                           <div className="flex items-center gap-3">
-                            <span className="text-xs text-slate-500 font-mono">
+                            <span className="text-xs text-muted font-mono">
                               {drvOpsCount} رحلة
                             </span>
                           </div>
@@ -918,13 +891,13 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
             {selectedDriverId && selectedDriverSummary && (
               <div className="space-y-6">
                 {/* Driver Header Card */}
-                <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+                <div className="bg-surface rounded-xl border border-line p-4 flex flex-wrap items-center justify-between gap-3 shadow-card">
                   <div>
-                    <h2 className="font-bold text-base sm:text-lg text-slate-900">
+                    <h2 className="font-bold text-base sm:text-lg text-ink">
                       {selectedDriverSummary.driver.name}
                     </h2>
                     {selectedDriverSummary.driver.phone && (
-                      <span className="text-xs text-slate-500 font-mono block mt-0.5" dir="ltr">
+                      <span className="text-xs text-muted font-mono block mt-0.5" dir="ltr">
                         {selectedDriverSummary.driver.phone}
                       </span>
                     )}
@@ -933,7 +906,7 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                   <button
                     type="button"
                     onClick={() => setSelectedDriverId(null)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition cursor-pointer border border-slate-200"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-canvas hover:bg-canvas-deep text-ink-soft rounded-xl text-xs font-bold transition cursor-pointer border border-line"
                   >
                     <ArrowRight className="w-3.5 h-3.5" />
                     <span>تغيير السائق</span>
@@ -941,26 +914,26 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                 </div>
 
                 {/* 1. رحلات وتشغيل السائق في هذا الشهر */}
-                <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-3">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
+                <div className="bg-surface rounded-xl border border-line p-4 sm:p-5 shadow-card space-y-3">
+                  <div className="flex items-center justify-between border-b border-line pb-2">
+                    <h3 className="font-bold text-sm text-ink flex items-center gap-2">
                      
                       <span>مشاوير وتشغيل السائق</span>
                     </h3>
-                    <span className="text-xs text-slate-500 font-mono">
+                    <span className="text-xs text-muted font-mono">
                       ({selectedDriverSummary.operations.length} مشوار)
                     </span>
                   </div>
 
                   {selectedDriverSummary.operations.length === 0 ? (
-                    <div className="py-6 text-center text-xs text-slate-400">
+                    <div className="py-6 text-center text-xs text-faint">
                       لا توجد رحلات مسجلة لهذا السائق في هذا الشهر
                     </div>
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full text-right text-xs border-collapse">
                         <thead>
-                          <tr className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
+                          <tr className="bg-canvas text-ink-soft font-bold border-b border-line">
                             <th className="p-2.5">م</th>
                             <th className="p-2.5">اليوم والتاريخ</th>
                             <th className="p-2.5">السيارة</th>
@@ -975,20 +948,20 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                             const veh = vehiclesMap.get(op.vehicle_id || '');
                             const dayName = getArabicDayName(op.date);
                             return (
-                              <tr key={op.id} className="hover:bg-slate-50/60 transition">
-                                <td className="p-2.5 font-mono text-slate-400">{idx + 1}</td>
+                              <tr key={op.id} className="hover:bg-canvas/60 transition">
+                                <td className="p-2.5 font-mono text-faint">{idx + 1}</td>
                                 <td className="p-2.5 font-medium whitespace-nowrap">
                                   {dayName} • {formatDateArabic(op.date, false)}
                                 </td>
-                                <td className="p-2.5 text-slate-700">{veh?.name || '-'}</td>
-                                <td className="p-2.5 text-slate-700">{op.description || '-'}</td>
-                                <td className="p-2.5 font-mono text-slate-800">
+                                <td className="p-2.5 text-ink-soft">{veh?.name || '-'}</td>
+                                <td className="p-2.5 text-ink-soft">{op.description || '-'}</td>
+                                <td className="p-2.5 font-mono text-ink">
                                   {formatCurrency(op.operation_amount)}
                                 </td>
-                                <td className="p-2.5 font-bold font-mono text-slate-900">
+                                <td className="p-2.5 font-bold font-mono text-ink">
                                   {formatCurrency(op.driver_amount)}
                                 </td>
-                                <td className="p-2.5 font-mono text-slate-700">
+                                <td className="p-2.5 font-mono text-ink-soft">
                                   {Number(op.toll_amount) > 0 ? formatCurrency(op.toll_amount) : '-'}
                                 </td>
                               </tr>
@@ -1001,25 +974,25 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                 </div>
 
              
-                <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-3">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
+                <div className="bg-surface rounded-xl border border-line p-4 sm:p-5 shadow-card space-y-3">
+                  <div className="flex items-center justify-between border-b border-line pb-2">
+                    <h3 className="font-bold text-sm text-ink flex items-center gap-2">
                       <span>السلف المسلمة له</span>
                     </h3>
-                    <span className="text-xs text-slate-500 font-mono">
+                    <span className="text-xs text-muted font-mono">
                       ({selectedDriverSummary.payments.length} دفعة)
                     </span>
                   </div>
 
                   {selectedDriverSummary.payments.length === 0 ? (
-                    <div className="py-6 text-center text-xs text-slate-400">
+                    <div className="py-6 text-center text-xs text-faint">
                       لا توجد دفعات أو سلف مسجلة لهذا السائق في هذا الشهر
                     </div>
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full text-right text-xs border-collapse">
                         <thead>
-                          <tr className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
+                          <tr className="bg-canvas text-ink-soft font-bold border-b border-line">
                             <th className="p-2.5">م</th>
                             <th className="p-2.5">التاريخ</th>
                             <th className="p-2.5">المبلغ</th>
@@ -1028,13 +1001,13 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                           {selectedDriverSummary.payments.map((p, idx) => (
-                            <tr key={p.id} className="hover:bg-slate-50/60 transition">
-                              <td className="p-2.5 font-mono text-slate-400">{idx + 1}</td>
+                            <tr key={p.id} className="hover:bg-canvas/60 transition">
+                              <td className="p-2.5 font-mono text-faint">{idx + 1}</td>
                               <td className="p-2.5 font-mono whitespace-nowrap">{p.date}</td>
-                              <td className="p-2.5 font-bold font-mono text-slate-900">
+                              <td className="p-2.5 font-bold font-mono text-ink">
                                 {formatCurrency(p.amount)}
                               </td>
-                              <td className="p-2.5 text-slate-700">
+                              <td className="p-2.5 text-ink-soft">
                                 {p.payment_method || p.description || 'تحويل'}
                               </td>
                             </tr>
@@ -1047,12 +1020,12 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
 
                 {/* 3. مصاريف السائق إن وجدت */}
                 {selectedDriverSummary.expenses.length > 0 && (
-                  <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-3">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                      <h3 className="font-bold text-sm text-slate-900">
+                  <div className="bg-surface rounded-xl border border-line p-4 sm:p-5 shadow-card space-y-3">
+                    <div className="flex items-center justify-between border-b border-line pb-2">
+                      <h3 className="font-bold text-sm text-ink">
                         مصاريف السائق
                       </h3>
-                      <span className="text-xs text-slate-500 font-mono">
+                      <span className="text-xs text-muted font-mono">
                         ({selectedDriverSummary.expenses.length})
                       </span>
                     </div>
@@ -1060,7 +1033,7 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                     <div className="overflow-x-auto">
                       <table className="w-full text-right text-xs border-collapse">
                         <thead>
-                          <tr className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
+                          <tr className="bg-canvas text-ink-soft font-bold border-b border-line">
                             <th className="p-2.5">م</th>
                             <th className="p-2.5">التاريخ</th>
                             <th className="p-2.5">المصاريف</th>
@@ -1069,11 +1042,11 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                           {selectedDriverSummary.expenses.map((e, idx) => (
-                            <tr key={e.id} className="hover:bg-slate-50/60 transition">
-                              <td className="p-2.5 font-mono text-slate-400">{idx + 1}</td>
+                            <tr key={e.id} className="hover:bg-canvas/60 transition">
+                              <td className="p-2.5 font-mono text-faint">{idx + 1}</td>
                               <td className="p-2.5 font-mono whitespace-nowrap">{e.date}</td>
-                              <td className="p-2.5 text-slate-700">{e.description || e.category || 'مصروف'}</td>
-                              <td className="p-2.5 font-bold font-mono text-slate-900">
+                              <td className="p-2.5 text-ink-soft">{e.description || e.category || 'مصروف'}</td>
+                              <td className="p-2.5 font-bold font-mono text-ink">
                                 {formatCurrency(e.amount)}
                               </td>
                             </tr>
@@ -1085,38 +1058,38 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                 )}
 
                 {/* 4. الملخص المالي: السواق ليه إيه وعليه إيه */}
-                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
-                  <h3 className="font-bold text-sm text-slate-900 border-b border-slate-100 pb-2">
+                <div className="bg-surface rounded-xl border border-line p-5 shadow-card space-y-4">
+                  <h3 className="font-bold text-sm text-ink border-b border-line pb-2">
                    حساب السائق
                   </h3>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                      <span className="text-2xs font-bold text-slate-500 block whitespace-nowrap">قبض السائق</span>
-                      <span className="text-sm sm:text-base font-bold font-mono text-slate-900 mt-1 block">
+                    <div className="bg-canvas p-3 rounded-xl border border-line/80">
+                      <span className="text-2xs font-bold text-muted block whitespace-nowrap">قبض السائق</span>
+                      <span className="text-sm sm:text-base font-bold font-mono text-ink mt-1 block">
                         {formatCurrency(selectedDriverSummary.totalOpsDriverPay)}
                       </span>
                     </div>
 
-                    <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                      <span className="text-2xs font-bold text-slate-500 block whitespace-nowrap">مصاريف السائق</span>
-                      <span className="text-sm sm:text-base font-bold font-mono text-slate-900 mt-1 block">
+                    <div className="bg-canvas p-3 rounded-xl border border-line/80">
+                      <span className="text-2xs font-bold text-muted block whitespace-nowrap">مصاريف السائق</span>
+                      <span className="text-sm sm:text-base font-bold font-mono text-ink mt-1 block">
                         {formatCurrency(selectedDriverSummary.totalExpensesOwed)}
                       </span>
                     </div>
 
-                    <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                      <span className="text-2xs font-bold text-slate-500 block whitespace-nowrap">السلف المسلمة له</span>
-                      <span className="text-sm sm:text-base font-bold font-mono text-slate-900 mt-1 block">
+                    <div className="bg-canvas p-3 rounded-xl border border-line/80">
+                      <span className="text-2xs font-bold text-muted block whitespace-nowrap">السلف المسلمة له</span>
+                      <span className="text-sm sm:text-base font-bold font-mono text-ink mt-1 block">
                         {formatCurrency(selectedDriverSummary.totalPaymentsReceived)}
                       </span>
                     </div>
                   </div>
 
                   {/* صافي المستحق: له أم عليه */}
-                  <div className="bg-slate-900 text-white rounded-xl p-4 flex flex-wrap items-center justify-between gap-4 mt-2">
+                  <div className="bg-brand-800 text-white rounded-xl p-4 flex flex-wrap items-center justify-between gap-4 mt-2">
                     <div>
-                      <span className="text-xs text-slate-400 block font-medium"> الحساب</span>
+                      <span className="text-xs text-faint block font-medium"> الحساب</span>
                       <span className="text-base sm:text-lg font-bold text-white mt-0.5 block">
                         {selectedDriverSummary.netBalance > 0
                           ? 'الصافي للسائق'
@@ -1127,11 +1100,11 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
                     </div>
 
                     <div className="text-left font-mono">
-                      <span className="text-xs text-slate-400 block font-medium">المبلغ النهائي</span>
+                      <span className="text-xs text-faint block font-medium">المبلغ النهائي</span>
                       <span
                         className={`text-lg sm:text-xl font-bold mt-0.5 block ${
                           selectedDriverSummary.netBalance > 0
-                            ? 'text-slate-400'
+                            ? 'text-faint'
                             : selectedDriverSummary.netBalance < 0
                             ? 'text-rose-400'
                             : 'text-slate-100'
@@ -1152,23 +1125,13 @@ export default function ManagerDashboardView({ onLogout }: ManagerDashboardViewP
         {/* ========================================================================= */}
         {activeTab === 'wallet' && (
           <div className="space-y-4">
-            <div className="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs flex items-center justify-start gap-3">
-              <button
-                type="button"
-                onClick={() => setActiveTab('home')}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition cursor-pointer"
-              >
-                <ArrowRight className="w-4 h-4" />
-                <span>الرئيسية</span>
-              </button>
-            </div>
-
-            <div className="bg-white rounded-2xl border border-slate-200 p-3 sm:p-5 shadow-2xs">
+            <div className="bg-surface rounded-xl border border-line p-3 sm:p-5 shadow-card">
               <WalletView readOnly={true} />
             </div>
           </div>
         )}
-      </main>
+        </>
+      )}
     </div>
   );
 }

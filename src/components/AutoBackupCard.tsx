@@ -82,11 +82,11 @@ export default function AutoBackupCard() {
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6">
+    <div className="bg-white rounded-xl border border-line/80 shadow-card p-5 sm:p-6">
       <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 pb-4 border-b border-slate-100">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900">النسخة اليومية التلقائية</h2>
+            <h2 className="text-base sm:text-lg font-bold text-ink">النسخة اليومية التلقائية</h2>
           </div>
         </div>
         <div className="shrink-0 text-xs font-bold text-slate-500">
@@ -98,8 +98,8 @@ export default function AutoBackupCard() {
         <div
           className={`mt-4 rounded-xl border p-3 text-xs font-semibold leading-relaxed flex items-start gap-2 ${
             message.kind === 'ok'
-              ? 'border-slate-200 bg-slate-50 text-slate-800'
-              : 'border-slate-100 bg-slate-50/70 text-rose-900'
+              ? 'border-line bg-canvas text-slate-800'
+              : 'border-slate-100 bg-canvas/70 text-rose-900'
           }`}
         >
           {message.kind === 'ok' ? (
@@ -140,7 +140,7 @@ export default function AutoBackupCard() {
                       type="button"
                       onClick={() => void handleDownload(item.date)}
                       disabled={busyDate === item.date}
-                      className="px-2.5 py-1.5 text-[11px] font-bold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition cursor-pointer disabled:opacity-60 flex items-center gap-1"
+                      className="px-2.5 py-1.5 text-[11px] font-bold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-canvas transition cursor-pointer disabled:opacity-60 flex items-center gap-1"
                     >
                       <Download className="w-3 h-3" />
                       <span>تنزيل</span>
@@ -157,14 +157,14 @@ export default function AutoBackupCard() {
                             type="button"
                             onClick={() => void handleRestore(item.date)}
                             disabled={busyDate === item.date}
-                            className="px-2.5 py-1.5 text-[11px] font-bold text-white bg-slate-800 rounded-xl hover:bg-slate-900 transition cursor-pointer disabled:opacity-60"
+                            className="px-2.5 py-1.5 text-[11px] font-bold text-white bg-slate-800 rounded-xl hover:bg-brand-800 transition cursor-pointer disabled:opacity-60"
                           >
                             {busyDate === item.date ? 'بيرجّع…' : 'أيوة رجّعها'}
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDate(null)}
-                            className="px-2.5 py-1.5 text-[11px] font-bold text-slate-600 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition cursor-pointer"
+                            className="px-2.5 py-1.5 text-[11px] font-bold text-slate-600 bg-white border border-slate-300 rounded-xl hover:bg-canvas transition cursor-pointer"
                           >
                             إلغاء
                           </button>
@@ -177,7 +177,7 @@ export default function AutoBackupCard() {
                           setConfirmDate(item.date);
                           setMessage(null);
                         }}
-                        className="px-2.5 py-1.5 text-[11px] font-bold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition cursor-pointer flex items-center gap-1"
+                        className="px-2.5 py-1.5 text-[11px] font-bold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-canvas transition cursor-pointer flex items-center gap-1"
                       >
                         <RotateCcw className="w-3 h-3" />
                         <span>استرجاع</span>

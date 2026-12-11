@@ -763,9 +763,9 @@ export default function UniversitiesView() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto select-none" dir="rtl">
       {/* Top Professional Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-line">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-xl font-bold text-ink sm:text-2xl">
             {currentVehicleObj
               ? `تشغيل مارسيليا | ${currentVehicleObj.name}${currentVehicleObj.plate_number ? ` ` : ''}`
               : 'تشغيل مارسيليا'}
@@ -778,7 +778,7 @@ export default function UniversitiesView() {
             type="button"
             onClick={handleExportPdf}
             disabled={isExportingPdf || filteredOperations.length === 0}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 py-2 bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold rounded-xl transition cursor-pointer disabled:opacity-50"
             title="طباعة كشف التشغيل"
           >
             <Printer className="w-4 h-4" />
@@ -788,13 +788,13 @@ export default function UniversitiesView() {
       </div>
 
       {tableNotice && (
-        <div className="p-3 bg-slate-50 border border-slate-200 text-slate-800 text-xs font-bold rounded-xl flex items-center gap-2 no-print">
+        <div className="p-3 bg-canvas border border-line text-slate-800 text-xs font-bold rounded-xl flex items-center gap-2 no-print">
           <span>{tableNotice}</span>
         </div>
       )}
 
       {/* Vehicle Selector Tabs & Filters */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-3 no-print">
+      <div className="bg-white p-4 rounded-xl border border-line shadow-card space-y-3 no-print">
         {/* Vehicles Quick Selector */}
         <div>
           <div className="flex items-center justify-between mb-2">
@@ -807,8 +807,8 @@ export default function UniversitiesView() {
               onClick={() => setFilterVehicleId('all')}
               className={`px-3 py-1.5 rounded-md font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 border ${
                 filterVehicleId === 'all'
-                  ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
-                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900'
+                  ? 'bg-brand-800 text-white border-brand-700 shadow-card'
+                  : 'bg-canvas text-slate-600 border-line hover:bg-slate-100 hover:text-ink'
               }`}
             >
               <span>جميع السيارات</span>
@@ -828,14 +828,14 @@ export default function UniversitiesView() {
                   title="تشغيلات محفوظة بدون سائق — حدد السائق قبل تسوية حسابه"
                   className={`px-3 py-1.5 rounded-md font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 border ${
                     showUnassignedOnly
-                      ? 'bg-slate-900 text-white border-slate-300 shadow-2xs'
-                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      ? 'bg-brand-800 text-white border-slate-300 shadow-card'
+                      : 'bg-white text-slate-600 border-line hover:bg-canvas'
                   }`}
                 >
                   <span>غير معيّن</span>
                   <span
                     className={`text-[11px] px-1.5 py-0.2 rounded font-mono ${
-                      showUnassignedOnly ? 'bg-slate-900 text-white' : 'bg-slate-900 text-slate-300'
+                      showUnassignedOnly ? 'bg-brand-800 text-white' : 'bg-brand-800 text-slate-300'
                     }`}
                   >
                     {unassignedCount}
@@ -852,8 +852,8 @@ export default function UniversitiesView() {
                   onClick={() => setFilterVehicleId(v.id)}
                   className={`px-3 py-1.5 rounded-md font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 border ${
                     isSelected
-                      ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
-                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900'
+                      ? 'bg-brand-800 text-white border-brand-700 shadow-card'
+                      : 'bg-canvas text-slate-600 border-line hover:bg-slate-100 hover:text-ink'
                   }`}
                 >
                   <span>{v.name}</span>
@@ -870,14 +870,14 @@ export default function UniversitiesView() {
         <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs">
           <div className="flex flex-wrap items-center gap-2">
             {/* Quick Presets */}
-            <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-xl border border-slate-200">
+            <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-xl border border-line">
               <button
                 type="button"
                 onClick={() => applyDatePreset('all')}
                 className={`px-2.5 py-1 rounded-md font-bold text-2xs transition cursor-pointer ${
                   activeDatePreset === 'all' && !startDate && !endDate
-                    ? 'bg-slate-900 text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-brand-800 text-white shadow-card'
+                    : 'text-slate-600 hover:text-ink'
                 }`}
               >
                 الكل
@@ -887,8 +887,8 @@ export default function UniversitiesView() {
                 onClick={() => applyDatePreset('current_month')}
                 className={`px-2.5 py-1 rounded-md font-bold text-2xs transition cursor-pointer ${
                   activeDatePreset === 'current_month'
-                    ? 'bg-slate-900 text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-brand-800 text-white shadow-card'
+                    : 'text-slate-600 hover:text-ink'
                 }`}
               >
                 الشهر الحالي
@@ -898,8 +898,8 @@ export default function UniversitiesView() {
                 onClick={() => applyDatePreset('current_week')}
                 className={`px-2.5 py-1 rounded-md font-bold text-2xs transition cursor-pointer ${
                   activeDatePreset === 'current_week'
-                    ? 'bg-slate-900 text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-brand-800 text-white shadow-card'
+                    : 'text-slate-600 hover:text-ink'
                 }`}
               >
                 الأسبوع الحالي
@@ -909,8 +909,8 @@ export default function UniversitiesView() {
                 onClick={() => applyDatePreset('last_30_days')}
                 className={`px-2.5 py-1 rounded-md font-bold text-2xs transition cursor-pointer ${
                   activeDatePreset === 'last_30_days'
-                    ? 'bg-slate-900 text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-brand-800 text-white shadow-card'
+                    : 'text-slate-600 hover:text-ink'
                 }`}
               >
                 آخر 30 يوم
@@ -928,7 +928,7 @@ export default function UniversitiesView() {
                 setActiveDatePreset('all');
                 setCurrentPage(1);
               }}
-              className="px-2.5 py-1 border border-slate-200 rounded-md bg-slate-50 outline-none focus:border-slate-300 focus:bg-white text-xs font-mono"
+              className="px-2.5 py-1 border border-line rounded-md bg-canvas outline-none focus:border-slate-300 focus:bg-white text-xs font-mono"
             />
             <span className="text-slate-500 font-medium">إلى:</span>
             <input
@@ -939,7 +939,7 @@ export default function UniversitiesView() {
                 setActiveDatePreset('all');
                 setCurrentPage(1);
               }}
-              className="px-2.5 py-1 border border-slate-200 rounded-md bg-slate-50 outline-none focus:border-slate-300 focus:bg-white text-xs font-mono"
+              className="px-2.5 py-1 border border-line rounded-md bg-canvas outline-none focus:border-slate-300 focus:bg-white text-xs font-mono"
             />
             {(startDate || endDate || searchTerm) && (
               <button
@@ -966,30 +966,30 @@ export default function UniversitiesView() {
                 setSearchTerm(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full px-3 py-1 border border-slate-200 rounded-md bg-slate-50 text-xs outline-none focus:border-slate-300 focus:bg-white"
+              className="w-full px-3 py-1 border border-line rounded-md bg-canvas text-xs outline-none focus:border-slate-300 focus:bg-white"
             />
           </div>
         </div>
       </div>
 
       {/* Main Operations Table */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-        <div className="p-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs no-print">
+      <div className="bg-white rounded-xl border border-line overflow-hidden shadow-card">
+        <div className="p-3.5 bg-canvas border-b border-line flex flex-wrap items-center justify-between gap-3 text-xs no-print">
           <div className="flex items-center gap-2">
             {/* <span className="font-bold text-slate-700">كشف تشغيل:</span> */}
-            <span className="font-black text-slate-900">
+            <span className="font-bold text-ink">
               {currentVehicleObj ? currentVehicleObj.name : 'جميع السيارات'}
             </span>
             <span className="text-slate-400 font-mono text-[11px]">({filteredOperations.length} سطر)</span>
             <button
               onClick={handleStartInlineAdd}
-              className="w-7 h-7 flex items-center justify-center rounded-md bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white text-base font-bold leading-none transition cursor-pointer ml-1 shadow-2xs"
+              className="w-7 h-7 flex items-center justify-center rounded-md bg-brand-700 hover:bg-brand-800 active:bg-slate-950 text-white text-base font-bold leading-none transition cursor-pointer ml-1 shadow-card"
               title="تسجيل تشغيلة جديدة (اختصار: Enter)"
               aria-label="إضافة تشغيلة"
             >
               +
             </button>
-            <span className="text-[11px] text-slate-500 font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200 hidden sm:inline-block shadow-2xs" title="اضغط Enter في أي وقت لإضافة تشغيلة بنفس بيانات السطر السابق">
+            <span className="text-[11px] text-slate-500 font-mono bg-white px-1.5 py-0.5 rounded border border-line hidden sm:inline-block shadow-card" title="اضغط Enter في أي وقت لإضافة تشغيلة بنفس بيانات السطر السابق">
               Enter ↵
             </span>
           </div>
@@ -998,20 +998,20 @@ export default function UniversitiesView() {
               <button
                 type="button"
                 onClick={() => setShowPricing(true)}
-                className="inline-flex items-center gap-2 bg-white px-2.5 py-1 rounded-md border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                className="inline-flex items-center gap-2 bg-white px-2.5 py-1 rounded-md border border-line text-xs font-bold text-slate-700 hover:bg-canvas transition cursor-pointer"
                 title="تعديل أسعار السولار والدخان والزيوت"
               >
                 <span className="text-slate-500 font-semibold">الأسعار:</span>
-                <span className="font-mono text-slate-900">{fuelPricePerLiter} + {smokePricePerLiter} = {effectiveFuelPriceWithSmoke.toFixed(2)} ج.م/ل</span>
+                <span className="font-mono text-ink">{fuelPricePerLiter} + {smokePricePerLiter} = {effectiveFuelPriceWithSmoke.toFixed(2)} ج.م/ل</span>
                 <span className="text-slate-300">|</span>
                 <span className="font-mono text-slate-700">جركن {oilPriceLargeCan}/{oilPriceSmallCan}</span>
-                <span className="text-slate-900 underline underline-offset-2">تعديل</span>
+                <span className="text-ink underline underline-offset-2">تعديل</span>
               </button>
             )}
           <div className="flex flex-wrap items-center gap-2">
             {showPricing && (<>
             {/* سعر لتر السولار */}
-            <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-md border border-slate-200 text-xs shadow-2xs">
+            <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-md border border-line text-xs shadow-card">
               <span className="font-semibold text-slate-600">لتر السولار:</span>
               <div className="flex items-center gap-1">
                 <input
@@ -1022,14 +1022,14 @@ export default function UniversitiesView() {
                     const val = Number(e.target.value) || 0;
                     saveSystemPricing({ fuelPricePerLiter: val });
                   }}
-                  className="w-16 px-1.5 py-0.5 bg-slate-50 border border-slate-300 rounded text-center font-mono font-bold text-slate-900 outline-none focus:border-slate-300 focus:bg-white text-xs"
+                  className="w-16 px-1.5 py-0.5 bg-canvas border border-slate-300 rounded text-center font-mono font-bold text-ink outline-none focus:border-slate-300 focus:bg-white text-xs"
                 />
                 <span className="text-slate-500 text-[11px] font-bold">ج.م</span>
               </div>
             </div>
 
             {/* دخان لكل لتر */}
-            <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-md border border-slate-200 text-xs shadow-2xs">
+            <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-md border border-line text-xs shadow-card">
               <span className="font-semibold text-slate-600">دخان:</span>
               <div className="flex items-center gap-1">
                 <input
@@ -1040,22 +1040,22 @@ export default function UniversitiesView() {
                     const val = Number(e.target.value) || 0;
                     saveSystemPricing({ smokePricePerLiter: val });
                   }}
-                  className="w-14 px-1.5 py-0.5 bg-slate-50 border border-slate-300 rounded text-center font-mono font-bold text-slate-900 outline-none focus:border-slate-300 focus:bg-white text-xs"
+                  className="w-14 px-1.5 py-0.5 bg-canvas border border-slate-300 rounded text-center font-mono font-bold text-ink outline-none focus:border-slate-300 focus:bg-white text-xs"
                 />
                 <span className="text-slate-500 text-[11px] font-bold">ج.م/ل</span>
               </div>
             </div>
 
             {/* السعر بالدخان */}
-            <div className="flex items-center gap-1.5 bg-slate-100 px-2 py-1 rounded-md border border-slate-200 text-xs">
+            <div className="flex items-center gap-1.5 bg-slate-100 px-2 py-1 rounded-md border border-line text-xs">
               <span className="font-bold text-slate-700 text-[11px]">بالدخان:</span>
-              <span className="font-mono font-black text-slate-900 text-xs">
+              <span className="font-mono font-bold text-ink text-xs">
                 {effectiveFuelPriceWithSmoke.toFixed(2)}
               </span>
             </div>
 
             {/* سعر جركن الزيت الكبير */}
-            <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-md border border-slate-200 text-xs shadow-2xs">
+            <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-md border border-line text-xs shadow-card">
               <span className="font-semibold text-slate-600">جركن كبير:</span>
               <div className="flex items-center gap-1">
                 <input
@@ -1066,14 +1066,14 @@ export default function UniversitiesView() {
                     const val = Number(e.target.value) || 0;
                     saveSystemPricing({ oilPriceLargeCan: val });
                   }}
-                  className="w-16 px-1.5 py-0.5 bg-slate-50 border border-slate-300 rounded text-center font-mono font-bold text-slate-900 outline-none focus:border-slate-300 focus:bg-white text-xs"
+                  className="w-16 px-1.5 py-0.5 bg-canvas border border-slate-300 rounded text-center font-mono font-bold text-ink outline-none focus:border-slate-300 focus:bg-white text-xs"
                 />
                 <span className="text-slate-500 text-[11px] font-bold">ج.م</span>
               </div>
             </div>
 
             {/* سعر جركن الزيت الصغير */}
-            <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-md border border-slate-200 text-xs shadow-2xs">
+            <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-md border border-line text-xs shadow-card">
               <span className="font-semibold text-slate-600">جركن صغير:</span>
               <div className="flex items-center gap-1">
                 <input
@@ -1084,7 +1084,7 @@ export default function UniversitiesView() {
                     const val = Number(e.target.value) || 0;
                     saveSystemPricing({ oilPriceSmallCan: val });
                   }}
-                  className="w-16 px-1.5 py-0.5 bg-slate-50 border border-slate-300 rounded text-center font-mono font-bold text-slate-900 outline-none focus:border-slate-300 focus:bg-white text-xs"
+                  className="w-16 px-1.5 py-0.5 bg-canvas border border-slate-300 rounded text-center font-mono font-bold text-ink outline-none focus:border-slate-300 focus:bg-white text-xs"
                 />
                 <span className="text-slate-500 text-[11px] font-bold">ج.م</span>
               </div>
@@ -1092,7 +1092,7 @@ export default function UniversitiesView() {
               <button
                 type="button"
                 onClick={() => setShowPricing(false)}
-                className="px-2.5 py-1 rounded-md border border-slate-200 bg-slate-100 text-xs font-bold text-slate-700 hover:bg-slate-200 transition cursor-pointer"
+                className="px-2.5 py-1 rounded-md border border-line bg-slate-100 text-xs font-bold text-slate-700 hover:bg-slate-200 transition cursor-pointer"
               >
                 إخفاء
               </button>
@@ -1101,28 +1101,28 @@ export default function UniversitiesView() {
         </div>
 
         {/* Scrollable Container with Sticky Table Header */}
-        <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-230px)] min-h-[420px] relative border-b border-slate-200">
+        <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-230px)] min-h-[420px] relative border-b border-line">
           <table className="w-full text-right border-collapse text-xs relative">
-            <thead className="sticky top-0 z-20 bg-slate-100 shadow-xs">
-              <tr className="bg-slate-50 text-slate-500 font-bold border-b-2 border-slate-300 text-[11px]">
-                <th className="sticky top-0 right-0 z-30 bg-slate-100 py-2.5 px-2.5 whitespace-nowrap border-b-2 border-slate-300 shadow-2xs">التاريخ</th>
-                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 whitespace-nowrap border-b-2 border-slate-300 shadow-2xs">اسم السائق</th>
-                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 border-b-2 border-slate-300 shadow-2xs">مكان الرحلة</th>
-                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 whitespace-nowrap border-b-2 border-slate-300 shadow-2xs">اسم السيارة</th>
-                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-center whitespace-nowrap border-b-2 border-slate-300 shadow-2xs">السولار (لتر)</th>
-                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-center whitespace-nowrap border-b-2 border-slate-300 shadow-2xs" title="الزيت بالجركن">الزيت (جركن)</th>
-                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-slate-800 whitespace-nowrap border-b-2 border-slate-300 shadow-2xs">قبض السائق</th>
-                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-slate-800 whitespace-nowrap border-b-2 border-slate-300 shadow-2xs">الكارتة</th>
-                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-slate-900 bg-slate-200 font-black whitespace-nowrap border-b-2 border-slate-300 shadow-2xs">إجمالي السائق</th>
-                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-slate-900 whitespace-nowrap border-b-2 border-slate-300 shadow-2xs">سعر التشغيلة</th>
-                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-slate-800 bg-slate-100/60 whitespace-nowrap border-b-2 border-slate-300 shadow-2xs">صافي التشغيلة</th>
-                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-center whitespace-nowrap no-print border-b-2 border-slate-300 shadow-2xs">الإجراءات</th>
+            <thead className="sticky top-0 z-20 bg-slate-100 shadow-card">
+              <tr className="bg-canvas text-slate-500 font-bold border-b-2 border-slate-300 text-[11px]">
+                <th className="sticky top-0 right-0 z-30 bg-slate-100 py-2.5 px-2.5 whitespace-nowrap border-b-2 border-slate-300 shadow-card">التاريخ</th>
+                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 whitespace-nowrap border-b-2 border-slate-300 shadow-card">اسم السائق</th>
+                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 border-b-2 border-slate-300 shadow-card">مكان الرحلة</th>
+                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 whitespace-nowrap border-b-2 border-slate-300 shadow-card">اسم السيارة</th>
+                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-center whitespace-nowrap border-b-2 border-slate-300 shadow-card">السولار (لتر)</th>
+                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-center whitespace-nowrap border-b-2 border-slate-300 shadow-card" title="الزيت بالجركن">الزيت (جركن)</th>
+                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-slate-800 whitespace-nowrap border-b-2 border-slate-300 shadow-card">قبض السائق</th>
+                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-slate-800 whitespace-nowrap border-b-2 border-slate-300 shadow-card">الكارتة</th>
+                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-ink bg-slate-200 font-bold whitespace-nowrap border-b-2 border-slate-300 shadow-card">إجمالي السائق</th>
+                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-ink whitespace-nowrap border-b-2 border-slate-300 shadow-card">سعر التشغيلة</th>
+                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-slate-800 bg-slate-100/60 whitespace-nowrap border-b-2 border-slate-300 shadow-card">صافي التشغيلة</th>
+                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-center whitespace-nowrap no-print border-b-2 border-slate-300 shadow-card">الإجراءات</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium">
               {/* INLINE ADD ROW (Direct input in the table as requested) */}
               {isInlineAdding && (
-                <tr className="bg-slate-50 border-2 border-slate-300 shadow-2xs">
+                <tr className="bg-canvas border-2 border-slate-300 shadow-card">
                   {/* Date Input */}
                   <td className="py-2 px-2 whitespace-nowrap">
                     <input
@@ -1136,7 +1136,7 @@ export default function UniversitiesView() {
                           handleSaveInlineAdd();
                         }
                       }}
-                      className="w-full px-2 py-1 bg-white border border-slate-300 rounded font-mono text-xs focus:ring-1 focus:ring-slate-900 focus:border-slate-900 outline-none"
+                      className="w-full px-2 py-1 bg-white border border-slate-300 rounded font-mono text-xs focus:ring-1 focus:ring-brand-600 focus:border-brand-600 outline-none"
                     />
                   </td>
 
@@ -1151,7 +1151,7 @@ export default function UniversitiesView() {
                           handleSaveInlineAdd();
                         }
                       }}
-                      className="w-full px-2 py-1 bg-white border border-slate-300 rounded text-xs font-bold text-slate-900 focus:ring-1 focus:ring-slate-900 focus:border-slate-900 outline-none"
+                      className="w-full px-2 py-1 bg-white border border-slate-300 rounded text-xs font-bold text-ink focus:ring-1 focus:ring-brand-600 focus:border-brand-600 outline-none"
                     >
                       {drivers.map((d) => (
                         <option key={d.id} value={d.id}>
@@ -1176,8 +1176,8 @@ export default function UniversitiesView() {
                       }}
                       className={`w-full px-2 py-1 bg-white border rounded text-xs focus:ring-1 outline-none font-bold transition ${
                         !isUniversityTrip(inlineDescription)
-                          ? 'text-slate-600 font-extrabold border-slate-200 bg-slate-50/70 focus:ring-rose-500'
-                          : 'text-slate-900 border-slate-300 focus:ring-slate-900 focus:border-slate-900'
+                          ? 'text-slate-600 font-bold border-line bg-canvas/70 focus:ring-rose-500'
+                          : 'text-ink border-slate-300 focus:ring-brand-600 focus:border-brand-600'
                       }`}
                     />
                   </td>
@@ -1193,7 +1193,7 @@ export default function UniversitiesView() {
                           handleSaveInlineAdd();
                         }
                       }}
-                      className="w-full px-2 py-1 bg-white border border-slate-300 rounded text-xs font-bold text-slate-800 focus:ring-1 focus:ring-slate-900 focus:border-slate-900 outline-none"
+                      className="w-full px-2 py-1 bg-white border border-slate-300 rounded text-xs font-bold text-slate-800 focus:ring-1 focus:ring-brand-600 focus:border-brand-600 outline-none"
                     >
                       {vehicles.map((v) => (
                         <option key={v.id} value={v.id}>
@@ -1217,7 +1217,7 @@ export default function UniversitiesView() {
                           handleSaveInlineAdd();
                         }
                       }}
-                      className="w-16 px-1.5 py-1 bg-white border border-slate-300 rounded text-center font-mono text-xs focus:ring-1 focus:ring-slate-900 focus:border-slate-900 outline-none"
+                      className="w-16 px-1.5 py-1 bg-white border border-slate-300 rounded text-center font-mono text-xs focus:ring-1 focus:ring-brand-600 focus:border-brand-600 outline-none"
                     />
                   </td>
 
@@ -1235,7 +1235,7 @@ export default function UniversitiesView() {
                             handleSaveInlineAdd();
                           }
                         }}
-                        className="w-16 px-1.5 py-1 bg-white border border-slate-300 rounded text-center text-xs font-bold text-slate-900 focus:ring-1 focus:ring-slate-900 focus:border-slate-900 outline-none"
+                        className="w-16 px-1.5 py-1 bg-white border border-slate-300 rounded text-center text-xs font-bold text-ink focus:ring-1 focus:ring-brand-600 focus:border-brand-600 outline-none"
                       />
                       {inlineOilLiters.trim() !== '' && (
                         <select
@@ -1247,7 +1247,7 @@ export default function UniversitiesView() {
                               handleSaveInlineAdd();
                             }
                           }}
-                          className="text-[11px] py-0.5 px-1 bg-slate-100 border border-slate-300 rounded text-slate-800 font-bold focus:ring-1 focus:ring-slate-900 outline-none cursor-pointer"
+                          className="text-[11px] py-0.5 px-1 bg-slate-100 border border-slate-300 rounded text-slate-800 font-bold focus:ring-1 focus:ring-brand-600 outline-none cursor-pointer"
                           title="حجم جركن الزيت"
                         >
                           <option value="large">كبير</option>
@@ -1269,7 +1269,7 @@ export default function UniversitiesView() {
                           handleSaveInlineAdd();
                         }
                       }}
-                      className="w-18 px-1.5 py-1 bg-white border border-slate-300 rounded text-center font-mono font-bold text-slate-800 text-xs focus:ring-1 focus:ring-slate-900 focus:border-slate-900 outline-none"
+                      className="w-18 px-1.5 py-1 bg-white border border-slate-300 rounded text-center font-mono font-bold text-slate-800 text-xs focus:ring-1 focus:ring-brand-600 focus:border-brand-600 outline-none"
                     />
                   </td>
 
@@ -1285,12 +1285,12 @@ export default function UniversitiesView() {
                           handleSaveInlineAdd();
                         }
                       }}
-                      className="w-16 px-1.5 py-1 bg-white border border-slate-300 rounded text-center font-mono text-xs focus:ring-1 focus:ring-slate-900 focus:border-slate-900 outline-none"
+                      className="w-16 px-1.5 py-1 bg-white border border-slate-300 rounded text-center font-mono text-xs focus:ring-1 focus:ring-brand-600 focus:border-brand-600 outline-none"
                     />
                   </td>
 
                   {/* Auto calculated Driver Total */}
-                  <td className="py-2 px-2 whitespace-nowrap bg-slate-50 font-mono font-bold text-slate-950 text-center">
+                  <td className="py-2 px-2 whitespace-nowrap bg-canvas font-mono font-bold text-ink text-center">
                     {(Number(inlineDriverAmount) || 0) + (Number(inlineTollAmount) || 0) > 0
                       ? formatCurrency((Number(inlineDriverAmount) || 0) + (Number(inlineTollAmount) || 0))
                       : ''}
@@ -1308,12 +1308,12 @@ export default function UniversitiesView() {
                           handleSaveInlineAdd();
                         }
                       }}
-                      className="w-22 px-1.5 py-1 bg-white border border-slate-300 rounded text-center font-mono font-bold text-slate-900 text-xs focus:ring-1 focus:ring-slate-900 focus:border-slate-900 outline-none"
+                      className="w-22 px-1.5 py-1 bg-white border border-slate-300 rounded text-center font-mono font-bold text-ink text-xs focus:ring-1 focus:ring-brand-600 focus:border-brand-600 outline-none"
                     />
                   </td>
 
                   {/* Auto calculated Net */}
-                  <td className="py-2 px-2 whitespace-nowrap bg-slate-50 font-mono font-bold text-slate-800 text-center">
+                  <td className="py-2 px-2 whitespace-nowrap bg-canvas font-mono font-bold text-slate-800 text-center">
                     {inlineOperationAmount !== '' && Number(inlineOperationAmount) > 0
                       ? formatCurrency(
                           Number(inlineOperationAmount) - ((Number(inlineDriverAmount) || 0) + (Number(inlineTollAmount) || 0))
@@ -1327,7 +1327,7 @@ export default function UniversitiesView() {
                       <button
                         type="button"
                         onClick={handleSaveInlineAdd}
-                        className="px-2 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded text-xs font-bold cursor-pointer transition shadow-2xs"
+                        className="px-2 py-1 bg-brand-700 hover:bg-brand-800 text-white rounded text-xs font-bold cursor-pointer transition shadow-card"
                         title="حفظ السطر في الجدول (Enter)"
                       >
                         حفظ
@@ -1421,7 +1421,7 @@ export default function UniversitiesView() {
                     <tbody key={op.id} className="contents">
                       {isEditing ? (
                         /* INLINE EDIT ROW */
-                        <tr className="bg-slate-50/70 border-2 border-slate-300">
+                        <tr className="bg-canvas/70 border-2 border-slate-300">
                           {/* Date */}
                           <td className="py-2 px-2 whitespace-nowrap">
                             <input
@@ -1443,7 +1443,7 @@ export default function UniversitiesView() {
                                   handleSaveInlineEdit(op.id);
                                 }
                               }}
-                              className="w-full px-2 py-1 bg-white border border-slate-300 rounded text-xs font-bold text-slate-900 focus:ring-1 focus:ring-slate-300 outline-none"
+                              className="w-full px-2 py-1 bg-white border border-slate-300 rounded text-xs font-bold text-ink focus:ring-1 focus:ring-slate-300 outline-none"
                             >
                               {drivers.map((d) => (
                                 <option key={d.id} value={d.id}>
@@ -1468,8 +1468,8 @@ export default function UniversitiesView() {
                               }}
                               className={`w-full px-2 py-1 bg-white border rounded text-xs focus:ring-1 outline-none font-bold transition ${
                                 !isUniversityTrip(editDescription)
-                                  ? 'text-slate-600 font-extrabold border-slate-200 bg-slate-50/70 focus:ring-rose-500'
-                                  : 'text-slate-900 border-slate-300 focus:ring-slate-300'
+                                  ? 'text-slate-600 font-bold border-line bg-canvas/70 focus:ring-rose-500'
+                                  : 'text-ink border-slate-300 focus:ring-slate-300'
                               }`}
                             />
                           </td>
@@ -1539,7 +1539,7 @@ export default function UniversitiesView() {
                                       handleSaveInlineEdit(op.id);
                                     }
                                   }}
-                                  className="text-[11px] py-0.5 px-1 bg-slate-100 border border-slate-300 rounded text-slate-800 font-bold focus:ring-1 focus:ring-slate-900 outline-none cursor-pointer"
+                                  className="text-[11px] py-0.5 px-1 bg-slate-100 border border-slate-300 rounded text-slate-800 font-bold focus:ring-1 focus:ring-brand-600 outline-none cursor-pointer"
                                   title="حجم جركن الزيت"
                                 >
                                   <option value="large">كبير</option>
@@ -1582,7 +1582,7 @@ export default function UniversitiesView() {
                           </td>
 
                           {/* Auto Driver Total */}
-                          <td className="py-2 px-2 whitespace-nowrap bg-slate-50 font-mono font-bold text-slate-950 text-center">
+                          <td className="py-2 px-2 whitespace-nowrap bg-canvas font-mono font-bold text-ink text-center">
                             {(Number(editDriverAmount) || 0) + (Number(editTollAmount) || 0) > 0
                               ? formatCurrency((Number(editDriverAmount) || 0) + (Number(editTollAmount) || 0))
                               : ''}
@@ -1600,12 +1600,12 @@ export default function UniversitiesView() {
                                   handleSaveInlineEdit(op.id);
                                 }
                               }}
-                              className="w-22 px-1.5 py-1 bg-white border border-slate-300 rounded text-center font-mono font-bold text-slate-900 text-xs focus:ring-1 focus:ring-slate-300 outline-none"
+                              className="w-22 px-1.5 py-1 bg-white border border-slate-300 rounded text-center font-mono font-bold text-ink text-xs focus:ring-1 focus:ring-slate-300 outline-none"
                             />
                           </td>
 
                           {/* Auto Net */}
-                          <td className="py-2 px-2 whitespace-nowrap bg-slate-50 font-mono font-bold text-slate-800 text-center">
+                          <td className="py-2 px-2 whitespace-nowrap bg-canvas font-mono font-bold text-slate-800 text-center">
                             {editOperationAmount !== '' && Number(editOperationAmount) > 0
                               ? formatCurrency(
                                   Number(editOperationAmount) - ((Number(editDriverAmount) || 0) + (Number(editTollAmount) || 0))
@@ -1619,7 +1619,7 @@ export default function UniversitiesView() {
                               <button
                                 type="button"
                                 onClick={() => handleSaveInlineEdit(op.id)}
-                                className="px-2 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded text-xs font-bold cursor-pointer transition shadow-2xs"
+                                className="px-2 py-1 bg-brand-700 hover:bg-brand-800 text-white rounded text-xs font-bold cursor-pointer transition shadow-card"
                                 title="حفظ التعديل"
                               >
                                 حفظ
@@ -1640,8 +1640,8 @@ export default function UniversitiesView() {
                         <tr
                           className={
                             isMaintRow
-                              ? 'bg-slate-50/25 hover:bg-slate-50/45 transition'
-                              : 'hover:bg-slate-50/80 transition'
+                              ? 'bg-canvas/25 hover:bg-canvas/45 transition'
+                              : 'hover:bg-canvas/80 transition'
                           }
                         >
                           {/* Date + Day */}
@@ -1659,14 +1659,14 @@ export default function UniversitiesView() {
 
                           {/* Driver Name */}
                           <td
-                            className="py-2.5 px-2.5 font-bold text-slate-900 whitespace-nowrap"
+                            className="py-2.5 px-2.5 font-bold text-ink whitespace-nowrap"
                             style={maintStrikeStyle}
                           >
                             {driver?.name ? (
                               <span>{driver.name}</span>
                             ) : (
                               <span
-                                className="inline-flex items-center rounded-md bg-slate-100 text-slate-700 border border-slate-200 px-1.5 py-0.5 text-[11px] font-bold"
+                                className="inline-flex items-center rounded-md bg-slate-100 text-slate-700 border border-line px-1.5 py-0.5 text-[11px] font-bold"
                                 title="التشغيلة محفوظة بدون سائق — لا تدخل في حساب أي سائق حتى تحدد السائق"
                               >
                                 غير معيّن
@@ -1715,7 +1715,7 @@ export default function UniversitiesView() {
 
                           {/* Fuel (Solar) */}
                           <td
-                            className="py-2.5 px-2.5 text-center font-mono whitespace-nowrap bg-slate-50/30"
+                            className="py-2.5 px-2.5 text-center font-mono whitespace-nowrap bg-canvas/30"
                             style={maintStrikeStyle}
                           >
                             {op.fuel_liters !== undefined && op.fuel_liters !== null && Number(op.fuel_liters) > 0 ? (
@@ -1739,7 +1739,7 @@ export default function UniversitiesView() {
                               const isSmall = op.oil_size === 'small' || String(op.oil_liters || '').includes('صغير');
                               if (j > 0) {
                                 return (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold border bg-slate-100 text-slate-800 border-slate-200">
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold border bg-slate-100 text-slate-800 border-line">
                                     <span>{j}</span>
                                     <span className="text-[11px] font-semibold">{isSmall ? 'جركن صغير' : 'جركن'}</span>
                                   </span>
@@ -1758,7 +1758,7 @@ export default function UniversitiesView() {
 
                           {/* Driver Pay */}
                           <td
-                            className="py-2.5 px-2.5 font-mono font-bold text-slate-900 whitespace-nowrap"
+                            className="py-2.5 px-2.5 font-mono font-bold text-ink whitespace-nowrap"
                             style={maintStrikeStyle}
                           >
                             {Number(op.driver_amount) > 0 ? formatCurrency(op.driver_amount) : ''}
@@ -1774,7 +1774,7 @@ export default function UniversitiesView() {
 
                           {/* Driver Total (Pay + Toll) */}
                           <td
-                            className="py-2.5 px-2.5 font-mono font-black text-slate-800 bg-slate-50/50 whitespace-nowrap"
+                            className="py-2.5 px-2.5 font-mono font-bold text-slate-800 bg-canvas/50 whitespace-nowrap"
                             style={maintStrikeStyle}
                           >
                             {(Number(op.driver_amount) || 0) + (Number(op.toll_amount) || 0) > 0
@@ -1784,7 +1784,7 @@ export default function UniversitiesView() {
 
                           {/* Operation Amount */}
                           <td
-                            className="py-2.5 px-2.5 font-mono font-black text-slate-900 whitespace-nowrap bg-slate-50/20"
+                            className="py-2.5 px-2.5 font-mono font-bold text-ink whitespace-nowrap bg-canvas/20"
                             style={maintStrikeStyle}
                           >
                             {hasOp ? (
@@ -1798,7 +1798,7 @@ export default function UniversitiesView() {
 
                           {/* Net Operation */}
                           <td
-                            className={`py-2.5 px-2.5 font-mono font-black whitespace-nowrap bg-slate-50/20 ${
+                            className={`py-2.5 px-2.5 font-mono font-bold whitespace-nowrap bg-canvas/20 ${
                               !hasOp ? 'text-slate-400 font-normal' : isNegativeNet ? 'text-slate-600' : 'text-slate-800'
                             }`}
                             style={maintStrikeStyle}
@@ -1817,7 +1817,7 @@ export default function UniversitiesView() {
                             <div className="inline-flex items-center gap-1">
                               <button
                                 onClick={() => handleStartInlineEdit(op)}
-                                className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-700 hover:bg-slate-50 rounded transition cursor-pointer"
+                                className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-700 hover:bg-canvas rounded transition cursor-pointer"
                                 title="تعديل مباشر في السطر"
                               >
                                 تعديل
@@ -1836,56 +1836,56 @@ export default function UniversitiesView() {
 
                       {/* Weekly Settlement Summary Row (سطر التصفية الأسبوعية) */}
                       {showWeeklySettlement && weekOpsSummary && (
-                        <tr className="bg-slate-50/90 font-bold border-y-2 border-slate-300 text-slate-900 text-xs shadow-2xs">
+                        <tr className="bg-canvas/90 font-bold border-y-2 border-slate-300 text-ink text-xs shadow-card">
                           {/* Title / Description: colSpan={4} */}
                           <td colSpan={4} className="py-2.5 px-3 whitespace-nowrap bg-slate-100/70 border-r-4 border-slate-300">
                             <div className="flex items-center gap-2">
-                              <span className="inline-block px-1.5 py-0.5 bg-slate-900 text-white text-[11px] font-black rounded">
+                              <span className="inline-block px-1.5 py-0.5 bg-brand-800 text-white text-[11px] font-bold rounded">
                                 تصفية أسبوعية
                               </span>
-                              <span className="font-extrabold text-slate-900">
+                              <span className="font-bold text-ink">
                                 تصفية الأسبوع ({formatArabicDate(weekOpsSummary.startDate)} إلى {formatArabicDate(currentWeekThu)})
                               </span>
                             </div>
                           </td>
 
                           {/* السولار */}
-                          <td className="py-2.5 px-2 text-center font-mono font-bold text-slate-900 bg-slate-50">
+                          <td className="py-2.5 px-2 text-center font-mono font-bold text-ink bg-canvas">
                             {weekOpsSummary.fuel > 0 ? `${weekOpsSummary.fuel} لتر` : '—'}
                           </td>
 
                           {/* الزيت */}
-                          <td className="py-2.5 px-2 text-center font-mono font-bold text-slate-900 bg-slate-50">
+                          <td className="py-2.5 px-2 text-center font-mono font-bold text-ink bg-canvas">
                             {weekOpsSummary.oil > 0 ? `${weekOpsSummary.oil} جركن` : '—'}
                           </td>
 
                           {/* قبض السائق */}
-                          <td className="py-2.5 px-2 font-mono font-bold text-slate-900 bg-slate-50">
+                          <td className="py-2.5 px-2 font-mono font-bold text-ink bg-canvas">
                             {weekOpsSummary.driverPay > 0 ? formatCurrency(weekOpsSummary.driverPay) : '—'}
                           </td>
 
                           {/* الكارتة */}
-                          <td className="py-2.5 px-2 font-mono font-bold text-slate-700 bg-slate-50">
+                          <td className="py-2.5 px-2 font-mono font-bold text-slate-700 bg-canvas">
                             {weekOpsSummary.toll > 0 ? formatCurrency(weekOpsSummary.toll) : '—'}
                           </td>
 
                           {/* إجمالي السائق */}
-                          <td className="py-2.5 px-2 font-mono font-black text-slate-800 bg-slate-100/70">
+                          <td className="py-2.5 px-2 font-mono font-bold text-slate-800 bg-slate-100/70">
                             {formatCurrency(weekOpsSummary.driverTotal)}
                           </td>
 
                           {/* سعر التشغيلة */}
-                          <td className="py-2.5 px-2 font-mono font-black text-slate-900 bg-slate-100/60">
+                          <td className="py-2.5 px-2 font-mono font-bold text-ink bg-slate-100/60">
                             {weekOpsSummary.opAmount > 0 ? formatCurrency(weekOpsSummary.opAmount) : '—'}
                           </td>
 
                           {/* صافي التشغيلة */}
-                          <td className={`py-2.5 px-2 font-mono font-black bg-slate-100/70 ${weekOpsSummary.netAmount < 0 ? 'text-slate-600' : 'text-slate-800'}`}>
+                          <td className={`py-2.5 px-2 font-mono font-bold bg-slate-100/70 ${weekOpsSummary.netAmount < 0 ? 'text-slate-600' : 'text-slate-800'}`}>
                             {formatCurrency(weekOpsSummary.netAmount)}
                           </td>
 
                           {/* الإجراءات */}
-                          <td className="py-2.5 px-2 text-center no-print bg-slate-50"></td>
+                          <td className="py-2.5 px-2 text-center no-print bg-canvas"></td>
                         </tr>
                       )}
                     </tbody>
@@ -1897,7 +1897,7 @@ export default function UniversitiesView() {
                   <td colSpan={12} className="py-3 text-center">
                     <button
                       onClick={() => setAllRowsLimit((n) => n + 200)}
-                      className="px-4 py-1.5 rounded-md bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
+                      className="px-4 py-1.5 rounded-md bg-brand-800 text-white text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
                     >
                       عرض 200 تشغيلة أخرى (متبقي {filteredOperations.length - allRowsLimit})
                     </button>
@@ -1906,13 +1906,13 @@ export default function UniversitiesView() {
               )}
             </tbody>
             {filteredOperations.length > 0 && (
-              <tfoot className="sticky bottom-0 z-20 shadow-xs bg-slate-100">
-                <tr className="bg-slate-100 font-black border-t-2 border-slate-300 text-slate-900 text-xs sm:text-sm">
+              <tfoot className="sticky bottom-0 z-20 shadow-card bg-slate-100">
+                <tr className="bg-slate-100 font-bold border-t-2 border-slate-300 text-ink text-xs sm:text-sm">
                   <td colSpan={4} className="py-3 px-3">
                     الإجمالي 
                   </td>
                   <td className="py-3 px-3 text-center font-mono whitespace-nowrap bg-slate-200/70">
-                    <div className="font-black text-slate-900">{totalFuelLiters} لتر</div>
+                    <div className="font-bold text-ink">{totalFuelLiters} لتر</div>
                     {totalFuelLiters > 0 && (
                       <div className="text-[11px] text-slate-800 font-bold" title={`بسعر ${effectiveFuelPriceWithSmoke.toFixed(2)} ج.م شامل الدخان`}>
                         ({formatCurrency(totalSolarCost)})
@@ -1925,24 +1925,24 @@ export default function UniversitiesView() {
                     )}
                   </td>
                   <td className="py-3 px-3 text-center font-mono whitespace-nowrap bg-slate-200/50">
-                    <div className="font-black text-slate-900 inline-flex items-center justify-center gap-1">
+                    <div className="font-bold text-ink inline-flex items-center justify-center gap-1">
                       <span>{totalOilJerricans > 0 ? totalOilJerricans : 0}</span>
                       <span className="text-xs font-bold text-slate-700">جركن</span>
                     </div>
                   </td>
-                  <td className="py-3 px-3 font-mono font-black text-slate-700">
+                  <td className="py-3 px-3 font-mono font-bold text-slate-700">
                     {formatCurrency(totalDriverAmount)}
                   </td>
-                  <td className="py-3 px-3 font-mono font-black text-slate-800">
+                  <td className="py-3 px-3 font-mono font-bold text-slate-800">
                     {formatCurrency(totalTollAmount)}
                   </td>
-                  <td className="py-3 px-3 font-mono font-black text-slate-800 bg-slate-100/60">
+                  <td className="py-3 px-3 font-mono font-bold text-slate-800 bg-slate-100/60">
                     {formatCurrency(totalAllDriverWithTolls)}
                   </td>
-                  <td className="py-3 px-3 font-mono font-black text-slate-900 bg-slate-100/40">
+                  <td className="py-3 px-3 font-mono font-bold text-ink bg-slate-100/40">
                     {formatCurrency(totalOperationAmount)}
                   </td>
-                  <td className={`py-3 px-3 font-mono font-black bg-slate-100/40 ${totalNetAmount < 0 ? 'text-slate-600' : 'text-slate-800'}`}>
+                  <td className={`py-3 px-3 font-mono font-bold bg-slate-100/40 ${totalNetAmount < 0 ? 'text-slate-600' : 'text-slate-800'}`}>
                     {formatCurrency(totalNetAmount)}
                   </td>
                   <td className="py-3 px-3 no-print"></td>
@@ -1953,14 +1953,14 @@ export default function UniversitiesView() {
         </div>
 
         {/* Pagination Toolbar */}
-        <div className="p-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs select-none no-print">
+        <div className="p-3 bg-canvas border-t border-line flex flex-wrap items-center justify-between gap-3 text-xs select-none no-print">
           <div className="flex items-center gap-1.5 text-slate-600">
             <span>عرض</span>
-            <span className="font-bold text-slate-900 font-mono">
+            <span className="font-bold text-ink font-mono">
               {filteredOperations.length === 0 ? 0 : startIndex + 1} - {endIndex}
             </span>
             <span>من إجمالي</span>
-            <span className="font-bold text-slate-900 font-mono bg-white px-2 py-0.5 rounded border border-slate-200">
+            <span className="font-bold text-ink font-mono bg-white px-2 py-0.5 rounded border border-line">
               {filteredOperations.length}
             </span>
             <span>تشغيلة</span>
@@ -1997,7 +1997,7 @@ export default function UniversitiesView() {
                   type="button"
                   onClick={() => setCurrentPage(1)}
                   disabled={currentPage <= 1}
-                  className="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-slate-700 transition cursor-pointer shadow-2xs text-xs"
+                  className="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-slate-700 transition cursor-pointer shadow-card text-xs"
                   title="الصفحة الأولى"
                 >
                   «
@@ -2006,7 +2006,7 @@ export default function UniversitiesView() {
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={currentPage <= 1}
-                  className="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-slate-700 transition cursor-pointer shadow-2xs text-xs"
+                  className="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-slate-700 transition cursor-pointer shadow-card text-xs"
                 >
                   السابق
                 </button>
@@ -2017,7 +2017,7 @@ export default function UniversitiesView() {
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   disabled={currentPage >= totalPages}
-                  className="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-slate-700 transition cursor-pointer shadow-2xs text-xs"
+                  className="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-slate-700 transition cursor-pointer shadow-card text-xs"
                 >
                   التالي
                 </button>
@@ -2025,7 +2025,7 @@ export default function UniversitiesView() {
                   type="button"
                   onClick={() => setCurrentPage(totalPages)}
                   disabled={currentPage >= totalPages}
-                  className="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-slate-700 transition cursor-pointer shadow-2xs text-xs"
+                  className="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-slate-700 transition cursor-pointer shadow-card text-xs"
                   title="الصفحة الأخيرة"
                 >
                   »
@@ -2039,9 +2039,9 @@ export default function UniversitiesView() {
       {/* Modal: Add Vehicle */}
       {isAddingVehicle && (
         <div className="fixed inset-0 bg-slate-950/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-sm border border-slate-200 space-y-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-sm border border-line space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h2 className="text-base font-bold text-slate-900">إضافة سيارة جديدة للأسطول</h2>
+              <h2 className="text-base font-bold text-ink">إضافة سيارة جديدة للأسطول</h2>
               <button
                 onClick={() => setIsAddingVehicle(false)}
                 className="p-1.5 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
@@ -2060,7 +2060,7 @@ export default function UniversitiesView() {
                   required
                   value={newVehicleName}
                   onChange={(e) => setNewVehicleName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-slate-200 outline-none"
+                  className="w-full px-3.5 py-2.5 border border-line rounded-xl text-sm bg-canvas focus:bg-white focus:border-line outline-none"
                   autoFocus
                 />
               </div>
@@ -2072,7 +2072,7 @@ export default function UniversitiesView() {
                   required
                   value={newVehiclePlate}
                   onChange={(e) => setNewVehiclePlate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-slate-200 outline-none"
+                  className="w-full px-3.5 py-2.5 border border-line rounded-xl text-sm bg-canvas focus:bg-white focus:border-line outline-none"
                 />
               </div>
 
@@ -2081,7 +2081,7 @@ export default function UniversitiesView() {
                 <select
                   value={newVehicleDriverId}
                   onChange={(e) => setNewVehicleDriverId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:bg-white focus:border-slate-200 outline-none"
+                  className="w-full px-3.5 py-2.5 border border-line rounded-xl text-sm bg-canvas focus:bg-white focus:border-line outline-none"
                 >
                   <option value="">-- اختر السائق الأساسي للسيارة --</option>
                   {drivers.map((d) => (
@@ -2096,13 +2096,13 @@ export default function UniversitiesView() {
                 <button
                   type="button"
                   onClick={() => setIsAddingVehicle(false)}
-                  className="px-4 py-2 border border-slate-200 text-slate-600 rounded-xl text-xs font-bold hover:bg-slate-50 cursor-pointer"
+                  className="px-4 py-2 border border-line text-slate-600 rounded-xl text-xs font-bold hover:bg-canvas cursor-pointer"
                 >
                   إلغاء
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-slate-900 hover:bg-slate-900 text-white rounded-xl text-xs font-bold cursor-pointer transition shadow-xs"
+                  className="px-5 py-2 bg-brand-800 hover:bg-brand-800 text-white rounded-xl text-xs font-bold cursor-pointer transition shadow-card"
                 >
                   حفظ السيارة
                 </button>

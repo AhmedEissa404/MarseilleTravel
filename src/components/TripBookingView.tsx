@@ -344,10 +344,10 @@ export default function TripBookingView() {
   return (
     <div className="max-w-7xl mx-auto py-4 sm:py-6 space-y-6" dir="rtl">
       {/* Top Header */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="bg-white border border-line rounded-xl p-4 sm:p-5 shadow-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+            <h1 className="text-xl font-bold text-ink sm:text-2xl">
               حجز وتشغيل الرحلات
             </h1>
           </div>
@@ -356,7 +356,7 @@ export default function TripBookingView() {
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <button
             onClick={() => handleOpenAddModal()}
-            className="flex-1 sm:flex-none px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs transition cursor-pointer"
+            className="flex-1 sm:flex-none px-4 py-2.5 bg-brand-700 hover:bg-brand-800 text-white rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-card transition cursor-pointer"
           >
             <Plus className="w-4 h-4 text-slate-700" />
             <span>حجز رحلة جديدة</span>
@@ -365,13 +365,13 @@ export default function TripBookingView() {
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line pb-2">
         <button
           onClick={() => setActiveTab('bookings')}
           className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 cursor-pointer ${
             activeTab === 'bookings'
-              ? 'bg-slate-900 text-white shadow-xs'
-              : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+              ? 'bg-brand-800 text-white shadow-card'
+              : 'bg-white text-slate-700 hover:bg-slate-100 border border-line'
           }`}
         >
           <FileSpreadsheet className="w-4 h-4" />
@@ -382,8 +382,8 @@ export default function TripBookingView() {
           onClick={() => setActiveTab('calendar')}
           className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 cursor-pointer ${
             activeTab === 'calendar'
-              ? 'bg-slate-900 text-white shadow-xs'
-              : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+              ? 'bg-brand-800 text-white shadow-card'
+              : 'bg-white text-slate-700 hover:bg-slate-100 border border-line'
           }`}
         >
           <Calendar className="w-4 h-4" />
@@ -394,14 +394,14 @@ export default function TripBookingView() {
           onClick={() => setActiveTab('clients')}
           className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 cursor-pointer ${
             activeTab === 'clients'
-              ? 'bg-slate-900 text-white shadow-xs'
-              : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+              ? 'bg-brand-800 text-white shadow-card'
+              : 'bg-white text-slate-700 hover:bg-slate-100 border border-line'
           }`}
         >
           <Users className="w-4 h-4" />
           <span>كشف حساب العملاء</span>
           {clientOptions.length > 0 && (
-            <span className="px-1.5 py-0.2 rounded-md bg-slate-900 text-slate-950 text-xs font-bold">
+            <span className="px-1.5 py-0.2 rounded-md bg-brand-800 text-ink text-xs font-bold">
               {clientOptions.length}
             </span>
           )}
@@ -411,8 +411,8 @@ export default function TripBookingView() {
           onClick={() => setActiveTab('fleet')}
           className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 cursor-pointer ${
             activeTab === 'fleet'
-              ? 'bg-slate-900 text-white shadow-xs'
-              : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+              ? 'bg-brand-800 text-white shadow-card'
+              : 'bg-white text-slate-700 hover:bg-slate-100 border border-line'
           }`}
         >
           <Car className="w-4 h-4" />
@@ -430,44 +430,44 @@ export default function TripBookingView() {
         <div className="space-y-5">
           {/* Summary Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+            <div className="bg-white border border-line rounded-xl p-4 shadow-card">
               <span className="text-[11px] font-bold text-slate-500 block">إجمالي الرحلات</span>
-              <div className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
+              <div className="text-xl sm:text-2xl font-bold text-ink mt-1">
                 {stats.totalTrips} <span className="text-xs font-normal text-slate-500">رحلة</span>
               </div>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+            <div className="bg-white border border-line rounded-xl p-4 shadow-card">
               <span className="text-[11px] font-bold text-slate-500 block">العربيات المشغلة</span>
-              <div className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
+              <div className="text-xl sm:text-2xl font-bold text-ink mt-1">
                 {stats.totalVehiclesCount} <span className="text-xs font-normal text-slate-500">عربية</span>
               </div>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+            <div className="bg-white border border-line rounded-xl p-4 shadow-card">
               <span className="text-[11px] font-bold text-slate-500 block">إجمالي التشغيلة</span>
-              <div className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
+              <div className="text-xl sm:text-2xl font-bold text-ink mt-1">
                 {formatNumber(stats.totalAmount)} <span className="text-xs font-normal text-slate-500">ج.م</span>
               </div>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+            <div className="bg-white border border-line rounded-xl p-4 shadow-card">
               <span className="text-[11px] font-bold text-slate-600 block">العربون المحصل</span>
-              <div className="text-xl sm:text-2xl font-black text-slate-800 mt-1">
+              <div className="text-xl sm:text-2xl font-bold text-slate-800 mt-1">
                 {formatNumber(stats.totalDeposit)} <span className="text-xs font-normal text-slate-500">ج.م</span>
               </div>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs col-span-2 sm:col-span-1">
+            <div className="bg-white border border-line rounded-xl p-4 shadow-card col-span-2 sm:col-span-1">
               <span className="text-[11px] font-bold text-slate-600 block">المتبقي للتحصيل</span>
-              <div className="text-xl sm:text-2xl font-black text-slate-800 mt-1">
+              <div className="text-xl sm:text-2xl font-bold text-slate-800 mt-1">
                 {formatNumber(stats.totalRemaining)} <span className="text-xs font-normal text-slate-500">ج.م</span>
               </div>
             </div>
           </div>
 
           {/* Filters & Actions Bar */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+          <div className="bg-white border border-line rounded-xl p-4 shadow-card flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5 flex-1">
               {/* Search */}
               <div className="relative flex-1 min-w-[200px]">
@@ -477,7 +477,7 @@ export default function TripBookingView() {
                   placeholder="بحث بخط السير، العميل، السيارة أو السائق..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-3 pr-9 py-2 border border-slate-200 rounded-xl text-xs sm:text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className="w-full pl-3 pr-9 py-2 border border-line rounded-xl text-xs sm:text-sm bg-canvas focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-600"
                 />
               </div>
 
@@ -485,7 +485,7 @@ export default function TripBookingView() {
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-2 border border-slate-200 rounded-xl text-xs sm:text-sm bg-slate-50 focus:bg-white focus:outline-none"
+                className="px-3 py-2 border border-line rounded-xl text-xs sm:text-sm bg-canvas focus:bg-white focus:outline-none"
               >
                 <option value="all">جميع الحالات</option>
                 <option value="confirmed">مؤكد</option>
@@ -499,7 +499,7 @@ export default function TripBookingView() {
                 type="month"
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(e.target.value)}
-                className="px-3 py-2 border border-slate-200 rounded-xl text-xs sm:text-sm bg-slate-50 focus:bg-white focus:outline-none"
+                className="px-3 py-2 border border-line rounded-xl text-xs sm:text-sm bg-canvas focus:bg-white focus:outline-none"
               />
               {selectedMonth && (
                 <button
@@ -515,7 +515,7 @@ export default function TripBookingView() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => exportTripBookingsToExcel(filteredBookings)}
-                className="px-3 py-2 bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+                className="px-3 py-2 bg-canvas hover:bg-slate-100 text-slate-800 border border-line rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
                 title="تصدير إلى ملف إكسل"
               >
                 <Download className="w-3.5 h-3.5 text-slate-800" />
@@ -524,7 +524,7 @@ export default function TripBookingView() {
 
               <button
                 onClick={() => printTripBookingsTable(filteredBookings)}
-                className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-xs cursor-pointer"
+                className="px-3.5 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-card cursor-pointer"
                 title="طباعة كشف الرحلات"
               >
                 <Printer className="w-3.5 h-3.5 text-slate-700" />
@@ -534,11 +534,11 @@ export default function TripBookingView() {
           </div>
 
           {/* Bookings Table */}
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+          <div className="bg-white border border-line rounded-xl shadow-card overflow-hidden">
             <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-right text-xs">
                 <thead>
-                  <tr className="bg-slate-900 text-white border-b border-slate-800 text-[11px]">
+                  <tr className="bg-brand-800 text-white border-b border-slate-800 text-[11px]">
                     <th className="py-3 px-3 text-center">م</th>
                     <th className="py-3 px-3">تاريخ الرحلة</th>
                     <th className="py-3 px-3">تاريخ الرجوع</th>
@@ -568,11 +568,11 @@ export default function TripBookingView() {
                     bookingPager.items.map((b, idx) => {
                       const isOvernight = b.tripEndDate && b.tripEndDate > b.tripStartDate;
                       return (
-                        <tr key={b.id} className="hover:bg-slate-50/80 transition-colors">
+                        <tr key={b.id} className="hover:bg-canvas/80 transition-colors">
                           <td className="py-3 px-3 text-center font-mono text-slate-500 font-bold">
                             {bookingPager.offset + idx + 1}
                           </td>
-                          <td className="py-3 px-3 whitespace-nowrap font-bold text-slate-900">
+                          <td className="py-3 px-3 whitespace-nowrap font-bold text-ink">
                             {formatDateDMY(b.tripStartDate)}
                           </td>
                           <td className="py-3 px-3 whitespace-nowrap text-slate-700">
@@ -586,14 +586,14 @@ export default function TripBookingView() {
                           <td className="py-3 px-3 text-center font-bold text-slate-700">
                             {b.dayName || getArabicDayName(b.tripStartDate)}
                           </td>
-                          <td className="py-3 px-3 font-black text-slate-900">
+                          <td className="py-3 px-3 font-bold text-ink">
                             {b.route}
                           </td>
                           <td className="py-3 px-3 font-semibold text-slate-800">
                             {b.clientName || 'عميل نقدي'}
                           </td>
                           <td className="py-3 px-3 text-center">
-                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-900 font-bold font-mono">
+                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-ink font-bold font-mono">
                               {b.vehiclesCount}
                             </span>
                           </td>
@@ -606,7 +606,7 @@ export default function TripBookingView() {
                                     className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold ${
                                       v.isExternal
                                         ? 'bg-amber-100 text-amber-900 border border-slate-300'
-                                        : 'bg-slate-100 text-slate-800 border border-slate-200'
+                                        : 'bg-slate-100 text-slate-800 border border-line'
                                     }`}
                                   >
                                     {v.vehicleName} {v.driverName ? `- ${v.driverName}` : ''}
@@ -620,13 +620,13 @@ export default function TripBookingView() {
                           <td className="py-3 px-3 text-center font-mono font-bold text-slate-700">
                             {b.vehicleRate ? formatNumber(b.vehicleRate) : '-'}
                           </td>
-                          <td className="py-3 px-3 text-center font-mono font-black text-slate-900">
+                          <td className="py-3 px-3 text-center font-mono font-bold text-ink">
                             {formatNumber(b.totalAmount)}
                           </td>
                           <td className="py-3 px-3 text-center font-mono font-bold text-slate-800">
                             {formatNumber(b.depositAmount)}
                           </td>
-                          <td className="py-3 px-3 text-center font-mono font-black text-slate-800">
+                          <td className="py-3 px-3 text-center font-mono font-bold text-slate-800">
                             {formatNumber(b.remainingAmount)}
                           </td>
                           <td className="py-3 px-3 text-slate-700 font-medium">
@@ -634,7 +634,7 @@ export default function TripBookingView() {
                           </td>
                           <td className="py-3 px-3 text-center">
                             {b.status === 'confirmed' ? (
-                              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-line">
                                 مؤكد
                               </span>
                             ) : b.status === 'pending_deposit' ? (
@@ -642,11 +642,11 @@ export default function TripBookingView() {
                                 ناقص
                               </span>
                             ) : b.status === 'completed' ? (
-                              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-900 border border-slate-200">
+                              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-ink border border-line">
                                 منتهي
                               </span>
                             ) : (
-                              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-line">
                                 ملغي
                               </span>
                             )}
@@ -659,7 +659,7 @@ export default function TripBookingView() {
                               <button
                                 onClick={() => handleEditBooking(b)}
                                 title="تعديل"
-                                className="p-1 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition"
+                                className="p-1 rounded-xl text-slate-600 hover:text-ink hover:bg-slate-100 transition"
                               >
                                 <Edit2 className="w-3.5 h-3.5" />
                               </button>
@@ -692,15 +692,15 @@ export default function TripBookingView() {
                   return (
                     <div key={b.id} className="py-3 px-2 space-y-1.5">
                       <div className="flex items-start justify-between gap-2">
-                        <span className="font-bold text-slate-900 text-xs">{b.route}</span>
+                        <span className="font-bold text-ink text-xs">{b.route}</span>
                         {b.status === 'confirmed' ? (
-                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">مؤكد</span>
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-line shrink-0">مؤكد</span>
                         ) : b.status === 'pending_deposit' ? (
                           <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-200 shrink-0">ناقص</span>
                         ) : b.status === 'completed' ? (
-                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-900 border border-slate-200 shrink-0">منتهي</span>
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-ink border border-line shrink-0">منتهي</span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">ملغي</span>
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-line shrink-0">ملغي</span>
                         )}
                       </div>
                       <div className="text-[11px] text-slate-600 font-mono">
@@ -722,7 +722,7 @@ export default function TripBookingView() {
                               className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold ${
                                 v.isExternal
                                   ? 'bg-amber-100 text-amber-900 border border-slate-300'
-                                  : 'bg-slate-100 text-slate-800 border border-slate-200'
+                                  : 'bg-slate-100 text-slate-800 border border-line'
                               }`}
                             >
                               {v.vehicleName} {v.driverName ? `- ${v.driverName}` : ''}
@@ -739,7 +739,7 @@ export default function TripBookingView() {
                         </div>
                         <div className="flex items-center justify-between">
                           <span className="text-slate-500">إجمالي التشغيلة</span>
-                          <span className="font-mono font-bold text-slate-900">{formatNumber(b.totalAmount)}</span>
+                          <span className="font-mono font-bold text-ink">{formatNumber(b.totalAmount)}</span>
                         </div>
                         <div className="flex items-center justify-between">
                           <span className="text-slate-500">العربون</span>
@@ -747,11 +747,11 @@ export default function TripBookingView() {
                         </div>
                         <div className="flex items-center justify-between">
                           <span className="text-slate-500">المتبقي</span>
-                          <span className="font-mono font-bold text-slate-900">{formatNumber(b.remainingAmount)}</span>
+                          <span className="font-mono font-bold text-ink">{formatNumber(b.remainingAmount)}</span>
                         </div>
                       </div>
                       <div className="text-[11px] text-slate-500">
-                        عدد العربيات: <span className="font-mono font-bold text-slate-900">{b.vehiclesCount}</span>
+                        عدد العربيات: <span className="font-mono font-bold text-ink">{b.vehiclesCount}</span>
                         <span className="mx-1">·</span>
                         مستلم العربون: <span className="text-slate-700">{b.depositReceiver || '-'}</span>
                       </div>
@@ -761,13 +761,13 @@ export default function TripBookingView() {
                       <div className="flex items-center gap-2 pt-0.5">
                         <button
                           onClick={() => handleEditBooking(b)}
-                          className="px-2 py-1 rounded-xl text-[11px] font-semibold text-slate-600 bg-slate-50 transition"
+                          className="px-2 py-1 rounded-xl text-[11px] font-semibold text-slate-600 bg-canvas transition"
                         >
                           تعديل
                         </button>
                         <button
                           onClick={() => handleDeleteBooking(b.id)}
-                          className="px-2 py-1 rounded-xl text-[11px] font-semibold text-slate-600 bg-slate-50 transition"
+                          className="px-2 py-1 rounded-xl text-[11px] font-semibold text-slate-600 bg-canvas transition"
                         >
                           حذف
                         </button>
@@ -785,7 +785,7 @@ export default function TripBookingView() {
       {/* TAB 2: CALENDAR SCHEDULE MATRIX */}
       {activeTab === 'calendar' && (
         <div className="space-y-4">
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white border border-line rounded-xl p-4 shadow-card flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
               {/* Month Filter - Defaults to Current Month */}
               <div className="flex items-center gap-2">
@@ -796,7 +796,7 @@ export default function TripBookingView() {
                   type="month"
                   value={scheduleMonth}
                   onChange={(e) => handleScheduleMonthChange(e.target.value)}
-                  className="px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold bg-slate-50 focus:bg-white focus:outline-none"
+                  className="px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold bg-canvas focus:bg-white focus:outline-none"
                 />
               </div>
 
@@ -804,7 +804,7 @@ export default function TripBookingView() {
               <button
                 type="button"
                 onClick={handleResetToCurrentMonth}
-                className="px-3 py-1.5 text-xs font-bold rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition cursor-pointer"
+                className="px-3 py-1.5 text-xs font-bold rounded-xl border border-line hover:bg-slate-100 text-slate-700 transition cursor-pointer"
               >
                 الشهر الحالي
               </button>
@@ -819,7 +819,7 @@ export default function TripBookingView() {
                     setScheduleStartDate(e.target.value);
                     setScheduleMonth('');
                   }}
-                  className="px-2 py-1 border border-slate-300 rounded-xl text-xs font-bold bg-slate-50 focus:bg-white"
+                  className="px-2 py-1 border border-slate-300 rounded-xl text-xs font-bold bg-canvas focus:bg-white"
                 />
                 <span className="text-xs text-slate-500 font-bold">إلى:</span>
                 <input
@@ -829,7 +829,7 @@ export default function TripBookingView() {
                     setScheduleEndDate(e.target.value);
                     setScheduleMonth('');
                   }}
-                  className="px-2 py-1 border border-slate-300 rounded-xl text-xs font-bold bg-slate-50 focus:bg-white"
+                  className="px-2 py-1 border border-slate-300 rounded-xl text-xs font-bold bg-canvas focus:bg-white"
                 />
               </div>
 
@@ -841,7 +841,7 @@ export default function TripBookingView() {
                 <select
                   value={scheduleVehicleFilter}
                   onChange={(e) => setScheduleVehicleFilter(e.target.value)}
-                  className="px-2.5 py-1.5 border border-slate-300 rounded-xl text-xs font-bold bg-slate-50 focus:bg-white focus:outline-none"
+                  className="px-2.5 py-1.5 border border-slate-300 rounded-xl text-xs font-bold bg-canvas focus:bg-white focus:outline-none"
                 >
                   <option value="all">جميع السيارات ({allFleetForSchedule.length})</option>
                   {allFleetForSchedule.map((veh) => (
@@ -858,7 +858,7 @@ export default function TripBookingView() {
                 onClick={() =>
                   printFleetSchedule(calendarDates, displayedFleetForSchedule, availabilityMatrix)
                 }
-                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-xs cursor-pointer"
+                className="px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-card cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5 text-slate-700" />
                 <span>طباعة جدول شغل العربيات</span>
@@ -867,12 +867,12 @@ export default function TripBookingView() {
           </div>
 
           {/* Fleet Availability Matrix Grid */}
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+          <div className="bg-white border border-line rounded-xl shadow-card overflow-hidden">
             <div className="overflow-x-auto max-h-[70vh]">
               <table className="w-full text-right text-xs border-collapse">
                 <thead className="sticky top-0 z-20">
-                  <tr className="bg-slate-900 text-white text-[11px]">
-                    <th className="py-3 px-3 text-center border border-slate-800 w-24 sticky right-0 bg-slate-900 z-30">
+                  <tr className="bg-brand-800 text-white text-[11px]">
+                    <th className="py-3 px-3 text-center border border-slate-800 w-24 sticky right-0 bg-brand-800 z-30">
                       التاريخ
                     </th>
                     <th className="py-3 px-3 text-center border border-slate-800 w-20">
@@ -893,7 +893,7 @@ export default function TripBookingView() {
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody className="divide-y divide-line">
                   {calendarDates.length === 0 ? (
                     <tr>
                       <td colSpan={displayedFleetForSchedule.length + 2} className="py-8 text-center text-slate-400 font-bold">
@@ -913,15 +913,15 @@ export default function TripBookingView() {
                             isToday
                               ? 'bg-amber-50/70 font-semibold'
                               : isFriday
-                              ? 'bg-slate-50/90'
-                              : 'hover:bg-slate-50/50'
+                              ? 'bg-canvas/90'
+                              : 'hover:bg-canvas/50'
                           } transition-colors`}
                         >
-                          <td className="py-2.5 px-3 text-center font-mono font-bold text-slate-900 border border-slate-200 sticky right-0 bg-white shadow-xs z-10 whitespace-nowrap">
+                          <td className="py-2.5 px-3 text-center font-mono font-bold text-ink border border-line sticky right-0 bg-white shadow-card z-10 whitespace-nowrap">
                             {formatDateDMY(dateStr)}
                           </td>
                           <td
-                            className={`py-2.5 px-3 text-center font-bold border border-slate-200 ${
+                            className={`py-2.5 px-3 text-center font-bold border border-line ${
                               isFriday ? 'text-slate-700' : 'text-slate-700'
                             }`}
                           >
@@ -934,13 +934,13 @@ export default function TripBookingView() {
                             return (
                               <td
                                 key={`${dateStr}_${veh.id}`}
-                                className="py-2 px-2 text-center border border-slate-200 text-xs"
+                                className="py-2 px-2 text-center border border-line text-xs"
                               >
                                 {isBooked ? (
                                   <button
                                     type="button"
                                     onClick={() => status?.booking && handleEditBooking(status.booking)}
-                                    className="w-full px-2 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-100 text-rose-900 font-bold border border-slate-300 transition text-[11px] block truncate shadow-2xs cursor-pointer"
+                                    className="w-full px-2 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-100 text-rose-900 font-bold border border-slate-300 transition text-[11px] block truncate shadow-card cursor-pointer"
                                     title={`محجوزة لـ: ${status?.route || ''} (اضغط للتعديل)`}
                                   >
                                     {status?.route || 'محجوزة'}
@@ -949,7 +949,7 @@ export default function TripBookingView() {
                                   <button
                                     type="button"
                                     onClick={() => handleOpenAddModal(dateStr)}
-                                    className="w-full px-2 py-1.5 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 border border-transparent hover:border-slate-200 font-semibold transition text-[11px] block cursor-pointer"
+                                    className="w-full px-2 py-1.5 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 border border-transparent hover:border-line font-semibold transition text-[11px] block cursor-pointer"
                                     title={`العربية فاضية يوم ${dayName} ${formatDateDMY(dateStr)} - اضغط للحجز`}
                                   >
                                     فاضية
@@ -973,7 +973,7 @@ export default function TripBookingView() {
       {activeTab === 'clients' && (
         <div className="space-y-5">
           {/* Client Selector & Print */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="bg-white border border-line rounded-xl p-4 shadow-card flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <label className="text-xs font-bold text-slate-700 whitespace-nowrap">
                 اختر العميل أو الوسيط:
@@ -981,7 +981,7 @@ export default function TripBookingView() {
               <select
                 value={selectedClient}
                 onChange={(e) => setSelectedClient(e.target.value)}
-                className="px-3 py-2 border border-slate-300 rounded-xl text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-slate-900 min-w-[200px]"
+                className="px-3 py-2 border border-slate-300 rounded-xl text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-brand-600 min-w-[200px]"
               >
                 {clientOptions.map((c) => (
                   <option key={c} value={c}>
@@ -994,7 +994,7 @@ export default function TripBookingView() {
             {currentClientStatement && (
               <button
                 onClick={() => printClientStatement(currentClientStatement)}
-                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-xs cursor-pointer"
+                className="px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-card cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5 text-slate-700" />
                 <span>طباعة كشف حساب: {selectedClient}</span>
@@ -1005,9 +1005,9 @@ export default function TripBookingView() {
           {currentClientStatement ? (
             <div className="space-y-5">
               {/* Client Ledger Table */}
-              <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
-                <div className="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
-                  <div className="font-black text-sm">
+              <div className="bg-white border border-line rounded-xl shadow-card overflow-hidden">
+                <div className="px-5 py-3.5 bg-brand-800 text-white flex items-center justify-between">
+                  <div className="font-bold text-sm">
                     كشف حساب رحلات: <span className="text-slate-700">{selectedClient}</span>
                   </div>
                   <div className="text-xs text-slate-300">
@@ -1018,7 +1018,7 @@ export default function TripBookingView() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-right text-xs">
                     <thead>
-                      <tr className="bg-slate-100 text-slate-800 border-b border-slate-200 text-[11px] font-bold">
+                      <tr className="bg-slate-100 text-slate-800 border-b border-line text-[11px] font-bold">
                         <th className="py-3 px-3 text-center w-12">م</th>
                         <th className="py-3 px-3">التاريخ</th>
                         <th className="py-3 px-3 text-center">اليوم</th>
@@ -1026,18 +1026,18 @@ export default function TripBookingView() {
                         <th className="py-3 px-3 font-bold">الوجهة</th>
                         <th className="py-3 px-3 text-center font-bold">التشغيلة</th>
                         <th className="py-3 px-3 text-center text-slate-600">عهدة السواق</th>
-                        <th className="py-3 px-3 text-center font-bold text-slate-900">باقي التشغيلة</th>
+                        <th className="py-3 px-3 text-center font-bold text-ink">باقي التشغيلة</th>
                         <th className="py-3 px-3 text-center">الحالة</th>
                         <th className="py-3 px-3">ملاحظات</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {currentClientStatement.items.map((item) => (
-                        <tr key={item.index} className="hover:bg-slate-50 transition">
+                        <tr key={item.index} className="hover:bg-canvas transition">
                           <td className="py-3 px-3 text-center font-mono font-bold text-slate-500">
                             {item.index}
                           </td>
-                          <td className="py-3 px-3 whitespace-nowrap font-bold text-slate-900">
+                          <td className="py-3 px-3 whitespace-nowrap font-bold text-ink">
                             {formatDateDMY(item.date)}
                           </td>
                           <td className="py-3 px-3 text-center font-bold text-slate-700">
@@ -1046,16 +1046,16 @@ export default function TripBookingView() {
                           <td className="py-3 px-3 font-bold text-slate-800">
                             {item.vehicleName} {item.driverName ? `- ${item.driverName}` : ''}
                           </td>
-                          <td className="py-3 px-3 font-bold text-slate-900">
+                          <td className="py-3 px-3 font-bold text-ink">
                             {item.route}
                           </td>
-                          <td className="py-3 px-3 text-center font-mono font-bold text-slate-900">
+                          <td className="py-3 px-3 text-center font-mono font-bold text-ink">
                             {formatNumber(item.operationAmount)} ج.م
                           </td>
                           <td className="py-3 px-3 text-center font-mono text-slate-600">
                             {formatNumber(item.driverAdvance)} ج.م
                           </td>
-                          <td className="py-3 px-3 text-center font-mono font-black text-slate-900">
+                          <td className="py-3 px-3 text-center font-mono font-bold text-ink">
                             {formatNumber(item.remainingOperation)} ج.م
                           </td>
                           <td className="py-3 px-3 text-center">
@@ -1064,7 +1064,7 @@ export default function TripBookingView() {
                               className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
                                 item.status === 'received'
                                   ? 'bg-slate-100 text-emerald-900 border border-slate-300 hover:bg-slate-100'
-                                  : 'bg-amber-100 text-amber-900 border border-slate-300 hover:bg-slate-900'
+                                  : 'bg-amber-100 text-amber-900 border border-slate-300 hover:bg-brand-800'
                               }`}
                               title="اضغط لتبديل حالة السداد"
                             >
@@ -1078,17 +1078,17 @@ export default function TripBookingView() {
                       ))}
                     </tbody>
                     <tfoot>
-                      <tr className="bg-slate-100 font-bold border-t border-slate-200 text-xs">
+                      <tr className="bg-slate-100 font-bold border-t border-line text-xs">
                         <td colSpan={5} className="py-3 px-3 text-center font-bold">
                           الإجمالي
                         </td>
-                        <td className="py-3 px-3 text-center font-black">
+                        <td className="py-3 px-3 text-center font-bold">
                           {formatNumber(currentClientStatement.totalOperationAmount)} ج.م
                         </td>
-                        <td className="py-3 px-3 text-center font-black">
+                        <td className="py-3 px-3 text-center font-bold">
                           {formatNumber(currentClientStatement.totalDriverAdvance)} ج.م
                         </td>
-                        <td className="py-3 px-3 text-center font-black">
+                        <td className="py-3 px-3 text-center font-bold">
                           {formatNumber(
                             currentClientStatement.totalOperationAmount - currentClientStatement.totalDriverAdvance
                           )}{' '}
@@ -1102,33 +1102,33 @@ export default function TripBookingView() {
               </div>
 
               {/* The Exact Final Settlement Card from Page 26 of the PDF */}
-              <div className="max-w-md mr-auto bg-white border-2 border-slate-900 rounded-2xl shadow-md overflow-hidden">
-                <div className="bg-slate-900 text-white py-2.5 px-4 text-center font-black text-sm">
+              <div className="max-w-md mr-auto bg-white border-2 border-brand-700 rounded-xl shadow-card overflow-hidden">
+                <div className="bg-brand-800 text-white py-2.5 px-4 text-center font-bold text-sm">
                   الحساب النهائي ({selectedClient})
                 </div>
                 <div className="p-4 space-y-3 text-xs sm:text-sm">
                   <div className="flex items-center justify-between py-1 border-b border-slate-100">
                     <span className="font-bold text-slate-700">التشغيلة كلها</span>
-                    <span className="font-black text-slate-900">
+                    <span className="font-bold text-ink">
                       {formatNumber(currentClientStatement.totalOperationAmount)} ج.م
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between py-1 border-b border-slate-100 text-slate-600">
                     <span className="font-bold">عهدة السواق (-)</span>
-                    <span className="font-black">
+                    <span className="font-bold">
                       - {formatNumber(currentClientStatement.totalDriverAdvance)} ج.م
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between py-1 border-b border-slate-100 text-slate-800">
                     <span className="font-bold">المستلم منه (-)</span>
-                    <span className="font-black">
+                    <span className="font-bold">
                       - {formatNumber(currentClientStatement.totalReceived)} ج.م
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between p-2.5 bg-slate-100/90 rounded-xl text-slate-950 font-black text-sm sm:text-base border border-slate-300">
+                  <div className="flex items-center justify-between p-2.5 bg-slate-100/90 rounded-xl text-ink font-bold text-sm sm:text-base border border-slate-300">
                     <span>المتبقي لينا عنده (=)</span>
                     <span>{formatNumber(currentClientStatement.netRemainingBalance)} ج.م</span>
                   </div>
@@ -1136,7 +1136,7 @@ export default function TripBookingView() {
               </div>
             </div>
           ) : (
-            <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center text-slate-400">
+            <div className="bg-white border border-line rounded-xl p-12 text-center text-slate-400">
               يرجى اختيار عميل من القائمة أو تسجيل رحلات بأسماء عملاء لعرض كشف الحساب
             </div>
           )}
@@ -1146,13 +1146,13 @@ export default function TripBookingView() {
       {/* TAB 4: EXTERNAL TRIP FLEET */}
       {activeTab === 'fleet' && (
         <div className="space-y-4">
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex items-center justify-between">
-            <h2 className="text-base font-bold text-slate-900">
+          <div className="bg-white border border-line rounded-xl p-4 shadow-card flex items-center justify-between">
+            <h2 className="text-base font-bold text-ink">
               سائقي وسيارات الرحلات الخارجية
             </h2>
             <button
               onClick={() => handleOpenAddModal()}
-              className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+              className="px-3.5 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-card transition cursor-pointer"
             >
               <Plus className="w-4 h-4 text-slate-700" />
               <span>إضافة سائق خارجي</span>
@@ -1161,18 +1161,18 @@ export default function TripBookingView() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {externalFleet.length === 0 ? (
-              <div className="col-span-full bg-white border border-slate-200 rounded-2xl p-8 text-center text-slate-400 font-medium">
+              <div className="col-span-full bg-white border border-line rounded-xl p-8 text-center text-slate-400 font-medium">
                 لم يتم تسجيل أي سيارات خارجية بعد.
               </div>
             ) : (
               externalFleet.map((ext) => (
                 <div
                   key={ext.id}
-                  className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs space-y-2 relative hover:border-slate-400 transition"
+                  className="bg-white border border-line rounded-xl p-4 shadow-card space-y-2 relative hover:border-slate-400 transition"
                 >
                   <div className="flex items-start justify-between">
                     <div>
-                      <h3 className="text-base font-bold text-slate-900">
+                      <h3 className="text-base font-bold text-ink">
                         {ext.driverName}
                       </h3>
                       {ext.driverPhone && (
@@ -1196,7 +1196,7 @@ export default function TripBookingView() {
                   </div>
 
                   {ext.notes && (
-                    <p className="text-[11px] text-slate-500 bg-slate-50 p-2 rounded-xl">
+                    <p className="text-[11px] text-slate-500 bg-canvas p-2 rounded-xl">
                       {ext.notes}
                     </p>
                   )}

@@ -805,20 +805,20 @@ export default function StudentDispatchView() {
   return (
     <div className="space-y-5 pb-16 text-slate-800" dir="rtl">
       {/* Top Header & Date Navigation */}
-      <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-2xs flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+      <div className="bg-white rounded-xl p-4 border border-line shadow-card flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-extrabold text-slate-900 tracking-tight">
+          <h1 className="text-xl font-bold text-ink sm:text-2xl">
             حجز وتشغيل طلاب الجامعات اليومي
           </h1>
         </div>
 
         {/* Date Controls & Action Buttons */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold">
+          <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-line text-xs font-bold">
             <button
               onClick={() => setSelectedDate(getTodayString())}
               className={`px-3 py-1 rounded-md transition cursor-pointer ${
-                selectedDate === getTodayString() ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
+                selectedDate === getTodayString() ? 'bg-white text-ink shadow-card' : 'text-slate-600'
               }`}
             >
               تشغيل اليوم
@@ -826,7 +826,7 @@ export default function StudentDispatchView() {
             <button
               onClick={() => setSelectedDate(getTomorrowString())}
               className={`px-3 py-1 rounded-md transition cursor-pointer ${
-                selectedDate === getTomorrowString() ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
+                selectedDate === getTomorrowString() ? 'bg-white text-ink shadow-card' : 'text-slate-600'
               }`}
             >
               تشغيل الغد
@@ -842,14 +842,14 @@ export default function StudentDispatchView() {
           <button
             onClick={handleSyncGoogleSheet}
             disabled={isSyncing}
-            className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition cursor-pointer disabled:opacity-50"
+            className="px-3.5 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold transition cursor-pointer disabled:opacity-50"
           >
             {isSyncing ? 'جاري المزامنة...' : 'مزامنة الردود'}
           </button>
 
           <button
             onClick={handlePrintAllBuses}
-            className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-xl text-xs font-bold border border-slate-300 transition cursor-pointer"
+            className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-ink rounded-xl text-xs font-bold border border-slate-300 transition cursor-pointer"
           >
             طباعة أوراق اليوم
           </button>
@@ -864,19 +864,19 @@ export default function StudentDispatchView() {
             onClick={() => setSyncNotice(null)}
             className="text-slate-500 hover:text-slate-800 font-bold px-1"
           >
-            ✕
+            ×
           </button>
         </div>
       )}
 
       {/* Main Mode Tabs */}
-      <div className="flex items-center justify-between border-b border-slate-200 bg-white rounded-t-xl px-4 pt-1">
+      <div className="flex items-center justify-between border-b border-line bg-white rounded-t-xl px-4 pt-1">
         <div className="flex items-center gap-1">
           <button
             onClick={() => setActiveMainTab('dispatch')}
             className={`py-3 px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
               activeMainTab === 'dispatch'
-                ? 'border-slate-900 text-slate-950 font-black'
+                ? 'border-brand-700 text-ink font-bold'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -887,7 +887,7 @@ export default function StudentDispatchView() {
             onClick={() => setActiveMainTab('all_students')}
             className={`py-3 px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
               activeMainTab === 'all_students'
-                ? 'border-slate-900 text-slate-950 font-black'
+                ? 'border-brand-700 text-ink font-bold'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -898,7 +898,7 @@ export default function StudentDispatchView() {
             onClick={() => setActiveMainTab('statement')}
             className={`py-3 px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
               activeMainTab === 'statement'
-                ? 'border-slate-900 text-slate-950 font-black'
+                ? 'border-brand-700 text-ink font-bold'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -909,7 +909,7 @@ export default function StudentDispatchView() {
             onClick={() => setActiveMainTab('remaining')}
             className={`py-3 px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
               activeMainTab === 'remaining'
-                ? 'border-slate-900 text-slate-950 font-black'
+                ? 'border-brand-700 text-ink font-bold'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -920,7 +920,7 @@ export default function StudentDispatchView() {
             onClick={() => setActiveMainTab('sheet_connect')}
             className={`py-3 px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
               activeMainTab === 'sheet_connect'
-                ? 'border-slate-900 text-slate-950 font-black'
+                ? 'border-brand-700 text-ink font-bold'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -932,7 +932,7 @@ export default function StudentDispatchView() {
           {activeMainTab === 'all_students' && (
             <button
               onClick={openAddStudent}
-              className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-md text-xs font-bold border border-slate-200 transition cursor-pointer"
+              className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-md text-xs font-bold border border-line transition cursor-pointer"
             >
               + إضافة اشتراك
             </button>
@@ -940,7 +940,7 @@ export default function StudentDispatchView() {
 
           <button
             onClick={handleExportExcel}
-            className="px-2.5 py-1 text-slate-600 hover:text-slate-900 text-xs font-medium cursor-pointer"
+            className="px-2.5 py-1 text-slate-600 hover:text-ink text-xs font-medium cursor-pointer"
           >
             تصدير Excel
           </button>
@@ -969,15 +969,15 @@ export default function StudentDispatchView() {
               onClick={() => setSelectedLineId('line-mit-ghamr')}
               className={`p-3.5 rounded-xl border text-right transition cursor-pointer ${
                 selectedLineId === 'line-mit-ghamr'
-                  ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
-                  : 'bg-white text-slate-800 border-slate-200 hover:bg-slate-50'
+                  ? 'bg-brand-800 text-white border-brand-700 shadow-card'
+                  : 'bg-white text-slate-800 border-line hover:bg-canvas'
               }`}
             >
               <div className="text-xs font-bold text-slate-400">الخط الأول</div>
-              <div className="text-sm font-black mt-0.5">خط ميت غمر</div>
+              <div className="text-sm font-bold mt-0.5">خط ميت غمر</div>
               <div className="text-[11px] mt-1 text-slate-400">
                 إجمالي المسجلين:{' '}
-                <strong className={selectedLineId === 'line-mit-ghamr' ? 'text-slate-700' : 'text-slate-900'}>
+                <strong className={selectedLineId === 'line-mit-ghamr' ? 'text-slate-700' : 'text-ink'}>
                   {registrations.filter((r) => r.lineId === 'line-mit-ghamr').length} طالب
                 </strong>
               </div>
@@ -987,15 +987,15 @@ export default function StudentDispatchView() {
               onClick={() => setSelectedLineId('line-mit-elamel')}
               className={`p-3.5 rounded-xl border text-right transition cursor-pointer ${
                 selectedLineId === 'line-mit-elamel'
-                  ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
-                  : 'bg-white text-slate-800 border-slate-200 hover:bg-slate-50'
+                  ? 'bg-brand-800 text-white border-brand-700 shadow-card'
+                  : 'bg-white text-slate-800 border-line hover:bg-canvas'
               }`}
             >
               <div className="text-xs font-bold text-slate-400">الخط الثاني</div>
-              <div className="text-sm font-black mt-0.5">خط ميت العامل</div>
+              <div className="text-sm font-bold mt-0.5">خط ميت العامل</div>
               <div className="text-[11px] mt-1 text-slate-400">
                 إجمالي المسجلين:{' '}
-                <strong className={selectedLineId === 'line-mit-elamel' ? 'text-slate-700' : 'text-slate-900'}>
+                <strong className={selectedLineId === 'line-mit-elamel' ? 'text-slate-700' : 'text-ink'}>
                   {registrations.filter((r) => r.lineId === 'line-mit-elamel').length} طالب
                 </strong>
               </div>
@@ -1003,7 +1003,7 @@ export default function StudentDispatchView() {
           </div>
 
           {/* Time Slots Selector */}
-          <div className="bg-white rounded-xl p-3 border border-slate-200 flex items-center justify-between gap-3">
+          <div className="bg-white rounded-xl p-3 border border-line flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
            
               <div className="flex items-center gap-1.5">
@@ -1018,7 +1018,7 @@ export default function StudentDispatchView() {
                       className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer border ${
                         selectedSlot === slot.time
                           ? 'bg-slate-800 text-white border-slate-800'
-                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                          : 'bg-canvas text-slate-700 border-line hover:bg-slate-100'
                       }`}
                     >
                       <span>{slot.label}</span>
@@ -1033,14 +1033,14 @@ export default function StudentDispatchView() {
 
             <div className="text-xs font-bold text-slate-600">
               عدد المسجلين في هذا الميعاد:{' '}
-              <span className="font-extrabold text-slate-900">{currentSlotStudents.length} طالب</span>
+              <span className="font-bold text-ink">{currentSlotStudents.length} طالب</span>
             </div>
           </div>
 
           {/* Line Overview Stats (Universities & Stations breakdown) */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {/* Universities breakdown */}
-            <div className="bg-white rounded-xl p-3.5 border border-slate-200 space-y-2">
+            <div className="bg-white rounded-xl p-3.5 border border-line space-y-2">
               <span className="text-xs font-bold text-slate-500 block whitespace-nowrap">توزيع الطلاب على الجامعات:</span>
               <div className="flex flex-wrap gap-1.5">
                 {universityBreakdown.length === 0 ? (
@@ -1049,10 +1049,10 @@ export default function StudentDispatchView() {
                   universityBreakdown.map((u) => (
                     <div
                       key={u.uni}
-                      className="px-2.5 py-1 rounded-md bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 flex items-center gap-2"
+                      className="px-2.5 py-1 rounded-md bg-canvas border border-line text-xs font-bold text-slate-800 flex items-center gap-2"
                     >
                       <span>{u.uni}</span>
-                      <span className="px-1.5 py-0.2 rounded bg-slate-200 text-slate-900 font-mono text-[11px]">
+                      <span className="px-1.5 py-0.2 rounded bg-slate-200 text-ink font-mono text-[11px]">
                         {u.count}
                       </span>
                     </div>
@@ -1062,7 +1062,7 @@ export default function StudentDispatchView() {
             </div>
 
             {/* Stations breakdown */}
-            <div className="bg-white rounded-xl p-3.5 border border-slate-200 space-y-2">
+            <div className="bg-white rounded-xl p-3.5 border border-line space-y-2">
               <span className="text-xs font-bold text-slate-500 block whitespace-nowrap">توزيع الطلاب على البلاد:</span>
               <div className="flex flex-wrap gap-1.5">
                 {stationBreakdown.length === 0 ? (
@@ -1071,10 +1071,10 @@ export default function StudentDispatchView() {
                   stationBreakdown.map((s) => (
                     <div
                       key={s.station}
-                      className="px-2.5 py-1 rounded-md bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 flex items-center gap-2"
+                      className="px-2.5 py-1 rounded-md bg-canvas border border-line text-xs font-bold text-slate-800 flex items-center gap-2"
                     >
                       <span>{s.station}</span>
-                      <span className="px-1.5 py-0.2 rounded bg-slate-200 text-slate-900 font-mono text-[11px]">
+                      <span className="px-1.5 py-0.2 rounded bg-slate-200 text-ink font-mono text-[11px]">
                         {s.count}
                       </span>
                     </div>
@@ -1085,12 +1085,12 @@ export default function StudentDispatchView() {
           </div>
 
           {/* Assigned vs Unassigned Tracker */}
-          <div className="bg-white rounded-xl p-3 border border-slate-200 flex items-center justify-between text-xs font-bold">
+          <div className="bg-white rounded-xl p-3 border border-line flex items-center justify-between text-xs font-bold">
             <div className="flex items-center gap-4">
               <span>
                 الطلاب الموزعين على الباصات:{' '}
-                <strong className="text-slate-900 font-mono">{assignedStudentIdsInSlot.size}</strong> من{' '}
-                <strong className="text-slate-900 font-mono">{currentSlotStudents.length}</strong>
+                <strong className="text-ink font-mono">{assignedStudentIdsInSlot.size}</strong> من{' '}
+                <strong className="text-ink font-mono">{currentSlotStudents.length}</strong>
               </span>
               {currentSlotStudents.length - assignedStudentIdsInSlot.size > 0 && (
                 <span className="text-slate-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
@@ -1101,7 +1101,7 @@ export default function StudentDispatchView() {
 
             <button
               onClick={handleAddBus}
-              className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition cursor-pointer"
+              className="px-3.5 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold transition cursor-pointer"
             >
               + إضافة باص لهذا الخط
             </button>
@@ -1110,7 +1110,7 @@ export default function StudentDispatchView() {
           {/* Assigned Buses List */}
           <div className="space-y-3">
             {currentBuses.length === 0 ? (
-              <div className="bg-white rounded-xl p-8 text-center border border-slate-200 text-xs text-slate-500">
+              <div className="bg-white rounded-xl p-8 text-center border border-line text-xs text-slate-500">
               </div>
             ) : (
               currentBuses.map((bus) => {
@@ -1121,7 +1121,7 @@ export default function StudentDispatchView() {
                 return (
                   <div
                     key={bus.id}
-                    className="bg-white rounded-xl p-4 border border-slate-200 space-y-3"
+                    className="bg-white rounded-xl p-4 border border-line space-y-3"
                   >
                     {/* Bus Header */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
@@ -1130,7 +1130,7 @@ export default function StudentDispatchView() {
                           type="text"
                           value={bus.busName}
                           onChange={(e) => handleUpdateBusField(bus.id, 'busName', e.target.value)}
-                          className="font-extrabold text-sm text-slate-900 px-2 py-1 bg-slate-50 border border-slate-200 rounded-md outline-none focus:bg-white"
+                          className="font-bold text-sm text-ink px-2 py-1 bg-canvas border border-line rounded-md outline-none focus:bg-white"
                           title="اسم أو رقم الباص"
                         />
                         <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-mono font-bold text-xs">
@@ -1147,7 +1147,7 @@ export default function StudentDispatchView() {
                         </button>
                         <button
                           onClick={() => handlePrintBus(bus)}
-                          className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition cursor-pointer"
+                          className="px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold transition cursor-pointer"
                         >
                           طباعة الورقة
                         </button>
@@ -1156,7 +1156,7 @@ export default function StudentDispatchView() {
                           className="p-1.5 hover:bg-slate-100 text-slate-600 rounded cursor-pointer"
                           title="حذف الباص"
                         >
-                          ✕
+                          ×
                         </button>
                       </div>
                     </div>
@@ -1172,7 +1172,7 @@ export default function StudentDispatchView() {
                             handleUpdateBusField(bus.id, 'driverId', e.target.value);
                             handleUpdateBusField(bus.id, 'driverName', d ? d.name : '');
                           }}
-                          className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none"
+                          className="w-full px-2.5 py-1.5 bg-canvas border border-line rounded-xl text-xs font-bold text-slate-800 outline-none"
                         >
                           <option value="">-- اختر السائق --</option>
                           {drivers.map((d) => (
@@ -1193,7 +1193,7 @@ export default function StudentDispatchView() {
                             handleUpdateBusField(bus.id, 'vehicleName', v ? v.name : '');
                             handleUpdateBusField(bus.id, 'vehiclePlate', v ? v.plate_number : '');
                           }}
-                          className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none"
+                          className="w-full px-2.5 py-1.5 bg-canvas border border-line rounded-xl text-xs font-bold text-slate-800 outline-none"
                         >
                           <option value="">-- اختر السيارة --</option>
                           {vehicles.map((v) => (
@@ -1214,7 +1214,7 @@ export default function StudentDispatchView() {
                             const unis = e.target.value.split('،').map((u) => u.trim()).filter(Boolean);
                             handleUpdateBusField(bus.id, 'targetUniversities', unis);
                           }}
-                          className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none"
+                          className="w-full px-2.5 py-1.5 bg-canvas border border-line rounded-xl text-xs font-bold text-slate-800 outline-none"
                         />
                       </div>
                     </div>
@@ -1225,7 +1225,7 @@ export default function StudentDispatchView() {
                         {busStudents.map((st) => (
                           <span
                             key={st.id}
-                            className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-800 flex items-center gap-1 font-medium"
+                            className="px-2 py-0.5 rounded bg-slate-100 border border-line text-slate-800 flex items-center gap-1 font-medium"
                           >
                             <span>{st.studentName}</span>
                             <span className="text-[11px] text-slate-500">({st.station})</span>
@@ -1234,7 +1234,7 @@ export default function StudentDispatchView() {
                               className="text-slate-400 hover:text-slate-600 font-bold mr-0.5"
                               title="إزالة من هذا الباص"
                             >
-                              ✕
+                              ×
                             </button>
                           </span>
                         ))}
@@ -1250,14 +1250,14 @@ export default function StudentDispatchView() {
 
       {/* ===================== TAB 2: THE LEDGER ===================== */}
       {activeMainTab === 'all_students' && (
-        <div className="bg-white rounded-xl p-4 border border-slate-200 space-y-3">
+        <div className="bg-white rounded-xl p-4 border border-line space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <input
               type="text"
               placeholder="بحث بالاسم أو الموبايل أو البلد أو رقم الطالب..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium w-80 outline-none"
+              className="px-3 py-2 bg-canvas border border-line rounded-xl text-xs font-medium w-80 outline-none"
             />
             <div className="flex items-center gap-2">
               {isLedgerLoading ? (
@@ -1269,7 +1269,7 @@ export default function StudentDispatchView() {
               ) : null}
               <button
                 onClick={openAddStudent}
-                className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold"
+                className="px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold"
               >
                 + إضافة اشتراك
               </button>
@@ -1277,35 +1277,35 @@ export default function StudentDispatchView() {
           </div>
 
           {ledgerError && (
-            <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100 text-xs font-bold text-rose-900">
+            <div className="p-3 rounded-xl bg-canvas/70 border border-slate-100 text-xs font-bold text-rose-900">
               {ledgerError}
             </div>
           )}
 
           {/* The three numbers he reads first, the same three his sheet carries. */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+            <div className="rounded-xl border border-line bg-canvas px-3 py-2">
               <div className="text-2xs font-bold text-slate-500">إجمالي الاشتراكات</div>
-              <div className="text-sm font-black text-slate-900">{moneyText(ledgerTotals.price)}</div>
+              <div className="text-sm font-bold text-ink">{moneyText(ledgerTotals.price)}</div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+            <div className="rounded-xl border border-line bg-white px-3 py-2">
               <div className="text-2xs font-bold text-slate-500">المتحصّل</div>
-              <div className="text-sm font-black text-slate-900">{moneyText(ledgerTotals.paid)}</div>
+              <div className="text-sm font-bold text-ink">{moneyText(ledgerTotals.paid)}</div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+            <div className="rounded-xl border border-line bg-white px-3 py-2">
               <div className="text-2xs font-bold text-slate-500">الباقي</div>
-              <div className="text-sm font-black text-slate-900">{moneyText(ledgerTotals.remaining)}</div>
+              <div className="text-sm font-bold text-ink">{moneyText(ledgerTotals.remaining)}</div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+            <div className="rounded-xl border border-line bg-white px-3 py-2">
               <div className="text-2xs font-bold text-slate-500">عليهم باقي</div>
-              <div className="text-sm font-black text-slate-900">{ledgerTotals.owing}</div>
+              <div className="text-sm font-bold text-ink">{ledgerTotals.owing}</div>
             </div>
           </div>
 
           {collectorRows.length > 0 && (
-            <div className="overflow-x-auto border border-slate-200 rounded-xl">
+            <div className="overflow-x-auto border border-line rounded-xl">
               <table className="w-full text-right text-xs">
-                <thead className="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold">
+                <thead className="bg-slate-100 border-b border-line text-slate-700 font-bold">
                   <tr>
                     <th className="py-1.5 px-2">المحصّل</th>
                     <th className="py-1.5 px-2 text-center">عدد الاشتراكات</th>
@@ -1316,8 +1316,8 @@ export default function StudentDispatchView() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {collectorRows.map((row) => (
-                    <tr key={row.name} className="hover:bg-slate-50">
-                      <td className="py-1.5 px-2 font-bold text-slate-900">{row.name}</td>
+                    <tr key={row.name} className="hover:bg-canvas">
+                      <td className="py-1.5 px-2 font-bold text-ink">{row.name}</td>
                       <td className="py-1.5 px-2 text-center font-mono text-slate-600">{row.count}</td>
                       <td className="py-1.5 px-2 text-center font-mono text-slate-700">
                         {moneyText(row.price)}
@@ -1325,7 +1325,7 @@ export default function StudentDispatchView() {
                       <td className="py-1.5 px-2 text-center font-mono text-slate-700">
                         {moneyText(row.paid)}
                       </td>
-                      <td className="py-1.5 px-2 text-center font-mono font-bold text-slate-900">
+                      <td className="py-1.5 px-2 text-center font-mono font-bold text-ink">
                         {moneyText(row.remaining)}
                       </td>
                     </tr>
@@ -1335,9 +1335,9 @@ export default function StudentDispatchView() {
             </div>
           )}
 
-          <div className="hidden sm:block overflow-x-auto border border-slate-200 rounded-xl">
+          <div className="hidden sm:block overflow-x-auto border border-line rounded-xl">
             <table className="w-full text-right text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">
+              <thead className="bg-canvas border-b border-line text-slate-700 font-bold">
                 <tr>
                   <th className="py-2 px-2 text-center w-8">م</th>
                   <th className="py-2 px-2">اسم الطالب</th>
@@ -1362,9 +1362,9 @@ export default function StudentDispatchView() {
                 {shownLedgerRows.map((st, i) => {
                     const remaining = st.remaining ?? subscriptionRemaining(st.price, st.paid);
                     return (
-                      <tr key={st.id} className="hover:bg-slate-50">
+                      <tr key={st.id} className="hover:bg-canvas">
                         <td className="py-2 px-2 text-center text-slate-400 font-mono">{ledgerPager.offset + i + 1}</td>
-                        <td className="py-2 px-2 font-bold text-slate-900">{st.studentName}</td>
+                        <td className="py-2 px-2 font-bold text-ink">{st.studentName}</td>
                         <td className="py-2 px-2 text-center font-mono text-slate-500">
                           {st.studentNumber || '-'}
                         </td>
@@ -1383,7 +1383,7 @@ export default function StudentDispatchView() {
                         </td>
                         <td
                           className={`py-2 px-2 text-center font-mono font-bold ${
-                            remaining > 0 ? 'text-slate-900' : 'text-slate-400'
+                            remaining > 0 ? 'text-ink' : 'text-slate-400'
                           }`}
                         >
                           {moneyText(remaining)}
@@ -1393,12 +1393,12 @@ export default function StudentDispatchView() {
                             const status = subscriptionStatus(st.price, st.paid);
                             const tone =
                               status === 'paid'
-                                ? 'bg-slate-100 text-slate-700 border-slate-200'
+                                ? 'bg-slate-100 text-slate-700 border-line'
                                 : status === 'over'
-                                  ? 'bg-slate-50 text-slate-800 border-slate-200'
+                                  ? 'bg-canvas text-slate-800 border-line'
                                   : status === 'partial'
                                     ? 'bg-amber-50 text-amber-900 border-amber-100'
-                                    : 'bg-slate-50 text-slate-600 border-slate-200';
+                                    : 'bg-canvas text-slate-600 border-line';
                             return (
                               <span className={`inline-block px-1.5 py-0.5 rounded border text-2xs font-bold whitespace-nowrap ${tone}`}>
                                 {SUBSCRIPTION_STATUS_LABEL[status]}
@@ -1421,17 +1421,17 @@ export default function StudentDispatchView() {
                         <td className="py-2 px-2 text-center whitespace-nowrap">
                           <button
                             onClick={() => openEditStudent(st)}
-                            className="text-slate-500 hover:text-slate-900 font-bold px-1"
+                            className="text-slate-500 hover:text-ink font-bold px-1"
                             title="تعديل"
                           >
-                            ✎
+                            تعديل
                           </button>
                           <button
                             onClick={() => handleDeleteStudent(st.id)}
                             className="text-slate-400 hover:text-slate-600 font-bold px-1"
                             title="حذف"
                           >
-                            ✕
+                            ×
                           </button>
                         </td>
                       </tr>
@@ -1456,7 +1456,7 @@ export default function StudentDispatchView() {
           </div>
 
           {/* Mobile: each subscription as a card, every field kept */}
-          <div className="sm:hidden border border-slate-200 rounded-xl divide-y divide-slate-100">
+          <div className="sm:hidden border border-line rounded-xl divide-y divide-slate-100">
             {registrations.length === 0 && !isLedgerLoading && (
               <div className="py-6 text-center text-slate-400 font-bold text-xs">مفيش اشتراكات مسجلة لسه.</div>
             )}
@@ -1471,9 +1471,9 @@ export default function StudentDispatchView() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <span className="font-mono text-slate-400 ml-1.5">{ledgerPager.offset + i + 1}</span>
-                      <span className="font-bold text-slate-900">{st.studentName}</span>
+                      <span className="font-bold text-ink">{st.studentName}</span>
                     </div>
-                    <span className="inline-block px-1.5 py-0.5 rounded border text-2xs font-bold whitespace-nowrap bg-slate-50 text-slate-700 border-slate-200">
+                    <span className="inline-block px-1.5 py-0.5 rounded border text-2xs font-bold whitespace-nowrap bg-canvas text-slate-700 border-line">
                       {SUBSCRIPTION_STATUS_LABEL[status]}
                     </span>
                   </div>
@@ -1484,7 +1484,7 @@ export default function StudentDispatchView() {
                   <div className="text-slate-600">
                     {st.station} · <span className="font-bold text-slate-800">{st.timeSlot}</span>
                   </div>
-                  <div className="grid grid-cols-3 gap-2 font-mono text-center bg-slate-50 rounded-lg py-1.5">
+                  <div className="grid grid-cols-3 gap-2 font-mono text-center bg-canvas rounded-lg py-1.5">
                     <div>
                       <div className="text-[10px] text-slate-500 font-sans">السعر</div>
                       <div className="text-slate-700">{moneyText(st.price || 0)}</div>
@@ -1495,7 +1495,7 @@ export default function StudentDispatchView() {
                     </div>
                     <div>
                       <div className="text-[10px] text-slate-500 font-sans">الباقي</div>
-                      <div className={remaining > 0 ? 'text-slate-900 font-bold' : 'text-slate-400'}>{moneyText(remaining)}</div>
+                      <div className={remaining > 0 ? 'text-ink font-bold' : 'text-slate-400'}>{moneyText(remaining)}</div>
                     </div>
                   </div>
                   <div className="text-slate-600 flex flex-wrap gap-x-3 gap-y-0.5">
@@ -1503,15 +1503,15 @@ export default function StudentDispatchView() {
                     <span>الموبايل: <span className="font-mono dir-ltr">{st.phone || '-'}</span></span>
                     <span>الدفع: {st.paymentMethod || '-'}</span>
                     <span>المستلم: {st.collectedBy || '-'}</span>
-                    <span>الكارنيه: {st.idCardDelivered ? '✓' : '-'}</span>
+                    <span>الكارنيه: {st.idCardDelivered ? 'تم التسليم' : 'لم يُسلّم'}</span>
                     <span>التاريخ: <span className="font-mono">{st.date || '-'}</span></span>
                   </div>
                   <div className="flex items-center justify-end gap-3 pt-0.5">
-                    <button onClick={() => openEditStudent(st)} className="text-slate-600 hover:text-slate-900 font-bold px-1 cursor-pointer" title="تعديل">
-                      تعديل ✎
+                    <button onClick={() => openEditStudent(st)} className="text-slate-600 hover:text-ink font-bold px-1 cursor-pointer" title="تعديل">
+                      تعديل
                     </button>
                     <button onClick={() => handleDeleteStudent(st.id)} className="text-slate-500 hover:text-slate-700 font-bold px-1 cursor-pointer" title="حذف">
-                      حذف ✕
+                      حذف
                     </button>
                   </div>
                 </div>
@@ -1524,8 +1524,8 @@ export default function StudentDispatchView() {
 
       {/* ===================== TAB: HISHAM'S STATEMENT ===================== */}
       {activeMainTab === 'statement' && (
-        <div className="bg-white rounded-xl p-4 border border-slate-200 space-y-3 max-w-3xl">
-          <h2 className="text-sm font-extrabold text-slate-900">كشف حساب هشام</h2>
+        <div className="bg-white rounded-xl p-4 border border-line space-y-3 max-w-3xl">
+          <h2 className="text-sm font-bold text-ink">كشف حساب هشام</h2>
           
           <div className="flex flex-wrap items-end gap-2">
             <div>
@@ -1537,7 +1537,7 @@ export default function StudentDispatchView() {
                   setStatementFrom(e.target.value);
                   setStatementInput(null);
                 }}
-                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold text-xs"
+                className="px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold text-xs"
               />
             </div>
             <div>
@@ -1549,46 +1549,46 @@ export default function StudentDispatchView() {
                   setStatementTo(e.target.value);
                   setStatementInput(null);
                 }}
-                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold text-xs"
+                className="px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold text-xs"
               />
             </div>
             <button
               onClick={handleBuildStatement}
               disabled={isBuildingStatement}
-              className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold disabled:opacity-50"
+              className="px-3.5 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold disabled:opacity-50"
             >
               {isBuildingStatement ? 'جاري القراءة...' : 'اقرأ الفترة'}
             </button>
             <button
               onClick={() => statementInput && printHishamStatement(statementInput)}
               disabled={!statementInput}
-              className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-900 rounded-xl text-xs font-bold border border-slate-300 disabled:opacity-40"
+              className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-ink rounded-xl text-xs font-bold border border-slate-300 disabled:opacity-40"
             >
               طباعة الكشف
             </button>
           </div>
 
           {statementError && (
-            <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100 text-xs font-bold text-rose-900">
+            <div className="p-3 rounded-xl bg-canvas/70 border border-slate-100 text-xs font-bold text-rose-900">
               {statementError}
             </div>
           )}
 
           {statementNumbers && (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-              <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+              <div className="rounded-xl border border-line bg-canvas px-3 py-2">
                 <div className="text-2xs font-bold text-slate-500">عدد الاشتراكات</div>
-                <div className="text-sm font-black text-slate-900">{statementNumbers.subscriptionLines.length}</div>
+                <div className="text-sm font-bold text-ink">{statementNumbers.subscriptionLines.length}</div>
               </div>
-              <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+              <div className="rounded-xl border border-line bg-white px-3 py-2">
                 <div className="text-2xs font-bold text-slate-500">إجمالي الاشتراكات</div>
-                <div className="text-sm font-black text-slate-900">
+                <div className="text-sm font-bold text-ink">
                   {statementMoney(statementNumbers.subscriptionsTotal)}
                 </div>
               </div>
-              <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+              <div className="rounded-xl border border-line bg-canvas px-3 py-2">
                 <div className="text-2xs font-bold text-slate-500">إجمالي المصاريف</div>
-                <div className="text-sm font-black text-slate-900">
+                <div className="text-sm font-bold text-ink">
                   {statementMoney(statementNumbers.expensesTotal)}
                 </div>
               </div>
@@ -1596,7 +1596,7 @@ export default function StudentDispatchView() {
                 <div className="text-2xs font-bold text-slate-500">
                   {statementNumbers.remainingWithHisham >= 0 ? 'الباقي مع هشام' : 'المطلوب لهشام'}
                 </div>
-                <div className="text-sm font-black text-slate-900">
+                <div className="text-sm font-bold text-ink">
                   {statementMoney(Math.abs(statementNumbers.remainingWithHisham))}
                 </div>
               </div>
@@ -1604,9 +1604,9 @@ export default function StudentDispatchView() {
           )}
 
           {statementNumbers && expenseBreakdown.length > 0 && (
-            <div className="border border-slate-200 rounded-xl overflow-hidden">
+            <div className="border border-line rounded-xl overflow-hidden">
               <table className="w-full text-right text-xs">
-                <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                <thead className="bg-slate-100 text-slate-700 font-bold border-b border-line">
                   <tr>
                     <th className="py-1.5 px-2">بند المصاريف</th>
                     <th className="py-1.5 px-2 text-center">عدد السجلات</th>
@@ -1620,19 +1620,19 @@ export default function StudentDispatchView() {
                       <td className="py-1.5 px-2 text-center font-mono text-slate-500">{item.rowsCount}</td>
                       <td
                         className={`py-1.5 px-2 text-center font-mono ${
-                          item.total > 0 ? 'text-slate-900 font-bold' : 'text-slate-400'
+                          item.total > 0 ? 'text-ink font-bold' : 'text-slate-400'
                         }`}
                       >
                         {statementMoney(item.total)}
                       </td>
                     </tr>
                   ))}
-                  <tr className="bg-slate-50">
-                    <td className="py-1.5 px-2 font-black text-slate-900">الإجمالي</td>
+                  <tr className="bg-canvas">
+                    <td className="py-1.5 px-2 font-bold text-ink">الإجمالي</td>
                     <td className="py-1.5 px-2 text-center font-mono text-slate-500">
                       {expenseBreakdown.reduce((sum, item) => sum + item.rowsCount, 0)}
                     </td>
-                    <td className="py-1.5 px-2 text-center font-mono font-black text-slate-900">
+                    <td className="py-1.5 px-2 text-center font-mono font-bold text-ink">
                       {statementMoney(statementNumbers.expensesTotal)}
                     </td>
                   </tr>
@@ -1651,12 +1651,12 @@ export default function StudentDispatchView() {
                   ))}
                 </div>
               ) : (
-                <div className="px-2 py-1.5 bg-slate-50 border-t border-slate-200 text-2xs font-bold text-slate-500">
+                <div className="px-2 py-1.5 bg-canvas border-t border-line text-2xs font-bold text-slate-500">
                   مفيش مصروف متكرر بنفس اليوم والمبلغ والعربية بين البنود اللي فوق.
                 </div>
               )}
               {statementFuelStation.total > 0 && (
-                <div className="px-2 py-1.5 bg-slate-50 border-t border-slate-200 text-2xs font-bold text-slate-600 leading-relaxed">
+                <div className="px-2 py-1.5 bg-canvas border-t border-line text-2xs font-bold text-slate-600 leading-relaxed">
                   حساب البنزينة مع المحطة (للعلم، مش داخل في الإجمالي): مدفوعات للمحطة{' '}
                   {statementMoney(statementFuelStation.paymentsTotal)} ({statementFuelStation.paymentsCount} حركة) + زيت
                   مسحوب {statementMoney(statementFuelStation.oilTotal)} ({statementFuelStation.oilCount} حركة) ={' '}
@@ -1671,9 +1671,9 @@ export default function StudentDispatchView() {
 
       {/* ===================== TAB 3: CONNECT GOOGLE SHEET ===================== */}
       {activeMainTab === 'remaining' && (
-        <div className="bg-white rounded-xl p-4 border border-slate-200 space-y-3">
+        <div className="bg-white rounded-xl p-4 border border-line space-y-3">
           <div>
-            <h3 className="text-sm font-black text-slate-900">كشف البواقي</h3>
+            <h3 className="text-sm font-bold text-ink">كشف البواقي</h3>
                       </div>
 
           <div className="flex flex-wrap items-end gap-3">
@@ -1683,7 +1683,7 @@ export default function StudentDispatchView() {
                 type="date"
                 value={remainingAsOf}
                 onChange={(e) => setRemainingAsOf(e.target.value)}
-                className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium outline-none"
+                className="px-3 py-2 bg-canvas border border-line rounded-xl text-xs font-medium outline-none"
               />
             </div>
             <div>
@@ -1691,7 +1691,7 @@ export default function StudentDispatchView() {
               <select
                 value={remainingCollector}
                 onChange={(e) => setRemainingCollector(e.target.value)}
-                className="w-44 shrink-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium outline-none"
+                className="w-44 shrink-0 px-3 py-2 bg-canvas border border-line rounded-xl text-xs font-medium outline-none"
               >
                 <option value="">كل الطلبة</option>
                 {remainingCollectors.map((collector) => (
@@ -1705,7 +1705,7 @@ export default function StudentDispatchView() {
               type="button"
               onClick={() => void loadRemaining(remainingAsOf, remainingCollector)}
               disabled={isRemainingLoading}
-              className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold disabled:opacity-60"
+              className="px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold disabled:opacity-60"
             >
               {isRemainingLoading ? 'بيقرا…' : 'اعرض البواقي'}
             </button>
@@ -1713,7 +1713,7 @@ export default function StudentDispatchView() {
               type="button"
               onClick={() => exportRemaining('all')}
               disabled={remainingAllRows.length === 0}
-              className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold disabled:opacity-40"
+              className="px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold disabled:opacity-40"
             >
               تصدير كل الطلبة
             </button>
@@ -1721,14 +1721,14 @@ export default function StudentDispatchView() {
               type="button"
               onClick={() => exportRemaining('collector')}
               disabled={!remainingCollector || remainingRows.length === 0}
-              className="px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 rounded-xl text-xs font-bold disabled:opacity-40"
+              className="px-4 py-2 bg-white border border-slate-300 hover:bg-canvas text-slate-800 rounded-xl text-xs font-bold disabled:opacity-40"
             >
               تصدير للمحصّل
             </button>
           </div>
 
           {remainingError && (
-            <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100 text-xs font-bold text-rose-900">
+            <div className="p-3 rounded-xl bg-canvas/70 border border-slate-100 text-xs font-bold text-rose-900">
               {remainingError}
             </div>
           )}
@@ -1736,28 +1736,28 @@ export default function StudentDispatchView() {
           {remainingLoaded && (
             <>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+                <div className="rounded-xl border border-line bg-white px-3 py-2">
                   <div className="text-2xs font-bold text-slate-500">عليهم باقي</div>
-                  <div className="text-sm font-black text-slate-900">{remainingTotals.count}</div>
+                  <div className="text-sm font-bold text-ink">{remainingTotals.count}</div>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                <div className="rounded-xl border border-line bg-canvas px-3 py-2">
                   <div className="text-2xs font-bold text-slate-500">إجمالي الاشتراكات</div>
-                  <div className="text-sm font-black text-slate-900">{moneyText(remainingTotals.price)}</div>
+                  <div className="text-sm font-bold text-ink">{moneyText(remainingTotals.price)}</div>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+                <div className="rounded-xl border border-line bg-white px-3 py-2">
                   <div className="text-2xs font-bold text-slate-500">المدفوع منهم</div>
-                  <div className="text-sm font-black text-slate-900">{moneyText(remainingTotals.paid)}</div>
+                  <div className="text-sm font-bold text-ink">{moneyText(remainingTotals.paid)}</div>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+                <div className="rounded-xl border border-line bg-white px-3 py-2">
                   <div className="text-2xs font-bold text-slate-500">الباقي</div>
-                  <div className="text-sm font-black text-slate-900">{moneyText(remainingTotals.remaining)}</div>
+                  <div className="text-sm font-bold text-ink">{moneyText(remainingTotals.remaining)}</div>
                 </div>
               </div>
 
               {remainingCollectors.length > 1 && (
-                <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                <div className="overflow-x-auto border border-line rounded-xl">
                   <table className="w-full text-right text-xs">
-                    <thead className="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold">
+                    <thead className="bg-slate-100 border-b border-line text-slate-700 font-bold">
                       <tr>
                         <th className="py-1.5 px-2">المحصّل</th>
                         <th className="py-1.5 px-2 text-center">عدد الطلبة</th>
@@ -1770,7 +1770,7 @@ export default function StudentDispatchView() {
                       {remainingCollectors.map((collector) => (
                         <tr
                           key={collector.name}
-                          className={`hover:bg-slate-50 cursor-pointer ${
+                          className={`hover:bg-canvas cursor-pointer ${
                             remainingCollector === collector.name ? 'bg-slate-100' : ''
                           }`}
                           onClick={() => {
@@ -1778,11 +1778,11 @@ export default function StudentDispatchView() {
                             void loadRemaining(remainingAsOf, collector.name);
                           }}
                         >
-                          <td className="py-1.5 px-2 font-bold text-slate-900">{collector.name}</td>
+                          <td className="py-1.5 px-2 font-bold text-ink">{collector.name}</td>
                           <td className="py-1.5 px-2 text-center font-mono text-slate-600">{collector.count}</td>
                           <td className="py-1.5 px-2 text-center font-mono text-slate-700">{moneyText(collector.price)}</td>
                           <td className="py-1.5 px-2 text-center font-mono text-slate-700">{moneyText(collector.paid)}</td>
-                          <td className="py-1.5 px-2 text-center font-mono font-bold text-slate-900">
+                          <td className="py-1.5 px-2 text-center font-mono font-bold text-ink">
                             {moneyText(collector.remaining)}
                           </td>
                         </tr>
@@ -1795,9 +1795,9 @@ export default function StudentDispatchView() {
               {remainingRows.length === 0 ? (
                 <p className="text-xs text-slate-500 font-bold">مفيش بواقي في الفترة دي.</p>
               ) : (
-                <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                <div className="overflow-x-auto border border-line rounded-xl">
                   <table className="w-full text-right text-xs">
-                    <thead className="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold">
+                    <thead className="bg-slate-100 border-b border-line text-slate-700 font-bold">
                       <tr>
                         <th className="py-1.5 px-2">م</th>
                         <th className="py-1.5 px-2">الطالب</th>
@@ -1813,16 +1813,16 @@ export default function StudentDispatchView() {
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {remainingRows.slice(0, remainingRowLimit).map((row, index) => (
-                        <tr key={row.id} className="hover:bg-slate-50">
+                        <tr key={row.id} className="hover:bg-canvas">
                           <td className="py-1.5 px-2 font-mono text-slate-400">{index + 1}</td>
-                          <td className="py-1.5 px-2 font-bold text-slate-900">{row.name}</td>
+                          <td className="py-1.5 px-2 font-bold text-ink">{row.name}</td>
                           <td className="py-1.5 px-2 font-mono text-slate-600">{row.phone}</td>
                           <td className="py-1.5 px-2 text-slate-600">{row.town}</td>
                           <td className="py-1.5 px-2 text-slate-600">{row.university}</td>
                           <td className="py-1.5 px-2 text-center font-mono text-slate-600">{dmy(row.date)}</td>
                           <td className="py-1.5 px-2 text-center font-mono text-slate-700">{moneyText(row.price)}</td>
                           <td className="py-1.5 px-2 text-center font-mono text-slate-700">{moneyText(row.paid)}</td>
-                          <td className="py-1.5 px-2 text-center font-mono font-bold text-slate-900">
+                          <td className="py-1.5 px-2 text-center font-mono font-bold text-ink">
                             {moneyText(row.remaining)}
                           </td>
                           <td className="py-1.5 px-2 text-slate-600">{row.collectedBy}</td>
@@ -1831,7 +1831,7 @@ export default function StudentDispatchView() {
                     </tbody>
                   </table>
                   {remainingRows.length > remainingRowLimit && (
-                    <div className="flex items-center justify-between gap-2 px-2 py-2 border-t border-slate-200 bg-slate-50">
+                    <div className="flex items-center justify-between gap-2 px-2 py-2 border-t border-line bg-canvas">
                       <span className="text-2xs font-bold text-slate-500">
                         ظاهر {Math.min(remainingRowLimit, remainingRows.length)} من {remainingRows.length}
                       </span>
@@ -1852,8 +1852,8 @@ export default function StudentDispatchView() {
       )}
 
       {activeMainTab === 'sheet_connect' && (
-        <div className="bg-white rounded-xl p-5 border border-slate-200 space-y-4 max-w-2xl">
-          <h2 className="text-sm font-extrabold text-slate-900">ربط استمارة الردود في Google Sheet</h2>
+        <div className="bg-white rounded-xl p-5 border border-line space-y-4 max-w-2xl">
+          <h2 className="text-sm font-bold text-ink">ربط استمارة الردود في Google Sheet</h2>
           
           <div className="space-y-2">
             <label className="block text-xs font-bold text-slate-700">رابط الـ Google Sheet:</label>
@@ -1866,7 +1866,7 @@ export default function StudentDispatchView() {
                 setSettings(updated);
                 saveDispatchSettings(updated);
               }}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono outline-none"
+              className="w-full px-3 py-2 bg-canvas border border-line rounded-xl text-xs font-mono outline-none"
               dir="ltr"
             />
           </div>
@@ -1875,7 +1875,7 @@ export default function StudentDispatchView() {
             <button
               onClick={handleSyncGoogleSheet}
               disabled={isSyncing}
-              className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold cursor-pointer"
+              className="px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold cursor-pointer"
             >
               {isSyncing ? 'جاري الفحص...' : 'حفظ ومزامنة فورية'}
             </button>
@@ -1900,14 +1900,14 @@ export default function StudentDispatchView() {
       {assignModalBus && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-2xs flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-2xl w-full max-h-[85vh] flex flex-col border border-slate-300 shadow-sm">
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between">
+            <div className="p-4 border-b border-line flex items-center justify-between">
               <div>
-                <h3 className="font-extrabold text-sm text-slate-900">
+                <h3 className="font-bold text-sm text-ink">
                   تخصيص ركاب {assignModalBus.busName} ({currentLine.name} - ميعاد {selectedSlot})
                 </h3>
                 <p className="text-xs text-slate-500">
                   عدد الركاب الحاليين في هذا الباص:{' '}
-                  <strong className="text-slate-900 font-mono font-bold">
+                  <strong className="text-ink font-mono font-bold">
                     {assignModalBus.studentIds.length}
                   </strong>{' '}
                   طالب
@@ -1917,12 +1917,12 @@ export default function StudentDispatchView() {
                 onClick={() => setAssignModalBus(null)}
                 className="text-slate-400 hover:text-slate-800 font-bold px-2 py-1"
               >
-                ✕
+                ×
               </button>
             </div>
 
             {/* Quick add by university */}
-            <div className="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-1.5 text-xs">
+            <div className="p-3 bg-canvas border-b border-line flex flex-wrap items-center gap-1.5 text-xs">
               <span className="font-bold text-slate-500">إضافة سريعة لطلاب جامعة:</span>
               {universityBreakdown.map((u) => (
                 <button
@@ -1949,10 +1949,10 @@ export default function StudentDispatchView() {
                     key={st.id}
                     className={`flex items-center justify-between p-2 rounded-xl border transition cursor-pointer select-none ${
                       isChecked
-                        ? 'bg-slate-100 border-slate-800 font-bold text-slate-950'
+                        ? 'bg-slate-100 border-slate-800 font-bold text-ink'
                         : assignedOtherBus
-                        ? 'bg-slate-50/50 border-slate-100 text-slate-400 opacity-60'
-                        : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-800'
+                        ? 'bg-canvas/50 border-slate-100 text-slate-400 opacity-60'
+                        : 'bg-white border-line hover:bg-canvas text-slate-800'
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
@@ -1972,7 +1972,7 @@ export default function StudentDispatchView() {
 
                     <div className="text-[11px] font-mono">
                       {isChecked ? (
-                        <span className="text-slate-900 font-bold">في هذا الباص ✓</span>
+                        <span className="text-ink font-bold">في هذا الباص</span>
                       ) : assignedOtherBus ? (
                         <span>في {assignedOtherBus.busName}</span>
                       ) : (
@@ -1984,10 +1984,10 @@ export default function StudentDispatchView() {
               })}
             </div>
 
-            <div className="p-3 border-t border-slate-200 flex justify-end gap-2 bg-slate-50 rounded-b-xl">
+            <div className="p-3 border-t border-line flex justify-end gap-2 bg-canvas rounded-b-xl">
               <button
                 onClick={() => setAssignModalBus(null)}
-                className="px-4 py-1.5 bg-slate-900 text-white rounded-xl text-xs font-bold cursor-pointer"
+                className="px-4 py-1.5 bg-brand-800 text-white rounded-xl text-xs font-bold cursor-pointer"
               >
                 تم والانتهاء
               </button>
@@ -2000,8 +2000,8 @@ export default function StudentDispatchView() {
       {isAddStudentOpen && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-2xs flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-2xl w-full p-5 border border-slate-300 shadow-sm text-xs space-y-3 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-200">
-              <h3 className="font-bold text-sm text-slate-900">
+            <div className="flex items-center justify-between pb-2 border-b border-line">
+              <h3 className="font-bold text-sm text-ink">
                 {editingId ? 'تعديل اشتراك' : 'إضافة اشتراك'}
               </h3>
               <button
@@ -2011,7 +2011,7 @@ export default function StudentDispatchView() {
                 }}
                 className="text-slate-500 font-bold"
               >
-                ✕
+                ×
               </button>
             </div>
 
@@ -2025,7 +2025,7 @@ export default function StudentDispatchView() {
                     placeholder="الاسم زي ما هو في الكشف"
                     value={studentForm.name}
                     onChange={(e) => setField('name', e.target.value)}
-                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold"
+                    className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold"
                   />
                 </div>
 
@@ -2036,7 +2036,7 @@ export default function StudentDispatchView() {
                     placeholder="رقم الطالب"
                     value={studentForm.number}
                     onChange={(e) => setField('number', e.target.value)}
-                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl outline-none font-mono"
+                    className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-mono"
                   />
                 </div>
 
@@ -2047,7 +2047,7 @@ export default function StudentDispatchView() {
                     placeholder="010xxxxxxxx"
                     value={studentForm.phone}
                     onChange={(e) => setField('phone', e.target.value)}
-                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl outline-none font-mono"
+                    className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-mono"
                     dir="ltr"
                   />
                 </div>
@@ -2060,7 +2060,7 @@ export default function StudentDispatchView() {
                     placeholder="مثال: الدلتا"
                     value={studentForm.uni}
                     onChange={(e) => setField('uni', e.target.value)}
-                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold"
+                    className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold"
                   />
                   <datalist id="student-universities">
                     <option value="الدلتا" />
@@ -2075,7 +2075,7 @@ export default function StudentDispatchView() {
                   <select
                     value={studentForm.type}
                     onChange={(e) => setField('type', e.target.value)}
-                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold"
+                    className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold"
                   >
                     <option value="جامعي">جامعي</option>
                     <option value="سكن">سكن</option>
@@ -2090,7 +2090,7 @@ export default function StudentDispatchView() {
                     placeholder="مثال: ميت غمر / أجا"
                     value={studentForm.station}
                     onChange={(e) => setField('station', e.target.value)}
-                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold"
+                    className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold"
                   />
                 </div>
 
@@ -2099,7 +2099,7 @@ export default function StudentDispatchView() {
                   <select
                     value={studentForm.line}
                     onChange={(e) => setField('line', e.target.value as StudentForm['line'])}
-                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold"
+                    className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold"
                   >
                     <option value="line-mit-ghamr">خط ميت غمر</option>
                     <option value="line-mit-elamel">خط ميت العامل</option>
@@ -2111,7 +2111,7 @@ export default function StudentDispatchView() {
                   <select
                     value={studentForm.slot}
                     onChange={(e) => setField('slot', e.target.value)}
-                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold"
+                    className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold"
                   >
                     {settings.timeSlots.map((slot) => (
                       <option key={slot.id} value={slot.time}>
@@ -2130,7 +2130,7 @@ export default function StudentDispatchView() {
                     placeholder="0"
                     value={studentForm.price}
                     onChange={(e) => setField('price', e.target.value)}
-                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl outline-none font-mono font-bold"
+                    className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-mono font-bold"
                     dir="ltr"
                   />
                 </div>
@@ -2144,14 +2144,14 @@ export default function StudentDispatchView() {
                     placeholder="0"
                     value={studentForm.paid}
                     onChange={(e) => setField('paid', e.target.value)}
-                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl outline-none font-mono font-bold"
+                    className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-mono font-bold"
                     dir="ltr"
                   />
                 </div>
 
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">الباقي (بيتحسب):</label>
-                  <div className="w-full px-3 py-1.5 bg-slate-100 border border-slate-200 rounded-xl font-mono font-black text-slate-700">
+                  <div className="w-full px-3 py-1.5 bg-slate-100 border border-line rounded-xl font-mono font-bold text-slate-700">
                     {moneyText(subscriptionRemaining(parseMoney(studentForm.price), parseMoney(studentForm.paid)))}
                   </div>
                 </div>
@@ -2161,7 +2161,7 @@ export default function StudentDispatchView() {
                   <select
                     value={studentForm.method}
                     onChange={(e) => setField('method', e.target.value)}
-                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold"
+                    className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold"
                   >
                     <option value="">-</option>
                     <option value="نقدي">نقدي</option>
@@ -2177,7 +2177,7 @@ export default function StudentDispatchView() {
                   <select
                     value={studentForm.receiver}
                     onChange={(e) => setField('receiver', e.target.value)}
-                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold"
+                    className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold"
                   >
                     <option value="">-</option>
                     <option value="أيمن">أيمن</option>
@@ -2193,7 +2193,7 @@ export default function StudentDispatchView() {
                     type="date"
                     value={studentForm.date}
                     onChange={(e) => setField('date', e.target.value)}
-                    className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold"
+                    className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold"
                   />
                 </div>
 
@@ -2216,11 +2216,11 @@ export default function StudentDispatchView() {
                   rows={2}
                   value={studentForm.notes}
                   onChange={(e) => setField('notes', e.target.value)}
-                  className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl outline-none font-medium"
+                  className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-medium"
                 />
               </div>
 
-              <div className="pt-2 border-t border-slate-200 flex justify-end gap-2">
+              <div className="pt-2 border-t border-line flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -2234,7 +2234,7 @@ export default function StudentDispatchView() {
                 <button
                   type="submit"
                   disabled={isLedgerLoading}
-                  className="px-4 py-1.5 bg-slate-900 text-white rounded-xl font-bold disabled:opacity-50"
+                  className="px-4 py-1.5 bg-brand-800 text-white rounded-xl font-bold disabled:opacity-50"
                 >
                   {isLedgerLoading ? 'جاري الحفظ...' : editingId ? 'حفظ التعديل' : 'حفظ'}
                 </button>

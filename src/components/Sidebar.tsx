@@ -1,7 +1,25 @@
-import { useState, useEffect } from 'react';
-import { getPendingDriverExpensesCount } from '../services/database';
+import {
+  X,
+  Home,
+  Bus,
+  Ticket,
+  GraduationCap,
+  Fuel,
+  Wrench,
+  ReceiptText,
+  Wallet,
+  CalendarRange,
+  CarFront,
+  Users,
+  BarChart3,
+  FileSpreadsheet,
+  History,
+  Building2,
+  Settings,
+  LogOut,
+  type LucideIcon,
+} from 'lucide-react';
 import { marsiliaLogo } from '../assets/images';
-import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export type NavSection =
   | 'home'
@@ -27,276 +45,187 @@ interface SidebarProps {
   onLogout?: () => void;
   isOpenMobile?: boolean;
   onCloseMobile?: () => void;
-  isOpenDesktop?: boolean;
-  onToggleDesktop?: () => void;
-  onOpenDesktop?: () => void;
-  onCloseDesktop?: () => void;
   pendingExpensesCount?: number;
-  onOpenExternalWeekly?: () => void;
   /** Screens this person may open. Home is always allowed. */
   allowedSections?: Set<string>;
   /** Shown at the bottom of the sidebar: the name or email that is signed in. */
   userLabel?: string;
+  isAdmin?: boolean;
 }
 
+type NavItem = { id: NavSection; label: string; icon: LucideIcon; count?: number };
+type NavGroup = { heading: string; items: NavItem[] };
+
+/**
+ * Predictable navigation: always visible on desktop, a drawer on mobile,
+ * grouped the way the work is grouped, one quiet active state.
+ */
 export default function Sidebar({
   currentSection,
   onSelectSection,
   onLogout,
   isOpenMobile = false,
   onCloseMobile,
-  isOpenDesktop = false,
-  onToggleDesktop,
-  onOpenDesktop,
-  onCloseDesktop,
-  pendingExpensesCount: propPendingCount,
-  onOpenExternalWeekly,
+  pendingExpensesCount = 0,
   allowedSections,
   userLabel,
+  isAdmin = false,
 }: SidebarProps) {
-  const [internalPendingCount, setInternalPendingCount] = useState<number>(propPendingCount || 0);
-
-  useEffect(() => {
-    if (propPendingCount !== undefined) {
-      setInternalPendingCount(propPendingCount);
-    }
-  }, [propPendingCount]);
-
-  useEffect(() => {
-    const fetchCount = async () => {
-      try {
-        const count = await getPendingDriverExpensesCount();
-        setInternalPendingCount(count);
-      } catch (err) {
-        console.error('Failed to load pending expenses count:', err);
-      }
-    };
-
-    window.addEventListener('marsilia-expenses-changed', fetchCount);
-    return () => {
-      window.removeEventListener('marsilia-expenses-changed', fetchCount);
-    };
-  }, []);
-
-  const pendingCount = propPendingCount !== undefined ? propPendingCount : internalPendingCount;
-
-  type SidebarNavItem = {
-    id: NavSection;
-    label: string;
-    iconSvg?: React.ReactNode;
-    count?: number;
-    onClick?: () => void;
-  };
-
-  // 1. الأقسام الأكثر استخداماً (الرئيسية في البداية، ثم تشغيل مارسيليا وحجز الرحلات وتشغيل الطلاب والصيانة ومصاريف السائقين والمحفظة)
-  const primaryNavItems: SidebarNavItem[] = [
-    { id: 'home', label: 'الرئيسية' },
-    { id: 'universities', label: 'تشغيل مارسيليا' },
-    { id: 'trip_booking', label: 'حجز الرحلات' },
+  const groups: NavGroup[] = [
     {
-      id: 'student_dispatch',
-      label: 'حجز وتشغيل الطلاب',
+      heading: 'التشغيل',
+      items: [
+        { id: 'home', label: isAdmin ? 'لوحة المدير' : 'الرئيسية', icon: Home },
+        { id: 'universities', label: 'تشغيل مارسيليا', icon: Bus },
+        { id: 'trip_booking', label: 'حجز الرحلات', icon: Ticket },
+        { id: 'student_dispatch', label: 'حجز وتشغيل الطلاب', icon: GraduationCap },
+        { id: 'hotels', label: 'الفنادق', icon: Building2 },
+      ],
     },
-    { id: 'fuel_station', label: 'حساب البنزينة' },
-    { id: 'maintenance', label: 'الصيانة' },
-    { id: 'driver_expenses', label: 'مصاريف السائقين', count: pendingCount },
-    { id: 'wallet', label: 'المحفظة' },
+    {
+      heading: 'الحسابات',
+      items: [
+        { id: 'weekly_settlements', label: 'الحسابات الأسبوعية', icon: CalendarRange },
+        { id: 'external_weekly', label: 'سيارات الخارج', icon: CarFront },
+        { id: 'driver_expenses', label: 'مصاريف السائقين', icon: ReceiptText, count: pendingExpensesCount },
+        { id: 'wallet', label: 'المحفظة', icon: Wallet },
+        { id: 'fuel_station', label: 'حساب البنزينة', icon: Fuel },
+      ],
+    },
+    {
+      heading: 'الأسطول والتقارير',
+      items: [
+        { id: 'drivers', label: 'السائقين والسيارات', icon: Users },
+        { id: 'maintenance', label: 'الصيانة', icon: Wrench },
+        { id: 'reports', label: 'التقارير', icon: BarChart3 },
+        { id: 'sheet_reconciliation', label: 'مطابقة الشيت', icon: FileSpreadsheet },
+        { id: 'audit_log', label: 'سجل التعديلات', icon: History },
+      ],
+    },
   ];
 
-  // 2. باقي الأقسام (تحت الخط الفاصل) - بدون أيقونات
-  const secondaryNavItems: SidebarNavItem[] = [
-    { id: 'weekly_settlements', label: 'الحسابات الأسبوعية' },
-    { id: 'external_weekly', label: 'سيارات الخارج' },
-    { id: 'drivers', label: 'السائقين والسيارات' },
-    { id: 'reports', label: 'التقارير' },
-    { id: 'sheet_reconciliation', label: 'مطابقة الشيت' },
-    { id: 'audit_log', label: 'سجل التعديلات' },
-  ];
-
-  // 3. قسم الفنادق (تحت خالص بعد التقارير بفاصل مستقل) - بدون أيقونات
-  const bottomNavItems: SidebarNavItem[] = [
-    { id: 'hotels', label: 'الفنادق' },
-  ];
-
-  // Only the screens this person was given are drawn. The database refuses the
-  // rest anyway; this is what keeps the sidebar honest about it.
-  const visibleItems = (items: SidebarNavItem[]) =>
-    allowedSections ? items.filter((item) => item.id === 'home' || allowedSections.has(item.id)) : items;
-
-  const shownPrimary = visibleItems(primaryNavItems);
-  const shownSecondary = visibleItems(secondaryNavItems);
-  const shownBottom = visibleItems(bottomNavItems);
+  const visible = (items: NavItem[]) =>
+    allowedSections
+      ? items.filter((item) => item.id === 'home' || allowedSections.has(item.id))
+      : items;
 
   const handleNav = (section: NavSection) => {
     onSelectSection(section);
-    if (onCloseMobile) onCloseMobile();
-    if (onCloseDesktop) onCloseDesktop();
+    onCloseMobile?.();
   };
 
-  const renderNavItem = (item: SidebarNavItem) => {
-    const isActive = currentSection === item.id;
-    const hasCount = item.count !== undefined && item.count > 0;
-
+  const renderItem = (item: NavItem) => {
+    const active = currentSection === item.id;
+    const Icon = item.icon;
     return (
       <button
         key={item.id}
-        onClick={() => {
-          if (item.onClick) {
-            item.onClick();
-          } else {
-            handleNav(item.id as NavSection);
-          }
-        }}
-        className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-xs transition cursor-pointer text-right group ${
-          isActive
-            ? 'bg-slate-100 text-slate-950 font-bold border-r-[3px] border-slate-900 shadow-2xs'
-            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium'
+        onClick={() => handleNav(item.id)}
+        aria-current={active ? 'page' : undefined}
+        className={`relative flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 text-sm transition-colors ${
+          active
+            ? 'bg-brand-50 font-bold text-brand-800'
+            : 'font-medium text-ink-soft hover:bg-canvas hover:text-ink'
         }`}
       >
-        <div className="flex items-center gap-2 truncate">
-          {item.iconSvg}
-          <span className="truncate">{item.label}</span>
-        </div>
-
-        {hasCount && (
-          <span className="text-[11px] font-mono px-1.5 py-0.2 rounded bg-slate-200 text-slate-800 font-bold shrink-0">
+        {active ? (
+          <span className="absolute inset-y-2 right-0 w-0.5 rounded-full bg-accent-500" aria-hidden />
+        ) : null}
+        <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? 'text-brand-700' : 'text-faint'}`} aria-hidden />
+        <span className="truncate">{item.label}</span>
+        {item.count !== undefined && item.count > 0 ? (
+          <span className="num ms-auto rounded-full bg-accent-400 px-1.5 py-0.5 text-[11px] font-bold leading-none text-brand-950">
             {item.count}
           </span>
-        )}
+        ) : null}
       </button>
     );
   };
 
+  const showSettings = !allowedSections || allowedSections.has('settings');
+
   return (
     <>
-      {/* Mobile Backdrop */}
-      {isOpenMobile && (
+      {isOpenMobile ? (
         <div
           onClick={onCloseMobile}
-          className="fixed inset-0 bg-slate-900/40 z-40 lg:hidden backdrop-blur-xs transition-opacity"
+          className="fixed inset-0 z-40 bg-brand-950/45 lg:hidden"
+          aria-hidden
         />
-      )}
-
-      {/* Desktop Backdrop when open to dismiss on click outside */}
-      {isOpenDesktop && (
-        <div
-          onClick={onCloseDesktop}
-          className="fixed inset-0 bg-slate-900/15 z-40 hidden lg:block backdrop-blur-2xs transition-opacity cursor-pointer"
-        />
-      )}
-
-      {/* زر سهم لفتح القائمة على الشاشات الكبيرة في يمين الشاشة */}
-      {!isOpenDesktop && onToggleDesktop && (
-        <button
-          onClick={onToggleDesktop}
-          className="hidden lg:flex fixed top-1/2 -translate-y-1/2 right-0 z-40 items-center justify-center w-6 h-12 bg-white/95 hover:bg-white text-slate-700 hover:text-slate-950 border-y border-l border-slate-300/90 shadow-md rounded-l-lg transition-all duration-200 cursor-pointer group active:scale-95 no-print"
-          title="فتح القائمة الجانبية (أو اضغط مسطرة Space)"
-          aria-label="فتح القائمة الجانبية"
-        >
-          <ChevronLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
-        </button>
-      )}
+      ) : null}
 
       <aside
-        className={`fixed top-0 bottom-0 right-0 z-50 w-64 bg-white text-slate-800 flex flex-col border-l border-slate-200 shadow-sm transition-all duration-200 ease-in-out ${
-          isOpenDesktop ? 'lg:translate-x-0 lg:visible' : 'lg:translate-x-full lg:invisible pointer-events-none'
-        } ${isOpenMobile ? 'translate-x-0 visible pointer-events-auto' : 'translate-x-full invisible pointer-events-none'} no-print`}
+        className={`no-print fixed inset-y-0 right-0 z-50 flex w-64 shrink-0 flex-col border-l border-line bg-surface transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+          isOpenMobile ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'
+        }`}
         dir="rtl"
+        aria-label="التنقل الرئيسي"
       >
-        {/* Brand Zone */}
-        <div className="h-18 px-4 border-b border-slate-200 flex items-center justify-between shrink-0 bg-white">
-          <div className="flex items-center gap-3">
-            {/* اللوجو الدائري المحاط بدائرة سوداء رفيعة أنيقة */}
-            <div className="p-[2px] rounded-full border border-slate-900/80 shrink-0 flex items-center justify-center">
-              <div className="w-11 h-11 rounded-full overflow-hidden flex items-center justify-center bg-white shadow-2xs">
-                <img
-                  src={marsiliaLogo}
-                  alt="Marsilia Travel Logo"
-                  className="w-full h-full object-cover rounded-full"
-                />
-              </div>
-            </div>
-
-            {/* اسم المنظومة: Marseille بالأسود بحجم أكبر بدون بولد، وTravel بالبرتقالي تحتها بحروف متباعدة */}
-            <div className="flex flex-col items-start justify-center" dir="ltr">
-              <span className="font-bold text-slate-900 text-[17px] tracking-[0.15em] leading-tight select-none">
-                MARSEILLE
-              </span>
-              <span className="text-slate-700 text-[15px] font-bold tracking-[0.35em] leading-tight mt-1 select-none">
-                TRAVEL
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1">
-            {/* Desktop collapse button */}
-            {onCloseDesktop && (
-              <button
-                onClick={onCloseDesktop}
-                className="hidden lg:flex p-1.5 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer"
-                aria-label="إغلاق القائمة"
-                title="إغلاق القائمة (أو اضغط مسطرة Space)"
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
-            )}
-
-            {/* Mobile close button */}
-            {onCloseMobile && (
-              <button
-                onClick={onCloseMobile}
-                className="lg:hidden p-1.5 rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
-                aria-label="إغلاق القائمة"
-                title="إغلاق القائمة"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            )}
-          </div>
+        {/* Brand */}
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-4">
+          <button
+            onClick={() => handleNav('home')}
+            className="flex min-w-0 items-center gap-2.5 text-start"
+            aria-label="مارسيليا ترافيل — الرئيسية"
+          >
+            <img
+              src={marsiliaLogo}
+              alt=""
+              className="h-10 w-10 shrink-0 rounded-full border border-line object-cover"
+            />
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate text-[15px] font-bold text-ink">مارسيليا ترافيل</span>
+              <span className="block text-xs text-muted">منظومة التشغيل والحسابات</span>
+            </span>
+          </button>
+          <button
+            onClick={onCloseMobile}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink lg:hidden"
+            aria-label="إغلاق القائمة"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
 
-        {/* Navigation Area */}
-        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-          {/* 1. الأقسام اليومية الشائعة */}
-          {shownPrimary.map(renderNavItem)}
-
-          {/* خط فاصل أنيق بين الأقسام */}
-          {shownSecondary.length > 0 && <div className="my-2.5 pt-1 border-t border-slate-200" />}
-
-          {/* 2. باقي الأقسام */}
-          {shownSecondary.map(renderNavItem)}
-
-          {/* خط فاصل أنيق قبل الفنادق */}
-          {shownBottom.length > 0 && <div className="my-2.5 pt-1 border-t border-slate-200" />}
-
-          {/* 3. قسم الفنادق في الأسفل */}
-          {shownBottom.map(renderNavItem)}
+        {/* Navigation */}
+        <nav className="flex-1 overflow-y-auto px-3 py-4">
+          {groups.map((group) => {
+            const items = visible(group.items);
+            if (items.length === 0) return null;
+            return (
+              <div key={group.heading} className="mb-5 last:mb-0">
+                <p className="px-3 pb-1.5 text-xs font-semibold text-muted">{group.heading}</p>
+                <div className="space-y-0.5">{items.map(renderItem)}</div>
+              </div>
+            );
+          })}
         </nav>
 
-        {/* User Identity at Bottom (Rounded Rectangle Card) */}
-        <div className="p-3">
-          <div className="flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-slate-100/90 border border-slate-200/80 shadow-2xs">
-            <div className="w-8 h-8 rounded-full bg-slate-200 border border-slate-300/70 text-slate-600 flex items-center justify-center shrink-0">
-              <svg
-                className="w-4 h-4 text-slate-600"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2}
-                aria-hidden="true"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                />
-              </svg>
-            </div>
-            <div className="truncate">
-              <span className="block text-xs font-bold text-slate-900 truncate" dir="auto">
+        {/* User + settings + logout */}
+        <div className="shrink-0 border-t border-line p-3">
+          {showSettings
+            ? renderItem({ id: 'settings', label: 'الإعدادات', icon: Settings })
+            : null}
+          <div className="mt-2 flex items-center gap-2.5 rounded-lg bg-canvas px-3 py-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white" aria-hidden>
+              {(userLabel || 'م').trim().charAt(0).toUpperCase()}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13px] font-semibold text-ink" dir="auto">
                 {userLabel || 'مستخدم المنظومة'}
               </span>
-            </div>
+              <span className="block text-xs text-muted">{isAdmin ? 'مدير' : 'موظف'}</span>
+            </span>
+            {onLogout ? (
+              <button
+                onClick={onLogout}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-danger-50 hover:text-danger-700"
+                aria-label="تسجيل الخروج"
+                title="تسجيل الخروج"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            ) : null}
           </div>
         </div>
       </aside>

@@ -281,9 +281,9 @@ export default function MaintenanceView() {
       {!selectedVehicleId && (
         <>
           {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-line">
             <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+              <h1 className="text-xl font-bold text-ink sm:text-2xl">
               الصيانة
               </h1>
 
@@ -291,7 +291,7 @@ export default function MaintenanceView() {
 
             <button
               onClick={() => handleOpenAdd()}
-              className="w-7 h-7 flex items-center justify-center rounded-md bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white text-base font-bold leading-none transition cursor-pointer shadow-2xs"
+              className="w-7 h-7 flex items-center justify-center rounded-md bg-brand-700 hover:bg-brand-800 active:bg-slate-950 text-white text-base font-bold leading-none transition cursor-pointer shadow-card"
               title="إضافة صيانة جديدة"
               aria-label="إضافة صيانة"
             >
@@ -300,7 +300,7 @@ export default function MaintenanceView() {
           </div>
 
           {/* Search Bar for Vehicles */}
-          <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs flex items-center justify-between gap-3 text-xs">
+          <div className="bg-white p-3.5 rounded-xl border border-line shadow-card flex items-center justify-between gap-3 text-xs">
             <div className="font-bold text-slate-700">
               <span>السيارات  ({filteredVehicles.length}):</span>
             </div>
@@ -310,7 +310,7 @@ export default function MaintenanceView() {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="بحث برقم أو اسم السيارة أو السائق..."
-                className="w-full px-3 py-1.5 border border-slate-200 rounded-md bg-slate-50 text-xs outline-none focus:bg-white focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+                className="w-full px-3 py-1.5 border border-line rounded-md bg-canvas text-xs outline-none focus:bg-white focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
               />
             </div>
           </div>
@@ -318,7 +318,7 @@ export default function MaintenanceView() {
           {/* Vehicles Cards - Stacked Rectangular Cards (فوق بعض ومستطيلة) */}
           <div className="flex flex-col gap-3">
             {filteredVehicles.length === 0 ? (
-              <div className="bg-white rounded-xl border border-slate-200 p-12 text-center text-slate-400 text-xs">
+              <div className="bg-white rounded-xl border border-line p-12 text-center text-slate-400 text-xs">
                 <span>لا توجد سيارات مسجلة</span>
               </div>
             ) : (
@@ -335,13 +335,13 @@ export default function MaintenanceView() {
                       setSelectedVehicleId(v.id);
                       setSearchTerm('');
                     }}
-                    className="bg-white rounded-xl border border-slate-200 hover:border-slate-400 hover:shadow-sm transition-all duration-200 p-3.5 sm:p-4 cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-3 group"
+                    className="bg-white rounded-xl border border-line hover:border-slate-400 hover:shadow-sm transition-all duration-200 p-3.5 sm:p-4 cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-3 group"
                   >
                     {/* Right side: Vehicle Info */}
                     <div className="flex items-center gap-4 min-w-0">
                       <div>
                         <div className="flex items-center gap-2.5 flex-wrap">
-                          <h3 className="font-bold text-slate-900 text-sm group-hover:text-slate-700 transition">
+                          <h3 className="font-bold text-ink text-sm group-hover:text-slate-700 transition">
                             {v.name}
                           </h3>
                           {v.plate_number && (
@@ -369,7 +369,7 @@ export default function MaintenanceView() {
                     <div className="flex items-center justify-between md:justify-end gap-5 pt-3 md:pt-0 border-t md:border-t-0 border-slate-100 shrink-0">
                       <div className="text-right md:text-left">
                         <div className="text-[11px] text-slate-400 font-semibold">إجمالي مصاريف الصيانة</div>
-                        <div className="text-base sm:text-base font-bold text-slate-900 font-mono">
+                        <div className="text-base sm:text-base font-bold text-ink font-mono">
                           {formatCurrency(vehTotal)}
                         </div>
                       </div>
@@ -381,7 +381,7 @@ export default function MaintenanceView() {
                           setSelectedVehicleId(v.id);
                           setSearchTerm('');
                         }}
-                        className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+                        className="px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
                       >
                         <span>عرض الكشف</span>
                       </button>
@@ -404,7 +404,7 @@ export default function MaintenanceView() {
                 setSelectedVehicleId(null);
                 setSearchTerm('');
               }}
-              className="px-3.5 py-1.5 bg-white hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold border border-slate-200 flex items-center gap-2 transition cursor-pointer shadow-2xs"
+              className="px-3.5 py-1.5 bg-white hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold border border-line flex items-center gap-2 transition cursor-pointer shadow-card"
             >
               <span>العودة</span>
             </button>
@@ -414,7 +414,7 @@ export default function MaintenanceView() {
                 type="button"
                 onClick={handleExportPdf}
                 disabled={isExportingPdf || activeVehicleRecords.length === 0}
-                className="p-2 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white rounded-xl transition shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center"
+                className="p-2 bg-slate-800 hover:bg-brand-800 active:bg-slate-950 text-white rounded-xl transition shadow-card cursor-pointer disabled:opacity-50 flex items-center justify-center"
                 title="طباعة كشف صيانة هذه السيارة"
                 aria-label="طباعة كشف صيانة السيارة"
               >
@@ -424,7 +424,7 @@ export default function MaintenanceView() {
               <button
                 type="button"
                 onClick={() => handleOpenAdd(activeVehicle.id)}
-                className="w-7 h-7 flex items-center justify-center rounded-md bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white text-base font-bold leading-none transition cursor-pointer shadow-2xs"
+                className="w-7 h-7 flex items-center justify-center rounded-md bg-brand-700 hover:bg-brand-800 active:bg-slate-950 text-white text-base font-bold leading-none transition cursor-pointer shadow-card"
                 title="إضافة صيانة لهذه السيارة"
                 aria-label="إضافة صيانة"
               >
@@ -434,11 +434,11 @@ export default function MaintenanceView() {
           </div>
 
           {/* Active Car Banner */}
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="bg-white p-5 rounded-xl border border-line shadow-card flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
               <div>
                 <div className="flex items-center gap-2">
-                  <h1 className="text-xl font-black text-slate-900">{activeVehicle.name}</h1>
+                  <h2 className="text-lg font-bold text-ink">{activeVehicle.name}</h2>
                   {activeVehicle.plate_number && (
                     <span className="px-2 py-0.5 bg-slate-100 text-slate-700 rounded text-xs font-mono font-bold">
                       {activeVehicle.plate_number}
@@ -457,10 +457,10 @@ export default function MaintenanceView() {
               </div>
             </div>
 
-            <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 flex items-center gap-3">
+            <div className="bg-canvas border border-line rounded-xl px-4 py-2.5 flex items-center gap-3">
               <div>
                 <div className="text-[11px] text-slate-500 font-semibold">إجمالي صيانة هذه السيارة</div>
-                <div className="text-lg font-black text-slate-800 font-mono">
+                <div className="text-lg font-bold text-slate-800 font-mono">
                   {formatCurrency(activeVehicleTotal)}
                 </div>
               </div>
@@ -468,7 +468,7 @@ export default function MaintenanceView() {
           </div>
 
           {/* Filter & Search Bar within this car's records */}
-          <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="bg-white p-3 rounded-xl border border-line shadow-card flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="font-bold text-slate-700">
               <span>جدول  السيارة ({filteredActiveRecords.length}):</span>
             </div>
@@ -479,16 +479,16 @@ export default function MaintenanceView() {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="بحث في الصيانة..."
-                className="w-full px-3 py-1 border border-slate-200 rounded-md bg-slate-50 text-xs outline-none focus:bg-white focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+                className="w-full px-3 py-1 border border-line rounded-md bg-canvas text-xs outline-none focus:bg-white focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
               />
             </div>
           </div>
 
           {/* Maintenance Records Table for this Car */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+          <div className="bg-white rounded-xl border border-line shadow-card overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-right text-xs">
-                <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 text-[11px]">
+                <thead className="bg-canvas text-slate-700 font-bold border-b border-line text-[11px]">
                   <tr>
                     <th className="py-2.5 px-3.5">التاريخ</th>
                     <th className="py-2.5 px-3.5">  الصيانة </th>
@@ -504,7 +504,7 @@ export default function MaintenanceView() {
                         <div className="mt-3">
                           <button
                             onClick={() => handleOpenAdd(activeVehicle.id)}
-                            className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5"
+                            className="px-3.5 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded-md text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5"
                           >
                             <span>إضافة صيانة</span>
                           </button>
@@ -513,7 +513,7 @@ export default function MaintenanceView() {
                     </tr>
                   ) : (
                     recordPager.items.map((item) => (
-                      <tr key={item.id} className="hover:bg-slate-50/70 transition">
+                      <tr key={item.id} className="hover:bg-canvas/70 transition">
                         {/* التاريخ */}
                         <td className="py-3 px-3.5 whitespace-nowrap font-mono text-slate-700">
                           {formatArabicDate(item.date)}
@@ -521,13 +521,13 @@ export default function MaintenanceView() {
 
                         {/* بيان الصيانة */}
                         <td className="py-3 px-3.5">
-                          <span className="font-semibold text-slate-900">
+                          <span className="font-semibold text-ink">
                             {item.description || item.type || '-'}
                           </span>
                         </td>
 
                         {/* المبلغ */}
-                        <td className="py-3 px-3.5 font-mono font-bold text-slate-900 whitespace-nowrap">
+                        <td className="py-3 px-3.5 font-mono font-bold text-ink whitespace-nowrap">
                           {formatCurrency(item.amount)}
                         </td>
 
@@ -536,7 +536,7 @@ export default function MaintenanceView() {
                           <div className="inline-flex items-center gap-1">
                             <button
                               onClick={() => handleEdit(item)}
-                              className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-700 hover:bg-slate-50 rounded-md transition cursor-pointer"
+                              className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-700 hover:bg-canvas rounded-md transition cursor-pointer"
                               title="تعديل الصيانة"
                             >
                               تعديل
@@ -556,11 +556,11 @@ export default function MaintenanceView() {
                 </tbody>
                 {filteredActiveRecords.length > 0 && (
                   <tfoot>
-                    <tr className="bg-slate-900 text-white font-bold border-t-2 border-slate-800 text-xs">
+                    <tr className="bg-brand-800 text-white font-bold border-t-2 border-slate-800 text-xs">
                       <td colSpan={2} className="py-3 px-3.5 font-bold">
                         إجمالي صيانة {activeVehicle.name} ({filteredActiveRecords.length} عملية)
                       </td>
-                      <td className="py-3 px-3.5 font-mono font-black text-emerald-300">
+                      <td className="py-3 px-3.5 font-mono font-bold text-emerald-300">
                         {formatCurrency(filteredActiveRecords.reduce((s, r) => s + toNumber(r.amount), 0))}
                       </td>
                       <td className="no-print"></td>
@@ -576,11 +576,11 @@ export default function MaintenanceView() {
 
       {/* Add / Edit Maintenance Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-sm border border-slate-200 animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 bg-brand-800/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-sm border border-line animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
               <div className="flex items-center gap-2">
-                <h3 className="font-bold text-sm text-slate-900">
+                <h3 className="font-bold text-sm text-ink">
                   {editingRecord ? 'تعديل سجل الصيانة' : 'إضافة صيانة جديدة'}
                 </h3>
               </div>
@@ -595,7 +595,7 @@ export default function MaintenanceView() {
             </div>
 
             {formError && (
-              <div className="mb-3.5 p-2.5 bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl flex items-center gap-2">
+              <div className="mb-3.5 p-2.5 bg-canvas border border-line text-slate-800 text-xs rounded-xl flex items-center gap-2">
                 <span>{formError}</span>
               </div>
             )}
@@ -611,7 +611,7 @@ export default function MaintenanceView() {
                     <button
                       type="button"
                       onClick={() => setIsAddingNewVehicle(!isAddingNewVehicle)}
-                      className="text-[11px] text-slate-900 font-bold hover:underline cursor-pointer"
+                      className="text-[11px] text-ink font-bold hover:underline cursor-pointer"
                     >
                       {isAddingNewVehicle ? 'اختيار من السيارات المسجلة' : '+ سيارة جديدة'}
                     </button>
@@ -626,7 +626,7 @@ export default function MaintenanceView() {
                       value={newVehicleName}
                       onChange={(e) => setNewVehicleName(e.target.value)}
                       placeholder="اكتب اسم أو رقم السيارة"
-                      className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-slate-900 focus:ring-1 focus:ring-slate-900 outline-none"
+                      className="w-full px-3 py-1.5 border border-line rounded-md text-xs bg-canvas focus:bg-white focus:border-brand-600 focus:ring-1 focus:ring-brand-600 outline-none"
                     />
                                       </div>
                 ) : (
@@ -634,7 +634,7 @@ export default function MaintenanceView() {
                     required
                     value={vehicleId}
                     onChange={(e) => setVehicleId(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-semibold bg-slate-50 focus:bg-white focus:border-slate-900 focus:ring-1 focus:ring-slate-900 outline-none cursor-pointer"
+                    className="w-full px-3 py-1.5 border border-line rounded-md text-xs font-semibold bg-canvas focus:bg-white focus:border-brand-600 focus:ring-1 focus:ring-brand-600 outline-none cursor-pointer"
                   >
                     <option value="">-- اختر السيارة --</option>
                     {vehicles.map((v) => (
@@ -656,7 +656,7 @@ export default function MaintenanceView() {
                   required
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-slate-900 focus:ring-1 focus:ring-slate-900 outline-none font-mono"
+                  className="w-full px-3 py-1.5 border border-line rounded-md text-xs bg-canvas focus:bg-white focus:border-brand-600 focus:ring-1 focus:ring-brand-600 outline-none font-mono"
                 />
               </div>
 
@@ -671,7 +671,7 @@ export default function MaintenanceView() {
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                 
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs bg-slate-50 focus:bg-white focus:border-slate-900 focus:ring-1 focus:ring-slate-900 outline-none"
+                  className="w-full px-3 py-1.5 border border-line rounded-md text-xs bg-canvas focus:bg-white focus:border-brand-600 focus:ring-1 focus:ring-brand-600 outline-none"
                   autoFocus
                 />
               </div>
@@ -690,7 +690,7 @@ export default function MaintenanceView() {
                   onChange={(e) =>
                     setAmount(e.target.value === '' ? '' : Number(e.target.value))
                   }
-                  className="w-full px-3 py-1.5 border border-slate-200 rounded-md text-xs font-mono font-bold bg-slate-50 focus:bg-white focus:border-slate-900 focus:ring-1 focus:ring-slate-900 outline-none"
+                  className="w-full px-3 py-1.5 border border-line rounded-md text-xs font-mono font-bold bg-canvas focus:bg-white focus:border-brand-600 focus:ring-1 focus:ring-brand-600 outline-none"
                 />
               </div>
 
@@ -699,14 +699,14 @@ export default function MaintenanceView() {
                   type="button"
                   onClick={() => setIsModalOpen(false)}
                   disabled={isSaving}
-                  className="px-3.5 py-1.5 border border-slate-200 text-slate-600 rounded-md font-medium hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+                  className="px-3.5 py-1.5 border border-line text-slate-600 rounded-md font-medium hover:bg-canvas cursor-pointer disabled:opacity-50"
                 >
                   إلغاء
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-5 py-1.5 bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white rounded-md font-semibold cursor-pointer shadow-2xs disabled:opacity-50 flex items-center gap-1.5"
+                  className="px-5 py-1.5 bg-brand-700 hover:bg-brand-800 active:bg-slate-950 text-white rounded-md font-semibold cursor-pointer shadow-card disabled:opacity-50 flex items-center gap-1.5"
                 >
                   <span>{isSaving ? 'جاري الحفظ...' : 'حفظ الصيانة'}</span>
                 </button>

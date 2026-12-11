@@ -33,7 +33,7 @@ export default function Pager<T>({ pager }: { pager: PagerState<T> }) {
         <select
           value={pager.size}
           onChange={(e) => pager.setSize(Number(e.target.value) as 50 | 100)}
-          className="mr-2 px-2 py-1 border border-slate-200 rounded-md bg-white text-xs"
+          className="mr-2 px-2 py-1 border border-line rounded-md bg-white text-xs"
           aria-label="عدد الصفوف في الصفحة"
         >
           <option value={50}>50 في الصفحة</option>
