@@ -1019,7 +1019,7 @@ export default function HotelsView() {
       work: { table: 'hotel_work', rows: workRecords },
       fuel: { table: 'hotel_fuel', rows: fuelRecords },
       vehicle_expense: { table: 'hotel_vehicle_expenses', rows: vehicleExpenses },
-      advance: { table: 'hotel_advances', rows: advances },
+      advance: { table: 'hotel_driver_advances', rows: advances },
     };
     const undoInfo = undoMap[delType];
     const removedRow = undoInfo?.rows.find((x: any) => x.id === delId);

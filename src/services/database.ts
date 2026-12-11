@@ -2809,7 +2809,7 @@ export async function settleDriverWeek(
         return {
           ok: false,
           message:
-            'قاعدة البيانات لسه محتاجة ملف إعداد واحد اسمه 03_weekly_settlement_approval.sql. شغّله في Supabase مرة واحدة، وبعدها التصفية هتشتغل.',
+            'قاعدة البيانات لسه محتاجة ملف السكيما النهائي supabase_schema.sql. شغّله في Supabase مرة واحدة، وبعدها التصفية هتشتغل.',
         };
       }
       if (raw.includes('متصفّى قبل كده')) {
@@ -3059,7 +3059,7 @@ export const RESTORABLE_TABLES = [
   'hotel_work',
   'hotel_fuel',
   'hotel_vehicle_expenses',
-  'hotel_advances',
+  'hotel_driver_advances',
   'fuel_station_payments',
   'fuel_station_oil_entries',
 ];
@@ -3073,7 +3073,7 @@ const TABLE_STORAGE_KEYS: Record<string, string> = {
   hotel_work: STORAGE_KEYS.HOTEL_WORK,
   hotel_fuel: STORAGE_KEYS.HOTEL_FUEL,
   hotel_vehicle_expenses: STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES,
-  hotel_advances: STORAGE_KEYS.HOTEL_ADVANCES,
+  hotel_driver_advances: STORAGE_KEYS.HOTEL_ADVANCES,
   fuel_station_payments: STORAGE_KEYS.FUEL_STATION_PAYMENTS,
   fuel_station_oil_entries: STORAGE_KEYS.FUEL_STATION_OIL,
 };

@@ -1,172 +1,164 @@
+-- ============================================================================
+-- مارسيليا ترافيل — ملف السكيما النهائي الوحيد / Marseille Travel final schema
+-- ============================================================================
+-- ده الملف الوحيد اللي يتشغّل في Supabase SQL Editor، مرة واحدة في الآخر،
+-- وآمن يتشغّل تاني (idempotent): كل مرة بينتهي لنفس الحالة الآمنة.
+-- This is the ONLY schema file to run, once at the end, in the Supabase SQL
+-- Editor. It is safe to re-run: every run ends in the same secure state,
+-- whether the project is fresh or had any older/conflicting SQL applied
+-- (open "Allow all" policies, the rollback file, any order).
+--
+-- What it does / بيعمل ايه:
+--   * Creates/converges every table+column the current app code uses.
+--   * Drops permanently-dead things (approved, data is experimental):
+--     invoices, oil_entries, maintenance.invoice_url, and the unused
+--     app_settings / external_weekly_archives / hotel_fuel_records /
+--     hotel_advances phantom tables. No other operational table or its
+--     data is dropped.
+--   * Deletes ALL pre-existing RLS policies on public tables, then creates
+--     only section-scoped policies. anon gets nothing on operational or
+--     financial tables. A signed-in employee reads/writes only their
+--     granted sections; admins read/write everything except the owner-only
+--     student ledger. Audit log: admin read, trigger-written, immutable.
+--   * settle_driver_week(): admin-only, amounts recalculated server-side.
+--   * No Supabase Storage buckets are created: the app stores receipt
+--     images as data-URLs in text columns and never uses Storage.
+--
+-- Bootstrap / أول مدير: the owner row marseilliatravel.a@gmail.com is
+-- seeded below and that email is also hardcoded in is_admin(), so the owner
+-- can never be locked out by a table mistake. If the owner email ever
+-- changes, edit it in is_owner()/is_admin() and the seed insert, then
+-- re-run this file from the SQL Editor. That path cannot be abused through
+-- the API: app_users writes are admin-only under RLS, and only someone with
+-- dashboard/SQL-Editor access can run this file.
+--
+-- Manual dashboard checklist (SQL cannot do these) / خطوات يدوية في اللوحة:
+--   [ ] Authentication -> Providers -> Email: disable self sign-up
+--       ("Allow new users to sign up" OFF). Invites only.
+--   [ ] Authentication -> URL Configuration: Site URL = the real site,
+--       Redirect URLs = only the real site origin(s), nothing else.
+--   [ ] Authentication -> Policies: minimum password length >= 10,
+--       leaked-password protection ON if available; enable MFA for admins.
+--   [ ] Storage: confirm no public buckets exist (app needs none); make
+--       any bucket you find private.
+--   [ ] After running: sign in as owner, open Settings -> accounts, add
+--       each employee email with only the sections they need.
+-- ============================================================================
 
--- تفعيل إضافات الـ UUID والتشفير
-create extension if not exists "uuid-ossp";
-create extension if not exists "pgcrypto";
+begin;
+set local lock_timeout = '10s';
+-- gen_random_uuid() is core PostgreSQL 13+; no extension needed.
 
--- ==============================================================================
--- تنظيف الجداول الملغاة أو القديمة غير المستخدمة
--- ==============================================================================
-DROP TABLE IF EXISTS oil_entries CASCADE;
+-- Permanently dead tables/columns (approved drops; experimental data).
+drop table if exists public.invoices cascade;
+drop table if exists public.oil_entries cascade;
+drop table if exists public.app_settings cascade;
+drop table if exists public.external_weekly_archives cascade;
+drop table if exists public.hotel_fuel_records cascade;
+drop table if exists public.hotel_advances cascade;
+alter table if exists public.maintenance drop column if exists invoice_url;
 
--- ==============================================================================
--- 1. جدول الجامعات وخطوط العمل (universities)
--- ==============================================================================
-create table if not exists universities (
+-- 1) Tables ------------------------------------------------------------------
+create table if not exists public.universities (
   id text primary key default gen_random_uuid()::text,
-  name text not null,
+  name text default '' not null,
   notes text default '',
-  created_at timestamp with time zone default timezone('utc'::text, now())
+  created_at timestamptz default timezone('utc'::text, now())
 );
-
--- ==============================================================================
--- 2. جدول السائقين (drivers)
--- ==============================================================================
-create table if not exists drivers (
+create table if not exists public.drivers (
   id text primary key default gen_random_uuid()::text,
-  name text not null,
+  name text default '' not null,
   phone text default '',
-  default_vehicle_id text default '',
+  default_vehicle_id text,
   notes text default '',
-  created_at timestamp with time zone default timezone('utc'::text, now())
+  created_at timestamptz default timezone('utc'::text, now())
 );
-
--- ==============================================================================
--- 3. جدول أسطول السيارات (vehicles)
--- ==============================================================================
-create table if not exists vehicles (
+create table if not exists public.vehicles (
   id text primary key default gen_random_uuid()::text,
-  name text not null,
+  name text default '' not null,
   plate_number text default '',
-  driver_id text default '',
-  university_id text default '',
+  driver_id text,
+  university_id text,
   notes text default '',
-  created_at timestamp with time zone default timezone('utc'::text, now())
+  created_at timestamptz default timezone('utc'::text, now())
 );
-
--- ==============================================================================
--- 4. جدول التشغيل اليومي لسيارات الجامعة (operations)
--- ==============================================================================
-create table if not exists operations (
+create table if not exists public.operations (
   id text primary key default gen_random_uuid()::text,
   date date not null,
-  driver_id text not null,
-  vehicle_id text not null,
-  university_id text default '',
-  operation_type text not null default 'university',
+  driver_id text,
+  vehicle_id text,
+  university_id text,
+  operation_type text default 'university',
   description text default '',
   fuel_liters numeric default 0,
-  oil_jerricans text default '', -- الزيت بالجركن (1 = 1 جركن)
-  oil_liters text default '', -- للتوافق مع البيانات السابقة
-  oil_size text default 'large', -- حجم جركن الزيت: large (كبير) أو small (صغير)
+  oil_jerricans text default '',
+  oil_liters text default '',
+  oil_size text default 'large',
   fuel_price_per_liter numeric default 0,
-  fuel_smoke_per_liter numeric default 0, -- دخان لكل لتر
-  operation_amount numeric not null default 0,
-  driver_amount numeric not null default 0,
-  toll_amount numeric not null default 0,
-  net_operation numeric not null default 0,
-  is_settled boolean default false, -- هل حساب هذا اليوم خالص (علامة الصح)
+  fuel_smoke_per_liter numeric default 0,
+  operation_amount numeric default 0 not null,
+  driver_amount numeric default 0 not null,
+  toll_amount numeric default 0 not null,
+  net_operation numeric default 0 not null,
+  is_settled boolean default false,
   notes text default '',
-  created_at timestamp with time zone default timezone('utc'::text, now())
+  created_at timestamptz default timezone('utc'::text, now())
 );
-
--- ==============================================================================
--- 5. جدول مصاريف السائقين من جيبهم (driver_expenses)
--- ==============================================================================
-create table if not exists driver_expenses (
+create table if not exists public.driver_expenses (
   id text primary key default gen_random_uuid()::text,
   date date not null,
-  driver_id text not null,
-  vehicle_id text not null,
+  driver_id text,
+  vehicle_id text,
   category text default '',
   description text default '',
-  amount numeric not null default 0,
+  amount numeric default 0 not null,
   receipt_url text default '',
-  status text default 'pending', -- 'pending' أو 'approved' أو 'rejected' أو 'paid'
+  status text default 'pending',
   is_paid boolean default false,
   notes text default '',
-  created_at timestamp with time zone default timezone('utc'::text, now())
+  created_at timestamptz default timezone('utc'::text, now())
 );
-
--- ==============================================================================
--- 6. جدول الصيانة وورش الإصلاح (maintenance)
--- ==============================================================================
-create table if not exists maintenance (
+create table if not exists public.maintenance (
   id text primary key default gen_random_uuid()::text,
   date date not null,
-  vehicle_id text not null,
+  vehicle_id text,
   workshop text default '',
   type text default '',
   description text default '',
-  amount numeric not null default 0,
-  invoice_url text default '',
+  amount numeric default 0 not null,
   notes text default '',
-  created_at timestamp with time zone default timezone('utc'::text, now())
+  created_at timestamptz default timezone('utc'::text, now())
 );
-
--- ==============================================================================
--- 7. جدول الفواتير ومطالبات الجهات (invoices)
--- ==============================================================================
-create table if not exists invoices (
-  id text primary key default gen_random_uuid()::text,
-  invoice_number text default '',
-  date date not null,
-  due_date date,
-  client_name text default '',
-  client_type text default 'university',
-  workshop text default '',
-  vehicle_id text default '',
-  description text default '',
-  amount numeric default 0,
-  total_amount numeric default 0,
-  paid_amount numeric default 0,
-  remaining_amount numeric default 0,
-  invoice_image_url text default '',
-  status text default 'unpaid',
-  paid_at timestamp with time zone,
-  notes text default '',
-  created_at timestamp with time zone default timezone('utc'::text, now())
-);
-
--- ==============================================================================
--- 8. جدول الخزينة والمحفظة النقدية - فودافون كاش (wallet_transactions)
--- ==============================================================================
-create table if not exists wallet_transactions (
+create table if not exists public.wallet_transactions (
   id text primary key default gen_random_uuid()::text,
   date date not null,
-  type text not null default 'in', -- 'in' أو 'out' أو 'إضافة' أو 'سحب' أو 'خصم'
+  type text default 'in',
   category text default '',
-  amount numeric not null default 0,
+  amount numeric default 0 not null,
   service_fee numeric default 0,
   description text default '',
   recipient_or_source text default '',
-  driver_id text default '',
+  driver_id text,
   balance_after numeric default 0,
   order_seq integer default 0,
   notes text default '',
-  created_at timestamp with time zone default timezone('utc'::text, now())
+  created_at timestamptz default timezone('utc'::text, now())
 );
-
--- ==============================================================================
--- 9. جدول دفعات وقبض وسلف السائقين (driver_payments)
--- ==============================================================================
-create table if not exists driver_payments (
+create table if not exists public.driver_payments (
   id text primary key default gen_random_uuid()::text,
   date date not null,
-  driver_id text not null,
-  amount numeric not null default 0,
+  driver_id text,
+  amount numeric default 0 not null,
   payment_method text default 'نقدي',
-  wallet_transaction_id text default '',
+  wallet_transaction_id text,
   description text default '',
   notes text default '',
-  created_at timestamp with time zone default timezone('utc'::text, now())
+  settlement_id text,
+  created_at timestamptz default timezone('utc'::text, now())
 );
-
--- ==============================================================================
--- 9.b جدول الحسابات الأسبوعية المحفوظة (weekly_settlements)
--- ==============================================================================
-create table if not exists weekly_settlements (
+create table if not exists public.weekly_settlements (
   id text primary key default gen_random_uuid()::text,
-  driver_id text not null,
+  driver_id text default '' not null,
   start_date date not null,
   end_date date not null,
   settled_at text default '',
@@ -175,438 +167,119 @@ create table if not exists weekly_settlements (
   advances_carried_over numeric default 0,
   net_paid numeric default 0,
   notes text default '',
-  created_at timestamp with time zone default timezone('utc'::text, now())
+  settled_by text default '',
+  carried_payment_id text,
+  approved_at timestamptz,
+  created_at timestamptz default timezone('utc'::text, now())
 );
-
-create index if not exists idx_weekly_settlements_driver on weekly_settlements(driver_id);
-create index if not exists idx_weekly_settlements_range on weekly_settlements(start_date, end_date);
-
--- ==============================================================================
--- 10. جدول شغل الفنادق - حساب الأيام واليوميات والعمال (hotel_work)
--- ==============================================================================
-create table if not exists hotel_work (
+create table if not exists public.hotel_work (
   id text primary key default gen_random_uuid()::text,
-  worker_name text not null,
-  driver_id text default '',
-  hotel_name text not null,
+  worker_name text default '' not null,
+  driver_id text,
+  hotel_name text default '' not null,
   vehicle_name text default '',
   start_date date not null,
   end_date date not null,
-  days_count numeric not null default 1,
-  daily_rate numeric not null default 0,
+  days_count numeric default 1 not null,
+  daily_rate numeric default 0 not null,
   monthly_salary numeric default 0,
-  calculation_mode text default 'daily', -- 'daily' أو 'monthly'
-  total_amount numeric not null default 0,
+  calculation_mode text default 'daily',
+  total_amount numeric default 0 not null,
   payout_date date,
-  paid_amount numeric not null default 0,
-  remaining_amount numeric not null default 0,
-  status text not null default 'pending', -- 'pending' أو 'partially_paid' أو 'paid'
+  paid_amount numeric default 0 not null,
+  remaining_amount numeric default 0 not null,
+  advances_amount numeric default 0,
+  status text default 'pending',
   is_vacation boolean default false,
   notes text default '',
-  created_at timestamp with time zone default timezone('utc'::text, now())
+  created_at timestamptz default timezone('utc'::text, now())
 );
-
--- ==============================================================================
--- 11. جدول تفويل الجاز والسولار لشغل الفنادق (hotel_fuel)
--- ==============================================================================
-create table if not exists hotel_fuel (
+create table if not exists public.hotel_fuel (
   id text primary key default gen_random_uuid()::text,
   date date not null,
-  worker_name text not null,
-  driver_id text default '',
+  worker_name text default '' not null,
+  driver_id text,
   hotel_name text default '',
   vehicle_name text default '',
-  fuel_liters numeric not null default 0,
+  fuel_liters numeric default 0 not null,
   fuel_price_per_liter numeric default 0,
   fuel_smoke_per_liter numeric default 0,
   fuel_smoke_amount numeric default 0,
-  total_cost numeric not null default 0,
+  total_cost numeric default 0 not null,
   paid_by text default 'نقدي',
   station_name text default '',
   notes text default '',
-  created_at timestamp with time zone default timezone('utc'::text, now())
+  created_at timestamptz default timezone('utc'::text, now())
 );
-
--- ==============================================================================
--- 12. جدول مصاريف وطلبات سيارات الفنادق (hotel_vehicle_expenses)
--- ==============================================================================
-create table if not exists hotel_vehicle_expenses (
+create table if not exists public.hotel_vehicle_expenses (
   id text primary key default gen_random_uuid()::text,
   date date not null,
-  hotel_name text not null,
-  vehicle_id text default '',
-  vehicle_name text not null,
-  driver_id text default '',
+  hotel_name text default '' not null,
+  vehicle_id text,
+  vehicle_name text default '' not null,
+  driver_id text,
   driver_name text default '',
   expense_type text default 'صيانة / طلبات',
-  description text not null default '',
-  amount numeric not null default 0,
+  description text default '' not null,
+  amount numeric default 0 not null,
   paid_by text default 'عهدة الفندق',
   receipt_url text default '',
   notes text default '',
-  created_at timestamp with time zone default timezone('utc'::text, now())
+  created_at timestamptz default timezone('utc'::text, now())
 );
-
--- ==============================================================================
--- 13. حساب البنزينة ومحطة الوقود (Gas Station Accounting)
--- ==============================================================================
-
--- أ) إعدادات ورصيد المحطة السابق وأسعار السولار والزيوت
-create table if not exists fuel_station_settings (
+create table if not exists public.hotel_driver_advances (
+  id text primary key default gen_random_uuid()::text,
+  date date not null,
+  worker_name text default '' not null,
+  hotel_name text default '' not null,
+  amount numeric default 0 not null,
+  work_record_id text,
+  paid_by text default '',
+  notes text default '',
+  created_at timestamptz default timezone('utc'::text, now())
+);
+create table if not exists public.fuel_station_settings (
   id text primary key default 'default',
-  station_name text not null default 'محطة موبيل اجا',
-  opening_balance numeric not null default 0,
-  opening_balance_date date default '2026-10-10',
-  fuel_price_per_liter numeric not null default 20.5,
+  station_name text default 'محطة موبيل اجا' not null,
+  opening_balance numeric default 0 not null,
+  opening_balance_date text default '',
+  fuel_price_per_liter numeric default 20.5 not null,
   smoke_price_per_liter numeric default 0.20,
   oil_price_per_jerrican numeric default 0,
   oil_price_small_jerrican numeric default 0,
-  updated_at timestamp with time zone default timezone('utc'::text, now())
+  updated_at timestamptz default timezone('utc'::text, now())
 );
-
--- ب) دفعات وسداد المحطة
-create table if not exists fuel_station_payments (
+create table if not exists public.fuel_station_payments (
   id text primary key default gen_random_uuid()::text,
   date date not null,
-  amount numeric not null default 0,
+  amount numeric default 0 not null,
   payment_method text default 'كاش عن طريق احمد',
   details text default '',
   notes text default '',
-  created_at timestamp with time zone default timezone('utc'::text, now())
+  created_at timestamptz default timezone('utc'::text, now())
 );
-
--- ج) استهلاك جراكن الزيت للسيارات من المحطة
-create table if not exists fuel_station_oil_entries (
+create table if not exists public.fuel_station_oil_entries (
   id text primary key default gen_random_uuid()::text,
   date date not null,
-  vehicle_id text not null,
-  driver_id text default '',
-  jerricans_count numeric not null default 0,
-  oil_size text default 'large', -- large (كبير) أو small (صغير)
-  price_per_jerrican numeric not null default 0,
-  total_price numeric not null default 0,
+  vehicle_id text,
+  driver_id text,
+  jerricans_count numeric default 0 not null,
+  oil_size text default 'large',
+  price_per_jerrican numeric default 0 not null,
+  total_price numeric default 0 not null,
   notes text default '',
-  created_at timestamp with time zone default timezone('utc'::text, now())
+  created_at timestamptz default timezone('utc'::text, now())
 );
-
--- ==============================================================================
--- 14. جدول سجلات المزامنة السحابية اليومية (sync_logs)
--- ==============================================================================
-create table if not exists sync_logs (
-  id text primary key,
-  sync_type text not null default 'google_drive_daily',
-  target_folder text default '',
-  month text not null,
-  total_records integer default 0,
-  status text not null default 'success',
-  details jsonb default '{}'::jsonb,
-  created_at timestamp with time zone default timezone('utc'::text, now())
-);
-
--- ==============================================================================
--- 15. جدول إعدادات التطبيق العامة (app_settings)
--- ==============================================================================
-create table if not exists app_settings (
-  key text primary key,
-  value text default '',
-  updated_at timestamp with time zone default timezone('utc'::text, now())
-);
-
--- ==============================================================================
--- ترقية تلقائية للجداول القائمة (Automatic Schema Migration)
--- لضمان إضافة أي حقول جديدة لقواعد البيانات الحالية دون فقدان أي بيانات سابقة
--- ==============================================================================
-
--- 1. ترقية وتوافق أعمدة الزيت في جدول operations
-DO $$
-BEGIN
-    IF EXISTS (
-        SELECT 1 
-        FROM information_schema.columns 
-        WHERE table_name = 'operations' AND column_name = 'oil_liters'
-    ) AND NOT EXISTS (
-        SELECT 1 
-        FROM information_schema.columns 
-        WHERE table_name = 'operations' AND column_name = 'oil_jerricans'
-    ) THEN
-        ALTER TABLE operations RENAME COLUMN oil_liters TO oil_jerricans;
-    END IF;
-
-    IF NOT EXISTS (
-        SELECT 1 
-        FROM information_schema.columns 
-        WHERE table_name = 'operations' AND column_name = 'oil_jerricans'
-    ) THEN
-        ALTER TABLE operations ADD COLUMN oil_jerricans text DEFAULT '';
-    END IF;
-END $$;
-
-alter table if exists operations add column if not exists oil_liters text default '';
-alter table if exists operations add column if not exists oil_size text default 'large';
-alter table if exists operations add column if not exists fuel_smoke_per_liter numeric default 0;
-alter table if exists operations add column if not exists fuel_price_per_liter numeric default 0;
-alter table if exists operations add column if not exists toll_amount numeric default 0;
-alter table if exists operations add column if not exists net_operation numeric default 0;
-alter table if exists operations add column if not exists is_settled boolean default false;
-alter table if exists operations add column if not exists university_id text default '';
-alter table if exists operations add column if not exists operation_type text default 'university';
-alter table if exists operations add column if not exists notes text default '';
-
--- 2. ترقية السائقين والسيارات
-alter table if exists drivers add column if not exists phone text default '';
-alter table if exists drivers add column if not exists default_vehicle_id text default '';
-alter table if exists drivers add column if not exists notes text default '';
-
-alter table if exists vehicles add column if not exists plate_number text default '';
-alter table if exists vehicles add column if not exists driver_id text default '';
-alter table if exists vehicles add column if not exists university_id text default '';
-alter table if exists vehicles add column if not exists notes text default '';
-
--- 3. ترقية مصاريف السائقين والصيانة
-alter table if exists driver_expenses add column if not exists category text default '';
-alter table if exists driver_expenses add column if not exists receipt_url text default '';
-alter table if exists driver_expenses add column if not exists status text default 'pending';
-alter table if exists driver_expenses add column if not exists is_paid boolean default false;
-alter table if exists driver_expenses add column if not exists notes text default '';
-
-alter table if exists maintenance add column if not exists workshop text default '';
-alter table if exists maintenance add column if not exists type text default '';
-alter table if exists maintenance add column if not exists invoice_url text default '';
-alter table if exists maintenance add column if not exists notes text default '';
-
--- 4. ترقية الفواتير والخزينة والدفعات
-alter table if exists invoices add column if not exists invoice_number text default '';
-alter table if exists invoices add column if not exists due_date date;
-alter table if exists invoices add column if not exists client_name text default '';
-alter table if exists invoices add column if not exists client_type text default 'university';
-alter table if exists invoices alter column client_type set default 'university';
-alter table if exists invoices add column if not exists workshop text default '';
-alter table if exists invoices add column if not exists vehicle_id text default '';
-alter table if exists invoices add column if not exists total_amount numeric default 0;
-alter table if exists invoices add column if not exists paid_amount numeric default 0;
-alter table if exists invoices add column if not exists remaining_amount numeric default 0;
-alter table if exists invoices add column if not exists invoice_image_url text default '';
-alter table if exists invoices add column if not exists status text default 'unpaid';
-alter table if exists invoices add column if not exists paid_at timestamp with time zone;
-alter table if exists invoices add column if not exists notes text default '';
-
-alter table if exists wallet_transactions add column if not exists category text default '';
-alter table if exists wallet_transactions add column if not exists recipient_or_source text default '';
-alter table if exists wallet_transactions add column if not exists driver_id text default '';
-alter table if exists wallet_transactions add column if not exists balance_after numeric default 0;
-alter table if exists wallet_transactions add column if not exists order_seq integer default 0;
-alter table if exists wallet_transactions add column if not exists service_fee numeric default 0;
-alter table if exists wallet_transactions add column if not exists notes text default '';
-
-alter table if exists driver_payments add column if not exists payment_method text default 'نقدي';
-alter table if exists driver_payments add column if not exists wallet_transaction_id text default '';
-alter table if exists driver_payments add column if not exists description text default '';
-alter table if exists driver_payments add column if not exists notes text default '';
-
--- 5. ترقية جداول الفنادق
-alter table if exists hotel_work add column if not exists driver_id text default '';
-alter table if exists hotel_work add column if not exists vehicle_name text default '';
-alter table if exists hotel_work add column if not exists monthly_salary numeric default 0;
-alter table if exists hotel_work add column if not exists calculation_mode text default 'daily';
-alter table if exists hotel_work add column if not exists payout_date date;
-alter table if exists hotel_work add column if not exists is_vacation boolean default false;
-alter table if exists hotel_work add column if not exists notes text default '';
-
-alter table if exists hotel_fuel add column if not exists driver_id text default '';
-alter table if exists hotel_fuel add column if not exists hotel_name text default '';
-alter table if exists hotel_fuel add column if not exists vehicle_name text default '';
-alter table if exists hotel_fuel add column if not exists fuel_price_per_liter numeric default 0;
-alter table if exists hotel_fuel add column if not exists fuel_smoke_per_liter numeric default 0;
-alter table if exists hotel_fuel add column if not exists fuel_smoke_amount numeric default 0;
-alter table if exists hotel_fuel add column if not exists paid_by text default 'نقدي';
-alter table if exists hotel_fuel add column if not exists station_name text default '';
-alter table if exists hotel_fuel add column if not exists notes text default '';
-
-alter table if exists hotel_vehicle_expenses add column if not exists vehicle_id text default '';
-alter table if exists hotel_vehicle_expenses add column if not exists driver_id text default '';
-alter table if exists hotel_vehicle_expenses add column if not exists driver_name text default '';
-alter table if exists hotel_vehicle_expenses add column if not exists paid_by text default 'عهدة الفندق';
-alter table if exists hotel_vehicle_expenses add column if not exists receipt_url text default '';
-alter table if exists hotel_vehicle_expenses add column if not exists notes text default '';
-
--- 6. ترقية جدول إعدادات ومحطة البنزين والزيوت
-alter table if exists fuel_station_settings add column if not exists smoke_price_per_liter numeric default 0.20;
-alter table if exists fuel_station_settings add column if not exists oil_price_small_jerrican numeric default 0;
-alter table if exists fuel_station_settings alter column opening_balance set default 0;
-
-alter table if exists fuel_station_oil_entries add column if not exists oil_size text default 'large';
-alter table if exists fuel_station_oil_entries add column if not exists driver_id text default '';
-alter table if exists fuel_station_oil_entries add column if not exists notes text default '';
-
--- ==============================================================================
--- فك القيود المعطلة (Foreign Keys & Check Constraints)
--- يمنع حدوث أي أخطاء أثناء الحفظ أو الحذف أو التعديل حتى مع عدم وجود تسلسل مسبق
--- ==============================================================================
-alter table if exists operations drop constraint if exists operations_driver_id_fkey;
-alter table if exists operations drop constraint if exists operations_vehicle_id_fkey;
-alter table if exists operations drop constraint if exists operations_university_id_fkey;
-alter table if exists driver_expenses drop constraint if exists driver_expenses_driver_id_fkey;
-alter table if exists driver_expenses drop constraint if exists driver_expenses_vehicle_id_fkey;
-alter table if exists maintenance drop constraint if exists maintenance_vehicle_id_fkey;
-alter table if exists invoices drop constraint if exists invoices_vehicle_id_fkey;
-alter table if exists wallet_transactions drop constraint if exists wallet_transactions_driver_id_fkey;
-alter table if exists driver_payments drop constraint if exists driver_payments_driver_id_fkey;
-alter table if exists driver_payments drop constraint if exists driver_payments_wallet_transaction_id_fkey;
-alter table if exists vehicles drop constraint if exists vehicles_driver_id_fkey;
-alter table if exists vehicles drop constraint if exists vehicles_university_id_fkey;
-alter table if exists fuel_station_oil_entries drop constraint if exists fuel_station_oil_entries_vehicle_id_fkey;
-alter table if exists fuel_station_oil_entries drop constraint if exists fuel_station_oil_entries_driver_id_fkey;
-
-alter table if exists wallet_transactions drop constraint if exists wallet_transactions_type_check;
-alter table if exists operations drop constraint if exists operations_operation_type_check;
-alter table if exists invoices drop constraint if exists invoices_status_check;
-alter table if exists driver_payments drop constraint if exists driver_payments_payment_method_check;
-alter table if exists hotel_work drop constraint if exists hotel_work_status_check;
-
--- فك قيود NOT NULL الصارمة على الحقول الاختيارية القديمة
-alter table if exists drivers alter column phone drop not null;
-alter table if exists vehicles alter column plate_number drop not null;
-alter table if exists maintenance alter column workshop drop not null;
-alter table if exists maintenance alter column type drop not null;
-alter table if exists invoices alter column workshop drop not null;
-alter table if exists wallet_transactions alter column recipient_or_source drop not null;
-alter table if exists driver_payments alter column payment_method drop not null;
-alter table if exists driver_payments alter column description drop not null;
-
--- ==============================================================================
--- الفهارس لسرعة البحث وتصفية التقارير (Performance Indexes)
--- ==============================================================================
-create index if not exists idx_operations_date on operations(date);
-create index if not exists idx_operations_date_desc on operations(date desc, created_at desc);
-create index if not exists idx_operations_driver on operations(driver_id);
-create index if not exists idx_operations_driver_date on operations(driver_id, date desc);
-create index if not exists idx_operations_vehicle on operations(vehicle_id);
-create index if not exists idx_operations_vehicle_date on operations(vehicle_id, date desc);
-
-create index if not exists idx_driver_expenses_date on driver_expenses(date);
-create index if not exists idx_driver_expenses_driver on driver_expenses(driver_id);
-create index if not exists idx_driver_expenses_driver_date on driver_expenses(driver_id, date desc);
-
-create index if not exists idx_maintenance_date on maintenance(date);
-create index if not exists idx_maintenance_vehicle on maintenance(vehicle_id);
-create index if not exists idx_maintenance_vehicle_date on maintenance(vehicle_id, date desc);
-
-create index if not exists idx_invoices_date on invoices(date);
-create index if not exists idx_invoices_vehicle on invoices(vehicle_id);
-
-create index if not exists idx_wallet_date on wallet_transactions(date);
-create index if not exists idx_wallet_date_desc on wallet_transactions(date desc, created_at desc);
-create index if not exists idx_wallet_type on wallet_transactions(type);
-
-create index if not exists idx_driver_payments_driver on driver_payments(driver_id);
-create index if not exists idx_driver_payments_driver_date on driver_payments(driver_id, date desc);
-
-create index if not exists idx_hotel_work_dates on hotel_work(start_date, end_date);
-create index if not exists idx_hotel_work_worker on hotel_work(worker_name);
-create index if not exists idx_hotel_fuel_date on hotel_fuel(date);
-create index if not exists idx_hotel_vehicle_expenses_date on hotel_vehicle_expenses(date);
-
-create index if not exists idx_fuel_station_payments_date on fuel_station_payments(date);
-create index if not exists idx_fuel_station_oil_date on fuel_station_oil_entries(date);
-create index if not exists idx_fuel_station_oil_vehicle on fuel_station_oil_entries(vehicle_id);
-
--- ==============================================================================
--- سياسات الأمان والحماية (Row Level Security - RLS)
--- تفعيل RLS وسماح كامل بعمليات التطبيق مع الحفاظ على الأمان
--- ==============================================================================
-alter table if exists universities enable row level security;
-alter table if exists drivers enable row level security;
-alter table if exists vehicles enable row level security;
-alter table if exists operations enable row level security;
-alter table if exists driver_expenses enable row level security;
-alter table if exists maintenance enable row level security;
-alter table if exists invoices enable row level security;
-alter table if exists wallet_transactions enable row level security;
-alter table if exists driver_payments enable row level security;
-alter table if exists weekly_settlements enable row level security;
-alter table if exists hotel_work enable row level security;
-alter table if exists hotel_fuel enable row level security;
-alter table if exists hotel_vehicle_expenses enable row level security;
-alter table if exists fuel_station_settings enable row level security;
-alter table if exists fuel_station_payments enable row level security;
-alter table if exists fuel_station_oil_entries enable row level security;
-alter table if exists sync_logs enable row level security;
-alter table if exists app_settings enable row level security;
-
--- السماح الكامل بالقراءة والإضافة والتعديل والحذف لكافة الجداول
-drop policy if exists "Allow all for universities" on universities;
-create policy "Allow all for universities" on universities for all using (true) with check (true);
-
-drop policy if exists "Allow all for drivers" on drivers;
-create policy "Allow all for drivers" on drivers for all using (true) with check (true);
-
-drop policy if exists "Allow all for vehicles" on vehicles;
-create policy "Allow all for vehicles" on vehicles for all using (true) with check (true);
-
-drop policy if exists "Allow all for operations" on operations;
-create policy "Allow all for operations" on operations for all using (true) with check (true);
-
-drop policy if exists "Allow all for driver_expenses" on driver_expenses;
-create policy "Allow all for driver_expenses" on driver_expenses for all using (true) with check (true);
-
-drop policy if exists "Allow all for maintenance" on maintenance;
-create policy "Allow all for maintenance" on maintenance for all using (true) with check (true);
-
-drop policy if exists "Allow all for invoices" on invoices;
-create policy "Allow all for invoices" on invoices for all using (true) with check (true);
-
-drop policy if exists "Allow all for wallet_transactions" on wallet_transactions;
-create policy "Allow all for wallet_transactions" on wallet_transactions for all using (true) with check (true);
-
-drop policy if exists "Allow all for driver_payments" on driver_payments;
-create policy "Allow all for driver_payments" on driver_payments for all using (true) with check (true);
-
-drop policy if exists "Allow all for weekly_settlements" on weekly_settlements;
-create policy "Allow all for weekly_settlements" on weekly_settlements for all using (true) with check (true);
-
-drop policy if exists "Allow all for hotel_work" on hotel_work;
-create policy "Allow all for hotel_work" on hotel_work for all using (true) with check (true);
-
-drop policy if exists "Allow all for hotel_fuel" on hotel_fuel;
-create policy "Allow all for hotel_fuel" on hotel_fuel for all using (true) with check (true);
-
-drop policy if exists "Allow all for hotel_vehicle_expenses" on hotel_vehicle_expenses;
-create policy "Allow all for hotel_vehicle_expenses" on hotel_vehicle_expenses for all using (true) with check (true);
-
-drop policy if exists "Allow all for fuel_station_settings" on fuel_station_settings;
-create policy "Allow all for fuel_station_settings" on fuel_station_settings for all using (true) with check (true);
-
-drop policy if exists "Allow all for fuel_station_payments" on fuel_station_payments;
-create policy "Allow all for fuel_station_payments" on fuel_station_payments for all using (true) with check (true);
-
-drop policy if exists "Allow all for fuel_station_oil_entries" on fuel_station_oil_entries;
-create policy "Allow all for fuel_station_oil_entries" on fuel_station_oil_entries for all using (true) with check (true);
-
-drop policy if exists "Allow all for sync_logs" on sync_logs;
-create policy "Allow all for sync_logs" on sync_logs for all using (true) with check (true);
-
-drop policy if exists "Allow all for app_settings" on app_settings;
-create policy "Allow all for app_settings" on app_settings for all using (true) with check (true);
-
--- ==============================================================================
--- تعليقات توضيحية للأعمدة الرئيسية (Database Column Comments)
--- ==============================================================================
-COMMENT ON COLUMN operations.oil_jerricans IS 'عدد جراكن الزيت المستهلكة في التشغيلة (جركن)';
-COMMENT ON COLUMN operations.oil_size IS 'حجم جركن الزيت: large (كبير) أو small (صغير)';
-COMMENT ON COLUMN fuel_station_settings.oil_price_small_jerrican IS 'سعر جركن الزيت الصغير في محطة الوقود';
-COMMENT ON COLUMN fuel_station_settings.smoke_price_per_liter IS 'تكلفة دخان السولار لكل لتر';
-
--- ==============================================================================
--- كود سيارات الخارج (external_weekly_settlements)
--- ==============================================================================
-create table if not exists external_weekly_settlements (
+create table if not exists public.external_weekly_settlements (
   id text primary key default 'current_week',
-  title text not null default 'كشف حساب سيارات الخارج الأسبوعي',
+  title text default 'كشف حساب سيارات الخارج الأسبوعي' not null,
   period text default '',
   week_start_date date,
   week_end_date date,
+  start_date text default '',
   days jsonb default '[]'::jsonb,
   owners jsonb default '[]'::jsonb,
+  marsilia_owners jsonb default '[]'::jsonb,
   expenses jsonb default '[]'::jsonb,
   expenses_list jsonb default '[]'::jsonb,
   meetings_list jsonb default '[]'::jsonb,
@@ -617,97 +290,15 @@ create table if not exists external_weekly_settlements (
   total_expenses numeric default 0,
   grand_total_with_expenses numeric default 0,
   notes text default '',
-  updated_at timestamp with time zone default timezone('utc'::text, now()),
-  created_at timestamp with time zone default timezone('utc'::text, now())
+  updated_at timestamptz default timezone('utc'::text, now()),
+  created_at timestamptz default timezone('utc'::text, now())
 );
-
--- سياسات الأمان والفهارس لجدول سيارات الخارج
-alter table if exists external_weekly_settlements enable row level security;
-drop policy if exists "Allow all for external_weekly_settlements" on external_weekly_settlements;
-create policy "Allow all for external_weekly_settlements" on external_weekly_settlements for all using (true) with check (true);
-create index if not exists idx_external_weekly_settlements_updated on external_weekly_settlements(updated_at desc);
-
-COMMENT ON TABLE external_weekly_settlements IS 'كشف حساب وتصفية تشغيل سيارات ومقاولي الخارج الأسبوعي';
-
-
-
-
---------------------------------------------
--------------------------
-----------------
---------
------
-----
--
-
--- 1. جدول حسابات سيارات الخارج الأسبوعية
-CREATE TABLE IF NOT EXISTS public.external_weekly_settlements (
-    id TEXT PRIMARY KEY,
-    title TEXT NOT NULL DEFAULT 'كشف حساب سيارات الخارج الأسبوعي',
-    period TEXT DEFAULT '',
-    start_date TEXT DEFAULT '',
-    days JSONB DEFAULT '[]'::jsonb,
-    owners JSONB DEFAULT '[]'::jsonb,
-    marsilia_owners JSONB DEFAULT '[]'::jsonb,
-    expenses JSONB DEFAULT '[]'::jsonb,
-    expenses_list JSONB DEFAULT '[]'::jsonb,
-    meetings_list JSONB DEFAULT '[]'::jsonb,
-    total_owners INTEGER DEFAULT 0,
-    total_cars INTEGER DEFAULT 0,
-    total_days INTEGER DEFAULT 0,
-    grand_total_amount NUMERIC DEFAULT 0,
-    total_expenses NUMERIC DEFAULT 0,
-    grand_total_with_expenses NUMERIC DEFAULT 0,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
-);
-
--- 2. جدول أرشيف الأسابيع المحفوظة
-CREATE TABLE IF NOT EXISTS public.external_weekly_archives (
-    id TEXT PRIMARY KEY,
-    week_id TEXT NOT NULL,
-    title TEXT NOT NULL,
-    period TEXT DEFAULT '',
-    start_date TEXT DEFAULT '',
-    total_owners INTEGER DEFAULT 0,
-    total_cars INTEGER DEFAULT 0,
-    total_days INTEGER DEFAULT 0,
-    grand_total NUMERIC DEFAULT 0,
-    week_data JSONB NOT NULL,
-    saved_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
-);
-
--- تفعيل صلاحيات الأمان والقراءة والكتابة
-ALTER TABLE public.external_weekly_settlements ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.external_weekly_archives ENABLE ROW LEVEL SECURITY;
-
-DO $$ 
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_policies 
-        WHERE tablename = 'external_weekly_settlements' AND policyname = 'Allow public full access to external_weekly_settlements'
-    ) THEN
-        CREATE POLICY "Allow public full access to external_weekly_settlements" 
-        ON public.external_weekly_settlements FOR ALL USING (true) WITH CHECK (true);
-    END IF;
-
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_policies 
-        WHERE tablename = 'external_weekly_archives' AND policyname = 'Allow public full access to external_weekly_archives'
-    ) THEN
-        CREATE POLICY "Allow public full access to external_weekly_archives" 
-        ON public.external_weekly_archives FOR ALL USING (true) WITH CHECK (true);
-    END IF;
-END $$;
-
--- ==============================================================================
--- 16. جدول حجوزات الرحلات الخاصة والسياحة (trip_bookings)
--- ==============================================================================
-create table if not exists trip_bookings (
+create table if not exists public.trip_bookings (
   id text primary key default gen_random_uuid()::text,
   trip_start_date date not null,
   trip_end_date date not null,
   day_name text default '',
-  route text not null,
+  route text default '' not null,
   client_name text default '',
   client_phone text default '',
   vehicles_count integer default 1,
@@ -720,66 +311,1299 @@ create table if not exists trip_bookings (
   status text default 'confirmed',
   notes text default '',
   client_settlement_status text default 'not_received',
-  created_at timestamp with time zone default timezone('utc'::text, now()),
-  updated_at timestamp with time zone default timezone('utc'::text, now())
+  created_at timestamptz default timezone('utc'::text, now()),
+  updated_at timestamptz default timezone('utc'::text, now())
 );
-
--- ==============================================================================
--- 17. جدول أسطول وسائقي الرحلات الخارجيين (trip_external_fleet)
--- ==============================================================================
-create table if not exists trip_external_fleet (
+create table if not exists public.trip_external_fleet (
   id text primary key default gen_random_uuid()::text,
-  driver_name text not null,
+  driver_name text default '' not null,
   driver_phone text default '',
-  vehicle_name text not null,
+  vehicle_name text default '' not null,
   plate_number text default '',
   notes text default '',
-  created_at timestamp with time zone default timezone('utc'::text, now())
+  created_at timestamptz default timezone('utc'::text, now())
+);
+create table if not exists public.student_subscriptions (
+  id text primary key default gen_random_uuid()::text,
+  student_name text default '' not null,
+  student_number text default '',
+  phone text default '',
+  university text default '',
+  subscription_type text default 'جامعي',
+  town text default '',
+  time_slot text default '',
+  amount numeric(12,2) default 0 not null,
+  paid_amount numeric(12,2) default 0 not null,
+  payment_method text default '',
+  collected_by text default '',
+  id_card_delivered boolean default false not null,
+  date date not null,
+  description text default '',
+  notes text default '',
+  created_at timestamptz default now() not null,
+  remaining_amount numeric(12,2) generated always as (amount - paid_amount) stored
+);
+create table if not exists public.sync_logs (
+  id text primary key,
+  sync_type text default 'google_drive_daily' not null,
+  target_folder text default '',
+  month text default '' not null,
+  total_records integer default 0,
+  status text default 'success' not null,
+  details jsonb default '{}'::jsonb,
+  created_at timestamptz default timezone('utc'::text, now())
+);
+create table if not exists public.app_users (
+  email text primary key,
+  role text default 'staff' not null,
+  sections text[] default '{}'::text[] not null,
+  active boolean default true not null,
+  user_id uuid,
+  display_name text,
+  note text,
+  created_at timestamptz default now() not null,
+  last_seen_at timestamptz
+);
+create table if not exists public.audit_log (
+  id bigint generated by default as identity primary key,
+  at timestamptz default now() not null,
+  actor_email text default '',
+  table_name text default '' not null,
+  row_id text default '',
+  action text default '' not null,
+  before_row jsonb,
+  after_row jsonb,
+  changed_columns text[],
+  reason text default '',
+  group_id text default ''
 );
 
--- سياسات الوصول الحر لجميع العمليات (مطابقة لسياسات الجداول الأخرى في المنظومة)
-alter table if exists trip_bookings enable row level security;
-alter table if exists trip_external_fleet enable row level security;
+-- 2) Missing columns on pre-existing tables (old shapes converge) ------------
+alter table public.universities add column if not exists name text default '';
+alter table public.universities add column if not exists notes text default '';
+alter table public.universities add column if not exists created_at timestamptz default timezone('utc'::text, now());
+alter table public.drivers add column if not exists name text default '';
+alter table public.drivers add column if not exists phone text default '';
+alter table public.drivers add column if not exists default_vehicle_id text;
+alter table public.drivers add column if not exists notes text default '';
+alter table public.drivers add column if not exists created_at timestamptz default timezone('utc'::text, now());
+alter table public.vehicles add column if not exists name text default '';
+alter table public.vehicles add column if not exists plate_number text default '';
+alter table public.vehicles add column if not exists driver_id text;
+alter table public.vehicles add column if not exists university_id text;
+alter table public.vehicles add column if not exists notes text default '';
+alter table public.vehicles add column if not exists created_at timestamptz default timezone('utc'::text, now());
+alter table public.operations add column if not exists date date;
+alter table public.operations add column if not exists driver_id text;
+alter table public.operations add column if not exists vehicle_id text;
+alter table public.operations add column if not exists university_id text;
+alter table public.operations add column if not exists operation_type text default 'university';
+alter table public.operations add column if not exists description text default '';
+alter table public.operations add column if not exists fuel_liters numeric default 0;
+alter table public.operations add column if not exists oil_jerricans text default '';
+alter table public.operations add column if not exists oil_liters text default '';
+alter table public.operations add column if not exists oil_size text default 'large';
+alter table public.operations add column if not exists fuel_price_per_liter numeric default 0;
+alter table public.operations add column if not exists fuel_smoke_per_liter numeric default 0;
+alter table public.operations add column if not exists operation_amount numeric default 0;
+alter table public.operations add column if not exists driver_amount numeric default 0;
+alter table public.operations add column if not exists toll_amount numeric default 0;
+alter table public.operations add column if not exists net_operation numeric default 0;
+alter table public.operations add column if not exists is_settled boolean default false;
+alter table public.operations add column if not exists notes text default '';
+alter table public.operations add column if not exists created_at timestamptz default timezone('utc'::text, now());
+alter table public.driver_expenses add column if not exists date date;
+alter table public.driver_expenses add column if not exists driver_id text;
+alter table public.driver_expenses add column if not exists vehicle_id text;
+alter table public.driver_expenses add column if not exists category text default '';
+alter table public.driver_expenses add column if not exists description text default '';
+alter table public.driver_expenses add column if not exists amount numeric default 0;
+alter table public.driver_expenses add column if not exists receipt_url text default '';
+alter table public.driver_expenses add column if not exists status text default 'pending';
+alter table public.driver_expenses add column if not exists is_paid boolean default false;
+alter table public.driver_expenses add column if not exists notes text default '';
+alter table public.driver_expenses add column if not exists created_at timestamptz default timezone('utc'::text, now());
+alter table public.maintenance add column if not exists date date;
+alter table public.maintenance add column if not exists vehicle_id text;
+alter table public.maintenance add column if not exists workshop text default '';
+alter table public.maintenance add column if not exists type text default '';
+alter table public.maintenance add column if not exists description text default '';
+alter table public.maintenance add column if not exists amount numeric default 0;
+alter table public.maintenance add column if not exists notes text default '';
+alter table public.maintenance add column if not exists created_at timestamptz default timezone('utc'::text, now());
+alter table public.wallet_transactions add column if not exists date date;
+alter table public.wallet_transactions add column if not exists type text default 'in';
+alter table public.wallet_transactions add column if not exists category text default '';
+alter table public.wallet_transactions add column if not exists amount numeric default 0;
+alter table public.wallet_transactions add column if not exists service_fee numeric default 0;
+alter table public.wallet_transactions add column if not exists description text default '';
+alter table public.wallet_transactions add column if not exists recipient_or_source text default '';
+alter table public.wallet_transactions add column if not exists driver_id text;
+alter table public.wallet_transactions add column if not exists balance_after numeric default 0;
+alter table public.wallet_transactions add column if not exists order_seq integer default 0;
+alter table public.wallet_transactions add column if not exists notes text default '';
+alter table public.wallet_transactions add column if not exists created_at timestamptz default timezone('utc'::text, now());
+alter table public.driver_payments add column if not exists date date;
+alter table public.driver_payments add column if not exists driver_id text;
+alter table public.driver_payments add column if not exists amount numeric default 0;
+alter table public.driver_payments add column if not exists payment_method text default 'نقدي';
+alter table public.driver_payments add column if not exists wallet_transaction_id text;
+alter table public.driver_payments add column if not exists description text default '';
+alter table public.driver_payments add column if not exists notes text default '';
+alter table public.driver_payments add column if not exists settlement_id text;
+alter table public.driver_payments add column if not exists created_at timestamptz default timezone('utc'::text, now());
+alter table public.weekly_settlements add column if not exists driver_id text default '';
+alter table public.weekly_settlements add column if not exists start_date date;
+alter table public.weekly_settlements add column if not exists end_date date;
+alter table public.weekly_settlements add column if not exists settled_at text default '';
+alter table public.weekly_settlements add column if not exists gross_due numeric default 0;
+alter table public.weekly_settlements add column if not exists advances_deducted numeric default 0;
+alter table public.weekly_settlements add column if not exists advances_carried_over numeric default 0;
+alter table public.weekly_settlements add column if not exists net_paid numeric default 0;
+alter table public.weekly_settlements add column if not exists notes text default '';
+alter table public.weekly_settlements add column if not exists settled_by text default '';
+alter table public.weekly_settlements add column if not exists carried_payment_id text;
+alter table public.weekly_settlements add column if not exists approved_at timestamptz;
+alter table public.weekly_settlements add column if not exists created_at timestamptz default timezone('utc'::text, now());
+alter table public.hotel_work add column if not exists worker_name text default '';
+alter table public.hotel_work add column if not exists driver_id text;
+alter table public.hotel_work add column if not exists hotel_name text default '';
+alter table public.hotel_work add column if not exists vehicle_name text default '';
+alter table public.hotel_work add column if not exists start_date date;
+alter table public.hotel_work add column if not exists end_date date;
+alter table public.hotel_work add column if not exists days_count numeric default 1;
+alter table public.hotel_work add column if not exists daily_rate numeric default 0;
+alter table public.hotel_work add column if not exists monthly_salary numeric default 0;
+alter table public.hotel_work add column if not exists calculation_mode text default 'daily';
+alter table public.hotel_work add column if not exists total_amount numeric default 0;
+alter table public.hotel_work add column if not exists payout_date date;
+alter table public.hotel_work add column if not exists paid_amount numeric default 0;
+alter table public.hotel_work add column if not exists remaining_amount numeric default 0;
+alter table public.hotel_work add column if not exists advances_amount numeric default 0;
+alter table public.hotel_work add column if not exists status text default 'pending';
+alter table public.hotel_work add column if not exists is_vacation boolean default false;
+alter table public.hotel_work add column if not exists notes text default '';
+alter table public.hotel_work add column if not exists created_at timestamptz default timezone('utc'::text, now());
+alter table public.hotel_fuel add column if not exists date date;
+alter table public.hotel_fuel add column if not exists worker_name text default '';
+alter table public.hotel_fuel add column if not exists driver_id text;
+alter table public.hotel_fuel add column if not exists hotel_name text default '';
+alter table public.hotel_fuel add column if not exists vehicle_name text default '';
+alter table public.hotel_fuel add column if not exists fuel_liters numeric default 0;
+alter table public.hotel_fuel add column if not exists fuel_price_per_liter numeric default 0;
+alter table public.hotel_fuel add column if not exists fuel_smoke_per_liter numeric default 0;
+alter table public.hotel_fuel add column if not exists fuel_smoke_amount numeric default 0;
+alter table public.hotel_fuel add column if not exists total_cost numeric default 0;
+alter table public.hotel_fuel add column if not exists paid_by text default 'نقدي';
+alter table public.hotel_fuel add column if not exists station_name text default '';
+alter table public.hotel_fuel add column if not exists notes text default '';
+alter table public.hotel_fuel add column if not exists created_at timestamptz default timezone('utc'::text, now());
+alter table public.hotel_vehicle_expenses add column if not exists date date;
+alter table public.hotel_vehicle_expenses add column if not exists hotel_name text default '';
+alter table public.hotel_vehicle_expenses add column if not exists vehicle_id text;
+alter table public.hotel_vehicle_expenses add column if not exists vehicle_name text default '';
+alter table public.hotel_vehicle_expenses add column if not exists driver_id text;
+alter table public.hotel_vehicle_expenses add column if not exists driver_name text default '';
+alter table public.hotel_vehicle_expenses add column if not exists expense_type text default 'صيانة / طلبات';
+alter table public.hotel_vehicle_expenses add column if not exists description text default '';
+alter table public.hotel_vehicle_expenses add column if not exists amount numeric default 0;
+alter table public.hotel_vehicle_expenses add column if not exists paid_by text default 'عهدة الفندق';
+alter table public.hotel_vehicle_expenses add column if not exists receipt_url text default '';
+alter table public.hotel_vehicle_expenses add column if not exists notes text default '';
+alter table public.hotel_vehicle_expenses add column if not exists created_at timestamptz default timezone('utc'::text, now());
+alter table public.hotel_driver_advances add column if not exists date date;
+alter table public.hotel_driver_advances add column if not exists worker_name text default '';
+alter table public.hotel_driver_advances add column if not exists hotel_name text default '';
+alter table public.hotel_driver_advances add column if not exists amount numeric default 0;
+alter table public.hotel_driver_advances add column if not exists work_record_id text;
+alter table public.hotel_driver_advances add column if not exists paid_by text default '';
+alter table public.hotel_driver_advances add column if not exists notes text default '';
+alter table public.hotel_driver_advances add column if not exists created_at timestamptz default timezone('utc'::text, now());
+alter table public.fuel_station_settings add column if not exists station_name text default 'محطة موبيل اجا';
+alter table public.fuel_station_settings add column if not exists opening_balance numeric default 0;
+alter table public.fuel_station_settings add column if not exists opening_balance_date text default '';
+alter table public.fuel_station_settings add column if not exists fuel_price_per_liter numeric default 20.5;
+alter table public.fuel_station_settings add column if not exists smoke_price_per_liter numeric default 0.20;
+alter table public.fuel_station_settings add column if not exists oil_price_per_jerrican numeric default 0;
+alter table public.fuel_station_settings add column if not exists oil_price_small_jerrican numeric default 0;
+alter table public.fuel_station_settings add column if not exists updated_at timestamptz default timezone('utc'::text, now());
+alter table public.fuel_station_payments add column if not exists date date;
+alter table public.fuel_station_payments add column if not exists amount numeric default 0;
+alter table public.fuel_station_payments add column if not exists payment_method text default 'كاش عن طريق احمد';
+alter table public.fuel_station_payments add column if not exists details text default '';
+alter table public.fuel_station_payments add column if not exists notes text default '';
+alter table public.fuel_station_payments add column if not exists created_at timestamptz default timezone('utc'::text, now());
+alter table public.fuel_station_oil_entries add column if not exists date date;
+alter table public.fuel_station_oil_entries add column if not exists vehicle_id text;
+alter table public.fuel_station_oil_entries add column if not exists driver_id text;
+alter table public.fuel_station_oil_entries add column if not exists jerricans_count numeric default 0;
+alter table public.fuel_station_oil_entries add column if not exists oil_size text default 'large';
+alter table public.fuel_station_oil_entries add column if not exists price_per_jerrican numeric default 0;
+alter table public.fuel_station_oil_entries add column if not exists total_price numeric default 0;
+alter table public.fuel_station_oil_entries add column if not exists notes text default '';
+alter table public.fuel_station_oil_entries add column if not exists created_at timestamptz default timezone('utc'::text, now());
+alter table public.external_weekly_settlements add column if not exists title text default 'كشف حساب سيارات الخارج الأسبوعي';
+alter table public.external_weekly_settlements add column if not exists period text default '';
+alter table public.external_weekly_settlements add column if not exists week_start_date date;
+alter table public.external_weekly_settlements add column if not exists week_end_date date;
+alter table public.external_weekly_settlements add column if not exists start_date text default '';
+alter table public.external_weekly_settlements add column if not exists days jsonb default '[]'::jsonb;
+alter table public.external_weekly_settlements add column if not exists owners jsonb default '[]'::jsonb;
+alter table public.external_weekly_settlements add column if not exists marsilia_owners jsonb default '[]'::jsonb;
+alter table public.external_weekly_settlements add column if not exists expenses jsonb default '[]'::jsonb;
+alter table public.external_weekly_settlements add column if not exists expenses_list jsonb default '[]'::jsonb;
+alter table public.external_weekly_settlements add column if not exists meetings_list jsonb default '[]'::jsonb;
+alter table public.external_weekly_settlements add column if not exists total_owners integer default 0;
+alter table public.external_weekly_settlements add column if not exists total_cars integer default 0;
+alter table public.external_weekly_settlements add column if not exists total_days integer default 0;
+alter table public.external_weekly_settlements add column if not exists grand_total_amount numeric default 0;
+alter table public.external_weekly_settlements add column if not exists total_expenses numeric default 0;
+alter table public.external_weekly_settlements add column if not exists grand_total_with_expenses numeric default 0;
+alter table public.external_weekly_settlements add column if not exists notes text default '';
+alter table public.external_weekly_settlements add column if not exists updated_at timestamptz default timezone('utc'::text, now());
+alter table public.external_weekly_settlements add column if not exists created_at timestamptz default timezone('utc'::text, now());
+alter table public.trip_bookings add column if not exists trip_start_date date;
+alter table public.trip_bookings add column if not exists trip_end_date date;
+alter table public.trip_bookings add column if not exists day_name text default '';
+alter table public.trip_bookings add column if not exists route text default '';
+alter table public.trip_bookings add column if not exists client_name text default '';
+alter table public.trip_bookings add column if not exists client_phone text default '';
+alter table public.trip_bookings add column if not exists vehicles_count integer default 1;
+alter table public.trip_bookings add column if not exists assigned_vehicles jsonb default '[]'::jsonb;
+alter table public.trip_bookings add column if not exists vehicle_rate numeric default 0;
+alter table public.trip_bookings add column if not exists total_amount numeric default 0;
+alter table public.trip_bookings add column if not exists deposit_amount numeric default 0;
+alter table public.trip_bookings add column if not exists deposit_receiver text default '';
+alter table public.trip_bookings add column if not exists remaining_amount numeric default 0;
+alter table public.trip_bookings add column if not exists status text default 'confirmed';
+alter table public.trip_bookings add column if not exists notes text default '';
+alter table public.trip_bookings add column if not exists client_settlement_status text default 'not_received';
+alter table public.trip_bookings add column if not exists created_at timestamptz default timezone('utc'::text, now());
+alter table public.trip_bookings add column if not exists updated_at timestamptz default timezone('utc'::text, now());
+alter table public.trip_external_fleet add column if not exists driver_name text default '';
+alter table public.trip_external_fleet add column if not exists driver_phone text default '';
+alter table public.trip_external_fleet add column if not exists vehicle_name text default '';
+alter table public.trip_external_fleet add column if not exists plate_number text default '';
+alter table public.trip_external_fleet add column if not exists notes text default '';
+alter table public.trip_external_fleet add column if not exists created_at timestamptz default timezone('utc'::text, now());
+alter table public.student_subscriptions add column if not exists student_name text default '';
+alter table public.student_subscriptions add column if not exists student_number text default '';
+alter table public.student_subscriptions add column if not exists phone text default '';
+alter table public.student_subscriptions add column if not exists university text default '';
+alter table public.student_subscriptions add column if not exists subscription_type text default 'جامعي';
+alter table public.student_subscriptions add column if not exists town text default '';
+alter table public.student_subscriptions add column if not exists time_slot text default '';
+alter table public.student_subscriptions add column if not exists amount numeric(12,2) default 0;
+alter table public.student_subscriptions add column if not exists paid_amount numeric(12,2) default 0;
+alter table public.student_subscriptions add column if not exists payment_method text default '';
+alter table public.student_subscriptions add column if not exists collected_by text default '';
+alter table public.student_subscriptions add column if not exists id_card_delivered boolean default false;
+alter table public.student_subscriptions add column if not exists date date;
+alter table public.student_subscriptions add column if not exists description text default '';
+alter table public.student_subscriptions add column if not exists notes text default '';
+alter table public.student_subscriptions add column if not exists created_at timestamptz default now();
+alter table public.sync_logs add column if not exists sync_type text default 'google_drive_daily';
+alter table public.sync_logs add column if not exists target_folder text default '';
+alter table public.sync_logs add column if not exists month text default '';
+alter table public.sync_logs add column if not exists total_records integer default 0;
+alter table public.sync_logs add column if not exists status text default 'success';
+alter table public.sync_logs add column if not exists details jsonb default '{}'::jsonb;
+alter table public.sync_logs add column if not exists created_at timestamptz default timezone('utc'::text, now());
+alter table public.app_users add column if not exists role text default 'staff';
+alter table public.app_users add column if not exists sections text[] default '{}'::text[];
+alter table public.app_users add column if not exists active boolean default true;
+alter table public.app_users add column if not exists user_id uuid;
+alter table public.app_users add column if not exists display_name text;
+alter table public.app_users add column if not exists note text;
+alter table public.app_users add column if not exists created_at timestamptz default now();
+alter table public.app_users add column if not exists last_seen_at timestamptz;
+alter table public.audit_log add column if not exists at timestamptz default now();
+alter table public.audit_log add column if not exists actor_email text default '';
+alter table public.audit_log add column if not exists table_name text default '';
+alter table public.audit_log add column if not exists row_id text default '';
+alter table public.audit_log add column if not exists action text default '';
+alter table public.audit_log add column if not exists before_row jsonb;
+alter table public.audit_log add column if not exists after_row jsonb;
+alter table public.audit_log add column if not exists changed_columns text[];
+alter table public.audit_log add column if not exists reason text default '';
+alter table public.audit_log add column if not exists group_id text default '';
+alter table public.student_subscriptions add column if not exists remaining_amount numeric(12,2) generated always as (amount - paid_amount) stored;
 
-DO $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_policies 
-        WHERE tablename = 'trip_bookings' AND policyname = 'Allow public full access to trip_bookings'
-    ) THEN
-        CREATE POLICY "Allow public full access to trip_bookings" 
-        ON public.trip_bookings FOR ALL USING (true) WITH CHECK (true);
-    END IF;
+-- Type convergence for columns whose old type breaks the current app:
+-- opening_balance_date may be sent as '' by the app, so it is text, not date.
+do $$ begin
+  if exists (select 1 from information_schema.columns where table_schema='public' and table_name='fuel_station_settings' and column_name='opening_balance_date' and data_type='date') then
+    alter table public.fuel_station_settings alter column opening_balance_date type text using coalesce(opening_balance_date::text,'');
+  end if;
+  if exists (select 1 from information_schema.columns where table_schema='public' and table_name='weekly_settlements' and column_name='settled_at' and data_type <> 'text') then
+    alter table public.weekly_settlements alter column settled_at type text using coalesce(settled_at::text,'');
+  end if;
+end $$;
 
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_policies 
-        WHERE tablename = 'trip_external_fleet' AND policyname = 'Allow public full access to trip_external_fleet'
-    ) THEN
-        CREATE POLICY "Allow public full access to trip_external_fleet" 
-        ON public.trip_external_fleet FOR ALL USING (true) WITH CHECK (true);
-    END IF;
-END $$;
+-- Backfill NULLs, then defaults + NOT NULL where the app guarantees a value.
+update public.universities set name = '' where name is null;
+alter table public.universities alter column name set default '', alter column name set not null;
+update public.drivers set name = '' where name is null;
+alter table public.drivers alter column name set default '', alter column name set not null;
+update public.vehicles set name = '' where name is null;
+alter table public.vehicles alter column name set default '', alter column name set not null;
+update public.operations set operation_amount = 0 where operation_amount is null;
+alter table public.operations alter column operation_amount set default 0, alter column operation_amount set not null;
+update public.operations set driver_amount = 0 where driver_amount is null;
+alter table public.operations alter column driver_amount set default 0, alter column driver_amount set not null;
+update public.operations set toll_amount = 0 where toll_amount is null;
+alter table public.operations alter column toll_amount set default 0, alter column toll_amount set not null;
+update public.operations set net_operation = 0 where net_operation is null;
+alter table public.operations alter column net_operation set default 0, alter column net_operation set not null;
+update public.driver_expenses set amount = 0 where amount is null;
+alter table public.driver_expenses alter column amount set default 0, alter column amount set not null;
+update public.maintenance set amount = 0 where amount is null;
+alter table public.maintenance alter column amount set default 0, alter column amount set not null;
+update public.wallet_transactions set amount = 0 where amount is null;
+alter table public.wallet_transactions alter column amount set default 0, alter column amount set not null;
+update public.driver_payments set amount = 0 where amount is null;
+alter table public.driver_payments alter column amount set default 0, alter column amount set not null;
+update public.weekly_settlements set driver_id = '' where driver_id is null;
+alter table public.weekly_settlements alter column driver_id set default '', alter column driver_id set not null;
+update public.hotel_work set worker_name = '' where worker_name is null;
+alter table public.hotel_work alter column worker_name set default '', alter column worker_name set not null;
+update public.hotel_work set hotel_name = '' where hotel_name is null;
+alter table public.hotel_work alter column hotel_name set default '', alter column hotel_name set not null;
+update public.hotel_work set days_count = 1 where days_count is null;
+alter table public.hotel_work alter column days_count set default 1, alter column days_count set not null;
+update public.hotel_work set daily_rate = 0 where daily_rate is null;
+alter table public.hotel_work alter column daily_rate set default 0, alter column daily_rate set not null;
+update public.hotel_work set total_amount = 0 where total_amount is null;
+alter table public.hotel_work alter column total_amount set default 0, alter column total_amount set not null;
+update public.hotel_work set paid_amount = 0 where paid_amount is null;
+alter table public.hotel_work alter column paid_amount set default 0, alter column paid_amount set not null;
+update public.hotel_work set remaining_amount = 0 where remaining_amount is null;
+alter table public.hotel_work alter column remaining_amount set default 0, alter column remaining_amount set not null;
+update public.hotel_fuel set worker_name = '' where worker_name is null;
+alter table public.hotel_fuel alter column worker_name set default '', alter column worker_name set not null;
+update public.hotel_fuel set fuel_liters = 0 where fuel_liters is null;
+alter table public.hotel_fuel alter column fuel_liters set default 0, alter column fuel_liters set not null;
+update public.hotel_fuel set total_cost = 0 where total_cost is null;
+alter table public.hotel_fuel alter column total_cost set default 0, alter column total_cost set not null;
+update public.hotel_vehicle_expenses set hotel_name = '' where hotel_name is null;
+alter table public.hotel_vehicle_expenses alter column hotel_name set default '', alter column hotel_name set not null;
+update public.hotel_vehicle_expenses set vehicle_name = '' where vehicle_name is null;
+alter table public.hotel_vehicle_expenses alter column vehicle_name set default '', alter column vehicle_name set not null;
+update public.hotel_vehicle_expenses set description = '' where description is null;
+alter table public.hotel_vehicle_expenses alter column description set default '', alter column description set not null;
+update public.hotel_vehicle_expenses set amount = 0 where amount is null;
+alter table public.hotel_vehicle_expenses alter column amount set default 0, alter column amount set not null;
+update public.hotel_driver_advances set worker_name = '' where worker_name is null;
+alter table public.hotel_driver_advances alter column worker_name set default '', alter column worker_name set not null;
+update public.hotel_driver_advances set hotel_name = '' where hotel_name is null;
+alter table public.hotel_driver_advances alter column hotel_name set default '', alter column hotel_name set not null;
+update public.hotel_driver_advances set amount = 0 where amount is null;
+alter table public.hotel_driver_advances alter column amount set default 0, alter column amount set not null;
+update public.fuel_station_settings set station_name = 'محطة موبيل اجا' where station_name is null;
+alter table public.fuel_station_settings alter column station_name set default 'محطة موبيل اجا', alter column station_name set not null;
+update public.fuel_station_settings set opening_balance = 0 where opening_balance is null;
+alter table public.fuel_station_settings alter column opening_balance set default 0, alter column opening_balance set not null;
+update public.fuel_station_settings set fuel_price_per_liter = 20.5 where fuel_price_per_liter is null;
+alter table public.fuel_station_settings alter column fuel_price_per_liter set default 20.5, alter column fuel_price_per_liter set not null;
+update public.fuel_station_payments set amount = 0 where amount is null;
+alter table public.fuel_station_payments alter column amount set default 0, alter column amount set not null;
+update public.fuel_station_oil_entries set jerricans_count = 0 where jerricans_count is null;
+alter table public.fuel_station_oil_entries alter column jerricans_count set default 0, alter column jerricans_count set not null;
+update public.fuel_station_oil_entries set price_per_jerrican = 0 where price_per_jerrican is null;
+alter table public.fuel_station_oil_entries alter column price_per_jerrican set default 0, alter column price_per_jerrican set not null;
+update public.fuel_station_oil_entries set total_price = 0 where total_price is null;
+alter table public.fuel_station_oil_entries alter column total_price set default 0, alter column total_price set not null;
+update public.external_weekly_settlements set title = 'كشف حساب سيارات الخارج الأسبوعي' where title is null;
+alter table public.external_weekly_settlements alter column title set default 'كشف حساب سيارات الخارج الأسبوعي', alter column title set not null;
+update public.trip_bookings set route = '' where route is null;
+alter table public.trip_bookings alter column route set default '', alter column route set not null;
+update public.trip_external_fleet set driver_name = '' where driver_name is null;
+alter table public.trip_external_fleet alter column driver_name set default '', alter column driver_name set not null;
+update public.trip_external_fleet set vehicle_name = '' where vehicle_name is null;
+alter table public.trip_external_fleet alter column vehicle_name set default '', alter column vehicle_name set not null;
+update public.student_subscriptions set student_name = '' where student_name is null;
+alter table public.student_subscriptions alter column student_name set default '', alter column student_name set not null;
+update public.student_subscriptions set amount = 0 where amount is null;
+alter table public.student_subscriptions alter column amount set default 0, alter column amount set not null;
+update public.student_subscriptions set paid_amount = 0 where paid_amount is null;
+alter table public.student_subscriptions alter column paid_amount set default 0, alter column paid_amount set not null;
+update public.student_subscriptions set id_card_delivered = false where id_card_delivered is null;
+alter table public.student_subscriptions alter column id_card_delivered set default false, alter column id_card_delivered set not null;
+update public.student_subscriptions set created_at = now() where created_at is null;
+alter table public.student_subscriptions alter column created_at set default now(), alter column created_at set not null;
+update public.sync_logs set sync_type = 'google_drive_daily' where sync_type is null;
+alter table public.sync_logs alter column sync_type set default 'google_drive_daily', alter column sync_type set not null;
+update public.sync_logs set month = '' where month is null;
+alter table public.sync_logs alter column month set default '', alter column month set not null;
+update public.sync_logs set status = 'success' where status is null;
+alter table public.sync_logs alter column status set default 'success', alter column status set not null;
+update public.app_users set role = 'staff' where role is null;
+alter table public.app_users alter column role set default 'staff', alter column role set not null;
+update public.app_users set sections = '{}'::text[] where sections is null;
+alter table public.app_users alter column sections set default '{}'::text[], alter column sections set not null;
+update public.app_users set active = true where active is null;
+alter table public.app_users alter column active set default true, alter column active set not null;
+update public.app_users set created_at = now() where created_at is null;
+alter table public.app_users alter column created_at set default now(), alter column created_at set not null;
+update public.audit_log set at = now() where at is null;
+alter table public.audit_log alter column at set default now(), alter column at set not null;
+update public.audit_log set table_name = '' where table_name is null;
+alter table public.audit_log alter column table_name set default '', alter column table_name set not null;
+update public.audit_log set action = '' where action is null;
+alter table public.audit_log alter column action set default '', alter column action set not null;
+-- 3) Defensive cleanup of disposable-but-possibly-dirty rows -----------------
+-- app_users: emails are identity, so they are stored lower-case only.
+update public.app_users set email = lower(btrim(email)) where email <> lower(btrim(email));
+-- Duplicate emails differing only by case: keep the admin/active row.
+delete from public.app_users a using public.app_users b
+ where a.email = b.email and a.ctid < b.ctid
+   and (b.role = 'admin' or a.role <> 'admin');
+-- Duplicate user_id links: keep the first, unlink the rest.
+update public.app_users u set user_id = null
+ where user_id is not null and exists (
+   select 1 from public.app_users o
+    where o.user_id = u.user_id and o.email < u.email);
+update public.app_users set sections = '{}' where sections is null;
 
--- فهارس تحسين سرعة البحث
-create index if not exists idx_trip_bookings_dates on trip_bookings(trip_start_date, trip_end_date);
-create index if not exists idx_trip_bookings_client on trip_bookings(client_name);
+-- Empty-string references become NULL (the app uses '' as "none" in places),
+-- and references to rows that no longer exist are unlinked, so the foreign
+-- keys below can be added without failing on dirty experimental data.
+update public.drivers set default_vehicle_id = null
+ where default_vehicle_id is not null and (btrim(default_vehicle_id) = ''
+    or not exists (select 1 from public.vehicles v where v.id = drivers.default_vehicle_id));
+update public.vehicles set driver_id = null
+ where driver_id is not null and (btrim(driver_id) = ''
+    or not exists (select 1 from public.drivers d where d.id = vehicles.driver_id));
+update public.vehicles set university_id = null
+ where university_id is not null and (btrim(university_id) = ''
+    or not exists (select 1 from public.universities u where u.id = vehicles.university_id));
+update public.operations set driver_id = null
+ where driver_id is not null and (btrim(driver_id) = ''
+    or not exists (select 1 from public.drivers d where d.id = operations.driver_id));
+update public.operations set vehicle_id = null
+ where vehicle_id is not null and (btrim(vehicle_id) = ''
+    or not exists (select 1 from public.vehicles v where v.id = operations.vehicle_id));
+update public.operations set university_id = null
+ where university_id is not null and (btrim(university_id) = ''
+    or not exists (select 1 from public.universities u where u.id = operations.university_id));
+update public.driver_expenses set driver_id = null
+ where driver_id is not null and (btrim(driver_id) = ''
+    or not exists (select 1 from public.drivers d where d.id = driver_expenses.driver_id));
+update public.driver_expenses set vehicle_id = null
+ where vehicle_id is not null and (btrim(vehicle_id) = ''
+    or not exists (select 1 from public.vehicles v where v.id = driver_expenses.vehicle_id));
+update public.maintenance set vehicle_id = null
+ where vehicle_id is not null and (btrim(vehicle_id) = ''
+    or not exists (select 1 from public.vehicles v where v.id = maintenance.vehicle_id));
+update public.wallet_transactions set driver_id = null
+ where driver_id is not null and (btrim(driver_id) = ''
+    or not exists (select 1 from public.drivers d where d.id = wallet_transactions.driver_id));
+update public.driver_payments set driver_id = null
+ where driver_id is not null and (btrim(driver_id) = ''
+    or not exists (select 1 from public.drivers d where d.id = driver_payments.driver_id));
+update public.driver_payments set wallet_transaction_id = null
+ where wallet_transaction_id is not null and (btrim(wallet_transaction_id) = ''
+    or not exists (select 1 from public.wallet_transactions w where w.id = driver_payments.wallet_transaction_id));
+update public.driver_payments set settlement_id = null
+ where settlement_id is not null and (btrim(settlement_id) = ''
+    or not exists (select 1 from public.weekly_settlements s where s.id = driver_payments.settlement_id));
+update public.hotel_work set driver_id = null
+ where driver_id is not null and (btrim(driver_id) = ''
+    or not exists (select 1 from public.drivers d where d.id = hotel_work.driver_id));
+update public.hotel_fuel set driver_id = null
+ where driver_id is not null and (btrim(driver_id) = ''
+    or not exists (select 1 from public.drivers d where d.id = hotel_fuel.driver_id));
+update public.hotel_vehicle_expenses set vehicle_id = null
+ where vehicle_id is not null and (btrim(vehicle_id) = ''
+    or not exists (select 1 from public.vehicles v where v.id = hotel_vehicle_expenses.vehicle_id));
+update public.hotel_vehicle_expenses set driver_id = null
+ where driver_id is not null and (btrim(driver_id) = ''
+    or not exists (select 1 from public.drivers d where d.id = hotel_vehicle_expenses.driver_id));
+update public.hotel_driver_advances set work_record_id = null
+ where work_record_id is not null and (btrim(work_record_id) = ''
+    or not exists (select 1 from public.hotel_work h where h.id = hotel_driver_advances.work_record_id));
+update public.fuel_station_oil_entries set vehicle_id = null
+ where vehicle_id is not null and (btrim(vehicle_id) = ''
+    or not exists (select 1 from public.vehicles v where v.id = fuel_station_oil_entries.vehicle_id));
+update public.fuel_station_oil_entries set driver_id = null
+ where driver_id is not null and (btrim(driver_id) = ''
+    or not exists (select 1 from public.drivers d where d.id = fuel_station_oil_entries.driver_id));
 
--- ==============================================================================
--- 18. فهارس تسريع الأداء والاستعلامات (Database Performance Optimization Indexes)
--- تسرع عمليات البحث والتصفية بحسب التواريخ والسائقين والسيارات بدون التأثير على البيانات الحالية
--- ==============================================================================
-create index if not exists idx_operations_date_driver on operations(date desc, driver_id);
-create index if not exists idx_operations_date_vehicle on operations(date desc, vehicle_id);
-create index if not exists idx_operations_type_date on operations(operation_type, date desc);
-create index if not exists idx_operations_is_settled on operations(is_settled, date desc);
+-- Duplicate plates (normalized): keep the first vehicle, blank the rest.
+update public.vehicles v set plate_number = ''
+ where btrim(coalesce(v.plate_number,'')) <> '' and exists (
+   select 1 from public.vehicles o
+    where o.id < v.id
+      and lower(regexp_replace(o.plate_number,'[\s\-_.]','','g'))
+        = lower(regexp_replace(v.plate_number,'[\s\-_.]','','g')));
+-- Duplicate settlements for one driver-week: keep the latest approved.
+delete from public.weekly_settlements s using public.weekly_settlements o
+ where s.driver_id = o.driver_id and s.start_date = o.start_date
+   and s.end_date = o.end_date
+   and (coalesce(o.approved_at, o.created_at) > coalesce(s.approved_at, s.created_at)
+        or (coalesce(o.approved_at, o.created_at) = coalesce(s.approved_at, s.created_at) and o.id > s.id));
 
-create index if not exists idx_driver_expenses_date_driver on driver_expenses(date desc, driver_id);
-create index if not exists idx_driver_expenses_status on driver_expenses(status, is_paid);
+-- 4) Constraints --------------------------------------------------------------
+-- Helper: add a constraint only if missing (idempotent re-runs).
+create or replace function public._add_constraint(p_table text, p_name text, p_def text)
+returns void language plpgsql set search_path = public as $$
+begin
+  if not exists (select 1 from pg_constraint where conname = p_name
+                  and conrelid = ('public.' || p_table)::regclass) then
+    execute format('alter table public.%I add constraint %I %s', p_table, p_name, p_def);
+  end if;
+end $$;
 
-create index if not exists idx_driver_payments_date_driver on driver_payments(date desc, driver_id);
+-- Foreign keys: ON DELETE SET NULL everywhere the app unlinks on delete,
+-- except driver_payments.driver_id CASCADE (the app deletes a driver's
+-- payments with the driver). weekly_settlements.driver_id deliberately has
+-- no FK: settlement history must survive driver deletion, and the unique
+-- constraint below is what prevents duplicate approval.
+select public._add_constraint('drivers','drivers_default_vehicle_fk',
+  'foreign key (default_vehicle_id) references public.vehicles(id) on delete set null');
+select public._add_constraint('vehicles','vehicles_driver_fk',
+  'foreign key (driver_id) references public.drivers(id) on delete set null');
+select public._add_constraint('vehicles','vehicles_university_fk',
+  'foreign key (university_id) references public.universities(id) on delete set null');
+select public._add_constraint('operations','operations_driver_fk',
+  'foreign key (driver_id) references public.drivers(id) on delete set null');
+select public._add_constraint('operations','operations_vehicle_fk',
+  'foreign key (vehicle_id) references public.vehicles(id) on delete set null');
+select public._add_constraint('operations','operations_university_fk',
+  'foreign key (university_id) references public.universities(id) on delete set null');
+select public._add_constraint('driver_expenses','driver_expenses_driver_fk',
+  'foreign key (driver_id) references public.drivers(id) on delete set null');
+select public._add_constraint('driver_expenses','driver_expenses_vehicle_fk',
+  'foreign key (vehicle_id) references public.vehicles(id) on delete set null');
+select public._add_constraint('maintenance','maintenance_vehicle_fk',
+  'foreign key (vehicle_id) references public.vehicles(id) on delete set null');
+select public._add_constraint('wallet_transactions','wallet_transactions_driver_fk',
+  'foreign key (driver_id) references public.drivers(id) on delete set null');
+select public._add_constraint('driver_payments','driver_payments_driver_fk',
+  'foreign key (driver_id) references public.drivers(id) on delete cascade');
+select public._add_constraint('driver_payments','driver_payments_wallet_fk',
+  'foreign key (wallet_transaction_id) references public.wallet_transactions(id) on delete set null');
+select public._add_constraint('driver_payments','driver_payments_settlement_fk',
+  'foreign key (settlement_id) references public.weekly_settlements(id) on delete set null');
+select public._add_constraint('hotel_work','hotel_work_driver_fk',
+  'foreign key (driver_id) references public.drivers(id) on delete set null');
+select public._add_constraint('hotel_fuel','hotel_fuel_driver_fk',
+  'foreign key (driver_id) references public.drivers(id) on delete set null');
+select public._add_constraint('hotel_vehicle_expenses','hotel_vehicle_expenses_vehicle_fk',
+  'foreign key (vehicle_id) references public.vehicles(id) on delete set null');
+select public._add_constraint('hotel_vehicle_expenses','hotel_vehicle_expenses_driver_fk',
+  'foreign key (driver_id) references public.drivers(id) on delete set null');
+select public._add_constraint('hotel_driver_advances','hotel_driver_advances_work_fk',
+  'foreign key (work_record_id) references public.hotel_work(id) on delete set null');
+select public._add_constraint('fuel_station_oil_entries','fuel_station_oil_entries_vehicle_fk',
+  'foreign key (vehicle_id) references public.vehicles(id) on delete set null');
+select public._add_constraint('fuel_station_oil_entries','fuel_station_oil_entries_driver_fk',
+  'foreign key (driver_id) references public.drivers(id) on delete set null');
 
-create index if not exists idx_wallet_transactions_date on wallet_transactions(date desc);
+-- Money/amount checks. NOT VALID: enforced on every new/updated row, but
+-- pre-existing dirty experimental rows cannot make this file fail. Validate
+-- later, once data is clean, with: alter table ... validate constraint ...;
+select public._add_constraint('operations','operations_amounts_not_negative',
+  'check (operation_amount >= 0 and driver_amount >= 0 and toll_amount >= 0 and fuel_liters >= 0 and fuel_price_per_liter >= 0 and fuel_smoke_per_liter >= 0) not valid');
+select public._add_constraint('driver_expenses','driver_expenses_amount_not_negative',
+  'check (amount >= 0) not valid');
+select public._add_constraint('driver_payments','driver_payments_amount_not_negative',
+  'check (amount >= 0) not valid');
+select public._add_constraint('wallet_transactions','wallet_transactions_amount_not_negative',
+  'check (amount >= 0 and coalesce(service_fee,0) >= 0) not valid');
+select public._add_constraint('maintenance','maintenance_amount_not_negative',
+  'check (amount >= 0) not valid');
+select public._add_constraint('hotel_work','hotel_work_amounts_not_negative',
+  'check (days_count >= 0 and daily_rate >= 0 and total_amount >= 0 and paid_amount >= 0) not valid');
+select public._add_constraint('hotel_fuel','hotel_fuel_amounts_not_negative',
+  'check (fuel_liters >= 0 and total_cost >= 0) not valid');
+select public._add_constraint('hotel_vehicle_expenses','hotel_vehicle_expenses_amount_not_negative',
+  'check (amount >= 0) not valid');
+select public._add_constraint('hotel_driver_advances','hotel_driver_advances_amount_not_negative',
+  'check (amount >= 0) not valid');
+select public._add_constraint('fuel_station_payments','fuel_station_payments_amount_not_negative',
+  'check (amount >= 0) not valid');
+select public._add_constraint('fuel_station_oil_entries','fuel_station_oil_entries_amounts_not_negative',
+  'check (jerricans_count >= 0 and price_per_jerrican >= 0 and total_price >= 0) not valid');
+select public._add_constraint('weekly_settlements','weekly_settlements_amounts_not_negative',
+  'check (gross_due >= 0 and advances_deducted >= 0 and advances_carried_over >= 0) not valid');
+select public._add_constraint('trip_bookings','trip_bookings_amounts_not_negative',
+  'check (vehicles_count >= 0 and vehicle_rate >= 0 and total_amount >= 0 and deposit_amount >= 0) not valid');
+select public._add_constraint('student_subscriptions','student_subscriptions_amounts_valid',
+  'check (amount >= 0 and paid_amount >= 0 and paid_amount <= amount) not valid');
+-- net_paid / remaining_amount / balance_after may legitimately be negative
+-- (driver owes the company), so they are deliberately not constrained.
 
-create index if not exists idx_maintenance_date_vehicle on maintenance(date desc, vehicle_id);
-create index if not exists idx_fuel_station_payments_date on fuel_station_payments(date desc);
-create index if not exists idx_fuel_station_oil_date on fuel_station_oil_entries(date desc, vehicle_id);
+-- Date-range and enum-ish checks (NOT VALID for the same dirty-data reason;
+-- status/type vocabularies in the app include Arabic variants, so only the
+-- closed sets the code actually writes are constrained).
+select public._add_constraint('weekly_settlements','weekly_settlements_range_valid',
+  'check (end_date >= start_date) not valid');
+select public._add_constraint('hotel_work','hotel_work_range_valid',
+  'check (end_date >= start_date) not valid');
+select public._add_constraint('trip_bookings','trip_bookings_range_valid',
+  'check (trip_end_date >= trip_start_date) not valid');
+select public._add_constraint('app_users','app_users_role_valid',
+  'check (role in (''admin'',''staff''))');
+select public._add_constraint('app_users','app_users_email_lower',
+  'check (email = lower(btrim(email)) and position(''@'' in email) > 1) not valid');
+select public._add_constraint('app_users','app_users_sections_known',
+  'check (sections <@ array[''universities'',''trip_booking'',''external_weekly'',''driver_expenses'',''weekly_settlements'',''wallet'',''fuel_station'',''drivers'',''maintenance'',''hotels'',''reports'',''settings'']::text[]) not valid');
+select public._add_constraint('audit_log','audit_log_action_valid',
+  'check (action in (''insert'',''update'',''delete'')) not valid');
+
+-- One settlement per driver-week, one vehicle per normalized plate,
+-- one app_users row per auth user.
+select public._add_constraint('weekly_settlements','weekly_settlements_driver_week_unique',
+  'unique (driver_id, start_date, end_date)');
+create unique index if not exists vehicles_plate_unique on public.vehicles
+  (lower(regexp_replace(plate_number,'[\s\-_.]','','g')))
+  where btrim(coalesce(plate_number,'')) <> '';
+create unique index if not exists app_users_user_id_unique on public.app_users (user_id)
+  where user_id is not null;
+
+-- Performance indexes (the ones the app's filters/orders actually use).
+create index if not exists idx_operations_date_driver on public.operations(date, driver_id);
+create index if not exists idx_operations_vehicle_date on public.operations(vehicle_id, date);
+create index if not exists idx_driver_expenses_date_driver on public.driver_expenses(date desc, driver_id);
+create index if not exists idx_driver_payments_date_driver on public.driver_payments(date desc, driver_id);
+create index if not exists idx_driver_payments_settlement on public.driver_payments(settlement_id);
+create index if not exists idx_maintenance_date_vehicle on public.maintenance(date desc, vehicle_id);
+create index if not exists idx_wallet_date on public.wallet_transactions(date, created_at);
+create index if not exists idx_weekly_settlements_driver on public.weekly_settlements(driver_id, start_date);
+create index if not exists idx_hotel_work_start on public.hotel_work(start_date desc, hotel_name);
+create index if not exists idx_hotel_fuel_date on public.hotel_fuel(date desc, hotel_name);
+create index if not exists idx_hotel_vehicle_expenses_date on public.hotel_vehicle_expenses(date desc, hotel_name);
+create index if not exists idx_hotel_driver_advances_date on public.hotel_driver_advances(date desc, hotel_name);
+create index if not exists idx_fuel_station_payments_date on public.fuel_station_payments(date desc);
+create index if not exists idx_fuel_station_oil_date on public.fuel_station_oil_entries(date desc, vehicle_id);
+create index if not exists idx_trip_bookings_start on public.trip_bookings(trip_start_date desc);
+create index if not exists idx_student_subscriptions_date on public.student_subscriptions(date desc, student_name);
+create index if not exists idx_audit_log_at on public.audit_log(at desc);
+create index if not exists idx_audit_log_table_row on public.audit_log(table_name, row_id);
+create index if not exists idx_audit_log_actor on public.audit_log(actor_email, at desc);
+create index if not exists idx_audit_log_group on public.audit_log(group_id) where group_id <> '';
+
+-- 5) Access-control helpers ---------------------------------------------------
+-- Owner email is hardcoded (same as src/services/accessControl.ts) so no
+-- table mistake can lock the owner out. Owner-only sections (audit_log,
+-- sheet_reconciliation, student_dispatch) are never grantable: can() denies
+-- them to every non-owner, even admins, matching the app.
+create or replace function public.current_email()
+returns text language sql stable set search_path = public as $$
+  select nullif(lower(coalesce(auth.jwt() ->> 'email', '')), '')
+$$;
+
+create or replace function public.is_owner()
+returns boolean language sql stable set search_path = public as $$
+  select public.current_email() = 'marseilliatravel.a@gmail.com'
+$$;
+
+create or replace function public.is_admin()
+returns boolean language sql stable security definer set search_path = public as $$
+  select public.is_owner() or exists (
+    select 1 from public.app_users u
+     where u.email = public.current_email() and u.active and u.role = 'admin')
+$$;
+
+create or replace function public.is_active_user()
+returns boolean language sql stable security definer set search_path = public as $$
+  select public.is_owner() or exists (
+    select 1 from public.app_users u
+     where u.email = public.current_email() and u.active)
+$$;
+
+create or replace function public.can(p_section text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select case
+    when p_section in ('audit_log','sheet_reconciliation','student_dispatch')
+      then public.is_owner()
+    when public.is_admin() then true
+    else exists (
+      select 1 from public.app_users u
+       where u.email = public.current_email() and u.active
+         and p_section = any (u.sections))
+  end
+$$;
+
+create or replace function public.touch_last_seen()
+returns void language sql security definer set search_path = public as $$
+  update public.app_users set last_seen_at = now()
+   where email = public.current_email()
+$$;
+
+-- Normalize '' references to NULL on write (app sentinel), so FKs hold.
+create or replace function public.normalize_empty_refs()
+returns trigger language plpgsql set search_path = public as $$
+declare
+  j jsonb := to_jsonb(new);
+  col text;
+begin
+  foreach col in array tg_argv loop
+    if j ->> col = '' then
+      j := jsonb_set(j, array[col], 'null'::jsonb);
+    end if;
+  end loop;
+  new := jsonb_populate_record(new, j);
+  return new;
+end $$;
+
+-- Required driver on creation. A table CHECK would also block the app's
+-- delete-unlink flow (deleting a driver nulls his operations), so this is
+-- enforced on INSERT only; settle_driver_week validates ownership itself.
+create or replace function public.enforce_required_driver()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  if new.driver_id is null or btrim(new.driver_id) = '' then
+    raise exception 'لازم يتحدد السائق في السجل ده.';
+  end if;
+  return new;
+end $$;
+
+-- app_users protection: owner row immutable, last admin cannot be removed,
+-- emails stored lower-case. Self-promotion is impossible because only
+-- admins may write app_users at all (policies below).
+create or replace function public.protect_app_users()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare others int;
+begin
+  if tg_op in ('INSERT','UPDATE') then
+    new.email := lower(btrim(new.email));
+  end if;
+  if tg_op = 'DELETE' then
+    if old.email = 'marseilliatravel.a@gmail.com' then
+      raise exception 'إيميل صاحب المنظومة مش بيتحذف.';
+    end if;
+    if old.role = 'admin' and old.active then
+      select count(*) into others from public.app_users
+       where role = 'admin' and active and email <> old.email;
+      if others = 0 then raise exception 'لا يمكن حذف حساب المدير الوحيد'; end if;
+    end if;
+    return old;
+  end if;
+  if old.email = 'marseilliatravel.a@gmail.com'
+     and (new.email <> old.email or new.role <> 'admin' or not new.active) then
+    raise exception 'إيميل صاحب المنظومة ثابت ومش بيتعدل.';
+  end if;
+  if old.role = 'admin' and old.active and (new.role <> 'admin' or not new.active) then
+    select count(*) into others from public.app_users
+     where role = 'admin' and active and email <> old.email;
+    if others = 0 then raise exception 'لا يمكن إلغاء صلاحية المدير الوحيد'; end if;
+  end if;
+  return new;
+end $$;
+
+-- Link an invited email to the auth account that accepts it.
+create or replace function public.link_app_user()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  update public.app_users set user_id = new.id
+   where email = lower(new.email) and (user_id is null or user_id <> new.id);
+  return new;
+end $$;
+
+-- Audit trigger: trigger-written only, actor from JWT, group/reason via GUCs
+-- set by settle_driver_week. No direct INSERT policy exists for anyone.
+create or replace function public.audit_row_change()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare
+  v_before jsonb;
+  v_after jsonb;
+  v_changed text[];
+  v_row_id text;
+begin
+  if tg_op = 'UPDATE' then
+    v_before := to_jsonb(old); v_after := to_jsonb(new);
+    if v_before = v_after then return new; end if;
+    select array_agg(k order by k) into v_changed
+      from jsonb_object_keys(v_after) k
+     where v_before -> k is distinct from v_after -> k;
+    v_row_id := coalesce(v_after ->> 'id', v_after ->> 'email', '');
+  elsif tg_op = 'DELETE' then
+    v_before := to_jsonb(old); v_after := null;
+    v_row_id := coalesce(v_before ->> 'id', v_before ->> 'email', '');
+  else
+    v_before := null; v_after := to_jsonb(new);
+    v_row_id := coalesce(v_after ->> 'id', v_after ->> 'email', '');
+  end if;
+  insert into public.audit_log
+    (actor_email, table_name, row_id, action, before_row, after_row,
+     changed_columns, reason, group_id)
+  values
+    (coalesce(public.current_email(), ''), tg_table_name, v_row_id,
+     lower(tg_op), v_before, v_after, v_changed,
+     coalesce(nullif(current_setting('marsille.audit_reason', true), ''), ''),
+     coalesce(nullif(current_setting('marsille.audit_group', true), ''), ''));
+  return coalesce(new, old);
+end $$;
+
+-- Triggers (drop+create = idempotent, and stale triggers from old files die
+-- only where we replace them by name; unknown triggers are left alone).
+do $$
+declare
+  r record;
+  audited text[] := array['operations','driver_expenses','driver_payments',
+    'weekly_settlements','wallet_transactions','maintenance','hotel_work',
+    'hotel_fuel','hotel_vehicle_expenses','hotel_driver_advances',
+    'fuel_station_payments','fuel_station_oil_entries',
+    'external_weekly_settlements','trip_bookings','student_subscriptions',
+    'app_users'];
+  t text;
+begin
+  foreach t in array audited loop
+    execute format('drop trigger if exists audit_%s on public.%I', t, t);
+    execute format('create trigger audit_%s after insert or update or delete on public.%I '
+                   'for each row execute function public.audit_row_change()', t, t);
+  end loop;
+end $$;
+
+drop trigger if exists protect_app_users_trigger on public.app_users;
+create trigger protect_app_users_trigger
+  before insert or update or delete on public.app_users
+  for each row execute function public.protect_app_users();
+
+do $$ begin
+  if to_regclass('auth.users') is not null then
+    drop trigger if exists on_auth_user_created_link_app_user on auth.users;
+    create trigger on_auth_user_created_link_app_user
+      after insert or update of email on auth.users
+      for each row execute function public.link_app_user();
+  end if;
+end $$;
+
+-- normalize_empty_refs + required-driver triggers
+do $$
+declare spec record;
+begin
+  for spec in
+    select * from (values
+      ('drivers', array['default_vehicle_id']),
+      ('vehicles', array['driver_id','university_id']),
+      ('operations', array['driver_id','vehicle_id','university_id']),
+      ('driver_expenses', array['driver_id','vehicle_id']),
+      ('maintenance', array['vehicle_id']),
+      ('wallet_transactions', array['driver_id']),
+      ('driver_payments', array['driver_id','wallet_transaction_id','settlement_id']),
+      ('hotel_work', array['driver_id']),
+      ('hotel_fuel', array['driver_id']),
+      ('hotel_vehicle_expenses', array['vehicle_id','driver_id']),
+      ('hotel_driver_advances', array['work_record_id']),
+      ('fuel_station_oil_entries', array['vehicle_id','driver_id'])
+    ) as s(tbl, cols)
+  loop
+    execute format('drop trigger if exists normalize_refs_%s on public.%I', spec.tbl, spec.tbl);
+    execute format('create trigger normalize_refs_%s before insert or update on public.%I '
+                   'for each row execute function public.normalize_empty_refs(%s)',
+                   spec.tbl, spec.tbl,
+                   (select string_agg(quote_literal(c), ',') from unnest(spec.cols) c));
+  end loop;
+  for spec in select unnest(array['operations','driver_expenses','driver_payments']) as tbl loop
+    execute format('drop trigger if exists required_driver_%s on public.%I', spec.tbl, spec.tbl);
+    execute format('create trigger required_driver_%s before insert on public.%I '
+                   'for each row execute function public.enforce_required_driver()',
+                   spec.tbl, spec.tbl);
+  end loop;
+end $$;
+
+-- Seed the owner (bootstrap). Safe to re-run; never demotes the owner.
+insert into public.app_users (email, role, sections, active)
+values ('marseilliatravel.a@gmail.com', 'admin', '{}', true)
+on conflict (email) do update set role = 'admin', active = true;
+
+-- 6) RLS: drop EVERY pre-existing policy, then create only the intended set --
+-- This is what kills leftover "Allow all" / "Allow public full access"
+-- policies from any older file, whatever order they were applied in.
+do $$
+declare p record;
+begin
+  for p in
+    select schemaname, tablename, policyname from pg_policies
+     where schemaname = 'public'
+  loop
+    execute format('drop policy %I on public.%I', p.policyname, p.tablename);
+  end loop;
+end $$;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['universities','drivers','vehicles','operations',
+    'driver_expenses','maintenance','wallet_transactions','driver_payments',
+    'weekly_settlements','hotel_work','hotel_fuel','hotel_vehicle_expenses',
+    'hotel_driver_advances','fuel_station_settings','fuel_station_payments',
+    'fuel_station_oil_entries','external_weekly_settlements','trip_bookings',
+    'trip_external_fleet','student_subscriptions','sync_logs','app_users',
+    'audit_log']
+  loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('alter table public.%I force row level security', t);
+  end loop;
+end $$;
+
+-- Section-scoped policies. can() already includes admin; 'reports' grants
+-- read-only visibility across operational/financial tables, never writes.
+-- Cross-section SELECT allowances exist only where a screen genuinely reads
+-- reference data (e.g. weekly settlements read operations/expenses/payments).
+do $$
+declare spec record;
+begin
+  for spec in
+    select * from (values
+      ('universities',
+       'public.can(''universities'') or public.can(''drivers'') or public.can(''reports'') or public.can(''weekly_settlements'')',
+       'public.can(''universities'')'),
+      ('drivers',
+       'public.can(''drivers'') or public.can(''universities'') or public.can(''driver_expenses'') or public.can(''weekly_settlements'') or public.can(''hotels'') or public.can(''maintenance'') or public.can(''external_weekly'') or public.can(''reports'')',
+       'public.can(''drivers'')'),
+      ('vehicles',
+       'public.can(''drivers'') or public.can(''universities'') or public.can(''driver_expenses'') or public.can(''weekly_settlements'') or public.can(''hotels'') or public.can(''maintenance'') or public.can(''external_weekly'') or public.can(''reports'')',
+       'public.can(''drivers'')'),
+      ('operations',
+       'public.can(''universities'') or public.can(''weekly_settlements'') or public.can(''reports'')',
+       'public.can(''universities'')'),
+      ('driver_expenses',
+       'public.can(''driver_expenses'') or public.can(''weekly_settlements'') or public.can(''reports'')',
+       'public.can(''driver_expenses'')'),
+      ('driver_payments',
+       'public.can(''driver_expenses'') or public.can(''weekly_settlements'') or public.can(''reports'')',
+       'public.can(''driver_expenses'') or public.can(''weekly_settlements'')'),
+      ('maintenance',
+       'public.can(''maintenance'') or public.can(''drivers'') or public.can(''reports'')',
+       'public.can(''maintenance'')'),
+      ('wallet_transactions',
+       'public.can(''wallet'') or public.can(''reports'')',
+       'public.can(''wallet'')'),
+      ('hotel_work',
+       'public.can(''hotels'') or public.can(''reports'')', 'public.can(''hotels'')'),
+      ('hotel_fuel',
+       'public.can(''hotels'') or public.can(''reports'')', 'public.can(''hotels'')'),
+      ('hotel_vehicle_expenses',
+       'public.can(''hotels'') or public.can(''reports'')', 'public.can(''hotels'')'),
+      ('hotel_driver_advances',
+       'public.can(''hotels'') or public.can(''reports'')', 'public.can(''hotels'')'),
+      ('fuel_station_settings',
+       'public.can(''fuel_station'') or public.can(''settings'') or public.can(''universities'') or public.can(''hotels'')',
+       'public.can(''fuel_station'') or public.can(''settings'')'),
+      ('fuel_station_payments',
+       'public.can(''fuel_station'') or public.can(''reports'')', 'public.can(''fuel_station'')'),
+      ('fuel_station_oil_entries',
+       'public.can(''fuel_station'') or public.can(''universities'') or public.can(''reports'')',
+       'public.can(''fuel_station'')'),
+      ('external_weekly_settlements',
+       'public.can(''external_weekly'') or public.can(''reports'')', 'public.can(''external_weekly'')'),
+      ('trip_bookings',
+       'public.can(''trip_booking'') or public.can(''reports'')', 'public.can(''trip_booking'')'),
+      ('trip_external_fleet',
+       'public.can(''trip_booking'') or public.can(''reports'')', 'public.can(''trip_booking'')')
+    ) as s(tbl, sel, wr)
+  loop
+    execute format('create policy %I on public.%I for select to authenticated using (%s)',
+                   spec.tbl || '_select', spec.tbl, spec.sel);
+    execute format('create policy %I on public.%I for insert to authenticated with check (%s)',
+                   spec.tbl || '_insert', spec.tbl, spec.wr);
+    execute format('create policy %I on public.%I for update to authenticated using (%s) with check (%s)',
+                   spec.tbl || '_update', spec.tbl, spec.wr, spec.wr);
+    execute format('create policy %I on public.%I for delete to authenticated using (%s)',
+                   spec.tbl || '_delete', spec.tbl, spec.wr);
+  end loop;
+end $$;
+
+-- Weekly settlements: read by section, direct writes admin-only. The normal
+-- write path is settle_driver_week() (security definer, admin-checked).
+create policy weekly_settlements_select on public.weekly_settlements
+  for select to authenticated
+  using (public.can('weekly_settlements') or public.can('reports'));
+create policy weekly_settlements_insert on public.weekly_settlements
+  for insert to authenticated with check (public.is_admin());
+create policy weekly_settlements_update on public.weekly_settlements
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy weekly_settlements_delete on public.weekly_settlements
+  for delete to authenticated using (public.is_admin());
+
+-- Student ledger: owner only, not even other admins (app rule).
+create policy student_subscriptions_owner on public.student_subscriptions
+  for all to authenticated using (public.is_owner()) with check (public.is_owner());
+
+-- Sync logs: settings section may append, admin reads, nobody edits history.
+create policy sync_logs_select on public.sync_logs
+  for select to authenticated using (public.is_admin());
+create policy sync_logs_insert on public.sync_logs
+  for insert to authenticated with check (public.can('settings'));
+
+-- People table: own row or admin reads; admin-only writes (no self-promotion).
+create policy app_users_select on public.app_users
+  for select to authenticated
+  using (email = public.current_email() or public.is_admin());
+create policy app_users_insert on public.app_users
+  for insert to authenticated with check (public.is_admin());
+create policy app_users_update on public.app_users
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy app_users_delete on public.app_users
+  for delete to authenticated using (public.is_admin());
+
+-- Audit log: admin read only. No insert/update/delete policy for anyone;
+-- rows are written solely by the security-definer audit trigger.
+create policy audit_log_select on public.audit_log
+  for select to authenticated using (public.is_admin());
+
+-- 7) Grants -------------------------------------------------------------------
+-- anon/public: nothing on any public table/view/sequence/function.
+-- authenticated: table CRUD gated by RLS above (audit_log select-only,
+-- sync_logs select+insert), execute only on the named helper/RPC functions.
+revoke all on all tables in schema public from public, anon;
+revoke all on all sequences in schema public from public, anon, authenticated;
+revoke execute on all functions in schema public from public, anon;
+
+grant select, insert, update, delete on
+  public.universities, public.drivers, public.vehicles, public.operations,
+  public.driver_expenses, public.maintenance, public.wallet_transactions,
+  public.driver_payments, public.weekly_settlements, public.hotel_work,
+  public.hotel_fuel, public.hotel_vehicle_expenses, public.hotel_driver_advances,
+  public.fuel_station_settings, public.fuel_station_payments,
+  public.fuel_station_oil_entries, public.external_weekly_settlements,
+  public.trip_bookings, public.trip_external_fleet, public.student_subscriptions,
+  public.app_users
+to authenticated;
+grant select, insert on public.sync_logs to authenticated;
+grant select on public.audit_log to authenticated;
+
+revoke execute on function public._add_constraint(text,text,text) from public, anon, authenticated;
+revoke execute on function public.audit_row_change() from public, anon, authenticated;
+revoke execute on function public.protect_app_users() from public, anon, authenticated;
+revoke execute on function public.link_app_user() from public, anon, authenticated;
+revoke execute on function public.normalize_empty_refs() from public, anon, authenticated;
+revoke execute on function public.enforce_required_driver() from public, anon, authenticated;
+grant execute on function public.current_email() to authenticated;
+grant execute on function public.is_owner() to authenticated;
+grant execute on function public.is_admin() to authenticated;
+grant execute on function public.is_active_user() to authenticated;
+grant execute on function public.can(text) to authenticated;
+grant execute on function public.touch_last_seen() to authenticated;
+
+-- Future objects: no anon/public access by default; authenticated table
+-- access still passes through RLS; future functions are not executable
+-- until explicitly granted. Applied for the role running this file and,
+-- when present, the Supabase postgres role.
+do $$
+declare r text;
+begin
+  foreach r in array array[current_user, 'postgres'] loop
+    if exists (select 1 from pg_roles where rolname = r) then
+      execute format('alter default privileges for role %I in schema public '
+                     'revoke all on tables from public, anon', r);
+      execute format('alter default privileges for role %I in schema public '
+                     'grant select, insert, update, delete on tables to authenticated', r);
+      execute format('alter default privileges for role %I in schema public '
+                     'revoke all on sequences from public, anon, authenticated', r);
+      execute format('alter default privileges for role %I in schema public '
+                     'revoke execute on functions from public, anon, authenticated', r);
+    end if;
+  end loop;
+end $$;
+
+-- Realtime: the reports screen subscribes to these four tables.
+do $$
+declare t text;
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    foreach t in array array['operations','maintenance','driver_expenses','vehicles'] loop
+      if not exists (select 1 from pg_publication_tables
+                      where pubname = 'supabase_realtime' and schemaname = 'public'
+                        and tablename = t) then
+        execute format('alter publication supabase_realtime add table public.%I', t);
+      end if;
+    end loop;
+  end if;
+end $$;
+
+-- 8) settle_driver_week: admin-only, server-recalculated ----------------------
+-- Same call signature the app already uses, but client amounts
+-- (p_gross_due/p_advances_deducted/p_carried_over/p_net_paid) are IGNORED:
+--   gross    = sum(driver_amount + toll_amount) over the driver's
+--              operations in [start,end]
+--            + sum(amount) over non-rejected driver_expenses in range
+--   advances = sum(driver_payments.amount) in range (after corrections)
+--   net      = gross - advances        (stored as net_paid, may be negative)
+--   carried  = max(-net, 0)            (positive = driver owes the company;
+--              inserted as a next-week advance so it is deducted then)
+create or replace function public.settle_driver_week(
+  p_driver_id text,
+  p_start_date date,
+  p_end_date date,
+  p_operation_ids text[] default '{}',
+  p_expense_ids text[] default '{}',
+  p_payment_updates jsonb default '[]'::jsonb,
+  p_gross_due numeric default 0,
+  p_advances_deducted numeric default 0,
+  p_carried_over numeric default 0,
+  p_net_paid numeric default 0,
+  p_notes text default '',
+  p_next_week_date date default null,
+  p_settled_at text default ''
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_settlement_id text;
+  v_carried_payment_id text := '';
+  v_ops_updated int := 0;
+  v_expenses_updated int := 0;
+  v_payments_updated int := 0;
+  v_gross numeric := 0;
+  v_advances numeric := 0;
+  v_net numeric := 0;
+  v_carried numeric := 0;
+  v_next date;
+  v_row jsonb;
+  v_bad int;
+begin
+  if not public.is_admin() then
+    raise exception 'الموافقة على تصفية الأسبوع مسموحة للمدير بس.';
+  end if;
+  if p_driver_id is null or btrim(p_driver_id) = '' then
+    raise exception 'السواق مش محدد.';
+  end if;
+  if p_start_date is null or p_end_date is null or p_end_date < p_start_date
+     or p_end_date - p_start_date > 31 then
+    raise exception 'تواريخ الأسبوع مش مظبوطة.';
+  end if;
+  if not exists (select 1 from public.drivers where id = p_driver_id) then
+    raise exception 'السواق ده مش موجود.';
+  end if;
+  v_next := coalesce(p_next_week_date, p_end_date + 1);
+  if v_next <= p_end_date or v_next > p_end_date + 14 then
+    raise exception 'تاريخ الأسبوع اللي بعده مش مظبوط.';
+  end if;
+
+  -- Serialize approvals for this driver; unique constraint is the backstop.
+  perform pg_advisory_xact_lock(hashtext('settle_driver_week:' || p_driver_id));
+
+  if exists (select 1 from public.weekly_settlements
+              where driver_id = p_driver_id
+                and start_date <= p_end_date and end_date >= p_start_date) then
+    raise exception 'الأسبوع ده متصفّى قبل كده. التعديل بيتم بتسوية معاكسة، مش بتصفية تانية.';
+  end if;
+
+  -- Every id the client named must belong to this driver/week/state.
+  select count(*) into v_bad
+    from unnest(coalesce(p_operation_ids, '{}')) as id
+   where not exists (select 1 from public.operations o
+                      where o.id = id and o.driver_id = p_driver_id
+                        and o.date between p_start_date and p_end_date
+                        and coalesce(o.is_settled, false) = false);
+  if v_bad > 0 then
+    raise exception 'في عمليات مش بتاعة السواق أو الأسبوع ده، أو متصفّية قبل كده.';
+  end if;
+  select count(*) into v_bad
+    from unnest(coalesce(p_expense_ids, '{}')) as id
+   where not exists (select 1 from public.driver_expenses e
+                      where e.id = id and e.driver_id = p_driver_id
+                        and e.date between p_start_date and p_end_date
+                        and coalesce(e.status,'') <> 'rejected'
+                        and (coalesce(e.is_paid,false) = false
+                             or coalesce(e.status,'') <> 'paid'));
+  if v_bad > 0 then
+    raise exception 'في مصاريف مش بتاعة السواق أو الأسبوع ده، أو مدفوعة/مرفوضة قبل كده.';
+  end if;
+  if p_payment_updates is not null and jsonb_typeof(p_payment_updates) <> 'array' then
+    raise exception 'تعديلات الدفعات مش مظبوطة.';
+  end if;
+  select count(*) into v_bad
+    from jsonb_array_elements(coalesce(p_payment_updates, '[]'::jsonb)) as u(value)
+   where coalesce((u.value ->> 'amount')::numeric, -1) < 0
+      or not exists (select 1 from public.driver_payments p
+                      where p.id = u.value ->> 'id'
+                        and p.driver_id = p_driver_id
+                        and p.date between p_start_date and p_end_date);
+  if v_bad > 0 then
+    raise exception 'في دفعات مش بتاعة السواق أو الأسبوع ده، أو مبلغها سالب.';
+  end if;
+
+  v_settlement_id := 'settle_' || p_driver_id || '_' || p_start_date || '_' || p_end_date;
+  perform set_config('marsille.audit_reason', 'settlement', true);
+  perform set_config('marsille.audit_group', v_settlement_id, true);
+
+  update public.driver_payments p
+     set amount = (u.value ->> 'amount')::numeric,
+         notes = coalesce(u.value ->> 'notes', p.notes)
+    from jsonb_array_elements(coalesce(p_payment_updates, '[]'::jsonb)) as u(value)
+   where p.id = u.value ->> 'id';
+  get diagnostics v_payments_updated = row_count;
+
+  select coalesce(sum(driver_amount + toll_amount), 0) into v_gross
+    from public.operations
+   where driver_id = p_driver_id and date between p_start_date and p_end_date;
+  select v_gross + coalesce(sum(amount), 0) into v_gross
+    from public.driver_expenses
+   where driver_id = p_driver_id and date between p_start_date and p_end_date
+     and coalesce(status,'') <> 'rejected';
+  select coalesce(sum(amount), 0) into v_advances
+    from public.driver_payments
+   where driver_id = p_driver_id and date between p_start_date and p_end_date;
+  v_net := v_gross - v_advances;
+  v_carried := greatest(-v_net, 0);
+
+  update public.operations set is_settled = true
+   where id = any(coalesce(p_operation_ids, '{}'))
+     and coalesce(is_settled, false) = false;
+  get diagnostics v_ops_updated = row_count;
+
+  update public.driver_expenses set is_paid = true, status = 'paid'
+   where id = any(coalesce(p_expense_ids, '{}'))
+     and (coalesce(is_paid,false) = false or coalesce(status,'') <> 'paid');
+  get diagnostics v_expenses_updated = row_count;
+
+  if v_carried > 0 then
+    v_carried_payment_id := gen_random_uuid()::text;
+  end if;
+
+  -- Settlement row first: the carried payment's settlement_id FK points at it.
+  insert into public.weekly_settlements
+    (id, driver_id, start_date, end_date, settled_at, gross_due,
+     advances_deducted, advances_carried_over, net_paid, notes, settled_by,
+     carried_payment_id, approved_at, created_at)
+  values
+    (v_settlement_id, p_driver_id, p_start_date, p_end_date,
+     to_char(now() at time zone 'Africa/Cairo', 'YYYY-MM-DD HH24:MI'),
+     v_gross, v_advances, v_carried, v_net, coalesce(p_notes,''),
+     coalesce(public.current_email(),''), nullif(v_carried_payment_id,''),
+     now(), now());
+
+  if v_carried > 0 then
+    insert into public.driver_payments
+      (id, date, driver_id, amount, payment_method, description, notes,
+       settlement_id, created_at)
+    values
+      (v_carried_payment_id, v_next, p_driver_id, v_carried, 'نقدي',
+       'رصيد مرحّل من أسبوع ' || to_char(p_start_date,'DD/MM') || ' - ' || to_char(p_end_date,'DD/MM'),
+       coalesce(p_notes,''), v_settlement_id, now());
+  end if;
+
+  select to_jsonb(s) into v_row from public.weekly_settlements s
+   where s.id = v_settlement_id;
+  return jsonb_build_object(
+    'settlement', v_row,
+    'operations_updated', v_ops_updated,
+    'expenses_updated', v_expenses_updated,
+    'payments_updated', v_payments_updated,
+    'carried_payment_id', v_carried_payment_id);
+end $$;
+
+comment on function public.settle_driver_week(text,date,date,text[],text[],jsonb,numeric,numeric,numeric,numeric,text,date,text) is
+  'Admin-only weekly settlement. Client amounts are ignored; gross/advances/net/carried are recalculated from source rows in one transaction.';
+
+revoke execute on function public.settle_driver_week(text,date,date,text[],text[],jsonb,numeric,numeric,numeric,numeric,text,date,text)
+  from public, anon;
+grant execute on function public.settle_driver_week(text,date,date,text[],text[],jsonb,numeric,numeric,numeric,numeric,text,date,text)
+  to authenticated;
+
+commit;
+
+-- Verification (read-only; run after the commit if you want proof):
+--   select tablename, rowsecurity from pg_tables where schemaname='public';
+--   select tablename, policyname, cmd, roles from pg_policies
+--    where schemaname='public' order by tablename, policyname;
+--   select email, role, active from public.app_users order by email;

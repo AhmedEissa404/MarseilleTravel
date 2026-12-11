@@ -5,7 +5,7 @@ import {
   saveCustomSupabaseConfig,
   clearCustomSupabaseConfig,
   testSupabaseConnection,
-  SUPABASE_SQL_SCHEMA,
+  SUPABASE_SCHEMA_FILE,
   SupabaseTestResult,
 } from '../services/supabase';
 import { syncAllLocalDataToSupabase, getLocalDataCounts } from '../services/database';
@@ -129,7 +129,7 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
 
   const handleCopySql = async () => {
     try {
-      await navigator.clipboard.writeText(SUPABASE_SQL_SCHEMA);
+      await navigator.clipboard.writeText(SUPABASE_SCHEMA_FILE);
       setCopiedSql(true);
       setTimeout(() => setCopiedSql(false), 3000);
     } catch (err) {
@@ -256,7 +256,7 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
                 className="text-xs text-slate-700 hover:text-slate-900 font-bold flex items-center gap-1 cursor-pointer py-1"
               >
                 <FileCode2 className="w-3.5 h-3.5" />
-                <span>{showSqlDrawer ? 'إخفاء كود الـ SQL' : 'عرض كود تهيئة الجداول (SQL Script)'}</span>
+                <span>{showSqlDrawer ? 'إخفاء تعليمات السكيما' : 'تعليمات تهيئة الجداول (ملف السكيما)'}</span>
               </button>
             </div>
           </form>
@@ -364,7 +364,7 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
                         <span>💡 سبب هذا الخطأ: جداول المشروع غير موجودة بعد في Supabase</span>
                       </div>
                       <p className="text-amber-900 leading-relaxed">
-                        مشروع Supabase الخاص بك جديد والجداول لم يتم إنشاؤها بعد. لحل المشكلة فوراً: انسخ كود الـ SQL أدناه ثم توجه إلى <strong>Supabase Dashboard &gt; SQL Editor</strong> والصق الكود واضغط <strong>Run</strong>.
+                        مشروع Supabase الخاص بك جديد والجداول لم يتم إنشاؤها بعد. لحل المشكلة: افتح ملف <strong>supabase_schema.sql</strong> من مستودع المشروع، وانسخ محتواه في <strong>Supabase Dashboard &gt; SQL Editor</strong> واضغط <strong>Run</strong> مرة واحدة.
                       </p>
                       <button
                         type="button"
@@ -372,7 +372,7 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
                         className="mt-1 px-3 py-1.5 bg-slate-900 hover:bg-slate-900 text-white font-bold rounded-xl flex items-center gap-1.5 cursor-pointer transition shadow-2xs"
                       >
                         <Copy className="w-3 h-3" />
-                        <span>{copiedSql ? 'تم نسخ كود SQL بنجاح!' : 'نسخ كود إنشاء الجداول (SQL)'}</span>
+                        <span>{copiedSql ? 'تم نسخ اسم الملف!' : 'نسخ اسم ملف السكيما'}</span>
                       </button>
                     </div>
                   )}
@@ -386,7 +386,7 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
             <div className="p-4 rounded-xl bg-slate-950 text-slate-200 border border-slate-800 space-y-2 animate-in fade-in">
               <div className="flex items-center justify-between pb-2 border-b border-slate-800 text-xs">
                 <span className="font-bold text-slate-300">
-                  كود تهيئة الجداول وسياسات الأمان في Supabase (SQL Editor):
+                  تهيئة الجداول وسياسات الأمان: ملف واحد في مستودع المشروع
                 </span>
                 <button
                   type="button"
@@ -394,20 +394,20 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
                   className="px-3 py-1 rounded bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold cursor-pointer transition flex items-center gap-1.5"
                 >
                   {copiedSql ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedSql ? 'تم نسخ كود الـ SQL!' : 'نسخ كود الـ SQL بالكامل'}</span>
+                  <span>{copiedSql ? 'تم نسخ اسم الملف!' : 'نسخ اسم الملف'}</span>
                 </button>
               </div>
 
               <div className="text-[11px] text-slate-400 space-y-1 bg-slate-900/80 p-2.5 rounded-xl border border-slate-800/80">
                 <div><strong>طريقة التشغيل السريعة:</strong></div>
                 <div>1. افتح لوحة تحكم مشروعك في Supabase (supabase.com) واضغط على <strong>SQL Editor</strong> من القائمة الجانبية.</div>
-                <div>2. اضغط على <strong>+ New Query</strong> ثم الصق الكود واضغط <strong>Run</strong> (تشغيل).</div>
-                <div>3. الكود يُنشئ كافة الجداول (المشاوير، السائقين، السيارات، المحفظة) ويضبط صلاحيات القراءة والكتابة (RLS) تلقائياً.</div>
+                <div>2. افتح ملف <strong>supabase_schema.sql</strong> من مستودع المشروع وانسخ محتواه كاملًا.</div>
+                <div>3. الصقه في <strong>New Query</strong> واضغط <strong>Run</strong> مرة واحدة. الملف آمن لإعادة التشغيل، وبيظبط الجداول والصلاحيات (RLS) كلها. مفيش نسخة SQL جوه التطبيق نفسه عشان ما تتفتحش القاعدة بالغلط.</div>
               </div>
 
-              <pre className="max-h-52 overflow-y-auto p-3 text-[11px] leading-relaxed text-slate-400 bg-black/60 rounded-xl font-mono border border-slate-800">
-                {SUPABASE_SQL_SCHEMA}
-              </pre>
+              <div className="p-3 text-[11px] leading-relaxed text-slate-300 bg-black/60 rounded-xl font-mono border border-slate-800" dir="ltr">
+                {SUPABASE_SCHEMA_FILE}
+              </div>
             </div>
           )}
         </div>

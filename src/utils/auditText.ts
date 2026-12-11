@@ -47,7 +47,7 @@ const TABLE_LABELS: Record<string, string> = {
   hotel_work: 'شغل فندق',
   hotel_fuel: 'وقود فندق',
   hotel_vehicle_expenses: 'مصروف عربية فندق',
-  hotel_advances: 'سلفة فندق',
+  hotel_driver_advances: 'سلفة فندق',
   fuel_station_payments: 'دفعة بنزينة',
   fuel_station_oil_entries: 'زيت بنزينة',
   external_weekly_settlements: 'كشف سيارات الخارج',

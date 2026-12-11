@@ -23,8 +23,7 @@ import {
   saveCustomSupabaseConfig,
   clearCustomSupabaseConfig,
   testSupabaseConnection,
-  SUPABASE_SQL_SCHEMA,
-  SUPABASE_PERFORMANCE_INDEXES_SQL,
+  SUPABASE_SCHEMA_FILE,
 } from '../services/supabase';
 import {
   initAuth,
@@ -773,7 +772,7 @@ export default function SettingsView() {
   const handleCopySqlSchema = async () => {
     if (!isAdmin) return;
     try {
-      await navigator.clipboard.writeText(SUPABASE_SQL_SCHEMA);
+      await navigator.clipboard.writeText(SUPABASE_SCHEMA_FILE);
       setSqlCopied(true);
       setTimeout(() => setSqlCopied(false), 3000);
     } catch {
@@ -784,7 +783,7 @@ export default function SettingsView() {
   const handleCopyIndexesSql = async () => {
     if (!isAdmin) return;
     try {
-      await navigator.clipboard.writeText(SUPABASE_PERFORMANCE_INDEXES_SQL);
+      await navigator.clipboard.writeText(SUPABASE_SCHEMA_FILE);
       setIndexesCopied(true);
       setTimeout(() => setIndexesCopied(false), 3000);
     } catch {
@@ -1188,7 +1187,7 @@ export default function SettingsView() {
                 title="فهارس تسريع الاستعلامات والبحث بدون التأثير على أي بيانات موجودة"
               >
                 <FileCode2 className="w-3.5 h-3.5 text-slate-600" />
-                <span>{showIndexesSql ? 'إخفاء كود فهارس التسريع' : '⚡ تسريع قاعدة البيانات وفهارس الأداء (SQL Indexes)'}</span>
+                <span>{showIndexesSql ? 'إخفاء تعليمات السكيما' : '⚡ فهارس الأداء ضمن ملف السكيما'}</span>
               </button>
 
               <button
@@ -1197,7 +1196,7 @@ export default function SettingsView() {
                 className="px-3.5 py-2 text-xs font-bold text-slate-700 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition cursor-pointer flex items-center gap-1.5"
               >
                 <FileCode2 className="w-3.5 h-3.5 text-slate-500" />
-                <span>{showSqlSchema ? 'إخفاء كود الـ SQL للمشروع' : 'عرض كود تهيئة الجداول في Supabase (SQL Script)'}</span>
+                <span>{showSqlSchema ? 'إخفاء تعليمات السكيما' : 'تعليمات تهيئة الجداول (ملف السكيما)'}</span>
               </button>
             </div>
           </div>
@@ -1214,12 +1213,12 @@ export default function SettingsView() {
                   className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer transition flex items-center gap-1.5 shrink-0 self-start sm:self-center"
                 >
                   {indexesCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{indexesCopied ? 'تم نسخ كود الفهارس!' : 'نسخ كود فهارس التسريع'}</span>
+                  <span>{indexesCopied ? 'تم نسخ اسم الملف!' : 'نسخ اسم ملف السكيما'}</span>
                 </button>
               </div>
-              <pre className="max-h-60 overflow-y-auto p-3 text-[11px] leading-relaxed text-emerald-300 bg-slate-950/80 rounded-xl">
-                {SUPABASE_PERFORMANCE_INDEXES_SQL}
-              </pre>
+              <div className="p-3 text-[11px] leading-relaxed text-slate-200 bg-slate-950/80 rounded-xl">
+                فهارس الأداء بقت جزء من ملف <span className="font-mono" dir="ltr">{SUPABASE_SCHEMA_FILE}</span> في مستودع المشروع، وبتتطبق معاه مرة واحدة في Supabase SQL Editor. مفيش كود SQL منفصل يتنسخ من هنا.
+              </div>
             </div>
           )}
 
@@ -1282,12 +1281,12 @@ export default function SettingsView() {
                 className="px-3 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-400 text-2xs font-bold cursor-pointer transition flex items-center gap-1"
               >
                 {sqlCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                <span>{sqlCopied ? 'تم نسخ كود الـ SQL!' : 'نسخ كود الـ SQL'}</span>
+                <span>{sqlCopied ? 'تم نسخ اسم الملف!' : 'نسخ اسم ملف السكيما'}</span>
               </button>
             </div>
-            <pre className="max-h-60 overflow-y-auto p-2 text-[11px] leading-relaxed text-emerald-300 bg-slate-950/80 rounded-xl">
-              {SUPABASE_SQL_SCHEMA}
-            </pre>
+            <div className="p-3 text-[11px] leading-relaxed text-slate-200 bg-slate-950/80 rounded-xl">
+              السكيما كلها في ملف واحد: <span className="font-mono" dir="ltr">{SUPABASE_SCHEMA_FILE}</span> في مستودع المشروع. افتحه وانسخ محتواه في Supabase SQL Editor وشغّله مرة واحدة؛ آمن لإعادة التشغيل. مفيش نسخة SQL جوه التطبيق عشان ما تتفتحش القاعدة بالغلط.
+            </div>
           </div>
         )}
       </div>
