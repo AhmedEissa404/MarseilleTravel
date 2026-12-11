@@ -12,6 +12,7 @@ import {
 } from '../services/sheetReconciliation';
 import { readDraft, saveDraft } from '../services/draft';
 import { toArabicDigits } from '../utils/arabic';
+import { arabicUserError } from '../services/notify';
 
 function formatDay(iso: string): string {
   const [y, m, d] = iso.split('-');
@@ -97,7 +98,7 @@ export default function SheetReconciliationView() {
       setSelected(startIndex);
       await loadAppRows(ordered[startIndex]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'مش عارف أقرا الملف ده.');
+      setError(arabicUserError(err, 'مش عارف أقرا الملف ده. اتأكد إنه شيت هشام وحاول تاني.'));
     } finally {
       setIsReading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';

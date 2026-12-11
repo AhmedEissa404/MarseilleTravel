@@ -1,4 +1,12 @@
 import * as XLSX from 'xlsx';
+import {
+  validateSpreadsheetFile,
+  spreadsheetBytesLookValid,
+  assertSheetSize,
+  assertWorkbookSize,
+  sanitizeSpreadsheetRows,
+  MAX_SPREADSHEET_BYTES,
+} from '../utils/fileGuards';
 import { toNumber } from '../utils/numbers';
 import { toLocalDateString } from '../utils/dates';
 import {
@@ -91,12 +99,21 @@ export async function parseWeeklyExpensesExcelFile(
 ): Promise<ParsedWeeklyExpensesResult> {
   let arrayBuffer: ArrayBuffer;
   if (file instanceof File) {
+    const refusal = validateSpreadsheetFile(file);
+    if (refusal) throw new Error(refusal);
     arrayBuffer = await file.arrayBuffer();
+    if (!spreadsheetBytesLookValid(file.name, new Uint8Array(arrayBuffer.slice(0, 8192)))) {
+      throw new Error('الملف ده مش ملف إكسيل حقيقي. اختار ملف xlsx أو xls أو csv سليم.');
+    }
   } else {
+    if (file.byteLength > MAX_SPREADSHEET_BYTES) {
+      throw new Error('الملف كبير أوي ومش هيتقرا. قسّمه أو اختار ملف أصغر.');
+    }
     arrayBuffer = file;
   }
 
   const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+  assertWorkbookSize(workbook.SheetNames || []);
   if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
     throw new Error('ملف الإكسيل فارغ أو لا يحتوي على أوراق عمل.');
   }
@@ -117,6 +134,7 @@ export async function parseWeeklyExpensesExcelFile(
   }
 
   const rawRows: any[][] = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+  assertSheetSize(rawRows, 'الشيت');
   if (!rawRows || rawRows.length < 2) {
     throw new Error('شيت الإكسيل لا يحتوي على صفوف بيانات كافية.');
   }
@@ -441,7 +459,7 @@ export function exportWeeklyExpensesToExcel(data: DynamicExternalWeeklyData): vo
     grandTotal,
   ]);
 
-  const worksheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  const worksheet = XLSX.utils.aoa_to_sheet(sanitizeSpreadsheetRows([headers, ...rows]));
   worksheet['!views'] = [{ rightToLeft: true }];
 
   // Set column widths
@@ -491,7 +509,7 @@ export function downloadWeeklyExpensesTemplate(days?: DayDefinition[]): void {
     ['مقابلة من المفارق إلى حورس', 0, 200, 0, 0, 0, 0, 200],
   ];
 
-  const worksheet = XLSX.utils.aoa_to_sheet([headers, ...sampleRows]);
+  const worksheet = XLSX.utils.aoa_to_sheet(sanitizeSpreadsheetRows([headers, ...sampleRows]));
   worksheet['!views'] = [{ rightToLeft: true }];
 
   worksheet['!cols'] = [

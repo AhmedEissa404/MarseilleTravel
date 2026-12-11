@@ -36,7 +36,7 @@ import {
   normalizeArabicText,
 } from '../utils/arabic';
 import { printOfficialReport } from '../utils/printReport';
-import { notifyError, notifyInfo, notifyUndo, arabicSaveError } from '../services/notify';
+import { notifyError, notifyInfo, notifyUndo, arabicSaveError, arabicUserError } from '../services/notify';
 import { getSystemPricing, saveSystemPricing, SystemPricing } from '../services/systemPricing';
 import ConfirmModal from './ConfirmModal';
 import MarsiliaLogo from './MarsiliaLogo';
@@ -497,7 +497,7 @@ export default function UniversitiesView() {
       setTimeout(() => setTableNotice(''), 4000);
     } catch (err) {
       console.error('Error saving inline add:', err);
-      setTableNotice(err instanceof Error ? err.message : 'تعذر حفظ التشغيلة');
+      setTableNotice(arabicUserError(err, 'تعذر حفظ التشغيلة. حاول تاني.'));
       setTimeout(() => setTableNotice(''), 4000);
       await loadData();
     } finally {
@@ -580,7 +580,7 @@ export default function UniversitiesView() {
       setTimeout(() => setTableNotice(''), 4000);
     } catch (err) {
       console.error('Error saving inline edit:', err);
-      setTableNotice(err instanceof Error ? err.message : 'تعذر حفظ التعديل');
+      setTableNotice(arabicUserError(err, 'تعذر حفظ التعديل. حاول تاني.'));
       setTimeout(() => setTableNotice(''), 4000);
       await loadData();
     } finally {

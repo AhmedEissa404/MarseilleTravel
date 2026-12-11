@@ -1,4 +1,5 @@
 import { usePager } from '../services/usePager';
+import { arabicUserError } from '../services/notify';
 import Pager from './Pager';
 import { useState, useEffect, useMemo } from 'react';
 import {
@@ -481,7 +482,7 @@ export default function FuelStationView() {
 
       await loadAllData();
     } catch (err: any) {
-      setPaymentError(err.message || 'حدث خطأ أثناء حفظ الدفعة');
+      setPaymentError(arabicUserError(err, 'حدث خطأ أثناء حفظ الدفعة. حاول تاني.'));
     } finally {
       setIsSavingPayment(false);
     }
@@ -558,7 +559,7 @@ export default function FuelStationView() {
       setIsOilModalOpen(false);
       await loadAllData();
     } catch (err: any) {
-      setOilError(err.message || 'حدث خطأ أثناء حفظ قيد الزيت');
+      setOilError(arabicUserError(err, 'حدث خطأ أثناء حفظ قيد الزيت. حاول تاني.'));
     } finally {
       setIsSavingOil(false);
     }

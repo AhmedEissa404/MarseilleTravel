@@ -17,6 +17,7 @@ import {
 import { purgeDeviceOperationalData } from '../services/deviceData';
 import { purgeLocalMemoryCaches } from '../services/database';
 import { deleteAllAutoBackups } from '../services/autoBackup';
+import { arabicUserError } from '../services/notify';
 import {
   ALL_SECTION_IDS,
   clearAccessCache,
@@ -279,13 +280,13 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     try {
       const { error } = await client.auth.updateUser({ password });
       if (error) {
-        return { ok: false, message: error.message || 'تعذر حفظ كلمة المرور.' };
+        return { ok: false, message: arabicUserError(error, 'تعذر حفظ كلمة المرور. حاول تاني.') };
       }
       setMustSetPassword(false);
       clearHash();
       return { ok: true, message: 'تم حفظ كلمة المرور.' };
     } catch (err: any) {
-      return { ok: false, message: err?.message || 'تعذر حفظ كلمة المرور.' };
+      return { ok: false, message: arabicUserError(err, 'تعذر حفظ كلمة المرور. حاول تاني.') };
     }
   }, []);
 

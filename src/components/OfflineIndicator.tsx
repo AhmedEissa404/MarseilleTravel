@@ -10,6 +10,7 @@ import {
 } from '../services/supabase';
 import { QUEUED_SAVE_NOTICE } from '../services/database';
 import { useAccess } from '../context/AccessContext';
+import { arabicUserError } from '../services/notify';
 
 export function useOnlineStatus() {
   const [isOnline, setIsOnline] = useState(
@@ -175,7 +176,7 @@ export const OfflineIndicator: React.FC = () => {
                 {queue.failed} تغيير فشل حفظه في السحابة
               </div>
               <div className="text-[11px] text-rose-200 leading-relaxed">
-                {queue.lastError || 'تعذر الوصول لقاعدة البيانات'}
+                {arabicUserError(queue.lastError, 'تعذر الوصول لقاعدة البيانات. هيتعاد المحاولة لوحدها.')}
               </div>
               <div className="flex items-center gap-3 pt-1">
                 <button
@@ -212,7 +213,7 @@ export const OfflineIndicator: React.FC = () => {
                 تنبيه: تم الحفظ محلياً فقط!
               </div>
               <div className="text-[11px] text-rose-200 leading-relaxed">
-                {err.message}
+                {arabicUserError(err.message, 'الحفظ وصل للجهاز بس. هيتعاد لما السحابة ترجع.')}
               </div>
               <div className="flex items-center gap-3 pt-1">
                 <button

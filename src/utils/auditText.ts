@@ -51,7 +51,15 @@ const TABLE_LABELS: Record<string, string> = {
   fuel_station_payments: 'دفعة بنزينة',
   fuel_station_oil_entries: 'زيت بنزينة',
   external_weekly_settlements: 'كشف سيارات الخارج',
+  trip_bookings: 'حجز رحلة',
+  student_subscriptions: 'اشتراك طالب',
   app_users: 'صلاحيات مستخدم',
+  // Tables the audit trigger does not cover yet (schema reset batch):
+  universities: 'جامعة / خط',
+  drivers: 'سواق',
+  vehicles: 'عربية',
+  trip_external_fleet: 'عربية خارج',
+  fuel_station_settings: 'إعدادات البنزينة',
 };
 
 const COLUMN_LABELS: Record<string, string> = {
@@ -103,12 +111,22 @@ export function tableLabel(table: string): string {
   return TABLE_LABELS[table] || table;
 }
 
+const SENSITIVE_COLUMNS = /(receipt|image|photo|watermark|password|token|secret|api_?key|signature)/i;
+
 export function formatAuditValue(
   column: string,
   value: unknown,
   ctx: AuditContext
 ): string {
   if (value === null || value === undefined || value === '') return 'فاضي';
+  // Stored file/data-URL values and credential-shaped fields are never
+  // printed into a sentence, even on the admin-only log screen.
+  if (SENSITIVE_COLUMNS.test(column)) return 'قيمة محفوظة';
+  if (typeof value === 'string' && /^data:/i.test(value)) return 'قيمة محفوظة';
+  if (column === 'phone') {
+    const digits = String(value).replace(/\D/g, '');
+    return digits.length > 4 ? `•••${digits.slice(-4)}` : 'رقم محفوظ';
+  }
   if (column === 'driver_id') return ctx.driverName(String(value)) || 'سواق مش معروف';
   if (column === 'vehicle_id') return ctx.vehicleName(String(value)) || 'عربية مش معروفة';
   if (column === 'date' || column === 'start_date' || column === 'end_date') {
@@ -118,7 +136,8 @@ export function formatAuditValue(
   if (MONEY_COLUMNS.has(column)) return formatCurrency(toNumber(value));
   if (Array.isArray(value)) return value.length ? value.join('، ') : 'فاضي';
   if (typeof value === 'object') return '—';
-  return String(value);
+  const text = String(value);
+  return text.length > 80 ? `${text.slice(0, 80)}…` : text;
 }
 
 /** «تشغيلة يوم ٥ ديسمبر (أحمد محمود / أتوبيس ١)» */

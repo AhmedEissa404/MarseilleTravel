@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { formatDateArabic, getTodayString } from '../utils/arabic';
 import { escapeHtml, sanitizeHtmlFragment } from '../utils/html';
+import { validateImageFile, imageBytesLookValid, MAX_WATERMARK_IMAGE_BYTES } from '../utils/fileGuards';
+import { notifyError } from '../services/notify';
 
 interface CompanyDocumentModalProps {
   isOpen: boolean;
@@ -76,10 +78,18 @@ export default function CompanyDocumentModal({
   }, [isWatermarkControlsOpen]);
 
   // Handle custom image upload from device
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!/^image\/(png|jpe?g|webp)$/.test(file.type) || file.size > 2_000_000) {
+    const refusal = validateImageFile(file, MAX_WATERMARK_IMAGE_BYTES);
+    if (refusal) {
+      notifyError(refusal);
+      e.target.value = '';
+      return;
+    }
+    const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+    if (!imageBytesLookValid(head)) {
+      notifyError('الملف ده مش صورة حقيقية. اختار صورة PNG أو JPG أو WebP.');
       e.target.value = '';
       return;
     }
@@ -592,7 +602,7 @@ export default function CompanyDocumentModal({
                         <input
                           ref={fileInputRef}
                           type="file"
-                          accept="image/*"
+                          accept="image/png,image/jpeg,image/webp"
                           onChange={handleImageUpload}
                           className="hidden"
                         />

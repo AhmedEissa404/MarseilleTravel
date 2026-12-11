@@ -7,3 +7,40 @@ re-run and ends in the same secure state every time.
 Do not add numbered SQL files here again — conflicting schema paths were the
 root cause of the access-control risk this replaced. The only thing that
 belongs in this folder is Edge Functions (`functions/`).
+
+## Edge Function: invite-user
+
+Sends invitation emails. It verifies the caller's JWT, requires
+`is_admin()` (owner or an active admin row in `app_users`) before using the
+service-role key, only accepts POST, echoes CORS only for allowlisted
+origins, validates the redirect target against an allowlist, rate-limits
+bursts in-function (best effort; Supabase Auth email limits still apply),
+and returns generic Arabic errors — provider error text never reaches the
+browser, and the response does not reveal whether an account exists.
+
+Required secrets (Supabase Dashboard → Edge Functions → Secrets, or
+`supabase secrets set`). Without `ALLOWED_ORIGINS` the function fails
+closed and refuses every browser call:
+
+```bash
+supabase secrets set ALLOWED_ORIGINS="https://your-site.example,http://localhost:3000"
+# Optional; defaults to ALLOWED_ORIGINS. Each entry must be https
+# (http only for localhost), and the same URLs must also be listed under
+# Authentication → URL Configuration → Redirect URLs.
+supabase secrets set ALLOWED_REDIRECT_URLS="https://your-site.example"
+```
+
+`SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are
+provided to functions automatically — never set or copy the service-role
+key anywhere else.
+
+Deploy from the repository root:
+
+```bash
+supabase functions deploy invite-user --project-ref <project-ref>
+```
+
+The `@supabase/supabase-js` import is pinned exactly
+(`jsr:@supabase/supabase-js@2.120.0`, matching `package-lock.json`).
+Update it deliberately, together with the app dependency, never to a
+floating range.

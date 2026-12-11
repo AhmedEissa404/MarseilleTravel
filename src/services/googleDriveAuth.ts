@@ -164,7 +164,7 @@ export async function googleSignIn(): Promise<{ user: GoogleDriveUser; accessTok
 
       client.requestAccessToken();
     } catch (err: any) {
-      reject(new Error(err.message || 'حدث خطأ أثناء فتح نافذة تسجيل دخول Google'));
+      reject(new Error('حدث خطأ أثناء فتح نافذة تسجيل دخول Google. حاول تاني.'));
     }
   });
 }

@@ -17,6 +17,7 @@ import {
   runPagedQuery,
 } from './supabase';
 import * as XLSX from 'xlsx';
+import { sanitizeSpreadsheetRecords } from '../utils/fileGuards';
 
 const STORAGE_KEY_TRIPS = 'marsilia_trip_bookings';
 const STORAGE_KEY_EXTERNAL_FLEET = 'marsilia_trip_external_fleet';
@@ -478,7 +479,7 @@ export function exportTripBookingsToExcel(bookings: TripBooking[], filename = '�
     });
   });
 
-  const ws = XLSX.utils.json_to_sheet(rows);
+  const ws = XLSX.utils.json_to_sheet(sanitizeSpreadsheetRecords(rows));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'حجوزات الرحلات');
   XLSX.writeFile(wb, filename);

@@ -48,6 +48,8 @@ import { printHishamStatement } from '../utils/printHishamStatement';
 import type { HishamStatementInput } from '../services/hishamStatement';
 import { formatDateArabic, getTodayString } from '../utils/arabic';
 import * as XLSX from 'xlsx';
+import { sanitizeSpreadsheetRecords } from '../utils/fileGuards';
+import { arabicUserError } from '../services/notify';
 
 /** One form for adding and for editing: same fields either way. */
 interface StudentForm {
@@ -179,7 +181,7 @@ export default function StudentDispatchView() {
       setRemainingCollectors([]);
       setRemainingTotals({ count: 0, price: 0, paid: 0, remaining: 0 });
       setRemainingLoaded(false);
-      setRemainingError(err?.message || 'مش قادر أقرا البواقي.');
+      setRemainingError(arabicUserError(err, 'مش قادر أقرا البواقي. حاول تاني.'));
     } finally {
       setIsRemainingLoading(false);
     }
@@ -219,7 +221,7 @@ export default function StudentDispatchView() {
       'الباقي': Math.round(total * 100) / 100,
       'المحصّل': '',
     });
-    const ws = XLSX.utils.json_to_sheet(sheetRows);
+    const ws = XLSX.utils.json_to_sheet(sanitizeSpreadsheetRecords(sheetRows));
     const wb = XLSX.utils.book_new();
     const sheetName = scope === 'all' ? 'بواقي كل الطلبة' : `بواقي ${remainingCollector || 'محصّل'}`.slice(0, 31);
     XLSX.utils.book_append_sheet(wb, ws, sheetName);
@@ -286,7 +288,7 @@ export default function StudentDispatchView() {
       setLedgerError(null);
     } catch (err: any) {
       setRegistrations([]);
-      setLedgerError(err?.message || 'مش قادر أفتح كشف الاشتراكات.');
+      setLedgerError(arabicUserError(err, 'مش قادر أفتح كشف الاشتراكات. حاول تاني.'));
     } finally {
       setIsLedgerLoading(false);
     }
@@ -695,7 +697,7 @@ export default function StudentDispatchView() {
       setEditingId(null);
       setStudentForm(emptyStudentForm());
     } catch (err: any) {
-      setLedgerError(err?.message || 'مش قادر أحفظ الطالب.');
+      setLedgerError(arabicUserError(err, 'مش قادر أحفظ الطالب. حاول تاني.'));
     } finally {
       setIsLedgerLoading(false);
     }
@@ -710,7 +712,7 @@ export default function StudentDispatchView() {
       await deleteStudentSubscription(id);
       await loadLedger();
     } catch (err: any) {
-      setLedgerError(err?.message || 'مش قادر أحذف الطالب.');
+      setLedgerError(arabicUserError(err, 'مش قادر أحذف الطالب. حاول تاني.'));
     } finally {
       setIsLedgerLoading(false);
     }
@@ -747,7 +749,7 @@ export default function StudentDispatchView() {
       setExpenseBreakdown([]);
       setStatementDuplicates([]);
       setStatementFuelStation(emptyFuelStationAccount());
-      setStatementError(err?.message || 'مش قادر أقرا الفترة دي.');
+      setStatementError(arabicUserError(err, 'مش قادر أقرا الفترة دي. حاول تاني.'));
     } finally {
       setIsBuildingStatement(false);
     }
@@ -771,7 +773,7 @@ export default function StudentDispatchView() {
       'الجامعة': r.university,
     }));
 
-    const ws = XLSX.utils.json_to_sheet(data);
+    const ws = XLSX.utils.json_to_sheet(sanitizeSpreadsheetRecords(data));
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'كشف الطلاب');
     XLSX.writeFile(wb, `تشغيل_الطلاب_${selectedDate}.xlsx`);

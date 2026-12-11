@@ -60,40 +60,95 @@ export function nextToastId(): string {
 }
 
 /**
- * One plain Arabic sentence for a failed save.
+ * One plain Arabic sentence for a failure the user has to act on.
  *
- * The interesting case is the database refusing the write because of the
- * account's permissions: before this existed, that looked exactly like a save
- * that worked, and the row only lived on the device.
+ * Raw provider/database messages name tables, constraints and internals the
+ * user cannot use, so they stay in the console (logUserError) and the screen
+ * gets an action-oriented Arabic sentence instead. A short Arabic message
+ * the app itself wrote is passed through unchanged, unless it carries
+ * anything that looks like a link, key or token.
  */
-export function arabicSaveError(err: unknown, fallback = 'تعذر الحفظ'): string {
-  const raw = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
-  const message = (raw || '').toLowerCase();
+export function arabicUserError(err: unknown, fallback = 'حصلت مشكلة. حاول تاني.'): string {
+  const record = err && typeof err === 'object' ? (err as Record<string, unknown>) : null;
+  const raw =
+    err instanceof Error
+      ? err.message
+      : typeof err === 'string'
+        ? err
+        : typeof record?.message === 'string'
+          ? (record.message as string)
+          : '';
+  const code = typeof record?.code === 'string' ? (record.code as string) : '';
+  const message = `${code} ${raw}`.toLowerCase();
 
-  if (
-    message.includes('row-level security') ||
-    message.includes('permission denied') ||
-    message.includes('violates row-level') ||
-    message.includes('42501')
-  ) {
-    return 'الحساب اللي داخل مش مسموح له يحفظ في الحتة دي. كلّم صاحب المنظومة.';
+  if (/row-level security|permission denied|violates row-level|42501|not authorized|unauthorized|forbidden/.test(message)) {
+    return 'الحساب اللي داخل مش مسموح له يعمل كده. كلّم صاحب المنظومة.';
   }
-  if (
-    message.includes('failed to fetch') ||
-    message.includes('network') ||
-    message.includes('timeout') ||
-    message.includes('fetch failed')
-  ) {
-    return 'مفيش اتصال بالسحابة دلوقتي. اللي عملته محفوظ على الجهاز وهيتعاد لوحده.';
+  if (/invalid login credentials|invalid email or password/.test(message)) {
+    return 'الإيميل أو كلمة المرور غير صحيحة.';
   }
-  if (message.includes('duplicate key') || message.includes('23505')) {
+  if (/email not confirmed|not confirmed/.test(message)) {
+    return 'الحساب لسه مش متفعّل. افتح لينك الدعوة اللي وصلك على الإيميل.';
+  }
+  if (/already registered|already exists|user already|email_exists/.test(message)) {
+    return 'الإيميل ده متسجل قبل كده بالفعل.';
+  }
+  if (/weak password|password.*(short|least|characters)|password_too_short/.test(message)) {
+    return 'كلمة المرور ضعيفة. اكتب 8 حروف أو أرقام على الأقل.';
+  }
+  if (/invalid email|unable to validate email|email_address_invalid/.test(message)) {
+    return 'اكتب إيميل صحيح.';
+  }
+  if (/rate limit|too many|over_email_send_rate_limit|429/.test(message)) {
+    return 'محاولات كتير في وقت قصير. استنى دقيقة وحاول تاني.';
+  }
+  if (/failed to fetch|network|timeout|timed out|fetch failed|load failed|offline/.test(message)) {
+    return 'مفيش اتصال بالسحابة دلوقتي. اتأكد من النت وحاول تاني.';
+  }
+  if (/duplicate key|23505|unique constraint/.test(message)) {
     return 'الحاجة دي متسجلة قبل كده بالفعل.';
   }
-  if (message.includes('does not exist') || message.includes('relation')) {
+  if (/foreign key|23503/.test(message)) {
+    return 'في حاجة مرتبطة بالسجل ده، فمش هينفع يكمل كده. راجع البيانات المرتبطة الأول.';
+  }
+  if (/check constraint|23514|invalid input|22p02|not-null|23502/.test(message)) {
+    return 'في قيمة مش مقبولة في البيانات. راجع اللي كتبته وحاول تاني.';
+  }
+  if (/does not exist|relation|pgrst204|pgrst205|schema cache|42p01|42703/.test(message)) {
     return 'قاعدة البيانات محتاجة ملف إعداد ناقص. كلّم صاحب المنظومة.';
   }
-  if (raw && raw.length <= 120 && /[\u0600-\u06FF]/.test(raw)) {
+  if (/jwt|session|refresh token|auth.*expired|invalid token/.test(message)) {
+    return 'الجلسة خلصت. سجّل الدخول تاني.';
+  }
+  if (
+    raw &&
+    raw.length <= 160 &&
+    /[\u0600-\u06FF]/.test(raw) &&
+    !/https?:\/\/|eyj[a-z0-9_-]{10,}|sb_(secret|publishable)_|service_role|apikey|authorization/i.test(raw)
+  ) {
     return raw;
   }
   return fallback;
+}
+
+/** Kept name for the save flows; same mapping, save-flavoured fallback. */
+export function arabicSaveError(err: unknown, fallback = 'تعذر الحفظ'): string {
+  const mapped = arabicUserError(err, fallback);
+  if (mapped === 'مفيش اتصال بالسحابة دلوقتي. اتأكد من النت وحاول تاني.') {
+    return 'مفيش اتصال بالسحابة دلوقتي. اللي عملته محفوظ على الجهاز وهيتعاد لوحده.';
+  }
+  return mapped;
+}
+
+/** Details for the console only; never the screen, never a secret value. */
+export function logUserError(scope: string, err: unknown): void {
+  const record = err && typeof err === 'object' ? (err as Record<string, unknown>) : null;
+  const message =
+    err instanceof Error
+      ? err.message
+      : typeof record?.message === 'string'
+        ? (record.message as string)
+        : 'unknown error';
+  const code = typeof record?.code === 'string' ? ` (${record.code as string})` : '';
+  console.error(`[${scope}]${code} ${String(message).slice(0, 300)}`);
 }

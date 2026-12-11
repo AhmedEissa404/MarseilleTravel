@@ -1,4 +1,12 @@
 import * as XLSX from 'xlsx';
+import {
+  validateSpreadsheetFile,
+  spreadsheetBytesLookValid,
+  assertSheetSize,
+  assertWorkbookSize,
+  sanitizeSpreadsheetRows,
+  MAX_SPREADSHEET_BYTES,
+} from '../utils/fileGuards';
 import { toLocalDateString } from '../utils/dates';
 
 /**
@@ -208,8 +216,18 @@ function readWeekSheet(sheetName: string, rows: unknown[][]): SheetWeek | null {
 
 /** Reads every week sheet in the workbook. Never uploads, never writes. */
 export async function parseHishamWorkbook(file: File | ArrayBuffer): Promise<ParsedWorkbook> {
+  if (file instanceof File) {
+    const refusal = validateSpreadsheetFile(file);
+    if (refusal) throw new Error(refusal);
+  } else if (file.byteLength > MAX_SPREADSHEET_BYTES) {
+    throw new Error('الملف كبير أوي ومش هيتقرا. قسّمه أو اختار ملف أصغر.');
+  }
   const buffer = file instanceof File ? await file.arrayBuffer() : file;
+  if (file instanceof File && !spreadsheetBytesLookValid(file.name, new Uint8Array(buffer.slice(0, 8192)))) {
+    throw new Error('الملف ده مش ملف إكسيل حقيقي. اختار ملف xlsx أو xls أو csv سليم.');
+  }
   const workbook = XLSX.read(buffer, { type: 'array', cellDates: true });
+  assertWorkbookSize(workbook.SheetNames || []);
   if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
     throw new Error('الملف فاضي أو مفيش فيه ولا ورقة.');
   }
@@ -220,6 +238,7 @@ export async function parseHishamWorkbook(file: File | ArrayBuffer): Promise<Par
     const sheet = workbook.Sheets[name];
     if (!sheet) continue;
     const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true, defval: null });
+    assertSheetSize(rows, `ورقة «${name}»`);
     const week = readWeekSheet(name, rows);
     if (week) weeks.push(week);
     else skipped.push(name);
@@ -348,7 +367,7 @@ export function buildComparisonRows(week: SheetWeek, comparison: WeekComparison)
 
 /** Writes the comparison to an Excel file on the person's device. */
 export function exportComparisonToExcel(week: SheetWeek, comparison: WeekComparison, fileName: string): void {
-  const sheet = XLSX.utils.aoa_to_sheet(buildComparisonRows(week, comparison));
+  const sheet = XLSX.utils.aoa_to_sheet(sanitizeSpreadsheetRows(buildComparisonRows(week, comparison)));
   sheet['!cols'] = [{ wch: 14 }, { wch: 18 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 22 }];
   sheet['!views'] = [{ RTL: true }];
   const workbook = XLSX.utils.book_new();

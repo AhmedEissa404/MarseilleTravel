@@ -36,6 +36,8 @@ import {
   FuelStationOilEntry,
   FuelStationSettings,
 } from '../types';
+import { arabicUserError, logUserError } from './notify';
+import { MAX_BACKUP_JSON_BYTES } from '../utils/fileGuards';
 
 /* =========================================================================
    WRITE OUTCOME
@@ -2145,7 +2147,7 @@ export const STUDENT_LEDGER_OFFLINE_MESSAGE =
   'مش قادر أوصل لقاعدة البيانات. اشتراكات الطلبة بتتحفظ في السحابة بس، فمحتاج نت عشان تفتحها أو تحفظ فيها.';
 
 export const STUDENT_LEDGER_MISSING_TABLE_MESSAGE =
-  'جدول اشتراكات الطلبة مش موجود في قاعدة البيانات. شغّل ملف supabase/07_student_subscriptions.sql الأول.';
+  'جدول اشتراكات الطلبة مش موجود في قاعدة البيانات. شغّل ملف supabase_schema.sql مرة واحدة الأول.';
 
 /** The remainder is computed by the database; sending it back is rejected. */
 export function stripComputedSubscriptionFields(
@@ -2160,7 +2162,8 @@ export function stripComputedSubscriptionFields(
 function subscriptionError(error: any): Error {
   if (isTableMissingError(error)) return new Error(STUDENT_LEDGER_MISSING_TABLE_MESSAGE);
   if (isNetworkOrFetchError(error)) return new Error(STUDENT_LEDGER_OFFLINE_MESSAGE);
-  if (error?.message) return new Error(`قاعدة البيانات رفضت العملية: ${error.message}`);
+  logUserError('student-subscriptions', error);
+  return new Error(arabicUserError(error, 'قاعدة البيانات رفضت العملية. راجع البيانات وحاول تاني.'));
   return new Error(STUDENT_LEDGER_OFFLINE_MESSAGE);
 }
 
@@ -2825,7 +2828,7 @@ export async function settleDriverWeek(
       console.warn('settle_driver_week failed:', error);
       return {
         ok: false,
-        message: `التصفية ما اتحفظتش. السبب: ${error.message || 'خطأ غير معروف'}`,
+        message: arabicUserError(error, 'التصفية ما اتحفظتش. مفيش حاجة اتغيرت، جرب تاني.'),
       };
     }
 
@@ -3005,7 +3008,7 @@ export async function getAuditLog(
           entries: [],
           hasMore: false,
           message:
-            'قاعدة البيانات لسه محتاجة ملف إعداد اسمه 04_audit_log.sql. شغّله في Supabase مرة واحدة وبعدها السجل هيبان.',
+            'قاعدة البيانات لسه محتاجة ملف supabase_schema.sql. شغّله في Supabase مرة واحدة وبعدها السجل هيبان.',
         };
       }
       if (isNetworkOrFetchError(error)) {
@@ -3021,7 +3024,7 @@ export async function getAuditLog(
         ok: false,
         entries: [],
         hasMore: false,
-        message: `مش قادر أقرأ السجل. السبب: ${error.message || 'خطأ غير معروف'}`,
+        message: arabicUserError(error, 'مش قادر أقرأ السجل دلوقتي. حاول تاني.'),
       };
     }
 
@@ -3132,7 +3135,7 @@ export async function restoreDeletedRow(entry: AuditEntry): Promise<RestoreResul
       console.warn('restore insert failed:', error);
       return {
         ok: false,
-        message: `الاسترجاع ما نجحش. السبب: ${error.message || 'خطأ غير معروف'}`,
+        message: arabicUserError(error, 'الاسترجاع ما نجحش. حاول تاني.'),
       };
     }
 
@@ -4699,8 +4702,17 @@ export async function restoreBackupFromJson(
   synced: boolean;
 }> {
   try {
+    if (!jsonContent || jsonContent.length > MAX_BACKUP_JSON_BYTES) {
+      throw new Error('ملف النسخة كبير أوي أو فاضي ومش هيتقرا.');
+    }
     const parsed = JSON.parse(jsonContent);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('الملف ده مش ملف نسخة احتياطية سليم.');
+    }
     const data = parsed.data || parsed;
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      throw new Error('الملف ده مش ملف نسخة احتياطية سليم.');
+    }
     const restoredCounts: Record<string, number> = {};
 
     const tableMapping: Record<string, { key: string; list: any[] }> = {
@@ -4844,7 +4856,7 @@ export async function restoreBackupFromJson(
   } catch (err: any) {
     return {
       success: false,
-      message: `فشل استرجاع النسخة: ${err.message || 'الملف غير صالح أو تالف'}`,
+      message: arabicUserError(err, 'فشل استرجاع النسخة: الملف غير صالح أو تالف.'),
       restoredCounts: {},
       synced: false,
     };
@@ -4955,7 +4967,7 @@ export async function wipeAllRemoteSupabaseData(): Promise<{ success: boolean; e
       const { error } = await client.from(table).delete().neq('id', '___force_delete_all_ids___');
       if (error && !isTableMissingError(error)) {
         console.warn(`Error wiping remote table ${table}:`, error);
-        errors.push(`${table}: ${error.message}`);
+        logUserError('sync', error); errors.push(`${table}: ${arabicUserError(error, 'تعذر الحفظ في السحابة.')}`);
       }
     } catch (e: any) {
       errors.push(`${table}: ${e?.message || e}`);
@@ -5025,7 +5037,7 @@ export async function wipeSectionData(
         try {
           const { error } = await client.from(table).delete().neq('id', '___force_delete_all_ids___');
           if (error && !isTableMissingError(error)) {
-            remoteErrors.push(`${table}: ${error.message}`);
+            logUserError('sync', error); remoteErrors.push(`${table}: ${arabicUserError(error, 'تعذر الحفظ في السحابة.')}`);
           }
         } catch (e: any) {
           remoteErrors.push(`${table}: ${e?.message || e}`);
@@ -5615,14 +5627,14 @@ export async function syncAllLocalDataToSupabase(): Promise<{
     const unis = getLocal<University>(STORAGE_KEYS.UNIVERSITIES);
     if (unis.length > 0) {
       const { error } = await client.from('universities').upsert(unis, { onConflict: 'id' });
-      if (error) errors.push(`الجامعات: ${error.message}`);
+      if (error) { logUserError('sync', error); errors.push(`الجامعات: ${arabicUserError(error, 'تعذر الحفظ في السحابة.')}`); }
       else {
         syncedCounts['universities'] = unis.length;
         totalSynced += unis.length;
       }
     }
   } catch (err: any) {
-    errors.push(`الجامعات: ${err?.message || err}`);
+    logUserError('sync', err); errors.push(`الجامعات: ${arabicUserError(err, 'تعذر الحفظ في السحابة.')}`);
   }
 
   // 2. Drivers
@@ -5630,14 +5642,14 @@ export async function syncAllLocalDataToSupabase(): Promise<{
     const drivers = getLocal<Driver>(STORAGE_KEYS.DRIVERS);
     if (drivers.length > 0) {
       const { error } = await client.from('drivers').upsert(drivers, { onConflict: 'id' });
-      if (error) errors.push(`السائقين: ${error.message}`);
+      if (error) { logUserError('sync', error); errors.push(`السائقين: ${arabicUserError(error, 'تعذر الحفظ في السحابة.')}`); }
       else {
         syncedCounts['drivers'] = drivers.length;
         totalSynced += drivers.length;
       }
     }
   } catch (err: any) {
-    errors.push(`السائقين: ${err?.message || err}`);
+    logUserError('sync', err); errors.push(`السائقين: ${arabicUserError(err, 'تعذر الحفظ في السحابة.')}`);
   }
 
   // 3. Vehicles
@@ -5645,14 +5657,14 @@ export async function syncAllLocalDataToSupabase(): Promise<{
     const vehicles = getLocal<Vehicle>(STORAGE_KEYS.VEHICLES);
     if (vehicles.length > 0) {
       const { error } = await client.from('vehicles').upsert(vehicles, { onConflict: 'id' });
-      if (error) errors.push(`السيارات: ${error.message}`);
+      if (error) { logUserError('sync', error); errors.push(`السيارات: ${arabicUserError(error, 'تعذر الحفظ في السحابة.')}`); }
       else {
         syncedCounts['vehicles'] = vehicles.length;
         totalSynced += vehicles.length;
       }
     }
   } catch (err: any) {
-    errors.push(`السيارات: ${err?.message || err}`);
+    logUserError('sync', err); errors.push(`السيارات: ${arabicUserError(err, 'تعذر الحفظ في السحابة.')}`);
   }
 
   // 4. Operations
@@ -5681,7 +5693,7 @@ export async function syncAllLocalDataToSupabase(): Promise<{
         }
 
         if (error) {
-          errors.push(`المشاوير والتشغيل: ${error.message}`);
+          logUserError('sync', error); errors.push(`المشاوير والتشغيل: ${arabicUserError(error, 'تعذر الحفظ في السحابة.')}`);
           break;
         } else {
           opSuccess += batch.length;
@@ -5693,7 +5705,7 @@ export async function syncAllLocalDataToSupabase(): Promise<{
       }
     }
   } catch (err: any) {
-    errors.push(`المشاوير والتشغيل: ${err?.message || err}`);
+    logUserError('sync', err); errors.push(`المشاوير والتشغيل: ${arabicUserError(err, 'تعذر الحفظ في السحابة.')}`);
   }
 
   // 5. Driver Expenses
@@ -5701,14 +5713,14 @@ export async function syncAllLocalDataToSupabase(): Promise<{
     const expenses = getLocal<DriverExpense>(STORAGE_KEYS.DRIVER_EXPENSES);
     if (expenses.length > 0) {
       const { error } = await client.from('driver_expenses').upsert(expenses, { onConflict: 'id' });
-      if (error) errors.push(`مصاريف السائقين: ${error.message}`);
+      if (error) { logUserError('sync', error); errors.push(`مصاريف السائقين: ${arabicUserError(error, 'تعذر الحفظ في السحابة.')}`); }
       else {
         syncedCounts['driver_expenses'] = expenses.length;
         totalSynced += expenses.length;
       }
     }
   } catch (err: any) {
-    errors.push(`مصاريف السائقين: ${err?.message || err}`);
+    logUserError('sync', err); errors.push(`مصاريف السائقين: ${arabicUserError(err, 'تعذر الحفظ في السحابة.')}`);
   }
 
   // 6. Maintenance
@@ -5716,14 +5728,14 @@ export async function syncAllLocalDataToSupabase(): Promise<{
     const maint = getLocal<MaintenanceRecord>(STORAGE_KEYS.MAINTENANCE);
     if (maint.length > 0) {
       const { error } = await client.from('maintenance').upsert(maint, { onConflict: 'id' });
-      if (error) errors.push(`الصيانة: ${error.message}`);
+      if (error) { logUserError('sync', error); errors.push(`الصيانة: ${arabicUserError(error, 'تعذر الحفظ في السحابة.')}`); }
       else {
         syncedCounts['maintenance'] = maint.length;
         totalSynced += maint.length;
       }
     }
   } catch (err: any) {
-    errors.push(`الصيانة: ${err?.message || err}`);
+    logUserError('sync', err); errors.push(`الصيانة: ${arabicUserError(err, 'تعذر الحفظ في السحابة.')}`);
   }
 
   // 8. Wallet Transactions
@@ -5731,14 +5743,14 @@ export async function syncAllLocalDataToSupabase(): Promise<{
     const wallet = getLocal<WalletTransaction>(STORAGE_KEYS.WALLET_TRANSACTIONS);
     if (wallet.length > 0) {
       const { error } = await client.from('wallet_transactions').upsert(wallet, { onConflict: 'id' });
-      if (error) errors.push(`المحفظة: ${error.message}`);
+      if (error) { logUserError('sync', error); errors.push(`المحفظة: ${arabicUserError(error, 'تعذر الحفظ في السحابة.')}`); }
       else {
         syncedCounts['wallet_transactions'] = wallet.length;
         totalSynced += wallet.length;
       }
     }
   } catch (err: any) {
-    errors.push(`المحفظة: ${err?.message || err}`);
+    logUserError('sync', err); errors.push(`المحفظة: ${arabicUserError(err, 'تعذر الحفظ في السحابة.')}`);
   }
 
   // 9. Driver Payments
@@ -5746,14 +5758,14 @@ export async function syncAllLocalDataToSupabase(): Promise<{
     const payments = getLocal<DriverPayment>(STORAGE_KEYS.DRIVER_PAYMENTS);
     if (payments.length > 0) {
       const { error } = await client.from('driver_payments').upsert(payments, { onConflict: 'id' });
-      if (error) errors.push(`دفعات السائقين: ${error.message}`);
+      if (error) { logUserError('sync', error); errors.push(`دفعات السائقين: ${arabicUserError(error, 'تعذر الحفظ في السحابة.')}`); }
       else {
         syncedCounts['driver_payments'] = payments.length;
         totalSynced += payments.length;
       }
     }
   } catch (err: any) {
-    errors.push(`دفعات السائقين: ${err?.message || err}`);
+    logUserError('sync', err); errors.push(`دفعات السائقين: ${arabicUserError(err, 'تعذر الحفظ في السحابة.')}`);
   }
 
   // 10. Hotel Work
@@ -5761,14 +5773,14 @@ export async function syncAllLocalDataToSupabase(): Promise<{
     const hotelWork = getLocal<HotelWorkRecord>(STORAGE_KEYS.HOTEL_WORK);
     if (hotelWork.length > 0) {
       const { error } = await client.from('hotel_work').upsert(hotelWork, { onConflict: 'id' });
-      if (error) errors.push(`شغل الفنادق: ${error.message}`);
+      if (error) { logUserError('sync', error); errors.push(`شغل الفنادق: ${arabicUserError(error, 'تعذر الحفظ في السحابة.')}`); }
       else {
         syncedCounts['hotel_work'] = hotelWork.length;
         totalSynced += hotelWork.length;
       }
     }
   } catch (err: any) {
-    errors.push(`شغل الفنادق: ${err?.message || err}`);
+    logUserError('sync', err); errors.push(`شغل الفنادق: ${arabicUserError(err, 'تعذر الحفظ في السحابة.')}`);
   }
 
   // 11. Hotel Fuel
@@ -5776,14 +5788,14 @@ export async function syncAllLocalDataToSupabase(): Promise<{
     const hotelFuel = getLocal<HotelFuelRecord>(STORAGE_KEYS.HOTEL_FUEL);
     if (hotelFuel.length > 0) {
       const { error } = await client.from('hotel_fuel').upsert(hotelFuel, { onConflict: 'id' });
-      if (error) errors.push(`جاز الفنادق: ${error.message}`);
+      if (error) { logUserError('sync', error); errors.push(`جاز الفنادق: ${arabicUserError(error, 'تعذر الحفظ في السحابة.')}`); }
       else {
         syncedCounts['hotel_fuel'] = hotelFuel.length;
         totalSynced += hotelFuel.length;
       }
     }
   } catch (err: any) {
-    errors.push(`جاز الفنادق: ${err?.message || err}`);
+    logUserError('sync', err); errors.push(`جاز الفنادق: ${arabicUserError(err, 'تعذر الحفظ في السحابة.')}`);
   }
 
   // 12. Hotel Vehicle Expenses
@@ -5791,14 +5803,14 @@ export async function syncAllLocalDataToSupabase(): Promise<{
     const hotelVehExp = getLocal<HotelVehicleExpenseRecord>(STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES);
     if (hotelVehExp.length > 0) {
       const { error } = await client.from('hotel_vehicle_expenses').upsert(hotelVehExp, { onConflict: 'id' });
-      if (error) errors.push(`مصاريف سيارات الفنادق: ${error.message}`);
+      if (error) { logUserError('sync', error); errors.push(`مصاريف سيارات الفنادق: ${arabicUserError(error, 'تعذر الحفظ في السحابة.')}`); }
       else {
         syncedCounts['hotel_vehicle_expenses'] = hotelVehExp.length;
         totalSynced += hotelVehExp.length;
       }
     }
   } catch (err: any) {
-    errors.push(`مصاريف سيارات الفنادق: ${err?.message || err}`);
+    logUserError('sync', err); errors.push(`مصاريف سيارات الفنادق: ${arabicUserError(err, 'تعذر الحفظ في السحابة.')}`);
   }
 
   // 13. Fuel Station Payments
@@ -5806,14 +5818,14 @@ export async function syncAllLocalDataToSupabase(): Promise<{
     const fuelPayments = getLocal<FuelStationPayment>(STORAGE_KEYS.FUEL_STATION_PAYMENTS);
     if (fuelPayments.length > 0) {
       const { error } = await client.from('fuel_station_payments').upsert(fuelPayments, { onConflict: 'id' });
-      if (error) errors.push(`دفعات البنزينة: ${error.message}`);
+      if (error) { logUserError('sync', error); errors.push(`دفعات البنزينة: ${arabicUserError(error, 'تعذر الحفظ في السحابة.')}`); }
       else {
         syncedCounts['fuel_station_payments'] = fuelPayments.length;
         totalSynced += fuelPayments.length;
       }
     }
   } catch (err: any) {
-    errors.push(`دفعات البنزينة: ${err?.message || err}`);
+    logUserError('sync', err); errors.push(`دفعات البنزينة: ${arabicUserError(err, 'تعذر الحفظ في السحابة.')}`);
   }
 
   // 14. Fuel Station Oil (Optional / May be removed if manual oil entries table dropped)
@@ -5826,7 +5838,7 @@ export async function syncAllLocalDataToSupabase(): Promise<{
           if (isTableMissingError(error)) {
             markTableMissing('fuel_station_oil_entries');
           } else {
-            errors.push(`زيت البنزينة: ${error.message}`);
+            logUserError('sync', error); errors.push(`زيت البنزينة: ${arabicUserError(error, 'تعذر الحفظ في السحابة.')}`);
           }
         } else {
           syncedCounts['fuel_station_oil_entries'] = fuelOil.length;

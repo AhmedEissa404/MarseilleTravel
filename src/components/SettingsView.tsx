@@ -48,6 +48,8 @@ import {
 } from '../services/localCache';
 import ConfirmModal from './ConfirmModal';
 import TeamAccessCard from './TeamAccessCard';
+import { arabicUserError } from '../services/notify';
+import { validateBackupJsonFile } from '../utils/fileGuards';
 import { useAccess } from '../context/AccessContext';
 import {
   X,
@@ -259,7 +261,7 @@ export default function SettingsView() {
       }
     } catch (err: any) {
       console.error('Google sign in error:', err);
-      setLoginError(err.message || 'فشل تسجيل الدخول بحساب Google');
+      setLoginError(arabicUserError(err, 'فشل تسجيل الدخول بحساب Google. حاول تاني.'));
     } finally {
       setIsLoggingInToGoogle(false);
     }
@@ -290,7 +292,7 @@ export default function SettingsView() {
         setCurrentUser(loginRes.user);
         setGDriveToken(token);
       } catch (err: any) {
-        setDriveArchiveError(err.message || 'يرجى تسجيل الدخول بحساب Google أولاً');
+        setDriveArchiveError(arabicUserError(err, 'يرجى تسجيل الدخول بحساب Google أولاً.'));
         return;
       }
     }
@@ -311,7 +313,7 @@ export default function SettingsView() {
         setGDriveToken(null);
         setDriveArchiveError('انتهت صلاحية الاتصال بـ Google، يرجى تسجيل الدخول مجدداً.');
       } else {
-        setDriveArchiveError(err.message || 'حدث خطأ أثناء المزامنة اليومية');
+        setDriveArchiveError(arabicUserError(err, 'حدث خطأ أثناء المزامنة اليومية. حاول تاني.'));
       }
     } finally {
       setIsDailySyncing(false);
@@ -329,7 +331,7 @@ export default function SettingsView() {
         setCurrentUser(loginRes.user);
         setGDriveToken(token);
       } catch (err: any) {
-        setDriveArchiveError(err.message || 'يرجى تسجيل الدخول بحساب Google أولاً');
+        setDriveArchiveError(arabicUserError(err, 'يرجى تسجيل الدخول بحساب Google أولاً.'));
         return;
       }
     }
@@ -348,7 +350,7 @@ export default function SettingsView() {
         setGDriveToken(null);
         setDriveArchiveError('انتهت صلاحية الاتصال بـ Google، يرجى تسجيل الدخول مجدداً.');
       } else {
-        setDriveArchiveError(err.message || 'حدث خطأ أثناء الرفع إلى Google Drive');
+        setDriveArchiveError(arabicUserError(err, 'حدث خطأ أثناء الرفع إلى Google Drive. حاول تاني.'));
       }
     } finally {
       setIsArchivingToDrive(false);
@@ -582,8 +584,9 @@ export default function SettingsView() {
       return;
     }
 
-    if (!file.name.endsWith('.json')) {
-      setImportError('يرجى اختيار ملف بصيغة JSON فقط.');
+    const refusal = validateBackupJsonFile(file);
+    if (refusal) {
+      setImportError(refusal);
       return;
     }
 
@@ -632,7 +635,7 @@ export default function SettingsView() {
           appName: parsed.appName || 'نسخة Marsilia',
         });
       } catch (err: any) {
-        setImportError('الملف المحدد غير صالح أو ليس بتنسيق JSON صحيح: ' + err.message);
+        setImportError('الملف المحدد غير صالح أو ليس بتنسيق JSON صحيح. اختار ملف نسخة احتياطية سليم.');
         setImportPreview(null);
       }
     };
@@ -657,7 +660,7 @@ export default function SettingsView() {
     } catch (err: any) {
       setImportResult({
         success: false,
-        message: 'فشلت عملية الاسترجاع: ' + (err.message || err),
+        message: arabicUserError(err, 'فشلت عملية الاسترجاع. اتأكد من الملف وحاول تاني.'),
       });
     } finally {
       setIsImporting(false);

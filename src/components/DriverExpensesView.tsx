@@ -25,6 +25,7 @@ import {
 } from '../utils/arabic';
 import { printOfficialReport } from '../utils/printReport';
 import { notifyError, notifyInfo, notifyUndo, arabicSaveError } from '../services/notify';
+import { validateImageFile, imageBytesLookValid } from '../utils/fileGuards';
 import ConfirmModal from './ConfirmModal';
 import { X, Printer } from 'lucide-react';
 
@@ -257,16 +258,24 @@ export default function DriverExpensesView() {
     }
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (uploadEvent) => {
-        const result = uploadEvent.target?.result as string;
-        setReceiptUrl(result);
-      };
-      reader.readAsDataURL(file);
+    e.target.value = '';
+    if (!file) return;
+    const refusal = validateImageFile(file);
+    if (refusal) { setFormError(refusal); return; }
+    const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+    if (!imageBytesLookValid(head)) {
+      setFormError('الملف ده مش صورة حقيقية. اختار صورة PNG أو JPG أو WebP.');
+      return;
     }
+    const reader = new FileReader();
+    reader.onload = (uploadEvent) => {
+      const result = uploadEvent.target?.result as string;
+      setReceiptUrl(result);
+    };
+    reader.onerror = () => setFormError('مش قادر أقرا الصورة من الجهاز. جرّب تاني.');
+    reader.readAsDataURL(file);
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -1016,7 +1025,7 @@ export default function DriverExpensesView() {
                     <span className="text-xs text-slate-600">رفع صورة الإيصال</span>
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/png,image/jpeg,image/webp"
                       onChange={handleImageUpload}
                       className="hidden"
                     />

@@ -46,8 +46,8 @@ export async function getOrCreateFolder(
   });
 
   if (!searchRes.ok) {
-    const err = await searchRes.text();
-    throw new Error(`فشل البحث في Google Drive: ${err}`);
+    console.error('[Drive] request failed:', searchRes.status);
+    throw new Error('فشل البحث في Google Drive. اتأكد من تسجيل دخول Google وحاول تاني.');
   }
 
   const searchData = await searchRes.json();
@@ -70,8 +70,8 @@ export async function getOrCreateFolder(
   });
 
   if (!createRes.ok) {
-    const err = await createRes.text();
-    throw new Error(`فشل إنشاء المجلد في Google Drive: ${err}`);
+    console.error('[Drive] request failed:', createRes.status);
+    throw new Error('فشل إنشاء المجلد في Google Drive. اتأكد من تسجيل دخول Google وحاول تاني.');
   }
 
   const newFolder = await createRes.json();
@@ -138,8 +138,8 @@ export async function uploadJsonFileToFolder(
   });
 
   if (!uploadRes.ok) {
-    const err = await uploadRes.text();
-    throw new Error(`فشل رفع الملف ${fileName}: ${err}`);
+    console.error('[Drive] request failed:', uploadRes.status);
+    throw new Error('فشل رفع الملف. اتأكد من تسجيل دخول Google وحاول تاني.');
   }
 
   const result = await uploadRes.json();

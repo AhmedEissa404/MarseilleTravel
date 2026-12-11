@@ -1,5 +1,6 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { normalizeArabicText } from '../utils/arabic';
+import { arabicUserError } from './notify';
 
 export function cleanSupabaseUrl(rawUrl: string): string {
   if (!rawUrl) return '';
@@ -447,7 +448,7 @@ export async function flushWriteQueue(): Promise<{ flushed: number; pending: num
       remaining.push({
         ...entry,
         attempts: entry.attempts + 1,
-        lastError: error?.message || error?.details || String(error),
+        lastError: arabicUserError(error, 'تعذر الحفظ في السحابة.'),
       });
     }
   } finally {
@@ -619,7 +620,7 @@ export async function testSupabaseConnection(
           if (error.code === '42501') {
             return { name: table, exists: true, error: 'سياسة الأمان RLS تقيد الوصول' };
           }
-          return { name: table, exists: false, error: error.message };
+          return { name: table, exists: false, error: arabicUserError(error, 'تعذر فحص الجدول') };
         }
         return { name: table, exists: true };
       })
@@ -946,7 +947,7 @@ export async function safeSupabaseInsert<T = any>(
         console.warn(`[Supabase] Table '${tableName}' does not exist in schema cache. Using local offline storage.`);
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('marsilia_sync_error', {
-            detail: { table: tableName, operation: 'insert', message: `الجدول '${tableName}' غير موجود في Supabase. يرجى تشغيل كود SQL.` }
+            detail: { table: tableName, operation: 'insert', message: 'قاعدة البيانات محتاجة ملف supabase_schema.sql. كلّم صاحب المنظومة.' }
           }));
         }
         return { data: null, error: res.error };
@@ -965,7 +966,7 @@ export async function safeSupabaseInsert<T = any>(
 
       if (typeof window !== 'undefined' && res.error) {
         window.dispatchEvent(new CustomEvent('marsilia_sync_error', {
-          detail: { table: tableName, operation: 'insert', message: res.error.message || 'خطأ أثناء الحفظ في Supabase' }
+          detail: { table: tableName, operation: 'insert', message: arabicUserError(res.error, 'خطأ أثناء الحفظ في السحابة. البيانات على الجهاز.') }
         }));
       }
 

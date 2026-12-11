@@ -1,5 +1,12 @@
 import * as XLSX from 'xlsx';
 import {
+  validateSpreadsheetFile,
+  spreadsheetBytesLookValid,
+  assertSheetSize,
+  MAX_SPREADSHEET_BYTES,
+} from '../utils/fileGuards';
+import { arabicUserError, logUserError } from './notify';
+import {
   StudentRegistration,
   DispatchLine,
   StudentDispatchSettings,
@@ -620,10 +627,16 @@ export async function fetchGoogleSheetRegistrations(
     });
 
     if (!response.ok) {
-      throw new Error(`تعذر جلب الشيت (كود ${response.status}). تأكد أن مشاركة الشيت Anyone with the link can view`);
+      throw new Error('تعذر جلب الشيت. تأكد أن مشاركة الشيت Anyone with the link can view.');
     }
-
+    const declared = Number(response.headers.get('content-length') || '0');
+    if (declared > MAX_SPREADSHEET_BYTES) {
+      throw new Error('الشيت كبير أوي ومش هيتقرا. قسّمه وحاول تاني.');
+    }
     const csvText = await response.text();
+    if (csvText.length > MAX_SPREADSHEET_BYTES) {
+      throw new Error('الشيت كبير أوي ومش هيتقرا. قسّمه وحاول تاني.');
+    }
     if (!csvText || csvText.trim().length === 0) {
       return {
         success: false,
@@ -637,6 +650,7 @@ export async function fetchGoogleSheetRegistrations(
     const firstSheetName = workbook.SheetNames[0];
     const worksheet = workbook.Sheets[firstSheetName];
     const rawRows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' }) as any[][];
+    assertSheetSize(rawRows, 'الشيت');
 
     const parsed = parseStudentRows(rawRows, settings);
     return {
@@ -650,7 +664,7 @@ export async function fetchGoogleSheetRegistrations(
       success: false,
       registrations: [],
       duplicateCount: 0,
-      message: err?.message || 'فشل الاتصال بـ Google Sheet.',
+      message: arabicUserError(err, 'فشل الاتصال بـ Google Sheet. اتأكد من الرابط والنت وحاول تاني.'),
     };
   }
 }
@@ -665,11 +679,17 @@ export async function parseUploadedFile(
   message: string;
 }> {
   try {
+    const refusal = validateSpreadsheetFile(file);
+    if (refusal) throw new Error(refusal);
     const buffer = await file.arrayBuffer();
+    if (!spreadsheetBytesLookValid(file.name, new Uint8Array(buffer.slice(0, 8192)))) {
+      throw new Error('الملف ده مش ملف إكسيل حقيقي. اختار ملف xlsx أو xls أو csv سليم.');
+    }
     const workbook = XLSX.read(buffer, { type: 'array' });
     const firstSheetName = workbook.SheetNames[0];
     const worksheet = workbook.Sheets[firstSheetName];
     const rawRows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' }) as any[][];
+    assertSheetSize(rawRows, 'الملف');
 
     const parsed = parseStudentRows(rawRows, settings);
     return {
@@ -683,7 +703,7 @@ export async function parseUploadedFile(
       success: false,
       registrations: [],
       duplicateCount: 0,
-      message: 'تعذر قراءة ملف Excel.',
+      message: arabicUserError(err, 'تعذر قراءة ملف Excel. اتأكد إنه شيت طلاب سليم وحاول تاني.'),
     };
   }
 }

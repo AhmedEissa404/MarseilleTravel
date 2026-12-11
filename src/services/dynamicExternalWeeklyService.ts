@@ -26,6 +26,7 @@ import {
   runPagedQuery,
 } from './supabase';
 import { toNumber } from '../utils/numbers';
+import { arabicUserError } from './notify';
 
 /**
  * The updated_at stamp each week had when this device last read it from the
@@ -600,15 +601,15 @@ export async function saveDynamicExternalWeeklyDataToSupabase(
     if (error) {
       if (error.code === 'PGRST205') {
         markTableMissing('external_weekly_settlements');
-        return { success: false, message: 'الجدول غير موجود في Supabase. يرجى تشغيل كود SQL' };
+        return { success: false, message: 'قاعدة البيانات محتاجة ملف الإعداد. كلّم صاحب المنظومة.' };
       }
-      return { success: false, message: error.message || 'خطأ أثناء الحفظ السحابي' };
+      return { success: false, message: arabicUserError(error, 'خطأ أثناء الحفظ السحابي. البيانات على الجهاز وهيتعاد حفظها.') };
     }
 
     weekBaseStamp.set(weekId, payload.updated_at);
     return { success: true, message: 'تم الحفظ السحابي بنجاح!' };
   } catch (err: any) {
-    return { success: false, message: err?.message || 'تعذر الاتصال بالسحابة' };
+    return { success: false, message: arabicUserError(err, 'تعذر الاتصال بالسحابة. البيانات على الجهاز.') };
   }
 }
 
@@ -830,7 +831,7 @@ export async function saveCurrentWeekToArchive(
 
     return { success: true, id: weekId, message: 'تم حفظ الأسبوع بنجاح في الأرشيف والسحابة!' };
   } catch (err: any) {
-    return { success: false, id: '', message: err?.message || 'فشل حفظ الأسبوع' };
+    return { success: false, id: '', message: arabicUserError(err, 'فشل حفظ الأسبوع. البيانات على الجهاز.') };
   }
 }
 

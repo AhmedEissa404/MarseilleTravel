@@ -16,7 +16,7 @@ function arabicAuthError(rawMessage: string): string {
   if (message.includes('rate limit') || message.includes('too many')) return 'محاولات كتير في وقت قصير. استنى دقيقة وحاول تاني.';
   if (message.includes('failed to fetch') || message.includes('network')) return 'مفيش اتصال بالنت. اتأكد من الشبكة وحاول تاني.';
   if (message.includes('user not found')) return 'الإيميل ده مش متسجل في المنظومة.';
-  return rawMessage || 'تعذر تسجيل الدخول.';
+  return 'تعذر تسجيل الدخول. اتأكد من الإيميل وكلمة المرور وحاول تاني.';
 }
 
 /** A sign-in that never answers must not leave the button spinning for ever. */

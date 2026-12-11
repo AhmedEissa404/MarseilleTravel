@@ -1,4 +1,5 @@
 import { getSupabase } from './supabase';
+import { arabicUserError, logUserError } from './notify';
 
 /**
  * Per-person access control.
@@ -18,7 +19,12 @@ export const OWNER_EMAIL = 'marseilliatravel.a@gmail.com';
 
 /** Where the last successful permission read is remembered, so a phone with no signal still opens. */
 export const ACCESS_CACHE_KEY = 'marsilia_access_cache';
-export const ACCESS_CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+// One week: long enough for a phone with no signal to keep working through
+// a working week, short enough that a revoked account does not keep opening
+// screens for a month. The cache is only ever used when the cloud could not
+// be reached at all — a successful "no row" answer (deleted/revoked user)
+// never falls back to it, and sign-out/user-switch purge it (Batch 1).
+export const ACCESS_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface AccessSectionDef {
   id: string;
@@ -154,7 +160,13 @@ export function readAccessCache(): AccessCacheEntry | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as AccessCacheEntry;
     if (!parsed || typeof parsed.email !== 'string' || !Array.isArray(parsed.sections)) return null;
-    if (typeof parsed.savedAt !== 'number') return null;
+    if (typeof parsed.savedAt !== 'number' || parsed.savedAt > Date.now()) return null;
+    if (parsed.role !== 'admin' && parsed.role !== 'staff') return null;
+    // Only sections the app actually knows; a tampered cache cannot invent
+    // owner-only screens (sectionsForAccess strips those for non-owners too).
+    parsed.sections = parsed.sections.filter(
+      (id) => typeof id === 'string' && ALL_SECTION_IDS.includes(id)
+    );
     return parsed;
   } catch {
     return null;
@@ -203,7 +215,8 @@ function rowFromCache(entry: AccessCacheEntry): AppUserRow {
  * Reads the permissions for one signed-in email.
  *
  * If the network is down, the last good answer for this same email is used,
- * but only while it is fresh enough (30 days). A device that has never signed
+ * but only while it is fresh enough (7 days) and only when the cloud could
+ * not be reached. A device that has never signed
  * in has nothing to fall back on and stays shut.
  */
 export async function loadMyAccess(email: string): Promise<LoadAccessResult> {
@@ -246,10 +259,15 @@ export async function loadMyAccess(email: string): Promise<LoadAccessResult> {
     return { ok: true, row, source: 'cloud' };
   }
 
-  // No row came back. Either the network failed, or this email was never given access.
-  const cached = readAccessCache();
-  if (cached && cached.email === target && Date.now() - cached.savedAt < ACCESS_CACHE_MAX_AGE_MS) {
-    return { ok: true, row: rowFromCache(cached), source: 'device' };
+  // No row came back. The offline cache may only stand in when the cloud
+  // could not be reached (failureMessage set). If the query succeeded and
+  // there is simply no row, the account was never granted access or was
+  // removed — the cache must not resurrect it.
+  if (failureMessage) {
+    const cached = readAccessCache();
+    if (cached && cached.email === target && Date.now() - cached.savedAt < ACCESS_CACHE_MAX_AGE_MS) {
+      return { ok: true, row: rowFromCache(cached), source: 'device' };
+    }
   }
 
   if (isOwnerEmail(target)) {
@@ -313,11 +331,13 @@ export async function listAppUsers(): Promise<PeopleResult> {
       .select('email, role, sections, active, user_id, display_name, note, created_at, last_seen_at')
       .order('created_at', { ascending: true });
     if (error) {
-      return { ok: false, rows: [], message: error.message || 'تعذر تحميل قائمة الإيميلات.' };
+      logUserError('access.list', error);
+      return { ok: false, rows: [], message: arabicUserError(error, 'تعذر تحميل قائمة الإيميلات. حاول تاني.') };
     }
     return { ok: true, rows: (data as AppUserRow[]) || [], message: '' };
   } catch (err: any) {
-    return { ok: false, rows: [], message: err?.message || 'تعذر تحميل قائمة الإيميلات.' };
+    logUserError('access.list', err);
+    return { ok: false, rows: [], message: arabicUserError(err, 'تعذر تحميل قائمة الإيميلات. حاول تاني.') };
   }
 }
 
@@ -351,11 +371,13 @@ export async function saveAppUser(input: {
       if (error.code === '42501' || /row-level security|permission denied/i.test(error.message || '')) {
         return { ok: false, message: 'مش مسموح بتعديل الصلاحيات من الحساب ده.' };
       }
-      return { ok: false, message: error.message || 'تعذر حفظ الإيميل.' };
+      logUserError('access.save', error);
+      return { ok: false, message: arabicUserError(error, 'تعذر حفظ الإيميل. حاول تاني.') };
     }
     return { ok: true, message: 'تم الحفظ.' };
   } catch (err: any) {
-    return { ok: false, message: err?.message || 'تعذر حفظ الإيميل.' };
+    logUserError('access.save', err);
+    return { ok: false, message: arabicUserError(err, 'تعذر حفظ الإيميل. حاول تاني.') };
   }
 }
 
@@ -370,11 +392,13 @@ export async function removeAppUser(email: string): Promise<{ ok: boolean; messa
       if (/وحيد/.test(error.message || '')) {
         return { ok: false, message: 'مينفعش تشيل آخر مدير.' };
       }
-      return { ok: false, message: error.message || 'تعذر حذف الإيميل.' };
+      logUserError('access.remove', error);
+      return { ok: false, message: arabicUserError(error, 'تعذر حذف الإيميل. حاول تاني.') };
     }
     return { ok: true, message: 'تم الحذف.' };
   } catch (err: any) {
-    return { ok: false, message: err?.message || 'تعذر حذف الإيميل.' };
+    logUserError('access.remove', err);
+    return { ok: false, message: arabicUserError(err, 'تعذر حذف الإيميل. حاول تاني.') };
   }
 }
 
@@ -398,7 +422,14 @@ export async function inviteAppUser(email: string): Promise<{ ok: boolean; messa
       };
     }
     const message = (data as any)?.message;
-    return { ok: true, message: typeof message === 'string' && message ? message : 'تم إرسال الدعوة.' };
+    // Only a short Arabic sentence from our own function is shown as-is.
+    return {
+      ok: true,
+      message:
+        typeof message === 'string' && message.length <= 160 && /[\u0600-\u06FF]/.test(message)
+          ? message
+          : 'تم إرسال الدعوة.',
+    };
   } catch {
     return {
       ok: false,
