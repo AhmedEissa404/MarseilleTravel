@@ -1,6 +1,0 @@
-{
-  "name": "Marseille Travel",
-  "description": "Comprehensive fleet and operations management system for Marseille Travel, featuring driver settlements, vehicle maintenance, fuel tracking, and reports.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
