@@ -1,36 +1,51 @@
 -- ============================================================================
 -- مارسيليا ترافيل — ملف السكيما النهائي الوحيد / Marseille Travel final schema
 -- ============================================================================
--- ده الملف الوحيد اللي يتشغّل في Supabase SQL Editor، مرة واحدة في الآخر،
--- وآمن يتشغّل تاني (idempotent): كل مرة بينتهي لنفس الحالة الآمنة.
--- This is the ONLY schema file to run, once at the end, in the Supabase SQL
--- Editor. It is safe to re-run: every run ends in the same secure state,
--- whether the project is fresh or had any older/conflicting SQL applied
--- (open "Allow all" policies, the rollback file, any order).
+-- ده الملف الوحيد اللي يتشغّل في Supabase SQL Editor كـ query جديد، مرة
+-- واحدة في الآخر عند الإعداد.
+--
+-- ⚠️ تحذير مهم: الملف ده بيعمل RESET كامل الأول. بيلغي أثر كل الـ queries
+-- اللي اتعملها run قبل كده في سكيما public (جداول، views، دوال، triggers،
+-- policies، sequences، types) وبيمسح كل الداتا اللي فيها، وبعدين بيبني
+-- السكيما النهائية الآمنة من الصفر، عشان ميحصلش أي تعارض مع القديم.
+-- لو شغّلته تاني بعد ما دخلت داتا حقيقية، الداتا دي هتتمسح. شغّله مرة
+-- واحدة بس عند الإعداد، وماتشغّلوش تاني إلا لو قصدك تصفّر كل حاجة.
+--
+-- This is the ONLY schema file to run, once at setup, as a new query in the
+-- Supabase SQL Editor. It first performs a FULL RESET: every object previous
+-- queries created in the public schema (tables, views, materialized views,
+-- foreign tables, sequences, functions/procedures/aggregates, types/domains,
+-- triggers, policies, event triggers calling public functions, publication
+-- membership, default privileges) is dropped, and ALL data in public is
+-- wiped. It then rebuilds the final secure schema from scratch, so nothing
+-- from older/conflicting SQL (open "Allow all" policies, the rollback file,
+-- any order) can conflict or survive. Extension-owned objects are skipped.
+-- Re-running it wipes data entered since the first run — run once at setup.
 --
 -- What it does / بيعمل ايه:
---   * Creates/converges every table+column the current app code uses.
---   * Drops permanently-dead things (approved, data is experimental):
---     invoices, oil_entries, maintenance.invoice_url, and the unused
---     app_settings / external_weekly_archives / hotel_fuel_records /
---     hotel_advances phantom tables. No other operational table or its
---     data is dropped.
---   * Deletes ALL pre-existing RLS policies on public tables, then creates
---     only section-scoped policies. anon gets nothing on operational or
---     financial tables. A signed-in employee reads/writes only their
+--   * RESET (above), then creates every table+column the app code uses.
+--   * Section-scoped RLS on every table. anon gets nothing on operational
+--     or financial tables. A signed-in employee reads/writes only their
 --     granted sections; admins read/write everything except the owner-only
---     student ledger. Audit log: admin read, trigger-written, immutable.
+--     student ledger. Audit log: admin read, trigger-written, immutable,
+--     with sensitive/long values redacted before storage.
 --   * settle_driver_week(): admin-only, amounts recalculated server-side.
 --   * No Supabase Storage buckets are created: the app stores receipt
---     images as data-URLs in text columns and never uses Storage.
+--     images as data-URLs in text columns and never uses Storage. The
+--     reset drops old storage policies and forces any existing bucket
+--     private where the SQL-Editor role allows; deleting leftover buckets
+--     and their objects is a manual dashboard step (SQL cannot safely do
+--     it), listed in the checklist below.
+--   * Auth accounts (auth.users) are NOT touched and survive the reset.
 --
 -- Bootstrap / أول مدير: the owner row marseilliatravel.a@gmail.com is
 -- seeded below and that email is also hardcoded in is_admin(), so the owner
 -- can never be locked out by a table mistake. If the owner email ever
 -- changes, edit it in is_owner()/is_admin() and the seed insert, then
--- re-run this file from the SQL Editor. That path cannot be abused through
--- the API: app_users writes are admin-only under RLS, and only someone with
--- dashboard/SQL-Editor access can run this file.
+-- re-run this file from the SQL Editor (remember: re-running wipes data).
+-- That path cannot be abused through the API: app_users writes are
+-- admin-only under RLS, and only someone with dashboard/SQL-Editor access
+-- can run this file.
 --
 -- Manual dashboard checklist (SQL cannot do these) / خطوات يدوية في اللوحة:
 --   [ ] Authentication -> Providers -> Email: disable self sign-up
@@ -39,8 +54,11 @@
 --       Redirect URLs = only the real site origin(s), nothing else.
 --   [ ] Authentication -> Policies: minimum password length >= 10,
 --       leaked-password protection ON if available; enable MFA for admins.
---   [ ] Storage: confirm no public buckets exist (app needs none); make
---       any bucket you find private.
+--   [ ] Storage: delete any leftover buckets/objects (app needs none);
+--       the reset already dropped their policies and forced buckets
+--       private where permitted, but bucket/object deletion is manual.
+--   [ ] Edge Functions: set ALLOWED_ORIGINS / ALLOWED_REDIRECT_URLS
+--       secrets and redeploy invite-user (see supabase/README.md).
 --   [ ] After running: sign in as owner, open Settings -> accounts, add
 --       each employee email with only the sections they need.
 -- ============================================================================
@@ -48,6 +66,292 @@
 begin;
 set local lock_timeout = '10s';
 -- gen_random_uuid() is core PostgreSQL 13+; no extension needed.
+
+-- 0) FULL RESET: cancel every previously-run query's effect in public -------
+-- Drops every non-extension object previous SQL may have created in the
+-- public schema, so the rebuild below starts from a known-empty state and
+-- nothing old can conflict. Extension-owned objects (pg_depend deptype='e',
+-- e.g. pgcrypto/uuid-ossp installed into public) are never dropped.
+-- auth/storage/extensions schemas themselves are not dropped; auth users
+-- survive. Storage policies from old queries are dropped and existing
+-- buckets forced private on a best-effort basis (manual bucket deletion
+-- remains a dashboard step).
+do $reset$
+declare
+  r record;
+  v_public oid := 'public'::regnamespace::oid;
+begin
+  -- 0a. Event triggers that call a public-schema function (old queries).
+  --     Internal triggers (e.g. PostgREST DDL watch) do not call public
+  --     functions and are left alone.
+  for r in
+    select e.evtname
+      from pg_event_trigger e
+      join pg_proc p on p.oid = e.evtfoid
+     where p.pronamespace = v_public
+       and not exists (select 1 from pg_depend d
+                        where d.classid = 'pg_event_trigger'::regclass
+                          and d.objid = e.oid and d.deptype = 'e')
+  loop
+    execute format('drop event trigger if exists %I cascade', r.evtname);
+  end loop;
+
+  -- 0b. Publications: empty supabase_realtime of public tables (the four
+  --     needed tables are re-added below); drop any other publication that
+  --     publishes all tables or any public table, so old realtime exposure
+  --     cannot silently re-attach to the rebuilt tables.
+  for r in
+    select pub.pubname, pub.puballtables, pub.oid as puboid
+      from pg_publication pub
+     where not exists (select 1 from pg_depend d
+                        where d.classid = 'pg_publication'::regclass
+                          and d.objid = pub.oid and d.deptype = 'e')
+  loop
+    if r.pubname = 'supabase_realtime' then
+      declare t record;
+      begin
+        for t in
+          select tablename from pg_publication_tables
+           where pubname = 'supabase_realtime' and schemaname = 'public'
+        loop
+          execute format('alter publication supabase_realtime drop table public.%I',
+                         t.tablename);
+        end loop;
+      exception when insufficient_privilege then
+        raise notice 'reset: could not empty supabase_realtime publication (%)', sqlerrm;
+      end;
+    elsif r.puballtables or exists (
+            select 1 from pg_publication_tables pt
+             where pt.pubname = r.pubname and pt.schemaname = 'public') then
+      begin
+        execute format('drop publication if exists %I cascade', r.pubname);
+      exception when insufficient_privilege then
+        raise notice 'reset: could not drop publication % (%)', r.pubname, sqlerrm;
+      end;
+    end if;
+  end loop;
+
+  -- 0c. Storage policies old queries may have created + force buckets
+  --     private. Best-effort: the SQL-Editor role may not own storage
+  --     objects on every project; failures are notices, and the header
+  --     checklist covers manual bucket/object deletion.
+  begin
+    for r in
+      select policyname, tablename from pg_policies where schemaname = 'storage'
+    loop
+      execute format('drop policy if exists %I on storage.%I',
+                     r.policyname, r.tablename);
+    end loop;
+  exception when insufficient_privilege or undefined_table then
+    raise notice 'reset: could not drop storage policies (%)', sqlerrm;
+  end;
+  begin
+    if to_regclass('storage.buckets') is not null then
+      update storage.buckets set public = false where public;
+    end if;
+  exception when insufficient_privilege or undefined_table or undefined_column then
+    raise notice 'reset: could not force storage buckets private (%)', sqlerrm;
+  end;
+
+  -- 0d. Views / materialized views / foreign tables first, then tables
+  --     (partitioned included; dropping a table also drops its triggers,
+  --     policies, indexes and constraints), then standalone sequences.
+  for r in
+    select c.relname, c.relkind
+      from pg_class c
+     where c.relnamespace = v_public
+       and c.relkind in ('v','m','f','r','p','S')
+       and not exists (select 1 from pg_depend d
+                        where d.classid = 'pg_class'::regclass
+                          and d.objid = c.oid and d.deptype = 'e')
+     order by case c.relkind when 'v' then 0 when 'm' then 1 when 'f' then 2
+                             when 'r' then 3 when 'p' then 3 else 4 end,
+              c.relname
+  loop
+    if r.relkind = 'v' then
+      execute format('drop view if exists public.%I cascade', r.relname);
+    elsif r.relkind = 'm' then
+      execute format('drop materialized view if exists public.%I cascade', r.relname);
+    elsif r.relkind = 'f' then
+      execute format('drop foreign table if exists public.%I cascade', r.relname);
+    elsif r.relkind = 'S' then
+      execute format('drop sequence if exists public.%I cascade', r.relname);
+    else
+      execute format('drop table if exists public.%I cascade', r.relname);
+    end if;
+  end loop;
+
+  -- 0e. Functions / procedures / aggregates / window functions. Cascade
+  --     also removes triggers on auth.users / storage.objects that old
+  --     queries pointed at public functions. Extension functions skipped.
+  for r in
+    select p.proname, p.prokind,
+           pg_get_function_identity_arguments(p.oid) as args
+      from pg_proc p
+     where p.pronamespace = v_public
+       and not exists (select 1 from pg_depend d
+                        where d.classid = 'pg_proc'::regclass
+                          and d.objid = p.oid and d.deptype = 'e')
+  loop
+    if r.prokind = 'p' then
+      execute format('drop procedure if exists public.%I(%s) cascade', r.proname, r.args);
+    elsif r.prokind = 'a' then
+      execute format('drop aggregate if exists public.%I(%s) cascade', r.proname, r.args);
+    else
+      execute format('drop function if exists public.%I(%s) cascade', r.proname, r.args);
+    end if;
+  end loop;
+
+  -- 0f. Types and domains left behind (enum/range/multirange/domain/
+  --     standalone composite). Array types and extension types skipped;
+  --     table row-types already died with their tables above.
+  for r in
+    select t.typname
+      from pg_type t
+     where t.typnamespace = v_public
+       and t.typtype in ('d','e','r','m','c')
+       and t.typelem = 0
+       and not exists (select 1 from pg_depend d
+                        where d.classid = 'pg_type'::regclass
+                          and d.objid = t.oid and d.deptype = 'e')
+  loop
+    execute format('drop type if exists public.%I cascade', r.typname);
+  end loop;
+
+  -- 0g. Remaining schema-scoped odds and ends old queries may have made:
+  --     collations, conversions, text-search objects, operators and
+  --     operator classes/families. Extension-owned ones are skipped.
+  for r in
+    select collname as name from pg_collation
+     where collnamespace = v_public
+       and not exists (select 1 from pg_depend d
+                        where d.classid = 'pg_collation'::regclass
+                          and d.objid = pg_collation.oid and d.deptype = 'e')
+  loop
+    execute format('drop collation if exists public.%I cascade', r.name);
+  end loop;
+  for r in
+    select conname as name from pg_conversion
+     where connamespace = v_public
+       and not exists (select 1 from pg_depend d
+                        where d.classid = 'pg_conversion'::regclass
+                          and d.objid = pg_conversion.oid and d.deptype = 'e')
+  loop
+    execute format('drop conversion if exists public.%I cascade', r.name);
+  end loop;
+  for r in
+    select cfgname as name from pg_ts_config
+     where cfgnamespace = v_public
+       and not exists (select 1 from pg_depend d
+                        where d.classid = 'pg_ts_config'::regclass
+                          and d.objid = pg_ts_config.oid and d.deptype = 'e')
+  loop
+    execute format('drop text search configuration if exists public.%I cascade', r.name);
+  end loop;
+  for r in
+    select dictname as name from pg_ts_dict
+     where dictnamespace = v_public
+       and not exists (select 1 from pg_depend d
+                        where d.classid = 'pg_ts_dict'::regclass
+                          and d.objid = pg_ts_dict.oid and d.deptype = 'e')
+  loop
+    execute format('drop text search dictionary if exists public.%I cascade', r.name);
+  end loop;
+  for r in
+    select prsname as name from pg_ts_parser
+     where prsnamespace = v_public
+       and not exists (select 1 from pg_depend d
+                        where d.classid = 'pg_ts_parser'::regclass
+                          and d.objid = pg_ts_parser.oid and d.deptype = 'e')
+  loop
+    execute format('drop text search parser if exists public.%I cascade', r.name);
+  end loop;
+  for r in
+    select tmplname as name from pg_ts_template
+     where tmplnamespace = v_public
+       and not exists (select 1 from pg_depend d
+                        where d.classid = 'pg_ts_template'::regclass
+                          and d.objid = pg_ts_template.oid and d.deptype = 'e')
+  loop
+    execute format('drop text search template if exists public.%I cascade', r.name);
+  end loop;
+  for r in
+    select o.oprname as name,
+           format_type(o.oprleft, null) as left_type,
+           format_type(o.oprright, null) as right_type
+      from pg_operator o
+     where o.oprnamespace = v_public
+       and not exists (select 1 from pg_depend d
+                        where d.classid = 'pg_operator'::regclass
+                          and d.objid = o.oid and d.deptype = 'e')
+  loop
+    execute format('drop operator if exists public.%s (%s, %s) cascade',
+                   r.name, coalesce(r.left_type, 'none'),
+                   coalesce(r.right_type, 'none'));
+  end loop;
+  for r in
+    select opcname as name, am.amname as method
+      from pg_opclass oc join pg_am am on am.oid = oc.opcmethod
+     where oc.opcnamespace = v_public
+       and not exists (select 1 from pg_depend d
+                        where d.classid = 'pg_opclass'::regclass
+                          and d.objid = oc.oid and d.deptype = 'e')
+  loop
+    execute format('drop operator class if exists public.%I using %I cascade',
+                   r.name, r.method);
+  end loop;
+  for r in
+    select opfname as name, am.amname as method
+      from pg_opfamily ofm join pg_am am on am.oid = ofm.opfmethod
+     where ofm.opfnamespace = v_public
+       and not exists (select 1 from pg_depend d
+                        where d.classid = 'pg_opfamily'::regclass
+                          and d.objid = ofm.oid and d.deptype = 'e')
+  loop
+    execute format('drop operator family if exists public.%I using %I cascade',
+                   r.name, r.method);
+  end loop;
+
+  -- 0h. Default privileges old queries set for ANY role in public: revoke
+  --     everything from public/anon/authenticated so future objects cannot
+  --     silently reopen. The intended defaults are re-applied in section 7
+  --     for the role running this file (and postgres when present).
+  for r in
+    select distinct pg_get_userbyid(defaclrole) as role_name
+      from pg_default_acl
+     where defaclnamespace = v_public
+  loop
+    begin
+      execute format('alter default privileges for role %I in schema public '
+                     'revoke all on tables from public, anon, authenticated',
+                     r.role_name);
+      execute format('alter default privileges for role %I in schema public '
+                     'revoke all on sequences from public, anon, authenticated',
+                     r.role_name);
+      execute format('alter default privileges for role %I in schema public '
+                     'revoke execute on functions from public, anon, authenticated',
+                     r.role_name);
+      execute format('alter default privileges for role %I in schema public '
+                     'revoke all on types from public, anon, authenticated',
+                     r.role_name);
+    exception when insufficient_privilege then
+      raise notice 'reset: could not clear default privileges for role % (%)',
+        r.role_name, sqlerrm;
+    end;
+  end loop;
+
+  -- 0i. Schema-level grants: nobody creates objects in public except the
+  --     owner/service roles; API roles only get USAGE (RLS gates tables).
+  begin
+    revoke all on schema public from public, anon, authenticated;
+    grant usage on schema public to anon, authenticated, service_role;
+  exception when undefined_object then
+    -- service_role may not exist outside Supabase; retry without it.
+    -- (Inner block only: a failure here must not roll back the reset.)
+    revoke all on schema public from public, anon, authenticated;
+    grant usage on schema public to anon, authenticated;
+  end;
+end $reset$;
 
 -- Permanently dead tables/columns (approved drops; experimental data).
 drop table if exists public.invoices cascade;
@@ -1102,6 +1406,58 @@ begin
   return new;
 end $$;
 
+
+-- Audit redaction: never store receipt/data-URL images, secrets, signatures
+-- or full phone numbers in audit_log, and cap long values / total size.
+create or replace function public._audit_redact(p_value jsonb)
+returns jsonb language plpgsql immutable set search_path = public as $$
+declare
+  v_key text;
+  v_val jsonb;
+  v_out jsonb;
+  v_text text;
+begin
+  if p_value is null then
+    return null;
+  end if;
+  if jsonb_typeof(p_value) = 'object' then
+    v_out := '{}'::jsonb;
+    for v_key, v_val in select * from jsonb_each(p_value) loop
+      if v_key ~* '(receipt|image|photo|signature|token|password|secret|api[_-]?key|authorization|watermark)' then
+        v_out := v_out || jsonb_build_object(v_key, '[redacted]');
+      elsif v_key ~* 'phone' and jsonb_typeof(v_val) = 'string' then
+        v_text := v_val #>> '{}';
+        v_out := v_out || jsonb_build_object(v_key,
+          case when length(v_text) > 4
+               then '***' || right(v_text, 4) else '***' end);
+      else
+        v_out := v_out || jsonb_build_object(v_key, public._audit_redact(v_val));
+      end if;
+    end loop;
+    if length(v_out::text) > 16000 then
+      return jsonb_build_object(
+        '_truncated', true,
+        'id', v_out -> 'id',
+        'email', v_out -> 'email');
+    end if;
+    return v_out;
+  elsif jsonb_typeof(p_value) = 'array' then
+    select coalesce(jsonb_agg(public._audit_redact(elem)), '[]'::jsonb)
+      into v_out
+      from jsonb_array_elements(p_value) elem;
+    return v_out;
+  elsif jsonb_typeof(p_value) = 'string' then
+    v_text := p_value #>> '{}';
+    if v_text like 'data:%' then
+      return to_jsonb('[redacted data-url]'::text);
+    elsif length(v_text) > 500 then
+      return to_jsonb(left(v_text, 500) || '…[truncated]');
+    end if;
+    return p_value;
+  end if;
+  return p_value;
+end $$;
+
 -- Audit trigger: trigger-written only, actor from JWT, group/reason via GUCs
 -- set by settle_driver_week. No direct INSERT policy exists for anyone.
 create or replace function public.audit_row_change()
@@ -1131,23 +1487,25 @@ begin
      changed_columns, reason, group_id)
   values
     (coalesce(public.current_email(), ''), tg_table_name, v_row_id,
-     lower(tg_op), v_before, v_after, v_changed,
+     lower(tg_op), public._audit_redact(v_before),
+     public._audit_redact(v_after), v_changed,
      coalesce(nullif(current_setting('marsille.audit_reason', true), ''), ''),
      coalesce(nullif(current_setting('marsille.audit_group', true), ''), ''));
   return coalesce(new, old);
 end $$;
 
--- Triggers (drop+create = idempotent, and stale triggers from old files die
--- only where we replace them by name; unknown triggers are left alone).
+-- Triggers (the reset already dropped every old table/trigger; these are
+-- recreated fresh on the rebuilt tables).
 do $$
 declare
   r record;
-  audited text[] := array['operations','driver_expenses','driver_payments',
+  audited text[] := array['universities','drivers','vehicles',
+    'operations','driver_expenses','driver_payments',
     'weekly_settlements','wallet_transactions','maintenance','hotel_work',
     'hotel_fuel','hotel_vehicle_expenses','hotel_driver_advances',
     'fuel_station_payments','fuel_station_oil_entries',
-    'external_weekly_settlements','trip_bookings','student_subscriptions',
-    'app_users'];
+    'fuel_station_settings','external_weekly_settlements','trip_bookings',
+    'trip_external_fleet','student_subscriptions','app_users'];
   t text;
 begin
   foreach t in array audited loop
@@ -1205,14 +1563,14 @@ begin
   end loop;
 end $$;
 
--- Seed the owner (bootstrap). Safe to re-run; never demotes the owner.
+-- Seed the owner (bootstrap) on the freshly reset app_users table.
 insert into public.app_users (email, role, sections, active)
 values ('marseilliatravel.a@gmail.com', 'admin', '{}', true)
 on conflict (email) do update set role = 'admin', active = true;
 
--- 6) RLS: drop EVERY pre-existing policy, then create only the intended set --
--- This is what kills leftover "Allow all" / "Allow public full access"
--- policies from any older file, whatever order they were applied in.
+-- 6) RLS: policies on the freshly rebuilt tables only. The reset already
+-- dropped every old table and policy; this loop is a belt-and-braces
+-- sweep before creating only the intended section-scoped set.
 do $$
 declare p record;
 begin
@@ -1369,6 +1727,7 @@ grant select on public.audit_log to authenticated;
 
 revoke execute on function public._add_constraint(text,text,text) from public, anon, authenticated;
 revoke execute on function public.audit_row_change() from public, anon, authenticated;
+revoke execute on function public._audit_redact(jsonb) from public, anon, authenticated;
 revoke execute on function public.protect_app_users() from public, anon, authenticated;
 revoke execute on function public.link_app_user() from public, anon, authenticated;
 revoke execute on function public.normalize_empty_refs() from public, anon, authenticated;

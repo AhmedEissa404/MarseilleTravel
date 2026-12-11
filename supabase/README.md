@@ -1,8 +1,12 @@
 # Supabase
 
 The database schema lives in exactly one file: **`../supabase_schema.sql`**
-(repository root). Run it once in the Supabase SQL Editor; it is safe to
-re-run and ends in the same secure state every time.
+(repository root). Run it once, as a new query in the Supabase SQL Editor,
+at setup. It starts with a **full reset**: every object previous queries
+created in the `public` schema is dropped and all `public` data is wiped,
+then the final secure schema is rebuilt from scratch so nothing old can
+conflict. ⚠️ Re-running it wipes data entered since the first run — run it
+once at setup, and only re-run if you intend to reset everything.
 
 Do not add numbered SQL files here again — conflicting schema paths were the
 root cause of the access-control risk this replaced. The only thing that

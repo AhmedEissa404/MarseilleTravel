@@ -39,3 +39,37 @@ test('hotel advances restore uses the real table name', () => {
   assert.ok(RESTORABLE_TABLES.includes('hotel_driver_advances'));
   assert.ok(!RESTORABLE_TABLES.includes('hotel_advances'));
 });
+
+test('schema starts with a full reset of previous queries', () => {
+  const resetAt = schema.indexOf('FULL RESET');
+  const firstTableAt = schema.indexOf('create table if not exists public.universities');
+  assert.ok(resetAt > 0 && resetAt < firstTableAt);
+  // every object class previous queries may have created in public
+  for (const drop of ['drop event trigger', 'drop publication', 'drop view',
+    'drop materialized view', 'drop foreign table', 'drop sequence',
+    'drop table if exists public.%I cascade', 'drop procedure',
+    'drop aggregate', 'drop function if exists public.%I(%s) cascade',
+    'drop type if exists public.%I cascade', 'drop collation',
+    'drop operator if exists public.%s', 'drop operator class',
+    'drop operator family', 'alter default privileges']) {
+    assert.ok(schema.includes(drop), drop);
+  }
+  // extension-owned objects are never dropped; storage is best-effort
+  assert.match(schema, /deptype = 'e'/);
+  assert.match(schema, /schemaname = 'storage'/);
+  assert.match(schema, /update storage\.buckets set public = false/);
+  // Arabic re-run warning: running again wipes data
+  assert.match(schema, /لو شغّلته تاني بعد ما دخلت داتا حقيقية، الداتا دي هتتمسح/);
+});
+
+test('audit triggers cover every operational table and redact sensitive values', () => {
+  for (const t of ['universities', 'drivers', 'vehicles', 'fuel_station_settings',
+    'trip_external_fleet', 'operations', 'app_users']) {
+    assert.ok(schema.includes(`'${t}'`), t);
+  }
+  assert.match(schema, /create or replace function public\._audit_redact\(p_value jsonb\)/);
+  assert.match(schema, /public\._audit_redact\(v_before\)/);
+  assert.match(schema, /public\._audit_redact\(v_after\)/);
+  assert.match(schema, /\[redacted data-url\]/);
+  assert.match(schema, /revoke execute on function public\._audit_redact\(jsonb\) from public, anon, authenticated;/);
+});
