@@ -229,6 +229,31 @@ export async function deleteAutoBackup(date: string): Promise<boolean> {
   }
 }
 
+/**
+ * Deletes every daily safety copy on this device. Sign-out calls this: the
+ * copies hold a full backup, so leaving them behind would leave the whole
+ * system readable on a shared device after the person has gone.
+ */
+export async function deleteAllAutoBackups(): Promise<void> {
+  try {
+    localStorage.removeItem(LAST_RUN_KEY);
+    localStorage.removeItem(INFO_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+  if (typeof indexedDB === 'undefined') return;
+  await new Promise<void>((resolve) => {
+    try {
+      const request = indexedDB.deleteDatabase(DB_NAME);
+      request.onsuccess = () => resolve();
+      request.onerror = () => resolve();
+      request.onblocked = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
 /** What the last run recorded, for the settings card to show without opening the database. */
 export function getAutoBackupInfo(): { date: string; createdAt: string; totalRecords: number } | null {
   try {

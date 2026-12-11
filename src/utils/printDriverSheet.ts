@@ -1,3 +1,4 @@
+import { escapeHtml } from './html';
 import { BusTripAssignment, StudentRegistration } from '../types/studentDispatch';
 import { formatDateArabic } from './arabic';
 import { REPORT_FONT_FAMILY } from './printReport';
@@ -20,7 +21,7 @@ export function buildDriverSheetHtml(
     .map(
       (t) => `
       <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 4px; padding: 3px 8px; display: inline-flex; align-items: center; gap: 5px; font-size: 11px;">
-        <span style="font-weight: 700; color: #0f172a;">${t.town}:</span>
+        <span style="font-weight: 700; color: #0f172a;">${escapeHtml(t.town)}:</span>
         <span style="font-weight: 800; color: #0f172a; background: #e2e8f0; border-radius: 3px; padding: 0 5px; font-size: 11px;">${t.count}</span>
       </div>
     `
@@ -32,10 +33,10 @@ export function buildDriverSheetHtml(
       (st, idx) => `
       <tr>
         <td style="text-align: center; font-weight: bold; width: 32px;">${idx + 1}</td>
-        <td style="text-align: right; font-weight: 700; color: #0f172a;">${st.studentName}</td>
-        <td style="text-align: center; direction: ltr; font-family: monospace; font-weight: 600; width: 110px;">${st.phone || '-'}</td>
-        <td style="text-align: right; font-weight: 600; color: #1e293b; background-color: #f8fafc; width: 120px;">${st.station}</td>
-        <td style="text-align: right; color: #334155; width: 140px;">${st.university}</td>
+        <td style="text-align: right; font-weight: 700; color: #0f172a;">${escapeHtml(st.studentName)}</td>
+        <td style="text-align: center; direction: ltr; font-family: monospace; font-weight: 600; width: 110px;">${escapeHtml(st.phone || '-')}</td>
+        <td style="text-align: right; font-weight: 600; color: #1e293b; background-color: #f8fafc; width: 120px;">${escapeHtml(st.station)}</td>
+        <td style="text-align: right; color: #334155; width: 140px;">${escapeHtml(st.university)}</td>
         <td style="text-align: center; width: 50px;">
           <div style="width: 16px; height: 16px; border: 1.5px solid #64748b; border-radius: 3px; margin: 0 auto;"></div>
         </td>
@@ -50,25 +51,25 @@ export function buildDriverSheetHtml(
       <div style="text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 10px;">
         <div style="display: flex; justify-content: center; align-items: center; margin-bottom: 6px;">
           <div style="width: 75px; height: 75px; border-radius: 50%; border: 2px solid #64748b; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #ffffff;">
-            <img src="/marsilia-print-logo.jpg" alt="Marseille Travel Logo" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.src='/marsilia-logo.jpg';" />
+            <img src="/marsilia-print-logo.jpg" alt="Marseille Travel Logo" style="width: 100%; height: 100%; object-fit: cover;" />
           </div>
         </div>
         <div style="font-size: 16px; font-weight: 800; color: #0f172a; margin-bottom: 2px;">
           شركة مارسيليا تراڤيل للرحلات والنقل السياحي
         </div>
         <div style="font-size: 13.5px; font-weight: 700; color: #0f172a;">
-          كشف ركاب تشغيل - ${trip.lineName} (${trip.busName || `باص ${trip.busNumber}`})
+          كشف ركاب تشغيل - ${escapeHtml(trip.lineName)} (${escapeHtml(trip.busName || `باص ${trip.busNumber}`)})
         </div>
         ${trip.targetUniversities && trip.targetUniversities.length > 0 ? `
           <div style="font-size: 11px; font-weight: 700; color: #475569; margin-top: 2px;">
-            الجامعات الموجه لها: ${trip.targetUniversities.join(' ، ')}
+            الجامعات الموجه لها: ${escapeHtml(trip.targetUniversities.join(' ، '))}
           </div>
         ` : ''}
         <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; font-size: 10.5px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 12px; margin-top: 8px;">
           <div><strong style="color: #64748b;">التاريخ:</strong> <span style="font-weight: 700; color: #0f172a;">${dateFormatted}</span></div>
-          <div><strong style="color: #64748b;">الميعاد:</strong> <span style="font-weight: 700; color: #0f172a;">${trip.timeSlot}</span></div>
-          <div><strong style="color: #64748b;">السائق:</strong> <span style="font-weight: 800; color: #0f172a;">${trip.driverName || 'غير محدد'}</span></div>
-          <div><strong style="color: #64748b;">السيارة:</strong> <span style="font-weight: 700; color: #0f172a;">${trip.vehicleName || 'غير محددة'} ${trip.vehiclePlate ? `(${trip.vehiclePlate})` : ''}</span></div>
+          <div><strong style="color: #64748b;">الميعاد:</strong> <span style="font-weight: 700; color: #0f172a;">${escapeHtml(trip.timeSlot)}</span></div>
+          <div><strong style="color: #64748b;">السائق:</strong> <span style="font-weight: 800; color: #0f172a;">${escapeHtml(trip.driverName || 'غير محدد')}</span></div>
+          <div><strong style="color: #64748b;">السيارة:</strong> <span style="font-weight: 700; color: #0f172a;">${escapeHtml(trip.vehicleName || 'غير محددة')} ${trip.vehiclePlate ? `(${escapeHtml(trip.vehiclePlate)})` : ''}</span></div>
           <div><strong style="color: #64748b;">عدد الركاب:</strong> <span style="font-weight: 900; color: #0f172a; background: #e2e8f0; padding: 1px 7px; border-radius: 4px;">${students.length} راكب</span></div>
         </div>
       </div>
@@ -199,6 +200,7 @@ export async function printDriverSheets(
     }
 
     const iframe = document.createElement('iframe');
+    iframe.setAttribute('sandbox', 'allow-same-origin allow-modals');
     iframe.id = 'marsilia-print-iframe';
     iframe.style.position = 'fixed';
     iframe.style.left = '-9999px';

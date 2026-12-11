@@ -9,6 +9,7 @@ import {
   type WriteQueueSnapshot,
 } from '../services/supabase';
 import { QUEUED_SAVE_NOTICE } from '../services/database';
+import { useAccess } from '../context/AccessContext';
 
 export function useOnlineStatus() {
   const [isOnline, setIsOnline] = useState(
@@ -39,6 +40,7 @@ interface SyncErrorMessage {
 }
 
 export const OfflineIndicator: React.FC = () => {
+  const access = useAccess();
   const isOnline = useOnlineStatus();
   const [syncErrors, setSyncErrors] = useState<SyncErrorMessage[]>([]);
   const [queue, setQueue] = useState<WriteQueueSnapshot>(() => getWriteQueueSnapshot());
@@ -183,12 +185,14 @@ export const OfflineIndicator: React.FC = () => {
                 >
                   إعادة المحاولة
                 </button>
-                <button
-                  onClick={openSupabaseModal}
-                  className="text-[11px] underline font-bold text-rose-200 hover:text-white cursor-pointer"
-                >
-                  فتح إعدادات Supabase
-                </button>
+                {access.isAdmin && (
+                  <button
+                    onClick={openSupabaseModal}
+                    className="text-[11px] underline font-bold text-rose-200 hover:text-white cursor-pointer"
+                  >
+                    فتح إعدادات Supabase
+                  </button>
+                )}
               </div>
             </div>
           </div>

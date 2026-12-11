@@ -8,7 +8,15 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { getSupabase, isSupabaseConfigured } from '../services/supabase';
+import {
+  flushWriteQueue,
+  getSupabase,
+  isSupabaseConfigured,
+  setWriteQueueOwner,
+} from '../services/supabase';
+import { purgeDeviceOperationalData } from '../services/deviceData';
+import { purgeLocalMemoryCaches } from '../services/database';
+import { deleteAllAutoBackups } from '../services/autoBackup';
 import {
   ALL_SECTION_IDS,
   clearAccessCache,
@@ -29,7 +37,7 @@ import {
  * from Supabase (`app_users`), and the database enforces it independently.
  */
 
-export type AccessStatus = 'loading' | 'signedOut' | 'ready' | 'denied' | 'local';
+export type AccessStatus = 'loading' | 'signedOut' | 'ready' | 'denied' | 'local' | 'configError';
 
 export interface AccessContextValue {
   status: AccessStatus;
@@ -83,6 +91,26 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     return type === 'invite' || type === 'recovery';
   });
 
+  // The last identity this device was opened for, so a different person
+  // signing in on the same device starts from a clean device.
+  const lastEmailRef = useRef<string | null>(null);
+
+  /**
+   * Removes this device's operational data, permission memory, write queue,
+   * drafts, Google leftovers and daily safety copies. The custom Supabase
+   * connection itself stays, because the next sign-in needs it to reach the
+   * database at all.
+   */
+  const purgeDevice = useCallback(async () => {
+    clearAccessCache();
+    purgeDeviceOperationalData();
+    purgeLocalMemoryCaches();
+    await deleteAllAutoBackups();
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('marsilia_data_changed', { detail: { action: 'purge' } }));
+    }
+  }, []);
+
   // Guards against an older, slower permission read overwriting a newer one.
   const readToken = useRef(0);
 
@@ -100,6 +128,12 @@ export function AccessProvider({ children }: { children: ReactNode }) {
       const token = ++readToken.current;
 
       if (!sessionEmail) {
+        if (lastEmailRef.current) {
+          // Signed out (here or in another tab): nothing operational stays.
+          lastEmailRef.current = null;
+          setWriteQueueOwner(null);
+          await purgeDevice();
+        }
         setStatus('signedOut');
         setEmail(null);
         setRow(null);
@@ -108,6 +142,26 @@ export function AccessProvider({ children }: { children: ReactNode }) {
       }
 
       const target = normalizeEmail(sessionEmail);
+      let previousIdentity = lastEmailRef.current;
+      if (!previousIdentity) {
+        try {
+          previousIdentity = localStorage.getItem('marsilia_last_identity');
+        } catch {
+          previousIdentity = null;
+        }
+      }
+      if (previousIdentity && previousIdentity !== target) {
+        // A different person on this device: the previous person's data,
+        // permission memory and queued writes go before anything opens.
+        await purgeDevice();
+      }
+      lastEmailRef.current = target;
+      try {
+        localStorage.setItem('marsilia_last_identity', target);
+      } catch {
+        /* the in-memory ref still covers this tab */
+      }
+      setWriteQueueOwner(target);
       // A request that never comes back leaves the screen on «جاري التحميل…»
       // for ever, which looks like a frozen app. After 15 seconds we say so.
       const result: LoadAccessResult = await Promise.race([
@@ -132,19 +186,32 @@ export function AccessProvider({ children }: { children: ReactNode }) {
         return;
       }
 
+      if (result.reason === 'inactive' || result.reason === 'no-row') {
+        // This account may not open the system: leave no operational data
+        // behind for it. A network failure ('offline'/'error') does not
+        // purge, so a flaky connection cannot wipe a working device.
+        setWriteQueueOwner(null);
+        await purgeDevice();
+        lastEmailRef.current = target;
+      }
       setEmail(target);
       setRow(null);
       setStatus('denied');
       setMessage(result.message);
     },
-    [applyRow]
+    [applyRow, purgeDevice]
   );
 
   useEffect(() => {
     if (!isSupabaseConfigured()) {
-      // No cloud project on this machine: the app runs on its own device data,
-      // exactly as it always could. There is no remote data to protect here.
-      setStatus('local');
+      // No valid cloud connection. In a production build this is a closed
+      // configuration error, never a silent local-admin mode over whatever
+      // data is on the device. Local mode exists only in the dev server,
+      // where there is no deployed site to protect. A legitimately
+      // configured deployment (host env vars, or a valid custom connection
+      // saved by an admin) never reaches this branch.
+      const isDev = Boolean((import.meta as any).env?.DEV);
+      setStatus(isDev ? 'local' : 'configError');
       setEmail(null);
       setRow(null);
       return;
@@ -152,7 +219,8 @@ export function AccessProvider({ children }: { children: ReactNode }) {
 
     const client = getSupabase();
     if (!client) {
-      setStatus('local');
+      const isDev = Boolean((import.meta as any).env?.DEV);
+      setStatus(isDev ? 'local' : 'configError');
       return;
     }
 
@@ -223,7 +291,20 @@ export function AccessProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     const client = getSupabase();
-    clearAccessCache();
+    // Give queued writes one bounded chance to land under their owner
+    // before the device is purged; whatever cannot land does not stay
+    // behind for the next person.
+    try {
+      await Promise.race([
+        flushWriteQueue(),
+        new Promise((resolve) => setTimeout(resolve, 5000)),
+      ]);
+    } catch {
+      /* the purge below still happens */
+    }
+    lastEmailRef.current = null;
+    setWriteQueueOwner(null);
+    await purgeDevice();
     setRow(null);
     setEmail(null);
     setMessage('');
@@ -234,7 +315,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       console.warn('[Access] Sign out did not reach the server:', err);
     }
-  }, []);
+  }, [purgeDevice]);
 
   const refresh = useCallback(async () => {
     const client = getSupabase();

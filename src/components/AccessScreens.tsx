@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ShieldAlert, LogOut, KeyRound, Eye, EyeOff } from 'lucide-react';
+import { ShieldAlert, LogOut, KeyRound, Eye, EyeOff, DatabaseZap } from 'lucide-react';
 import { marsiliaLogo } from '../assets/images';
 
 /** Shown for the second it takes to read the session from the device. */
@@ -161,6 +161,37 @@ export function SetPasswordScreen({
           </button>
         )}
       </form>
+    </div>
+  );
+}
+
+/**
+ * Production build with no valid Supabase connection. Closed on purpose:
+ * the alternative used to be a silent local-admin mode over device data.
+ */
+export function ConfigErrorScreen() {
+  return (
+    <div className="min-h-screen w-full flex items-center justify-center bg-slate-50 p-6" dir="rtl">
+      <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-sm p-7 text-center space-y-4">
+        <div className="w-14 h-14 mx-auto rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center">
+          <DatabaseZap className="w-7 h-7 text-slate-700" />
+        </div>
+        <h1 className="text-lg font-bold text-slate-900">المنظومة غير مربوطة بقاعدة البيانات</h1>
+        <p className="text-sm text-slate-600 leading-relaxed">
+          إعدادات الاتصال بـ Supabase ناقصة أو غير صحيحة على هذا النشر، فالمنظومة مقفولة
+          حمايةً للبيانات بدل ما تفتح على بيانات الجهاز من غير تسجيل دخول.
+        </p>
+        <p className="text-xs text-slate-500 leading-relaxed">
+          مسؤول المنظومة: اتأكد إن متغيرات VITE_SUPABASE_URL وVITE_SUPABASE_ANON_KEY مضبوطة
+          على الاستضافة بمفتاح anon/publishable العام ورابط https، وبعدين أعد النشر أو حدّث الصفحة.
+        </p>
+        <button
+          onClick={() => window.location.reload()}
+          className="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-bold transition cursor-pointer"
+        >
+          تحديث الصفحة
+        </button>
+      </div>
     </div>
   );
 }

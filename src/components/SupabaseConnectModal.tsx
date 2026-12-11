@@ -9,6 +9,7 @@ import {
   SupabaseTestResult,
 } from '../services/supabase';
 import { syncAllLocalDataToSupabase, getLocalDataCounts } from '../services/database';
+import { useAccess } from '../context/AccessContext';
 import {
   Database,
   CheckCircle2,
@@ -30,6 +31,7 @@ interface SupabaseConnectModalProps {
 }
 
 export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnectModalProps) {
+  const access = useAccess();
   const [effectiveConfig, setEffectiveConfig] = useState(() => getEffectiveSupabaseConfig());
   const [urlInput, setUrlInput] = useState(() => effectiveConfig.url);
   const [keyInput, setKeyInput] = useState(() => effectiveConfig.anonKey);
@@ -53,7 +55,8 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
     }
   }, [isOpen]);
 
-  if (!isOpen) return null;
+  // Connection changes, SQL and cloud sync are admin-only.
+  if (!isOpen || !access.isAdmin) return null;
 
   const isConfigured = isSupabaseConfigured();
 

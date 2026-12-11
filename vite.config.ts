@@ -18,7 +18,7 @@ export default defineConfig(() => {
     build: {
       // Keep the third-party libraries in their own files so a change to the app
       // code does not force the browser to download the whole world again, and so
-      // the heavy ones (Excel, charts, PDF) only load with the screen that uses them.
+      // the heavy ones (Excel, charts) only load with the screen that uses them.
       rollupOptions: {
         output: {
           manualChunks(id: string) {
@@ -33,7 +33,6 @@ export default defineConfig(() => {
             ) {
               return 'vendor-charts';
             }
-            if (id.includes('jspdf') || id.includes('html2canvas')) return 'vendor-pdf';
             if (id.includes('@supabase')) return 'vendor-supabase';
             if (id.includes('lucide-react')) return 'vendor-icons';
             return 'vendor';

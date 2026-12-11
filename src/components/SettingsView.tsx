@@ -76,6 +76,11 @@ import {
 
 export default function SettingsView() {
   const access = useAccess();
+  // Sensitive settings (database connection, backup/restore, Drive
+  // archiving, SQL, cloud wipe/sync) are admin-only even when an employee
+  // was granted the general Settings section. A non-admin only ever sees
+  // the general operating settings tab.
+  const isAdmin = access.isAdmin;
   const [counts, setCounts] = useState(() => getLocalDataCounts());
   const [isExporting, setIsExporting] = useState(false);
   const [exportSuccess, setExportSuccess] = useState<{ filename: string; totalRecords: number } | null>(null);
@@ -100,11 +105,13 @@ export default function SettingsView() {
   const [isImporting, setIsImporting] = useState(false);
   const [importResult, setImportResult] = useState<{ success: boolean; message: string } | null>(null);
   const [showConfirmRestoreModal, setShowConfirmRestoreModal] = useState(false);
-  const [settingsTab, setSettingsTab] = useState<'accounts' | 'data' | 'backup' | 'ops' | 'danger'>('data');
+  const [settingsTab, setSettingsTab] = useState<'accounts' | 'data' | 'backup' | 'ops' | 'danger'>(isAdmin ? 'data' : 'ops');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Supabase connection state
-  const effectiveSupabase = getEffectiveSupabaseConfig();
+  const effectiveSupabase = isAdmin
+    ? getEffectiveSupabaseConfig()
+    : { url: '', anonKey: '', isCustom: false, isPlaceholder: true };
   const [supabaseUrlInput, setSupabaseUrlInput] = useState<string>(() => effectiveSupabase.url);
   const [supabaseAnonKeyInput, setSupabaseAnonKeyInput] = useState<string>(() => effectiveSupabase.anonKey);
   const [isTestingSupabase, setIsTestingSupabase] = useState<boolean>(false);
@@ -180,6 +187,7 @@ export default function SettingsView() {
   const [clientIdSavedToast, setClientIdSavedToast] = useState(false);
 
   const handleSaveCustomClientId = () => {
+    if (!isAdmin) return;
     try {
       if (customClientId.trim()) {
         localStorage.setItem('marsilia_google_client_id', customClientId.trim());
@@ -192,6 +200,7 @@ export default function SettingsView() {
   };
 
   const loadDriveFolders = async (token: string) => {
+    if (!isAdmin) return;
     setIsLoadingFolders(true);
     try {
       const folders = await listGoogleDriveMonthlyFolders(token);
@@ -204,6 +213,7 @@ export default function SettingsView() {
   };
 
   const checkAndRunAutoDailySync = async (token: string) => {
+    if (!isAdmin) return;
     if (isDailySyncDue()) {
       try {
         const res = await syncCurrentMonthDailyToGoogleDrive(token);
@@ -218,6 +228,7 @@ export default function SettingsView() {
   };
 
   useEffect(() => {
+    if (!isAdmin) return;
     const unsubscribe = initAuth(
       (user, token) => {
         setCurrentUser(user);
@@ -233,9 +244,10 @@ export default function SettingsView() {
     return () => {
       if (typeof unsubscribe === 'function') unsubscribe();
     };
-  }, []);
+  }, [isAdmin]);
 
   const handleGoogleLogin = async () => {
+    if (!isAdmin) return;
     setIsLoggingInToGoogle(true);
     setLoginError(null);
     try {
@@ -255,6 +267,7 @@ export default function SettingsView() {
   };
 
   const handleGoogleLogout = async () => {
+    if (!isAdmin) return;
     await googleLogout();
     setCurrentUser(null);
     setGDriveToken(null);
@@ -262,11 +275,13 @@ export default function SettingsView() {
   };
 
   const handleToggleAutoArchive = (enabled: boolean) => {
+    if (!isAdmin) return;
     setAutoDriveArchiveEnabled(enabled);
     localStorage.setItem('marsilia_gdrive_auto_archive', enabled ? 'true' : 'false');
   };
 
   const handleManualDailySync = async () => {
+    if (!isAdmin) return;
     let token = gDriveToken;
     if (!token) {
       try {
@@ -305,6 +320,7 @@ export default function SettingsView() {
   };
 
   const handleArchiveMonthToDrive = async (targetMonth: string) => {
+    if (!isAdmin) return;
     let token = gDriveToken;
     if (!token) {
       try {
@@ -353,6 +369,7 @@ export default function SettingsView() {
   // what Supabase already has, which live only on this device, and how many writes
   // are still waiting to be sent.
   const handleOpenClearCache = async () => {
+    if (!isAdmin) return;
     setIsCacheLoading(true);
     setCacheResult(null);
     try {
@@ -367,6 +384,7 @@ export default function SettingsView() {
   };
 
   const handleConfirmClearCache = async () => {
+    if (!isAdmin) return;
     setIsClearingCache(true);
     try {
       const result = await clearMirroredCache();
@@ -473,11 +491,24 @@ export default function SettingsView() {
 
   // Dynamic filtered backup data and counts
   const activeBackupData = useMemo(() => {
+    if (!isAdmin) {
+      return {
+        totalRecords: 0,
+        counts: {
+          universities: 0, drivers: 0, vehicles: 0, operations: 0,
+          driverExpenses: 0, maintenance: 0, invoices: 0,
+          walletTransactions: 0, driverPayments: 0, hotelWork: 0,
+          hotelFuel: 0, hotelVehicleExpenses: 0,
+          fuelStationPayments: 0, fuelStationOil: 0,
+        },
+      } as ReturnType<typeof getFullLocalBackup>;
+    }
     return getFullLocalBackup(currentBackupFilter);
-  }, [currentBackupFilter, counts]);
+  }, [currentBackupFilter, counts, isAdmin]);
 
   // Handle Export to JSON
   const handleExportJson = () => {
+    if (!isAdmin) return;
     try {
       setIsExporting(true);
       let res: { success: boolean; filename: string; totalRecords: number };
@@ -516,6 +547,7 @@ export default function SettingsView() {
 
   // Copy JSON to clipboard
   const handleCopyJson = async () => {
+    if (!isAdmin) return;
     try {
       const backup = getFullLocalBackup(currentBackupFilter);
       const json = JSON.stringify(backup, null, 2);
@@ -529,6 +561,7 @@ export default function SettingsView() {
 
   // Toggle JSON preview
   const handleTogglePreview = () => {
+    if (!isAdmin) return;
     if (!showJsonPreview) {
       const currentBackup = getFullLocalBackup(currentBackupFilter);
       setJsonPreviewText(JSON.stringify(currentBackup, null, 2));
@@ -540,6 +573,7 @@ export default function SettingsView() {
 
   // Handle file select for restore
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!isAdmin) return;
     const file = e.target.files?.[0];
     setImportError(null);
     setImportResult(null);
@@ -612,6 +646,7 @@ export default function SettingsView() {
   };
 
   const handleExecuteRestore = async () => {
+    if (!isAdmin) return;
     if (!importPreview?.rawContent) return;
     setIsImporting(true);
     try {
@@ -644,6 +679,7 @@ export default function SettingsView() {
   };
 
   const handleSaveAndTestSupabase = async (e?: React.FormEvent) => {
+    if (!isAdmin) return;
     if (e) e.preventDefault();
     setIsTestingSupabase(true);
     setSupabaseFeedback(null);
@@ -669,6 +705,7 @@ export default function SettingsView() {
   };
 
   const handleClearCustomSupabase = () => {
+    if (!isAdmin) return;
     clearCustomSupabaseConfig();
     const config = getEffectiveSupabaseConfig();
     setSupabaseUrlInput(config.url);
@@ -679,6 +716,7 @@ export default function SettingsView() {
   };
 
   const handleSyncToSupabaseNow = async () => {
+    if (!isAdmin) return;
     setIsSyncingToSupabase(true);
     setSupabaseSyncMessage(null);
     try {
@@ -706,6 +744,7 @@ export default function SettingsView() {
   };
 
   const handleRunDeduplication = async () => {
+    if (!isAdmin) return;
     setIsDeduplicating(true);
     setDedupFeedback(null);
     try {
@@ -734,6 +773,7 @@ export default function SettingsView() {
   };
 
   const handleCopySqlSchema = async () => {
+    if (!isAdmin) return;
     try {
       await navigator.clipboard.writeText(SUPABASE_SQL_SCHEMA);
       setSqlCopied(true);
@@ -744,6 +784,7 @@ export default function SettingsView() {
   };
 
   const handleCopyIndexesSql = async () => {
+    if (!isAdmin) return;
     try {
       await navigator.clipboard.writeText(SUPABASE_PERFORMANCE_INDEXES_SQL);
       setIndexesCopied(true);
@@ -754,6 +795,7 @@ export default function SettingsView() {
   };
 
   const handleExecuteWipe = async () => {
+    if (!isAdmin) return;
     setIsClearing(true);
     setClearFeedback(null);
     try {
@@ -815,11 +857,15 @@ export default function SettingsView() {
       {/* Settings groups: one page, five tabs */}
       <div className="flex flex-wrap items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl w-full sm:w-fit no-print">
         {([
-          ...(access.isAdmin ? ([['accounts', 'الحسابات والصلاحيات']] as const) : []),
-          ['data', 'قاعدة البيانات والكاش'],
-          ['backup', 'النسخ والأرشفة'],
+          ...(isAdmin
+            ? ([
+                ['accounts', 'الحسابات والصلاحيات'],
+                ['data', 'قاعدة البيانات والكاش'],
+                ['backup', 'النسخ والأرشفة'],
+              ] as const)
+            : []),
           ['ops', 'التشغيل العام'],
-          ['danger', 'إعادة الضبط'],
+          ...(isAdmin ? ([['danger', 'إعادة الضبط']] as const) : []),
         ] as const).map(([id, label]) => (
           <button
             key={id}
@@ -835,10 +881,10 @@ export default function SettingsView() {
       </div>
 
       {/* Who may sign in, and which screens each email opens */}
-      {settingsTab === 'accounts' && access.isAdmin && <TeamAccessCard />}
+      {settingsTab === 'accounts' && isAdmin && <TeamAccessCard />}
 
         {/* Quick Storage Status Strip */}
-      {settingsTab === 'data' && (<>
+      {settingsTab === 'data' && isAdmin && (<>
         <div className="mt-5 pt-4 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
           <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-200/60">
             <span className="text-slate-400 block mb-0.5 font-medium">إجمالي السجلات المحلية</span>
@@ -862,7 +908,7 @@ export default function SettingsView() {
       <AutoBackupCard />
 
       {/* SECTION: DEVICE CACHE (نسخة الجهاز من السحابة) */}
-      {settingsTab === 'data' && (<>
+      {settingsTab === 'data' && isAdmin && (<>
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 pb-4 border-b border-slate-100">
           <div>
@@ -987,7 +1033,7 @@ export default function SettingsView() {
       </>)}
 
       {/* SECTION: SUPABASE DATABASE CONFIGURATION */}
-      {settingsTab === 'data' && (<>
+      {settingsTab === 'data' && isAdmin && (<>
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 relative">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
           <div>
@@ -1250,7 +1296,7 @@ export default function SettingsView() {
       </>)}
 
       {/* SECTION: GOOGLE DRIVE MONTHLY ARCHIVING */}
-      {settingsTab === 'backup' && (<>
+      {settingsTab === 'backup' && isAdmin && (<>
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 relative">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
           <div>
@@ -1339,7 +1385,7 @@ export default function SettingsView() {
             </div>
             <button
               type="button"
-              onClick={() => downloadLocalBackupJson()}
+              onClick={() => { if (isAdmin) downloadLocalBackupJson(); }}
               className="px-3 py-1.5 bg-slate-900 hover:bg-slate-900 text-white rounded-xl text-2xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs shrink-0 self-start sm:self-center"
             >
               <Download className="w-3 h-3" />
@@ -1542,7 +1588,7 @@ export default function SettingsView() {
             <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">
               <button
                 type="button"
-                onClick={() => downloadLocalBackupJson()}
+                onClick={() => { if (isAdmin) downloadLocalBackupJson(); }}
                 className="px-3 py-1.5 bg-slate-900 hover:bg-slate-900 text-white rounded-xl text-2xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
               >
                 <Download className="w-3 h-3" />
@@ -1602,7 +1648,7 @@ export default function SettingsView() {
       </>)}
 
       {/* SECTION 1: EXPORT BACKUP */}
-      {settingsTab === 'backup' && (<>
+      {settingsTab === 'backup' && isAdmin && (<>
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 relative">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
           <div>
@@ -1886,7 +1932,7 @@ export default function SettingsView() {
       </>)}
 
       {/* SECTION 2: IMPORT & RESTORE BACKUP */}
-      {settingsTab === 'backup' && (<>
+      {settingsTab === 'backup' && isAdmin && (<>
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6">
         <div className="flex items-start gap-3 pb-4 border-b border-slate-100">
           <div>
@@ -2082,7 +2128,7 @@ export default function SettingsView() {
       </>)}
 
       {/* SECTION 4: DANGER ZONE (RESET & WIPE ALL DATA) */}
-      {settingsTab === 'danger' && (<>
+      {settingsTab === 'danger' && isAdmin && (<>
       <div className="bg-slate-50/60 rounded-2xl border border-slate-200/90 p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/60">
           <div className="flex items-start gap-3">

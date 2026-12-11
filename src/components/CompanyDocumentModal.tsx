@@ -15,6 +15,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { formatDateArabic, getTodayString } from '../utils/arabic';
+import { escapeHtml, sanitizeHtmlFragment } from '../utils/html';
 
 interface CompanyDocumentModalProps {
   isOpen: boolean;
@@ -78,6 +79,10 @@ export default function CompanyDocumentModal({
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!/^image\/(png|jpe?g|webp)$/.test(file.type) || file.size > 2_000_000) {
+      e.target.value = '';
+      return;
+    }
     const reader = new FileReader();
     reader.onload = (event) => {
       const dataUrl = event.target?.result as string;
@@ -155,13 +160,18 @@ export default function CompanyDocumentModal({
     if (!editorRef.current) return;
     setIsPrinting(true);
 
-    const bodyContent = editorRef.current.innerHTML;
+    const bodyContent = sanitizeHtmlFragment(editorRef.current.innerHTML);
     const currentYear = new Date().getFullYear();
 
+    const safeWatermark =
+      /^data:image\/(png|jpe?g|webp);base64,[a-z0-9+/=\s]+$/i.test(watermarkImage) ||
+      /^\/[a-z0-9._/-]+$/i.test(watermarkImage)
+        ? watermarkImage
+        : '/marsilia-watermark.jpg';
     const watermarkHtml = showWatermark
       ? `
         <div class="watermark-container">
-          <img src="${watermarkImage}" alt="Watermark" />
+          <img src="${escapeHtml(safeWatermark)}" alt="Watermark" />
         </div>
       `
       : '';
@@ -353,10 +363,10 @@ export default function CompanyDocumentModal({
 
   <!-- HEADER -->
   <div class="report-header">
-    <div class="header-date-left">التاريخ: ${docDate}</div>
+    <div class="header-date-left">التاريخ: ${escapeHtml(docDate)}</div>
     <div class="logo-circle-container">
       <div class="logo-circle">
-        <img src="/marsilia-print-logo.jpg" alt="Marseille Travel Logo" onerror="this.src='/marsilia-logo.jpg';" />
+        <img src="/marsilia-print-logo.jpg" alt="Marseille Travel Logo" />
       </div>
     </div>
     <div class="company-title">مارسيليا تراڤيل - Marseille Travel</div>
@@ -376,6 +386,7 @@ export default function CompanyDocumentModal({
 </html>`;
 
     const iframe = document.createElement('iframe');
+    iframe.setAttribute('sandbox', 'allow-same-origin allow-modals');
     iframe.style.position = 'fixed';
     iframe.style.left = '-9999px';
     iframe.style.top = '-9999px';

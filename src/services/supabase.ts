@@ -47,6 +47,83 @@ export function isPlaceholderConfig(url: string, anonKey: string): boolean {
 }
 
 /**
+ * A secret/service-role key must never live in the browser: it bypasses row
+ * level security completely. The browser may only hold the anon/publishable
+ * key. Detects the new `sb_secret_` keys and legacy JWTs whose role claim is
+ * `service_role`. The key value itself is never logged or returned.
+ */
+export function isSecretSupabaseKey(key: string): boolean {
+  const trimmed = (key || '').trim();
+  if (!trimmed) return false;
+  if (/^sb_secret_/i.test(trimmed)) return true;
+  const parts = trimmed.split('.');
+  if (parts.length === 3) {
+    try {
+      const payload = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const padded = payload + '='.repeat((4 - (payload.length % 4)) % 4);
+      const decoded =
+        typeof atob === 'function'
+          ? atob(padded)
+          : Buffer.from(padded, 'base64').toString('utf8');
+      const claims = JSON.parse(decoded);
+      return claims?.role === 'service_role';
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+export interface SupabaseConfigValidation {
+  ok: boolean;
+  message: string;
+}
+
+/**
+ * Validates a Supabase connection before it is saved, tested, or used.
+ * HTTPS is required; plain HTTP is accepted only for a local dev server.
+ */
+export function validateSupabaseConfig(url: string, anonKey: string): SupabaseConfigValidation {
+  const cleanedUrl = cleanSupabaseUrl(url || '');
+  const trimmedKey = (anonKey || '').trim();
+  if (!cleanedUrl || !trimmedKey) {
+    return { ok: false, message: 'يرجى إدخال عنوان المشروع ومفتاح الوصول كاملاً.' };
+  }
+  if (isPlaceholderConfig(cleanedUrl, trimmedKey)) {
+    return { ok: false, message: 'العنوان أو المفتاح المُدخل عبارة عن نموذج تجريبي غير حقيقي.' };
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(cleanedUrl);
+  } catch {
+    return { ok: false, message: 'رابط المشروع غير صحيح. انسخه كما هو من لوحة Supabase.' };
+  }
+  if (parsed.username || parsed.password) {
+    return { ok: false, message: 'رابط المشروع لا يجب أن يحتوي على اسم مستخدم أو كلمة مرور.' };
+  }
+  const isLocalhost = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(
+    parsed.hostname.toLowerCase()
+  );
+  if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && isLocalhost)) {
+    return {
+      ok: false,
+      message: 'يجب أن يبدأ رابط المشروع بـ https:// حتى لا تسافر البيانات مكشوفة.',
+    };
+  }
+  if (isSecretSupabaseKey(trimmedKey)) {
+    return {
+      ok: false,
+      message:
+        'المفتاح ده مفتاح سري (service_role/secret) وممنوع يتحط في المتصفح لأنه بيعدي كل صلاحيات الأمان. استخدم مفتاح anon/publishable العام بس، وغيّر المفتاح السري من لوحة Supabase لو كان اتشارك قبل كده.',
+    };
+  }
+  if (trimmedKey.length <= 15) {
+    return { ok: false, message: 'مفتاح الوصول ناقص. انسخ مفتاح anon/publishable كاملاً.' };
+  }
+  return { ok: true, message: '' };
+}
+
+/**
  * Gets effective Supabase credentials prioritizing custom user settings in localStorage
  * followed by environment variables.
  */
@@ -89,12 +166,9 @@ export function getEffectiveSupabaseConfig(): {
 export const isSupabaseConfigured = (): boolean => {
   const config = getEffectiveSupabaseConfig();
   if (config.isPlaceholder) return false;
-  return Boolean(
-    config.url &&
-    config.anonKey &&
-    config.url.startsWith('http') &&
-    config.anonKey.length > 15
-  );
+  // A stored connection that is plain HTTP (outside localhost) or carries a
+  // secret key is treated as no connection at all, never used as-is.
+  return validateSupabaseConfig(config.url, config.anonKey).ok;
 };
 
 // Track connection offline state to prevent cascading failed fetch calls
@@ -144,6 +218,24 @@ export interface QueuedWrite {
   createdAt: string;
   attempts: number;
   lastError?: string;
+  /**
+   * Normalized email of the person who created this write. A queued write is
+   * only ever replayed under that same identity. Entries written before this
+   * binding existed have no owner and are dropped, never replayed under
+   * whoever happens to sign in next.
+   */
+  owner?: string;
+}
+
+let writeQueueOwner: string | null = null;
+
+/** Called by the access layer whenever the signed-in identity is known/changes. */
+export function setWriteQueueOwner(email: string | null): void {
+  writeQueueOwner = email ? email.trim().toLowerCase() : null;
+}
+
+export function getWriteQueueOwner(): string | null {
+  return writeQueueOwner;
 }
 
 export interface WriteQueueSnapshot {
@@ -246,7 +338,9 @@ export function enqueueWrite(entry: {
   const lastError =
     entry.error?.message || entry.error?.details || (entry.error ? String(entry.error) : 'تعذر الوصول للسحابة');
 
+  const owner = writeQueueOwner || undefined;
   const sameRow = (e: QueuedWrite) =>
+    e.owner === owner &&
     e.table === entry.table &&
     (entry.op === 'insert'
       ? e.op === 'insert' && !!entry.payload?.id && e.payload?.id === entry.payload?.id
@@ -255,7 +349,9 @@ export function enqueueWrite(entry: {
   let next = queue.filter((e) => !sameRow(e));
 
   if (entry.op !== 'delete' && entry.targetId !== undefined) {
-    next = next.filter((e) => !(e.table === entry.table && e.op === 'delete' && e.targetId === entry.targetId));
+    next = next.filter(
+      (e) => !(e.owner === owner && e.table === entry.table && e.op === 'delete' && e.targetId === entry.targetId)
+    );
   }
 
   next.push({
@@ -267,6 +363,7 @@ export function enqueueWrite(entry: {
     createdAt: new Date().toISOString(),
     attempts: 0,
     lastError,
+    owner,
   });
 
   bumpQueuedWriteCount();
@@ -284,6 +381,26 @@ export async function flushWriteQueue(): Promise<{ flushed: number; pending: num
   const queue = readWriteQueue();
   if (queue.length === 0) return { flushed: 0, pending: 0, failed: 0 };
 
+  // No known identity, no replay: a queued write must never land under a
+  // different person than the one who made it.
+  if (!writeQueueOwner) {
+    const snapshot = getWriteQueueSnapshot();
+    return { flushed: 0, pending: snapshot.pending, failed: snapshot.failed };
+  }
+
+  // Another person's writes, and legacy entries with no owner, are dropped
+  // rather than executed under the current identity; sign-out normally
+  // purges the queue before this can happen.
+  const ownQueue = queue.filter((entry) => {
+    if (entry.owner === writeQueueOwner) return true;
+    console.warn(
+      `[WriteQueue] Dropped a queued ${entry.op} on ${entry.table}: it belongs to a different sign-in.`
+    );
+    return false;
+  });
+  if (ownQueue.length !== queue.length) persistWriteQueue(ownQueue);
+  if (ownQueue.length === 0) return { flushed: 0, pending: 0, failed: 0 };
+
   const client = getSupabase();
   if (!client) return { flushed: 0, pending: getWriteQueueSnapshot().pending, failed: getWriteQueueSnapshot().failed };
 
@@ -292,7 +409,7 @@ export async function flushWriteQueue(): Promise<{ flushed: number; pending: num
   const remaining: QueuedWrite[] = [];
 
   try {
-    for (const entry of queue) {
+    for (const entry of ownQueue) {
       if (entry.attempts >= WRITE_QUEUE_MAX_ATTEMPTS) {
         remaining.push(entry);
         continue;
@@ -349,7 +466,9 @@ export async function flushWriteQueue(): Promise<{ flushed: number; pending: num
 
 /** Reset the retry counter on entries that gave up, then try them again. */
 export async function retryFailedWrites(): Promise<{ flushed: number; pending: number; failed: number }> {
-  const queue = readWriteQueue().map((e) => ({ ...e, attempts: 0 }));
+  const queue = readWriteQueue().map((e) =>
+    e.owner === writeQueueOwner ? { ...e, attempts: 0 } : e
+  );
   persistWriteQueue(queue);
   return flushWriteQueue();
 }
@@ -419,16 +538,9 @@ export function saveCustomSupabaseConfig(url: string, anonKey: string): { succes
   const cleanedUrl = cleanSupabaseUrl(url);
   const trimmedKey = anonKey.trim();
 
-  if (!cleanedUrl || !trimmedKey) {
-    return { success: false, message: 'يرجى إدخال عنوان المشروع ومفتاح الوصول كاملاً.' };
-  }
-
-  if (isPlaceholderConfig(cleanedUrl, trimmedKey)) {
-    return { success: false, message: 'العنوان أو المفتاح المُدخل عبارة عن نموذج تجريبي غير حقيقي.' };
-  }
-
-  if (!cleanedUrl.startsWith('http')) {
-    return { success: false, message: 'يجب أن يبدأ رابط المشروع بـ https://' };
+  const validation = validateSupabaseConfig(cleanedUrl, trimmedKey);
+  if (!validation.ok) {
+    return { success: false, message: validation.message };
   }
 
   try {
@@ -473,11 +585,9 @@ export async function testSupabaseConnection(
   const targetUrl = testUrl ? cleanSupabaseUrl(testUrl) : getEffectiveSupabaseConfig().url;
   const targetKey = testKey ? testKey.trim() : getEffectiveSupabaseConfig().anonKey;
 
-  if (!targetUrl || !targetKey || isPlaceholderConfig(targetUrl, targetKey)) {
-    return {
-      success: false,
-      message: 'بيانات الاتصال غير مكتملة أو تحتوي على قيم تجريبية غير حقيقية.',
-    };
+  const validation = validateSupabaseConfig(targetUrl, targetKey);
+  if (!validation.ok) {
+    return { success: false, message: validation.message };
   }
 
   try {

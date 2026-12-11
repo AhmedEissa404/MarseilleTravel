@@ -1,3 +1,4 @@
+import { escapeHtml } from './html';
 import {
   buildHishamStatementNumbers,
   moneyText,
@@ -29,7 +30,7 @@ export interface HishamStatementHtmlInput {
 }
 
 function rowsHtml(rows: string[][]): string {
-  return rows.map((cells) => `<tr>${cells.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('');
+  return rows.map((cells) => `<tr>${cells.map((cell) => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`).join('');
 }
 
 export function buildHishamStatementHtml(input: HishamStatementHtmlInput): string {
@@ -40,7 +41,7 @@ export function buildHishamStatementHtml(input: HishamStatementHtmlInput): strin
     numbers.subscriptionLines.map((line) => [
       String(line.index),
       line.name,
-      `<span dir="ltr">${line.date}</span>`,
+      line.date,
       moneyText(line.amount),
     ])
   );
@@ -49,7 +50,7 @@ export function buildHishamStatementHtml(input: HishamStatementHtmlInput): strin
     numbers.expenseLines.map((line) => [
       String(line.index),
       line.dayName,
-      `<span dir="ltr">${line.date}</span>`,
+      line.date,
       moneyText(line.amount),
     ])
   );
@@ -168,6 +169,7 @@ export function buildHishamStatementHtml(input: HishamStatementHtmlInput): strin
 /** Prints the statement through a hidden frame, the way the app's reports print. */
 export function printHishamStatementHtml(html: string): void {
   const frame = document.createElement('iframe');
+  frame.setAttribute('sandbox', 'allow-same-origin allow-modals');
   frame.style.position = 'fixed';
   frame.style.right = '0';
   frame.style.bottom = '0';

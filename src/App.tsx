@@ -7,7 +7,7 @@ import ToastHost from './components/ToastHost';
 import DialogHost from './components/DialogHost';
 import { installModalKeyboard } from './services/modalKeyboard';
 import { AccessProvider, useAccess } from './context/AccessContext';
-import { AccessRefused, FullScreenLoading, SetPasswordScreen } from './components/AccessScreens';
+import { AccessRefused, ConfigErrorScreen, FullScreenLoading, SetPasswordScreen } from './components/AccessScreens';
 import { formatDateArabic, getTodayString } from './utils/arabic';
 import { getPendingDriverExpensesCount } from './services/database';
 import { runDailyAutoBackup } from './services/autoBackup';
@@ -67,12 +67,16 @@ function AppShell() {
   useEffect(() => installModalKeyboard(), []);
 
   useEffect(() => {
-    const handleOpenSupabaseModal = () => setIsSupabaseModalOpen(true);
+    const handleOpenSupabaseModal = () => {
+      // Connection settings, SQL and cloud sync are admin-only, whoever
+      // dispatched the event.
+      if (access.isAdmin) setIsSupabaseModalOpen(true);
+    };
     window.addEventListener('marsilia-open-supabase-modal', handleOpenSupabaseModal);
     return () => {
       window.removeEventListener('marsilia-open-supabase-modal', handleOpenSupabaseModal);
     };
-  }, []);
+  }, [access.isAdmin]);
 
   // One safety copy of everything, the first time the app is opened each day.
   // It stays on this device: no Supabase call, no new permission, and it never
@@ -197,6 +201,10 @@ function AppShell() {
 
   if (access.status === 'loading') {
     return <FullScreenLoading />;
+  }
+
+  if (access.status === 'configError') {
+    return <ConfigErrorScreen />;
   }
 
   if (access.status === 'signedOut') {
@@ -493,7 +501,7 @@ function AppShell() {
       )}
 
       {/* Supabase Cloud Connection & Sync Modal - only loaded when opened */}
-      {isSupabaseModalOpen && (
+      {isSupabaseModalOpen && access.isAdmin && (
         <Suspense fallback={null}>
           <SupabaseConnectModal
             isOpen={isSupabaseModalOpen}

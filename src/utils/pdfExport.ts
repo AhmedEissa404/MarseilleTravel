@@ -6,12 +6,13 @@
  * - Statement title & period
  * - High-contrast data tables
  * - Official signatures
- * No blurry canvas/html2canvas screenshots!
+ * No blurry canvas screenshots!
  */
 
 export { printOfficialReport, buildOfficialPrintHtml } from './printReport';
 export type { PrintReportOptions, SummaryCard, TableColumn, TableConfig } from './printReport';
 import { SIGNATURE_AHMED_SVG_HTML } from '../components/icons/SignatureAhmed';
+import { escapeHtml, sanitizeHtmlFragment } from './html';
 
 /**
  * Universal print/export function that takes an HTML element, extracts its clean tables
@@ -55,13 +56,13 @@ export async function exportElementToPdf(
     });
   });
 
-  const contentHtml = clone.innerHTML;
+  const contentHtml = sanitizeHtmlFragment(clone.innerHTML);
 
   const fullPrintHtml = `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <title>${cleanTitle} - مارسيليا تراڤيل</title>
+  <title>${escapeHtml(cleanTitle)} - مارسيليا تراڤيل</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -237,6 +238,7 @@ export async function exportElementToPdf(
 
   return new Promise((resolve) => {
     const iframe = document.createElement('iframe');
+    iframe.setAttribute('sandbox', 'allow-same-origin allow-modals');
     iframe.style.position = 'fixed';
     iframe.style.left = '-9999px';
     iframe.style.top = '-9999px';

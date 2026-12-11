@@ -15,6 +15,7 @@ import {
   INITIAL_MARSEILLE_FLEET_CARS,
 } from '../services/dynamicExternalWeeklyService';
 import { toNumber } from './numbers';
+import { escapeHtml } from './html';
 
 /**
  * Builds the detailed table configuration for an individual contractor
@@ -49,7 +50,7 @@ export function buildContractorTableConfig(
     preserveOrder: true,
     columns: [
       { header: 'م', width: '32px', align: 'center' as const, render: (_: any, i: number) => toArabicDigits(i + 1) },
-      { header: 'اليوم / التاريخ', width: '120px', align: 'right' as const, render: (r: any) => `<strong>${r.fullDate}</strong>` },
+      { header: 'اليوم / التاريخ', width: '120px', align: 'right' as const, render: (r: any) => `<strong>${escapeHtml(r.fullDate)}</strong>` },
       { header: 'الخط', align: 'right' as const, render: (r: any) => r.lines },
       { header: 'اسم السيارة', align: 'right' as const, render: (r: any) => r.cars },
       { header: 'عدد السيارات', width: '75px', align: 'center' as const, render: (r: any) => `<strong>${toArabicDigits(r.count)}</strong>` },
@@ -63,7 +64,7 @@ export function buildContractorTableConfig(
     ],
     rows: dailyRows,
     footerCells: [
-      { colSpan: 4, content: `إجمالي حساب (${owner.ownerName})`, align: 'right' as const },
+      { colSpan: 4, content: `إجمالي حساب (${escapeHtml(owner.ownerName)})`, align: 'right' as const },
       { content: `${toArabicDigits(owner.totalCars)} سيارة`, align: 'center' as const },
       { content: '-', align: 'center' as const },
       { content: `${toArabicDigits(owner.totalAmount.toLocaleString('ar-EG'))} ج.م`, align: 'center' as const },
@@ -99,7 +100,7 @@ export function renderContractorCardsHtml(owners: ExternalOwnerSummary[]): strin
           <div class="contractor-card-item" style="flex: 0 0 calc(33.333% - 4.5px); width: calc(33.333% - 4.5px); max-width: calc(33.333% - 4.5px); box-sizing: border-box; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 6px 8px; text-align: right; display: flex; flex-direction: column; justify-content: space-between; page-break-inside: avoid !important; break-inside: avoid !important; break-inside: avoid-page !important;">
             <div>
               <div style="font-weight: 800; font-size: 10.5px; color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 3px; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                ${o.ownerName}
+                ${escapeHtml(o.ownerName)}
               </div>
               <div style="display: flex; flex-direction: column; gap: 2px; font-size: 9px; color: #475569;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -158,8 +159,8 @@ export function renderAllContractors2x2Html(data: ExternalWeeklyData): string {
               dailyRows.push(`
                 <tr style="border-bottom: 1px solid #cbd5e1;">
                   <td style="border: 1px solid #cbd5e1; padding: 3.5px 5px; text-align: center; color: #000000; font-weight: 700; font-size: 9.5px;">${toArabicDigits(rowCounter++)}</td>
-                  <td style="border: 1px solid #cbd5e1; padding: 3.5px 8px; text-align: right; font-weight: 800; color: #000000; font-size: 10px;">${d.fullDate || `${d.dayName} ${d.dateLabel}`}</td>
-                  <td style="border: 1px solid #cbd5e1; padding: 3.5px 8px; text-align: right; color: #000000; font-weight: 600; font-size: 9.5px;">${carsStr}</td>
+                  <td style="border: 1px solid #cbd5e1; padding: 3.5px 8px; text-align: right; font-weight: 800; color: #000000; font-size: 10px;">${escapeHtml(d.fullDate || `${d.dayName} ${d.dateLabel}`)}</td>
+                  <td style="border: 1px solid #cbd5e1; padding: 3.5px 8px; text-align: right; color: #000000; font-weight: 600; font-size: 9.5px;">${escapeHtml(carsStr)}</td>
                   <td style="border: 1px solid #cbd5e1; padding: 3.5px 6px; text-align: center; font-weight: 800; color: #000000; font-size: 10px;">${toArabicDigits(count)}</td>
                   <td style="border: 1px solid #cbd5e1; padding: 3.5px 6px; text-align: center; font-weight: 800; color: #000000; font-size: 10px;">${toArabicDigits(owner.ratePerDay.toLocaleString('ar-EG'))} ج.م</td>
                   <td style="border: 1px solid #cbd5e1; padding: 3.5px 8px; text-align: center; font-weight: 900; color: #000000; font-size: 10.5px;">${toArabicDigits(cost.toLocaleString('ar-EG'))} ج.م</td>
@@ -174,8 +175,8 @@ export function renderAllContractors2x2Html(data: ExternalWeeklyData): string {
               <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 5px; padding: 5px 8px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
                 <div style="display: flex; align-items: center; gap: 8px;">
                   <span style="font-weight: 800; font-size: 11px; color: #000000;">${toArabicDigits(overallIdx)}.</span>
-                  <strong style="font-size: 12px; color: #000000; font-weight: 800;">كشف حساب: ${owner.ownerName}</strong>
-                  ${owner.lines && owner.lines.length > 0 ? `<span style="font-size: 9.5px; color: #000000; font-weight: 600; background: #ffffff; border: 1px solid #cbd5e1; padding: 1px 6px; border-radius: 4px;">الخط: ${owner.lines.join('، ')}</span>` : ''}
+                  <strong style="font-size: 12px; color: #000000; font-weight: 800;">كشف حساب: ${escapeHtml(owner.ownerName)}</strong>
+                  ${owner.lines && owner.lines.length > 0 ? `<span style="font-size: 9.5px; color: #000000; font-weight: 600; background: #ffffff; border: 1px solid #cbd5e1; padding: 1px 6px; border-radius: 4px;">الخط: ${escapeHtml(owner.lines.join('، '))}</span>` : ''}
                 </div>
                 <div style="display: flex; align-items: center; gap: 12px; font-size: 10px; color: #000000;">
                   <span><strong>عدد السيارات:</strong> <span style="font-weight: 800; color: #000000;">${toArabicDigits(owner.totalCars)}</span> سيارة</span>
@@ -203,7 +204,7 @@ export function renderAllContractors2x2Html(data: ExternalWeeklyData): string {
                 </tbody>
                 <tfoot>
                   <tr style="background: #f8fafc; font-weight: 800; border-top: 1.5px solid #0f172a; color: #000000;">
-                    <td colspan="3" style="border: 1px solid #cbd5e1; padding: 4px 8px; text-align: right; font-size: 9.5px;">إجمالي حساب (${owner.ownerName})</td>
+                    <td colspan="3" style="border: 1px solid #cbd5e1; padding: 4px 8px; text-align: right; font-size: 9.5px;">إجمالي حساب (${escapeHtml(owner.ownerName)})</td>
                     <td style="border: 1px solid #cbd5e1; padding: 4px; text-align: center; font-size: 10px; font-weight: 800;">${toArabicDigits(owner.totalCars)}</td>
                     <td style="border: 1px solid #cbd5e1; padding: 4px; text-align: center; font-size: 9.5px;">-</td>
                     <td style="border: 1px solid #cbd5e1; padding: 4px; text-align: center; font-size: 10.5px; color: #000000; font-weight: 900;">${toArabicDigits(owner.totalAmount.toLocaleString('ar-EG'))} ج.م</td>
@@ -276,8 +277,8 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
   // Helper for compact formatted day + date label in headers
   const formatDayHeader = (d: DayDefinition) => {
     return `
-      <div style="font-size: 8.5px; font-weight: 800; line-height: 1.1;">${d.dayName}</div>
-      ${d.dateLabel ? `<div style="font-size: 7px; color: #64748b; font-weight: normal; margin-top: 1px; line-height: 1;">${toArabicDigits(d.dateLabel)}</div>` : ''}
+      <div style="font-size: 8.5px; font-weight: 800; line-height: 1.1;">${escapeHtml(d.dayName)}</div>
+      ${d.dateLabel ? `<div style="font-size: 7px; color: #64748b; font-weight: normal; margin-top: 1px; line-height: 1;">${escapeHtml(toArabicDigits(d.dateLabel))}</div>` : ''}
     `;
   };
 
@@ -301,8 +302,8 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
           ? r.vehicles.join(' ، ')
           : (r.lines && r.lines.length > 0 ? r.lines.join(' ، ') : '');
         return `
-          <strong style="color: #000000; font-size: 10px; display: block; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${r.ownerName}</strong>
-          ${carsText ? `<span style="font-size: 8px; color: #64748b; font-weight: normal; display: block; line-height: 1.1; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${carsText}</span>` : ''}
+          <strong style="color: #000000; font-size: 10px; display: block; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(r.ownerName)}</strong>
+          ${carsText ? `<span style="font-size: 8px; color: #64748b; font-weight: normal; display: block; line-height: 1.1; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(carsText)}</span>` : ''}
         `;
       },
     },
@@ -383,7 +384,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
         header: 'المصاريف',
         width: '135px',
         align: 'right' as const,
-        render: (r: any) => `<strong style="color: #000000; font-size: 9.5px; font-weight: 800;">${r.description}</strong>`,
+        render: (r: any) => `<strong style="color: #000000; font-size: 9.5px; font-weight: 800;">${escapeHtml(r.description)}</strong>`,
       },
       ...days.map((d) => ({
         header: formatDayHeader(d),
@@ -433,7 +434,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
         header: 'المقابلات',
         width: '135px',
         align: 'right' as const,
-        render: (r: any) => `<strong style="color: #000000; font-size: 9.5px; font-weight: 800;">${r.description}</strong>`,
+        render: (r: any) => `<strong style="color: #000000; font-size: 9.5px; font-weight: 800;">${escapeHtml(r.description)}</strong>`,
       },
       ...days.map((d) => ({
         header: formatDayHeader(d),
@@ -668,10 +669,10 @@ export async function printMarsiliaMatrixReport(
         header: '-',
         width: '95px',
         align: 'right' as const,
-        render: (r: any) => `<strong>${r.title}</strong>`,
+        render: (r: any) => `<strong>${escapeHtml(r.title)}</strong>`,
       },
       ...days.map((d) => ({
-        header: `${d.dayName}${d.dateLabel ? `<br><small style="font-size: 8px; color: #64748b;">${d.dateLabel}</small>` : ''}`,
+        header: `${escapeHtml(d.dayName)}${d.dateLabel ? `<br><small style="font-size: 8px; color: #64748b;">${escapeHtml(d.dateLabel)}</small>` : ''}`,
         align: 'center' as const,
         render: (r: any) => {
           const val = r[d.key];
@@ -729,7 +730,7 @@ export async function printMarsiliaMatrixReport(
         align: 'right' as const,
         render: (car: DynamicCar) => {
           const cleanName = car.name.replace(/\s*\(.+?\)\s*/, '').trim() || car.name;
-          return `<strong style="font-size: 10px;">${cleanName}</strong>`;
+          return `<strong style="font-size: 10px;">${escapeHtml(cleanName)}</strong>`;
         },
       },
       {
@@ -738,7 +739,7 @@ export async function printMarsiliaMatrixReport(
         align: 'center' as const,
         render: (car: DynamicCar) => {
           const driver = car.driverName || (car.name.match(/\((.+?)\)/)?.[1] || '-');
-          return `<span style="color: #334155; font-weight: 600; font-size: 9.5px;">${driver}</span>`;
+          return `<span style="color: #334155; font-weight: 600; font-size: 9.5px;">${escapeHtml(driver)}</span>`;
         },
       },
       {
@@ -751,13 +752,13 @@ export async function printMarsiliaMatrixReport(
         },
       },
       ...days.map((d) => ({
-        header: `${d.dayName}${d.dateLabel ? `<br><small style="font-size: 7.5px; color: #64748b;">${d.dateLabel}</small>` : ''}`,
+        header: `${escapeHtml(d.dayName)}${d.dateLabel ? `<br><small style="font-size: 7.5px; color: #64748b;">${escapeHtml(d.dateLabel)}</small>` : ''}`,
         width: '28px',
         align: 'center' as const,
         render: (car: DynamicCar) => {
           const note = car.dayNotes?.[d.key];
           if (note) {
-            return `<span style="display: inline-block; background-color: #fef3c7; color: #92400e; border: 1px solid #fde68a; border-radius: 3px; padding: 1px 3px; font-weight: 800; font-size: 8px;">${note}</span>`;
+            return `<span style="display: inline-block; background-color: #fef3c7; color: #92400e; border: 1px solid #fde68a; border-radius: 3px; padding: 1px 3px; font-weight: 800; font-size: 8px;">${escapeHtml(note)}</span>`;
           }
           if (car.activeDays?.includes(d.key)) {
             return `<span style="color: #15803d; font-weight: 900; font-size: 12px;">✓</span>`;
@@ -987,8 +988,8 @@ export async function printExternalContractorsSummaryReport(data: ExternalWeekly
           ? r.vehicles.join(' ، ')
           : (r.lines && r.lines.length > 0 ? r.lines.join(' ، ') : '');
         return `
-          <strong style="color: #000000; font-size: 10px; display: block; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${r.ownerName}</strong>
-          ${carsText ? `<span style="font-size: 8px; color: #64748b; font-weight: normal; display: block; line-height: 1.1; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${carsText}</span>` : ''}
+          <strong style="color: #000000; font-size: 10px; display: block; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(r.ownerName)}</strong>
+          ${carsText ? `<span style="font-size: 8px; color: #64748b; font-weight: normal; display: block; line-height: 1.1; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(carsText)}</span>` : ''}
         `;
       },
     },
@@ -1010,8 +1011,8 @@ export async function printExternalContractorsSummaryReport(data: ExternalWeekly
     },
     ...days.map((d) => ({
       header: `
-        <div style="font-size: 8.5px; font-weight: 800; line-height: 1.1;">${d.dayName}</div>
-        ${d.dateLabel ? `<div style="font-size: 7px; color: #64748b; font-weight: normal; margin-top: 1px; line-height: 1;">${toArabicDigits(d.dateLabel)}</div>` : ''}
+        <div style="font-size: 8.5px; font-weight: 800; line-height: 1.1;">${escapeHtml(d.dayName)}</div>
+        ${d.dateLabel ? `<div style="font-size: 7px; color: #64748b; font-weight: normal; margin-top: 1px; line-height: 1;">${escapeHtml(toArabicDigits(d.dateLabel))}</div>` : ''}
       `,
       width: '32px',
       align: 'center' as const,
@@ -1102,13 +1103,13 @@ export async function printExternalExpensesReport(data: ExternalWeeklyData): Pro
         render: (r: any) => {
           const isMeeting = /مقابل/.test(r.description || '');
           if (isMeeting) {
-            return `<strong style="color: #dc2626; font-size: 10px;">${r.description}</strong>`;
+            return `<strong style="color: #dc2626; font-size: 10px;">${escapeHtml(r.description)}</strong>`;
           }
-          return `<strong style="color: #1e293b; font-size: 10px;">${r.description}</strong>`;
+          return `<strong style="color: #1e293b; font-size: 10px;">${escapeHtml(r.description)}</strong>`;
         },
       },
       ...days.map((d) => ({
-        header: `${d.dayName} ${d.dateLabel}`,
+        header: `${escapeHtml(d.dayName)} ${escapeHtml(d.dateLabel)}`,
         width: '68px',
         align: 'center' as const,
         render: (r: any) => {
@@ -1184,9 +1185,9 @@ export async function printExternalLinesReport(data: ExternalWeeklyData): Promis
   const tableConfig: TableConfig = {
     title: 'توزيع إجمالي أسطول السيارات على الخطوط (خارجي + داخلي)',
     columns: [
-      { header: 'الخط', align: 'right' as const, render: (r) => `<strong>${r.lineName}</strong>` },
+      { header: 'الخط', align: 'right' as const, render: (r) => `<strong>${escapeHtml(r.lineName)}</strong>` },
       ...days.map((d) => ({
-        header: `${d.dayName} ${d.dateLabel}`,
+        header: `${escapeHtml(d.dayName)} ${escapeHtml(d.dateLabel)}`,
         align: 'center' as const,
         render: (r: any) => {
           const val = r.counts[d.key] || 0;
@@ -1248,8 +1249,8 @@ export async function printConsolidatedMonthlyReport(
       width: '140px',
       align: 'right' as const,
       render: (r: ConsolidatedContractorSummary) => `
-        <strong style="color: #000000; font-size: 10.5px; font-weight: 800; display: block;">${r.ownerName}</strong>
-        ${r.vehicles && r.vehicles.length > 0 ? `<span style="font-size: 8.5px; color: #64748b;">${r.vehicles.join(' ، ')}</span>` : ''}
+        <strong style="color: #000000; font-size: 10.5px; font-weight: 800; display: block;">${escapeHtml(r.ownerName)}</strong>
+        ${r.vehicles && r.vehicles.length > 0 ? `<span style="font-size: 8.5px; color: #64748b;">${escapeHtml(r.vehicles.join(' ، '))}</span>` : ''}
       `,
     },
     {
@@ -1269,7 +1270,7 @@ export async function printConsolidatedMonthlyReport(
         `<strong style="font-size: 10px; color: #000000;">${toArabicDigits(r.totalCars)} سيارة</strong>`,
     },
     ...weeksList.map((w, wIdx) => ({
-      header: `<div style="font-size: 8.5px; font-weight: 800; line-height: 1.1;">أسبوع ${toArabicDigits(wIdx + 1)}</div><div style="font-size: 7px; color: #64748b;">${w.period || ''}</div>`,
+      header: `<div style="font-size: 8.5px; font-weight: 800; line-height: 1.1;">أسبوع ${toArabicDigits(wIdx + 1)}</div><div style="font-size: 7px; color: #64748b;">${escapeHtml(w.period || '')}</div>`,
       width: '65px',
       align: 'center' as const,
       render: (r: ConsolidatedContractorSummary) => {
@@ -1316,7 +1317,7 @@ export async function printConsolidatedMonthlyReport(
           <div style="flex: 0 0 calc(33.333% - 4.5px); width: calc(33.333% - 4.5px); max-width: calc(33.333% - 4.5px); box-sizing: border-box; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 6px 8px; text-align: right; display: flex; flex-direction: column; justify-content: space-between; page-break-inside: avoid !important;">
             <div>
               <div style="font-weight: 800; font-size: 10.5px; color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 3px; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                ${o.ownerName}
+                ${escapeHtml(o.ownerName)}
               </div>
               <div style="display: flex; flex-direction: column; gap: 2px; font-size: 9px; color: #475569;">
                 <div style="display: flex; justify-content: space-between;">
@@ -1353,7 +1354,7 @@ export async function printConsolidatedMonthlyReport(
   if (expenseOnlyRows.length > 0) {
     const expCols = [
       { header: 'م', width: '26px', align: 'center' as const, render: (_: any, i: number) => `<span style="font-size: 8.5px;">${toArabicDigits(i + 1)}</span>` },
-      { header: 'المصروف', width: '150px', align: 'right' as const, render: (r: any) => `<strong style="font-size: 9.5px; color: #000000;">${r.description}</strong>` },
+      { header: 'المصروف', width: '150px', align: 'right' as const, render: (r: any) => `<strong style="font-size: 9.5px; color: #000000;">${escapeHtml(r.description)}</strong>` },
       ...weeksList.map((w, wIdx) => ({
         header: `<div style="font-size: 8.5px; font-weight: 800;">أسبوع ${toArabicDigits(wIdx + 1)}</div>`,
         width: '75px',
@@ -1393,7 +1394,7 @@ export async function printConsolidatedMonthlyReport(
   if (meetingOnlyRows.length > 0) {
     const meetCols = [
       { header: 'م', width: '26px', align: 'center' as const, render: (_: any, i: number) => `<span style="font-size: 8.5px;">${toArabicDigits(i + 1)}</span>` },
-      { header: 'المقابلة', width: '150px', align: 'right' as const, render: (r: any) => `<strong style="font-size: 9.5px; color: #000000;">${r.description}</strong>` },
+      { header: 'المقابلة', width: '150px', align: 'right' as const, render: (r: any) => `<strong style="font-size: 9.5px; color: #000000;">${escapeHtml(r.description)}</strong>` },
       ...weeksList.map((w, wIdx) => ({
         header: `<div style="font-size: 8.5px; font-weight: 800;">أسبوع ${toArabicDigits(wIdx + 1)}</div>`,
         width: '75px',

@@ -72,6 +72,7 @@ export function deletedNotice(successText: string, outcome: WriteOutcome): strin
   return outcome === 'queued' ? QUEUED_DELETE_NOTICE : successText;
 }
 import { normalizeArabicText } from '../utils/arabic';
+import { filterBackupSettings } from './deviceData';
 import { toNumber } from '../utils/numbers';
 import { toLocalDateString } from '../utils/dates';
 import { computeWalletLedger, isCreditWalletTx, getWalletBalance } from './walletLedger';
@@ -4552,21 +4553,18 @@ export function getFullLocalBackup(filter?: BackupDateFilter): SystemBackupData 
   const counts = getLocalDataCounts();
   const now = new Date();
 
-  // Collect auxiliary local settings
-  const settings: Record<string, any> = {};
+  // Collect auxiliary local settings through the allowlist only: the custom
+  // Supabase connection, permission memory, write queue, Google tokens and
+  // auth leftovers never enter a backup file (see deviceData.ts).
+  let settings: Record<string, any> = {};
   if (typeof window !== 'undefined' && window.localStorage) {
     try {
+      const collected: Record<string, string | null> = {};
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (
-          key &&
-          key.startsWith('marsilia_') &&
-          !Object.values(STORAGE_KEYS).includes(key as any) &&
-          key !== 'marsilia_auth'
-        ) {
-          settings[key] = localStorage.getItem(key);
-        }
+        if (key) collected[key] = localStorage.getItem(key);
       }
+      settings = filterBackupSettings(collected);
     } catch {
       // ignore
     }
@@ -4969,9 +4967,14 @@ export async function restoreBackupFromJson(
       }
     }
 
+    // Settings are restored through the same allowlist as export. A backup
+    // (old, foreign, or hand-edited) cannot plant a Supabase connection,
+    // permission memory, a write queue, or any other foreign key on this
+    // device; such keys are ignored, the operational data still restores.
     if (parsed.settings && typeof parsed.settings === 'object') {
-      for (const [sKey, sVal] of Object.entries(parsed.settings)) {
-        if (typeof sVal === 'string' && typeof window !== 'undefined' && window.localStorage) {
+      const allowedSettings = filterBackupSettings(parsed.settings);
+      if (typeof window !== 'undefined' && window.localStorage) {
+        for (const [sKey, sVal] of Object.entries(allowedSettings)) {
           localStorage.setItem(sKey, sVal);
         }
       }
@@ -5131,6 +5134,18 @@ export async function clearAllLocalData(): Promise<void> {
     window.dispatchEvent(new CustomEvent('marsilia_data_changed', { detail: { action: 'clear' } }));
     window.dispatchEvent(new Event('storage'));
   }
+}
+
+/**
+ * Drops every in-memory copy of operational data. Sign-out purges storage,
+ * but without this the next person on the same tab would still be served
+ * the previous person's rows from memory.
+ */
+export function purgeLocalMemoryCaches(): void {
+  for (const key of Object.keys(memoryStore)) {
+    memoryStore[key] = [];
+  }
+  invalidateCache();
 }
 
 /**

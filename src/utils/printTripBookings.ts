@@ -1,3 +1,4 @@
+import { escapeHtml } from './html';
 import { TripBooking, ClientStatementSummary } from '../types/tripBooking';
 import { toNumber } from './numbers';
 import { formatDateDMY } from '../services/tripBookingService';
@@ -14,7 +15,7 @@ export function printTripBookingsTable(bookings: TripBooking[], title = 'جدو�
     .map((b, idx) => {
       const assignedText =
         b.assignedVehicles && b.assignedVehicles.length > 0
-          ? b.assignedVehicles.map((v) => `${v.vehicleName} (${v.driverName})`).join(' ، ')
+          ? b.assignedVehicles.map((v) => `${escapeHtml(v.vehicleName)} (${escapeHtml(v.driverName)})`).join(' ، ')
           : '-';
 
       const statusBadge =
@@ -31,18 +32,18 @@ export function printTripBookingsTable(bookings: TripBooking[], title = 'جدو�
           <td style="padding: 6px 8px; text-align: center;">${idx + 1}</td>
           <td style="padding: 6px 8px; text-align: center; white-space: nowrap;">${formatDateDMY(b.tripStartDate)}</td>
           <td style="padding: 6px 8px; text-align: center; white-space: nowrap;">${formatDateDMY(b.tripEndDate)}</td>
-          <td style="padding: 6px 8px; text-align: center;">${b.dayName || ''}</td>
-          <td style="padding: 6px 8px; font-weight: bold; text-align: right;">${b.route}</td>
-          <td style="padding: 6px 8px; text-align: right;">${b.clientName || '-'}</td>
+          <td style="padding: 6px 8px; text-align: center;">${escapeHtml(b.dayName || '')}</td>
+          <td style="padding: 6px 8px; font-weight: bold; text-align: right;">${escapeHtml(b.route)}</td>
+          <td style="padding: 6px 8px; text-align: right;">${escapeHtml(b.clientName || '-')}</td>
           <td style="padding: 6px 8px; text-align: center; font-weight: bold;">${b.vehiclesCount}</td>
           <td style="padding: 6px 8px; text-align: right; font-size: 10px;">${assignedText}</td>
           <td style="padding: 6px 8px; text-align: center;">${formatNumber(b.vehicleRate)}</td>
           <td style="padding: 6px 8px; text-align: center; font-weight: bold;">${formatNumber(b.totalAmount)}</td>
           <td style="padding: 6px 8px; text-align: center; color: #047857;">${formatNumber(b.depositAmount)}</td>
           <td style="padding: 6px 8px; text-align: center; color: #b91c1c; font-weight: bold;">${formatNumber(b.remainingAmount)}</td>
-          <td style="padding: 6px 8px; text-align: right; font-size: 10px;">${b.depositReceiver || '-'}</td>
+          <td style="padding: 6px 8px; text-align: right; font-size: 10px;">${escapeHtml(b.depositReceiver || '-')}</td>
           <td style="padding: 6px 8px; text-align: center;">${statusBadge}</td>
-          <td style="padding: 6px 8px; text-align: right; font-size: 10px;">${b.notes || '-'}</td>
+          <td style="padding: 6px 8px; text-align: right; font-size: 10px;">${escapeHtml(b.notes || '-')}</td>
         </tr>
       `;
     })
@@ -53,7 +54,7 @@ export function printTripBookingsTable(bookings: TripBooking[], title = 'جدو�
     <html lang="ar" dir="rtl">
       <head>
         <meta charset="UTF-8">
-        <title>${title}</title>
+        <title>${escapeHtml(title)}</title>
         <style>
           @page {
             size: A4 landscape;
@@ -147,10 +148,10 @@ export function printTripBookingsTable(bookings: TripBooking[], title = 'جدو�
         <div class="header">
           <div>
             <div class="company-title">شركة مارسيليا تراڤيل لخدمات النقل والسياحة</div>
-            <div class="sub-title">${title} — تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')}</div>
+            <div class="sub-title">${escapeHtml(title)} — تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')}</div>
           </div>
           <div style="text-align: left;">
-            <img src="/marsilia-logo.jpg" alt="Logo" style="height: 50px; border-radius: 50%;" onerror="this.style.display='none'">
+            <img src="/marsilia-logo.jpg" alt="Logo" style="height: 50px; border-radius: 50%;">
           </div>
         </div>
 
@@ -217,12 +218,6 @@ export function printTripBookingsTable(bookings: TripBooking[], title = 'جدو�
             <div style="display:inline-block; margin-top: 4px; width: 130px; height: 48px;">${SIGNATURE_AHMED_SVG_HTML}</div>
           </div>
         </div>
-
-        <script>
-          window.onload = function() {
-            window.print();
-          };
-        </script>
       </body>
     </html>
   `;
@@ -242,14 +237,14 @@ export function printClientStatement(stmt: ClientStatementSummary): void {
         <tr style="border-bottom: 1px solid #cbd5e1; font-size: 11px;">
           <td style="padding: 6px 8px; text-align: center;">${item.index}</td>
           <td style="padding: 6px 8px; text-align: center; white-space: nowrap;">${formatDateDMY(item.date)}</td>
-          <td style="padding: 6px 8px; text-align: center;">${item.dayName || ''}</td>
-          <td style="padding: 6px 8px; text-align: right; font-weight: bold;">${item.vehicleName} ${item.driverName ? `(${item.driverName})` : ''}</td>
-          <td style="padding: 6px 8px; text-align: right; font-weight: bold;">${item.route}</td>
+          <td style="padding: 6px 8px; text-align: center;">${escapeHtml(item.dayName || '')}</td>
+          <td style="padding: 6px 8px; text-align: right; font-weight: bold;">${escapeHtml(item.vehicleName)} ${item.driverName ? `(${escapeHtml(item.driverName)})` : ''}</td>
+          <td style="padding: 6px 8px; text-align: right; font-weight: bold;">${escapeHtml(item.route)}</td>
           <td style="padding: 6px 8px; text-align: center; font-weight: bold;">${formatNumber(item.operationAmount)} ج.م</td>
           <td style="padding: 6px 8px; text-align: center; color: #475569;">${formatNumber(item.driverAdvance)} ج.م</td>
           <td style="padding: 6px 8px; text-align: center; font-weight: bold; color: #0f172a;">${formatNumber(item.remainingOperation)} ج.م</td>
           <td style="padding: 6px 8px; text-align: center;">${statusBadge}</td>
-          <td style="padding: 6px 8px; text-align: right; font-size: 10px;">${item.notes || '-'}</td>
+          <td style="padding: 6px 8px; text-align: right; font-size: 10px;">${escapeHtml(item.notes || '-')}</td>
         </tr>
       `;
     })
@@ -260,7 +255,7 @@ export function printClientStatement(stmt: ClientStatementSummary): void {
     <html lang="ar" dir="rtl">
       <head>
         <meta charset="UTF-8">
-        <title>كشف حساب رحلات - ${stmt.clientName}</title>
+        <title>كشف حساب رحلات - ${escapeHtml(stmt.clientName)}</title>
         <style>
           @page {
             size: A4 portrait;
@@ -376,12 +371,12 @@ export function printClientStatement(stmt: ClientStatementSummary): void {
             <div class="sub-title">كشف حساب رحلات وسيط / عميل — التاريخ: ${new Date().toLocaleDateString('ar-EG')}</div>
           </div>
           <div style="text-align: left;">
-            <img src="/marsilia-logo.jpg" alt="Logo" style="height: 55px; border-radius: 50%;" onerror="this.style.display='none'">
+            <img src="/marsilia-logo.jpg" alt="Logo" style="height: 55px; border-radius: 50%;">
           </div>
         </div>
 
         <div class="client-box">
-          <div class="client-name">كشف حساب: ${stmt.clientName}</div>
+          <div class="client-name">كشف حساب: ${escapeHtml(stmt.clientName)}</div>
           <div>عدد الرحلات: ${stmt.totalTripsCount} رحلة</div>
         </div>
 
@@ -446,12 +441,6 @@ export function printClientStatement(stmt: ClientStatementSummary): void {
             <div style="display:inline-block; margin-top: 6px; width: 130px; height: 48px;">${SIGNATURE_AHMED_SVG_HTML}</div>
           </div>
         </div>
-
-        <script>
-          window.onload = function() {
-            window.print();
-          };
-        </script>
       </body>
     </html>
   `;
@@ -467,7 +456,7 @@ export function printFleetSchedule(
   const tableHeaderThs = vehicles
     .map(
       (v) =>
-        `<th style="padding: 6px; font-size: 10px; white-space: nowrap; border: 1px solid #0b2e4c; background: #0f3d64; color: #fff;">${v.name}${v.driverName ? `<br/><span style="font-size:9px;color:#cbd5e1;">${v.driverName}</span>` : ''}</th>`
+        `<th style="padding: 6px; font-size: 10px; white-space: nowrap; border: 1px solid #0b2e4c; background: #0f3d64; color: #fff;">${escapeHtml(v.name)}${v.driverName ? `<br/><span style="font-size:9px;color:#cbd5e1;">${escapeHtml(v.driverName)}</span>` : ''}</th>`
     )
     .join('');
 
@@ -482,7 +471,7 @@ export function printFleetSchedule(
         .map((v) => {
           const status = matrix[dateStr]?.[v.name];
           if (status && status.isBooked) {
-            return `<td style="padding: 5px; text-align: center; font-size: 10px; font-weight: bold; background: #fee2e2; color: #991b1b; border: 1px solid #cbd5e1;">${status.route || 'محجوزة'}</td>`;
+            return `<td style="padding: 5px; text-align: center; font-size: 10px; font-weight: bold; background: #fee2e2; color: #991b1b; border: 1px solid #cbd5e1;">${escapeHtml(status.route || 'محجوزة')}</td>`;
           }
           return `<td style="padding: 5px; text-align: center; font-size: 10px; color: #64748B; background: #f0fdf4; border: 1px solid #cbd5e1;">فاضية</td>`;
         })
@@ -552,7 +541,7 @@ export function printFleetSchedule(
             <div style="font-size: 12px; color: #475569;">الفترة من ${formatDateDMY(dates[0])} إلى ${formatDateDMY(dates[dates.length - 1])}</div>
           </div>
           <div style="text-align: left;">
-            <img src="/marsilia-logo.jpg" alt="Logo" style="height: 40px; border-radius: 50%;" onerror="this.style.display='none'">
+            <img src="/marsilia-logo.jpg" alt="Logo" style="height: 40px; border-radius: 50%;">
           </div>
         </div>
 
@@ -568,12 +557,6 @@ export function printFleetSchedule(
             ${rowsHtml}
           </tbody>
         </table>
-
-        <script>
-          window.onload = function() {
-            window.print();
-          };
-        </script>
       </body>
     </html>
   `;
@@ -582,10 +565,44 @@ export function printFleetSchedule(
 }
 
 function openPrintWindow(htmlContent: string) {
-  const printWindow = window.open('', '_blank');
-  if (printWindow) {
-    printWindow.document.open();
-    printWindow.document.write(htmlContent);
-    printWindow.document.close();
+  // Same sandboxed print frame as the rest of the app: scripts never run
+  // inside it, whatever the booking data contained.
+  const iframe = document.createElement('iframe');
+  iframe.setAttribute('sandbox', 'allow-same-origin allow-modals');
+  iframe.style.position = 'fixed';
+  iframe.style.left = '-9999px';
+  iframe.style.top = '-9999px';
+  iframe.style.width = '1120px';
+  iframe.style.height = '820px';
+  iframe.style.border = 'none';
+  iframe.style.zIndex = '-99999';
+  document.body.appendChild(iframe);
+
+  const doc = iframe.contentDocument || iframe.contentWindow?.document;
+  if (!doc) {
+    iframe.remove();
+    return;
   }
+  doc.open();
+  doc.write(htmlContent);
+  doc.close();
+
+  const cleanup = () => {
+    try {
+      iframe.remove();
+    } catch {
+      /* already gone */
+    }
+  };
+  iframe.contentWindow?.addEventListener('afterprint', () => setTimeout(cleanup, 1500));
+  setTimeout(cleanup, 180000);
+  setTimeout(() => {
+    try {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+    } catch (err) {
+      console.error('Print execution error:', err);
+      cleanup();
+    }
+  }, 400);
 }

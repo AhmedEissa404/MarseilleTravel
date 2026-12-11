@@ -9,6 +9,7 @@ import {
   isActualOperation,
 } from './arabic';
 import { SIGNATURE_AHMED_SVG_HTML } from '../components/icons/SignatureAhmed';
+import { escapeHtml, sanitizeHtmlFragment } from './html';
 
 /**
  * ============================================================================
@@ -139,30 +140,30 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
                 <div class="summary-card ${c.highlight ? 'summary-card-highlight' : ''}">
                   <div class="summary-split-container">
                     <div class="summary-split-col">
-                      <div class="summary-label">${c.split.label1}</div>
-                      <div class="summary-value">${c.split.value1}</div>
+                      <div class="summary-label">${escapeHtml(c.split.label1)}</div>
+                      <div class="summary-value">${escapeHtml(c.split.value1)}</div>
                     </div>
                     <div class="summary-split-line"></div>
                     <div class="summary-split-col">
-                      <div class="summary-label">${c.split.label2}</div>
-                      <div class="summary-value">${c.split.value2}</div>
+                      <div class="summary-label">${escapeHtml(c.split.label2)}</div>
+                      <div class="summary-value">${escapeHtml(c.split.value2)}</div>
                     </div>
                   </div>
-                  ${c.subValue ? `<div class="summary-subvalue">${c.subValue}</div>` : ''}
+                  ${c.subValue ? `<div class="summary-subvalue">${escapeHtml(c.subValue)}</div>` : ''}
                 </div>
               `;
             } else if (c.breakdown && c.breakdown.length > 0) {
               cardHtml = `
                 <div class="summary-card ${c.highlight ? 'summary-card-highlight' : ''}">
-                  <div class="summary-label">${c.label}</div>
-                  <div class="summary-value">${c.value}</div>
+                  <div class="summary-label">${escapeHtml(c.label)}</div>
+                  <div class="summary-value">${escapeHtml(c.value)}</div>
                   <div class="summary-breakdown">
                     ${c.breakdown
                       .map(
                         (b) => `
                       <div class="summary-breakdown-row">
-                        <span class="breakdown-label">${b.label}:</span>
-                        <span class="breakdown-value">${b.value}</span>
+                        <span class="breakdown-label">${escapeHtml(b.label)}:</span>
+                        <span class="breakdown-value">${escapeHtml(b.value)}</span>
                       </div>
                     `
                       )
@@ -178,17 +179,17 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
               cardHtml = `
                 <div class="summary-card ${c.highlight ? 'summary-card-highlight' : ''} ${isCentered ? 'summary-card-centered' : ''}">
                   <div class="summary-card-centered-body">
-                    <div class="summary-label">${c.label}</div>
-                    <div class="summary-value ${isNegative ? 'summary-value-negative' : ''}" ${isNegative ? 'style="color: #dc2626 !important; font-weight: 900;"' : ''}>${c.value}</div>
-                    ${c.subTitle ? `<div class="summary-subtext">${c.subTitle}</div>` : ''}
+                    <div class="summary-label">${escapeHtml(c.label)}</div>
+                    <div class="summary-value ${isNegative ? 'summary-value-negative' : ''}" ${isNegative ? 'style="color: #dc2626 !important; font-weight: 900;"' : ''}>${escapeHtml(c.value)}</div>
+                    ${c.subTitle ? `<div class="summary-subtext">${escapeHtml(c.subTitle)}</div>` : ''}
                   </div>
-                  ${c.subValue ? `<div class="summary-subvalue">${c.subValue}</div>` : ''}
+                  ${c.subValue ? `<div class="summary-subvalue">${escapeHtml(c.subValue)}</div>` : ''}
                 </div>
               `;
             }
 
             const opHtml = c.operatorAfter
-              ? `<div class="summary-operator-badge">${c.operatorAfter}</div>`
+              ? `<div class="summary-operator-badge">${escapeHtml(c.operatorAfter)}</div>`
               : '';
 
             return `${cardHtml}${opHtml}`;
@@ -210,14 +211,14 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
               const splitVal = splitParts[1]?.trim() || '';
               splitBadgeHtml = `
                 <div class="summary-banner-split-badge">
-                  <span class="badge-label">${splitLabel} =</span>
-                  <span class="badge-val">${splitVal}</span>
+                  <span class="badge-label">${escapeHtml(splitLabel)} =</span>
+                  <span class="badge-val">${escapeHtml(splitVal)}</span>
                 </div>
               `;
             } else {
               splitBadgeHtml = `
                 <div class="summary-banner-split-badge">
-                  <span class="badge-val">${c.subValue}</span>
+                  <span class="badge-val">${escapeHtml(c.subValue)}</span>
                 </div>
               `;
             }
@@ -225,16 +226,16 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
 
           let netBadgeHtml = '';
           if (c.netValueBadge) {
-            netBadgeHtml = `<span class="summary-banner-net-badge">${c.netValueBadge}</span>`;
+            netBadgeHtml = `<span class="summary-banner-net-badge">${escapeHtml(c.netValueBadge)}</span>`;
           } else if (c.subTitle && (c.subTitle.includes('الداخل:') || c.subTitle.includes('الداخل :'))) {
-            netBadgeHtml = `<span class="summary-banner-net-badge">${c.subTitle}</span>`;
+            netBadgeHtml = `<span class="summary-banner-net-badge">${escapeHtml(c.subTitle)}</span>`;
           }
 
           let explanationHtml = '';
           if (c.explanationText) {
-            explanationHtml = `<div class="summary-banner-explanation">${c.explanationText}</div>`;
+            explanationHtml = `<div class="summary-banner-explanation">${escapeHtml(c.explanationText)}</div>`;
           } else if (c.subTitle && !c.subTitle.includes('الداخل:')) {
-            explanationHtml = `<div class="summary-banner-explanation">${c.subTitle}</div>`;
+            explanationHtml = `<div class="summary-banner-explanation">${escapeHtml(c.subTitle)}</div>`;
           }
 
           const isNegative =
@@ -247,14 +248,14 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
                 <span class="summary-banner-operator">=</span>
                 <div class="summary-banner-text-group">
                   <div class="summary-banner-title-row">
-                    <span class="summary-banner-label">${c.label}</span>
+                    <span class="summary-banner-label">${escapeHtml(c.label)}</span>
                     ${netBadgeHtml}
                   </div>
                   ${explanationHtml}
                 </div>
               </div>
               <div class="summary-banner-values">
-                <div class="summary-banner-main-value ${isNegative ? 'summary-value-negative' : ''}" ${isNegative ? 'style="color: #dc2626 !important; font-weight: 900;"' : ''}>${c.value}</div>
+                <div class="summary-banner-main-value ${isNegative ? 'summary-value-negative' : ''}" ${isNegative ? 'style="color: #dc2626 !important; font-weight: 900;"' : ''}>${escapeHtml(c.value)}</div>
                 ${splitBadgeHtml}
               </div>
             </div>
@@ -270,15 +271,15 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
   function renderTablesHtml(tbls: TableConfig[]): string {
     let html = '';
     tbls.forEach((tbl) => {
-      const tableTitle = tbl.title ? `<div class="table-section-title">${tbl.title}</div>` : '';
+      const tableTitle = tbl.title ? `<div class="table-section-title">${escapeHtml(tbl.title)}</div>` : '';
       const thead = `
         <thead>
           <tr>
             ${tbl.columns
           .map(
             (col) => `
-              <th style="${col.width ? `width: ${col.width};` : ''} text-align: ${col.align || 'right'};">
-                ${col.header}
+              <th style="${col.width && /^[0-9.]+(px|%|mm|cm|em|rem)$/.test(col.width) ? `width: ${col.width};` : ''} text-align: ${['right','center','left'].includes(col.align || '') ? col.align : 'right'};">
+                ${sanitizeHtmlFragment(col.header)}
               </th>
             `
           )
@@ -312,8 +313,8 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
             ${tbl.footerCells
           .map(
             (cell) => `
-              <td ${cell.colSpan ? `colspan="${cell.colSpan}"` : ''} style="text-align: ${cell.align || 'right'}; font-weight: 900; padding: 6px 6px; border: 1px solid #94a3b8; font-size: 10.5px; color: #000000;">
-                ${cell.content}
+              <td ${cell.colSpan ? `colspan="${Number(cell.colSpan) || 1}"` : ''} style="text-align: ${['right','center','left'].includes(cell.align || '') ? cell.align : 'right'}; font-weight: 900; padding: 6px 6px; border: 1px solid #94a3b8; font-size: 10.5px; color: #000000;">
+                ${escapeHtml(cell.content)}
               </td>
             `
           )
@@ -327,7 +328,7 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
           <tbody>
             <tr>
               <td colspan="${tbl.columns.length}" style="text-align: center; padding: 18px; color: #64748b;">
-                ${tbl.emptyMessage || 'لا توجد بيانات مسجلة في هذه الفترة'}
+                ${escapeHtml(tbl.emptyMessage || 'لا توجد بيانات مسجلة في هذه الفترة')}
               </td>
             </tr>
             ${footerRowHtml}
@@ -343,15 +344,19 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
                 .map((col) => {
                   let cellContent = '';
                   if (col.render) {
-                    cellContent = col.render(row, rIdx);
+                    // Render callbacks mostly return plain text (names,
+                    // notes) and occasionally a formatting span. The
+                    // allowlist sanitizer keeps the span and neutralizes
+                    // any markup that came from the data itself.
+                    cellContent = sanitizeHtmlFragment(col.render(row, rIdx));
                   } else if (col.key && row[col.key] !== undefined) {
-                    cellContent = String(row[col.key]);
+                    cellContent = escapeHtml(row[col.key]);
                   }
                   if (isMaintRow && typeof cellContent === 'string' && cellContent.includes('صيانة')) {
                     cellContent = `<span class="maint-text-red">${cellContent}</span>`;
                   }
                   return `
-                      <td style="text-align: ${col.align || 'right'};">
+                      <td style="text-align: ${['right','center','left'].includes(col.align || '') ? col.align : 'right'};">
                         ${cellContent}
                       </td>
                     `;
@@ -372,7 +377,7 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
             ${thead}
             ${tbody}
           </table>
-          ${tbl.afterTableHtml ? `<div class="after-table-content">${tbl.afterTableHtml}</div>` : ''}
+          ${tbl.afterTableHtml ? `<div class="after-table-content">${sanitizeHtmlFragment(tbl.afterTableHtml)}</div>` : ''}
         </div>
       `;
     });
@@ -392,8 +397,8 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
         .map(
           (m) => `
           <div class="meta-bar-item">
-            <span class="meta-bar-label">${m.label}:</span>
-            <span class="meta-bar-value">${m.value}</span>
+            <span class="meta-bar-label">${escapeHtml(m.label)}:</span>
+            <span class="meta-bar-value">${escapeHtml(m.value)}</span>
           </div>
         `
         )
@@ -401,7 +406,7 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
 
       additionalSectionsHtml += `
         <div class="additional-vehicle-section" style="page-break-before: always; margin-top: 18px; padding-top: 10px;">
-          ${sec.title ? `<div class="statement-title" style="margin-bottom: 8px; font-size: 13px;">${sec.title}</div>` : ''}
+          ${sec.title ? `<div class="statement-title" style="margin-bottom: 8px; font-size: 13px;">${escapeHtml(sec.title)}</div>` : ''}
           ${secMeta ? `<div class="meta-bar" style="margin-bottom: 10px;">${secMeta}</div>` : ''}
           ${secPosition === 'top' ? secSummaryHtml : ''}
           ${secTablesHtml}
@@ -415,16 +420,16 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <title>${title} - مارسيليا تراڤيل</title>
+  <title>${escapeHtml(title)} - مارسيليا تراڤيل</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;700&family=Almarai:wght@400;700;800&family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
   <style>
     @page {
-      size: A4 ${pageOrientation};
+      size: A4 ${pageOrientation === 'landscape' ? 'landscape' : 'portrait'};
       margin: 7mm 10mm 12mm 10mm;
     }
-    ${customCss}
+    ${customCss.replace(/<\/(style|script)/gi, '').replace(/expression\s*\(/gi, '').replace(/javascript:/gi, '')}
     
     * {
       box-sizing: border-box;
@@ -1002,15 +1007,15 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
       </div>
     </div>
     <div class="company-title"> مارسيليا تراڤيل - Marseille Travel  </div>
-    <div class="statement-title">${title}</div>
-    ${subtitle ? `<div class="statement-subtitle">${subtitle}</div>` : ''}
+    <div class="statement-title">${escapeHtml(title)}</div>
+    ${subtitle ? `<div class="statement-subtitle">${escapeHtml(subtitle)}</div>` : ''}
 
     ${hideMetaBar ? '' : `
     <div class="meta-bar">
       ${period ? `
         <div class="meta-bar-item">
           <span class="meta-bar-label">الميعاد:</span>
-          <span class="meta-bar-value">${period}</span>
+          <span class="meta-bar-value">${escapeHtml(period)}</span>
         </div>
       ` : ''}
       <div class="meta-bar-item">
@@ -1021,8 +1026,8 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
       .map(
         (m) => `
         <div class="meta-bar-item">
-          <span class="meta-bar-label">${m.label}:</span>
-          <span class="meta-bar-value">${m.value}</span>
+          <span class="meta-bar-label">${escapeHtml(m.label)}:</span>
+          <span class="meta-bar-value">${escapeHtml(m.value)}</span>
         </div>
       `
       )
@@ -1038,20 +1043,20 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
   ${tablesHtml}
 
   <!-- CUSTOM CONTENT -->
-  ${customContent}
+  ${sanitizeHtmlFragment(customContent)}
 
   <!-- BOTTOM SUMMARY CARDS (IF POSITION IS BOTTOM) -->
   ${summaryPosition === 'bottom' ? summaryHtml : ''}
 
   <!-- CUSTOM BOTTOM HTML -->
-  ${customBottomHtml}
+  ${sanitizeHtmlFragment(customBottomHtml)}
 
   <!-- ADDITIONAL VEHICLE SECTIONS -->
   ${additionalSectionsHtml}
 
   ${notes ? `
     <div style="margin-top: 10px; padding: 6px 10px; background-color: #f8fafc; border-right: 3px solid #94a3b8; font-size: 10px; color: #475569;">
-      <strong>ملاحظات: </strong> ${notes}
+      <strong>ملاحظات: </strong> ${escapeHtml(notes)}
     </div>
   ` : ''}
 
@@ -1090,6 +1095,8 @@ export async function printHtmlViaIframe(html: string): Promise<void> {
     }
 
     const iframe = document.createElement('iframe');
+    // Scripts never run inside the print frame, whatever the data contained.
+    iframe.setAttribute('sandbox', 'allow-same-origin allow-modals');
     iframe.id = 'marsilia-print-iframe';
     iframe.style.position = 'fixed';
     iframe.style.left = '-9999px';
@@ -1251,7 +1258,7 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
   const todayArabic = formatDateArabic(getTodayString(), true);
   const title = opts.isAll
     ? 'الملخص النهائي لجميع سيارات الشركة'
-    : `الملخص النهائي: ${opts.vehicleName || ''} ${opts.plateNumber ? `(${opts.plateNumber})` : ''}`;
+    : `الملخص النهائي: ${escapeHtml(opts.vehicleName || '')} ${opts.plateNumber ? `(${escapeHtml(opts.plateNumber)})` : ''}`;
 
   const operationsHtml = opts.operations.length === 0
     ? `<tr><td colspan="${opts.isAll ? 10 : 9}" style="padding: 16px; text-align: center; color: #000000; font-weight: 700;">لا توجد تشغيلات مسجلة في هذه الفترة</td></tr>`
@@ -1265,9 +1272,9 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
               <span style="font-weight: 800; color: #000000;">${dayName}</span>
               <span style="font-size: 9.5px; font-weight: 600; color: #475569; margin-right: 4px; font-family: monospace;">${dateStr}</span>
             </td>
-            ${opts.isAll ? `<td style="text-align: right; font-weight: 800; color: #000000;">${op.vehicleName || '—'}</td>` : ''}
-            <td style="text-align: right; font-weight: 800; color: #000000;">${op.driverName || '—'}</td>
-            <td style="text-align: right; font-weight: 700; color: #000000;">${op.description || 'الجامعة'}</td>
+            ${opts.isAll ? `<td style="text-align: right; font-weight: 800; color: #000000;">${escapeHtml(op.vehicleName || '—')}</td>` : ''}
+            <td style="text-align: right; font-weight: 800; color: #000000;">${escapeHtml(op.driverName || '—')}</td>
+            <td style="text-align: right; font-weight: 700; color: #000000;">${escapeHtml(op.description || 'الجامعة')}</td>
             <td style="text-align: left; font-weight: 800; font-family: monospace; color: #000000;">${formatCurrency(op.revenue)}</td>
             <td style="text-align: left; font-family: monospace; font-weight: 800; color: #000000;">${op.toll > 0 ? formatCurrency(op.toll) : '—'}</td>
             <td style="text-align: left; font-family: monospace; font-weight: 800; color: #000000;">${op.driverPay > 0 ? formatCurrency(op.driverPay) : '—'}</td>
@@ -1298,7 +1305,7 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
             <tr>
               <td style="text-align: center; font-weight: 800; color: #000000;">${idx + 1}</td>
               <td style="text-align: center; font-family: monospace; font-weight: 800; color: #000000;">${formatDateArabic(m.date, true)}</td>
-              <td style="text-align: right; font-weight: 700; color: #000000;">${m.description || '—'}</td>
+              <td style="text-align: right; font-weight: 700; color: #000000;">${escapeHtml(m.description || '—')}</td>
               <td style="text-align: left; font-family: monospace; font-weight: 800; color: #000000;">${formatCurrency(m.amount)}</td>
             </tr>
           `).join('')}
@@ -1336,8 +1343,8 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
           ${opts.fleetBreakdown.map((r, idx) => `
             <tr>
               <td style="text-align: center; font-weight: 800; color: #000000;">${idx + 1}</td>
-              <td style="text-align: right; font-weight: 800; color: #000000;">${r.vehicle.name}</td>
-              <td style="text-align: center; font-family: monospace; font-weight: 700; color: #000000;">${r.vehicle.plate_number || '—'}</td>
+              <td style="text-align: right; font-weight: 800; color: #000000;">${escapeHtml(r.vehicle.name)}</td>
+              <td style="text-align: center; font-family: monospace; font-weight: 700; color: #000000;">${escapeHtml(r.vehicle.plate_number || '—')}</td>
               <td style="text-align: center; font-weight: 800; color: #000000;">${r.opsCount}</td>
               <td style="text-align: left; font-family: monospace; font-weight: 800; color: #000000;">${formatCurrency(r.revenue)}</td>
               <td style="text-align: left; font-family: monospace; font-weight: 700; color: #000000;">${formatCurrency(r.driverPay)}</td>
@@ -1367,7 +1374,7 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
   const settlementBoxHtml = `
     <div class="report-box" style="margin-top: 14px; page-break-inside: avoid;">
       <div class="report-box-header">
-        <span style="font-weight: 800;">صافي الحساب ${opts.isAll ? 'لجميع السيارات' : `(${opts.vehicleName || ''})`}</span>
+        <span style="font-weight: 800;">صافي الحساب ${opts.isAll ? 'لجميع السيارات' : `(${escapeHtml(opts.vehicleName || '')})`}</span>
       </div>
       <div style="padding: 12px 16px;">
         <div class="settle-line">
@@ -1415,7 +1422,7 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <title>${title} - مارسيليا تراڤيل</title>
+  <title>${escapeHtml(title)} - مارسيليا تراڤيل</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
@@ -1809,12 +1816,12 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
       </div>
     </div>
     <div class="company-title">مارسيليا تراڤيل - Marseille Travel</div>
-    <div class="statement-title">${title}</div>
+    <div class="statement-title">${escapeHtml(title)}</div>
 
     <div class="meta-bar">
       <div class="meta-bar-item">
         <span class="meta-bar-label">الفترة:</span>
-        <span class="meta-bar-value">${opts.periodLabel}</span>
+        <span class="meta-bar-value">${escapeHtml(opts.periodLabel)}</span>
       </div>
       <div class="meta-bar-item">
         <span class="meta-bar-label">تاريخ الطباعة:</span>
@@ -1885,7 +1892,7 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
   ${!opts.isAll ? `
   <div class="report-box">
     <div class="report-box-header">
-      <span>${opts.vehicleName || 'تشغيلات السيارة'} (${opts.operations.length} رحلة)</span>
+      <span>${escapeHtml(opts.vehicleName || 'تشغيلات السيارة')} (${opts.operations.length} رحلة)</span>
     </div>
     <table class="report-table">
       <thead>
