@@ -110,8 +110,8 @@ export async function googleSignIn(): Promise<{ user: GoogleDriveUser; accessTok
         scope: DRIVE_SCOPES,
         callback: async (response: any) => {
           if (response.error) {
-            console.error('Google OAuth Token error:', response);
-            return reject(new Error(response.error_description || response.error || 'فشل الحصول على تصريح Google'));
+            console.error('Google OAuth token error:', response.error || 'unknown');
+            return reject(new Error('فشل الحصول على تصريح Google، حاول مرة أخرى.'));
           }
 
           const accessToken = response.access_token;
