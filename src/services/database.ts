@@ -22,7 +22,6 @@ import {
   Operation,
   DriverExpense,
   MaintenanceRecord,
-  Invoice,
   WalletTransaction,
   DriverPayment,
   WeeklySettlementRecord,
@@ -85,7 +84,6 @@ export const STORAGE_KEYS = {
   OPERATIONS: 'marsilia_operations',
   DRIVER_EXPENSES: 'marsilia_driver_expenses',
   MAINTENANCE: 'marsilia_maintenance',
-  INVOICES: 'marsilia_invoices',
   WALLET_TRANSACTIONS: 'marsilia_wallet_transactions',
   DRIVER_PAYMENTS: 'marsilia_driver_payments',
   WEEKLY_SETTLEMENTS: 'marsilia_weekly_settlements',
@@ -531,17 +529,6 @@ export async function applyIdRemappings(
     });
     if (maintsChanged) setLocal(STORAGE_KEYS.MAINTENANCE, maints, false);
 
-    // 7. Remap in invoices
-    const invs = getLocal<Invoice>(STORAGE_KEYS.INVOICES, []);
-    let invsChanged = false;
-    invs.forEach((inv) => {
-      if (inv.vehicle_id && vehicleRemap[inv.vehicle_id]) {
-        inv.vehicle_id = vehicleRemap[inv.vehicle_id];
-        invsChanged = true;
-      }
-    });
-    if (invsChanged) setLocal(STORAGE_KEYS.INVOICES, invs, false);
-
     // 8. Remap in wallet_transactions
     const wts = getLocal<WalletTransaction>(STORAGE_KEYS.WALLET_TRANSACTIONS, []);
     let wtsChanged = false;
@@ -628,7 +615,6 @@ export async function applyIdRemappings(
             client.from('operations').update({ vehicle_id: newId }).eq('vehicle_id', oldId),
             client.from('drivers').update({ default_vehicle_id: newId }).eq('default_vehicle_id', oldId),
             client.from('maintenance').update({ vehicle_id: newId }).eq('vehicle_id', oldId),
-            client.from('invoices').update({ vehicle_id: newId }).eq('vehicle_id', oldId),
             client.from('driver_expenses').update({ vehicle_id: newId }).eq('vehicle_id', oldId),
             client.from('hotel_vehicle_expenses').update({ vehicle_id: newId }).eq('vehicle_id', oldId),
             client.from('fuel_station_oil_entries').update({ vehicle_id: newId }).eq('vehicle_id', oldId),
@@ -961,13 +947,6 @@ export function purgeDummyData() {
         const filtered = maint.filter((m) => !m.id.startsWith('maint_'));
         localStorage.setItem(STORAGE_KEYS.MAINTENANCE, JSON.stringify(filtered));
         memoryStore[STORAGE_KEYS.MAINTENANCE] = filtered;
-      }
-
-      const invs = getLocalRaw<Invoice>(STORAGE_KEYS.INVOICES);
-      if (invs && invs.some((i) => i.id.startsWith('inv_'))) {
-        const filtered = invs.filter((i) => !i.id.startsWith('inv_'));
-        localStorage.setItem(STORAGE_KEYS.INVOICES, JSON.stringify(filtered));
-        memoryStore[STORAGE_KEYS.INVOICES] = filtered;
       }
 
       const wallet = getLocalRaw<WalletTransaction>(STORAGE_KEYS.WALLET_TRANSACTIONS);
@@ -2136,188 +2115,6 @@ export async function deleteMaintenanceRecord(id: string): Promise<boolean> {
     }
   }
 
-  return true;
-}
-
-/* =========================================================================
-   INVOICES
-   ========================================================================= */
-export async function getInvoices(filters?: {
-  status?: string;
-  vehicle_id?: string;
-}): Promise<Invoice[]> {
-  let list: Invoice[] = [];
-
-  const client = getActiveClient();
-  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
-    try {
-      let query = client.from('invoices').select('*').order('date', { ascending: false });
-      if (filters?.status) query = query.eq('status', filters.status);
-      if (filters?.vehicle_id) query = query.eq('vehicle_id', filters.vehicle_id);
-
-      const { data, error } = await runPagedQuery(query);
-      if (!error && Array.isArray(data)) {
-        if (!filters?.status && !filters?.vehicle_id) {
-          list = mergeRemoteAndLocal<Invoice>(data, STORAGE_KEYS.INVOICES, 'invoices');
-        } else {
-          list = data;
-        }
-      } else {
-        if (isNetworkOrFetchError(error)) {
-          markSupabaseOffline();
-          console.warn('[Supabase] Offline/unreachable during getInvoices. Using local storage.');
-        } else if (isTableMissingError(error)) {
-          markTableMissing('invoices');
-          console.warn('[Supabase] Table "invoices" not found. Using local storage.');
-        } else if (error) {
-          console.warn('Notice fetching invoices from Supabase:', error.message || error);
-        }
-        list = getLocal<Invoice>(STORAGE_KEYS.INVOICES, []);
-      }
-    } catch (err) {
-      if (isNetworkOrFetchError(err)) markSupabaseOffline();
-      console.warn('Offline fallback for invoices:', err);
-      list = getLocal<Invoice>(STORAGE_KEYS.INVOICES, []);
-    }
-  } else {
-    list = getLocal<Invoice>(STORAGE_KEYS.INVOICES, []);
-  }
-
-  return list.filter((inv) => {
-    if (filters?.status && inv.status !== filters.status) return false;
-    if (filters?.vehicle_id && inv.vehicle_id !== filters.vehicle_id) return false;
-    return true;
-  }).sort((a, b) => b.date.localeCompare(a.date));
-}
-
-export async function createInvoice(
-  item: Omit<Invoice, 'id' | 'created_at'>
-): Promise<Invoice> {
-  const total = Number(item.total_amount ?? item.amount) || 0;
-  const newItem: Invoice = {
-    ...item,
-    amount: total,
-    total_amount: total,
-    paid_amount: Number(item.paid_amount) || 0,
-    remaining_amount: Number(item.remaining_amount ?? (total - (Number(item.paid_amount) || 0))),
-    status: item.status || 'غير مدفوعة',
-    id: generateId(),
-    created_at: new Date().toISOString(),
-  };
-
-  const client = getActiveClient();
-  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
-    try {
-      const { data, error } = await safeSupabaseInsert<Invoice>('invoices', newItem);
-      if (!error && data) {
-        const list = getLocal<Invoice>(STORAGE_KEYS.INVOICES);
-        list.unshift(data);
-        setLocal(STORAGE_KEYS.INVOICES, list, true);
-        return data;
-      }
-      if (error) {
-        console.warn('Supabase notice inserting invoice:', error);
-      }
-    } catch (err) {
-      if (isNetworkOrFetchError(err)) markSupabaseOffline();
-    }
-  }
-
-  const list = getLocal<Invoice>(STORAGE_KEYS.INVOICES);
-  list.unshift(newItem);
-  setLocal(STORAGE_KEYS.INVOICES, list, true);
-  return newItem;
-}
-
-export async function markInvoicePaid(id: string): Promise<Invoice | null> {
-  const updates = {
-    status: 'مدفوعة' as const,
-    paid_at: new Date().toISOString(),
-  };
-
-  const client = getActiveClient();
-  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
-    try {
-      const { data, error } = await safeSupabaseUpdate<Invoice>('invoices', id, updates);
-      if (!error && data) {
-        const list = getLocal<Invoice>(STORAGE_KEYS.INVOICES);
-        const idx = list.findIndex((i) => i.id === id);
-        if (idx !== -1) {
-          list[idx] = data;
-          setLocal(STORAGE_KEYS.INVOICES, list, true);
-        }
-        return data;
-      }
-      if (error) {
-        console.warn('Supabase notice marking invoice paid:', error);
-      }
-    } catch (err) {
-      if (isNetworkOrFetchError(err)) markSupabaseOffline();
-    }
-  }
-
-  const list = getLocal<Invoice>(STORAGE_KEYS.INVOICES);
-  const index = list.findIndex((i) => i.id === id);
-  if (index !== -1) {
-    list[index] = { ...list[index], ...updates };
-    setLocal(STORAGE_KEYS.INVOICES, list, true);
-    return list[index];
-  }
-  return null;
-}
-
-export async function updateInvoice(
-  id: string,
-  updates: Partial<Invoice>
-): Promise<Invoice | null> {
-  if (updates.amount !== undefined) {
-    updates.amount = Number(updates.amount) || 0;
-  }
-
-  const client = getActiveClient();
-  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
-    try {
-      const { data, error } = await safeSupabaseUpdate<Invoice>('invoices', id, updates);
-      if (!error && data) {
-        const list = getLocal<Invoice>(STORAGE_KEYS.INVOICES);
-        const idx = list.findIndex((i) => i.id === id);
-        if (idx !== -1) {
-          list[idx] = data;
-          setLocal(STORAGE_KEYS.INVOICES, list, true);
-        }
-        return data;
-      }
-      if (error) {
-        console.warn('Supabase notice updating invoice:', error);
-      }
-    } catch (err) {
-      if (isNetworkOrFetchError(err)) markSupabaseOffline();
-    }
-  }
-
-  const list = getLocal<Invoice>(STORAGE_KEYS.INVOICES);
-  const index = list.findIndex((i) => i.id === id);
-  if (index !== -1) {
-    list[index] = { ...list[index], ...updates };
-    setLocal(STORAGE_KEYS.INVOICES, list, true);
-    return list[index];
-  }
-  return null;
-}
-
-export async function deleteInvoice(id: string): Promise<boolean> {
-  const client = getActiveClient();
-  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
-    try {
-      await safeSupabaseDelete('invoices', id);
-    } catch (err) {
-      if (isNetworkOrFetchError(err)) markSupabaseOffline();
-    }
-  }
-
-  const list = getLocal<Invoice>(STORAGE_KEYS.INVOICES);
-  const filtered = list.filter((i) => i.id !== id);
-  setLocal(STORAGE_KEYS.INVOICES, filtered, true);
   return true;
 }
 
@@ -4463,7 +4260,6 @@ export interface SystemBackupData {
     operations: number;
     driverExpenses: number;
     maintenance: number;
-    invoices: number;
     walletTransactions: number;
     driverPayments: number;
     hotelWork: number;
@@ -4479,7 +4275,6 @@ export interface SystemBackupData {
     operations: Operation[];
     driverExpenses: DriverExpense[];
     maintenance: MaintenanceRecord[];
-    invoices: Invoice[];
     walletTransactions: WalletTransaction[];
     driverPayments: DriverPayment[];
     hotelWork: HotelWorkRecord[];
@@ -4498,7 +4293,6 @@ export function getLocalDataCounts(): {
   operations: number;
   driverExpenses: number;
   maintenance: number;
-  invoices: number;
   walletTransactions: number;
   driverPayments: number;
   hotelWork: number;
@@ -4515,7 +4309,6 @@ export function getLocalDataCounts(): {
     operations: getLocal<Operation>(STORAGE_KEYS.OPERATIONS).length,
     driverExpenses: getLocal<DriverExpense>(STORAGE_KEYS.DRIVER_EXPENSES).length,
     maintenance: getLocal<MaintenanceRecord>(STORAGE_KEYS.MAINTENANCE).length,
-    invoices: getLocal<Invoice>(STORAGE_KEYS.INVOICES).length,
     walletTransactions: getLocal<WalletTransaction>(STORAGE_KEYS.WALLET_TRANSACTIONS).length,
     driverPayments: getLocal<DriverPayment>(STORAGE_KEYS.DRIVER_PAYMENTS).length,
     hotelWork: getLocal<HotelWorkRecord>(STORAGE_KEYS.HOTEL_WORK).length,
@@ -4532,7 +4325,6 @@ export function getLocalDataCounts(): {
     counts.operations +
     counts.driverExpenses +
     counts.maintenance +
-    counts.invoices +
     counts.walletTransactions +
     counts.driverPayments +
     counts.hotelWork +
@@ -4579,7 +4371,6 @@ export function getFullLocalBackup(filter?: BackupDateFilter): SystemBackupData 
   let allOperations = getLocal<Operation>(STORAGE_KEYS.OPERATIONS);
   let allDriverExpenses = getLocal<DriverExpense>(STORAGE_KEYS.DRIVER_EXPENSES);
   let allMaintenance = getLocal<MaintenanceRecord>(STORAGE_KEYS.MAINTENANCE);
-  let allInvoices = getLocal<Invoice>(STORAGE_KEYS.INVOICES);
   let allWalletTransactions = getLocal<WalletTransaction>(STORAGE_KEYS.WALLET_TRANSACTIONS);
   let allDriverPayments = getLocal<DriverPayment>(STORAGE_KEYS.DRIVER_PAYMENTS);
   let allHotelWork = getLocal<HotelWorkRecord>(STORAGE_KEYS.HOTEL_WORK);
@@ -4595,7 +4386,6 @@ export function getFullLocalBackup(filter?: BackupDateFilter): SystemBackupData 
     allOperations = allOperations.filter((op) => (!sDate || op.date >= sDate) && (!eDate || op.date <= eDate));
     allDriverExpenses = allDriverExpenses.filter((exp) => (!sDate || exp.date >= sDate) && (!eDate || exp.date <= eDate));
     allMaintenance = allMaintenance.filter((m) => (!sDate || m.date >= sDate) && (!eDate || m.date <= eDate));
-    allInvoices = allInvoices.filter((inv) => (!sDate || inv.date >= sDate) && (!eDate || inv.date <= eDate));
     allWalletTransactions = allWalletTransactions.filter((tx) => (!sDate || tx.date >= sDate) && (!eDate || tx.date <= eDate));
     allDriverPayments = allDriverPayments.filter((dp) => (!sDate || dp.date >= sDate) && (!eDate || dp.date <= eDate));
     allHotelWork = allHotelWork.filter((hw) => (!sDate || hw.end_date >= sDate) && (!eDate || hw.start_date <= eDate));
@@ -4612,7 +4402,6 @@ export function getFullLocalBackup(filter?: BackupDateFilter): SystemBackupData 
     operations: allOperations.length,
     driverExpenses: allDriverExpenses.length,
     maintenance: allMaintenance.length,
-    invoices: allInvoices.length,
     walletTransactions: allWalletTransactions.length,
     driverPayments: allDriverPayments.length,
     hotelWork: allHotelWork.length,
@@ -4629,7 +4418,6 @@ export function getFullLocalBackup(filter?: BackupDateFilter): SystemBackupData 
     filteredCounts.operations +
     filteredCounts.driverExpenses +
     filteredCounts.maintenance +
-    filteredCounts.invoices +
     filteredCounts.walletTransactions +
     filteredCounts.driverPayments +
     filteredCounts.hotelWork +
@@ -4654,7 +4442,6 @@ export function getFullLocalBackup(filter?: BackupDateFilter): SystemBackupData 
       operations: allOperations,
       driverExpenses: allDriverExpenses,
       maintenance: allMaintenance,
-      invoices: allInvoices,
       walletTransactions: allWalletTransactions,
       driverPayments: allDriverPayments,
       hotelWork: allHotelWork,
@@ -4734,7 +4521,7 @@ export const SYSTEM_SECTIONS: SystemSectionItem[] = [
   {
     id: 'maintenance',
     name: 'سجلات الصيانة والورش',
-    description: 'فواتير الصيانة الدورية وقطع الغيار لسيارات الأسطول',
+    description: 'سجلات الصيانة الدورية وقطع الغيار لسيارات الأسطول',
     storageKeys: [STORAGE_KEYS.MAINTENANCE],
     remoteTables: ['maintenance'],
   },
@@ -4772,13 +4559,6 @@ export const SYSTEM_SECTIONS: SystemSectionItem[] = [
     description: 'حركات الإيداع والسحب وتغذية الخزينة',
     storageKeys: [STORAGE_KEYS.WALLET_TRANSACTIONS],
     remoteTables: ['wallet_transactions'],
-  },
-  {
-    id: 'invoices',
-    name: 'الفواتير والمطالبات',
-    description: 'فواتير العميل والمبالغ المسددة والمتبقية',
-    storageKeys: [STORAGE_KEYS.INVOICES],
-    remoteTables: ['invoices'],
   },
   {
     id: 'universities',
@@ -4853,10 +4633,6 @@ export function downloadSectionBackupJson(
     case 'wallet':
       sectionData = { walletTransactions: fullBackup.data.walletTransactions };
       recordCount = fullBackup.counts.walletTransactions;
-      break;
-    case 'invoices':
-      sectionData = { invoices: fullBackup.data.invoices };
-      recordCount = fullBackup.counts.invoices;
       break;
     case 'universities':
       sectionData = { universities: fullBackup.data.universities };
@@ -4934,7 +4710,6 @@ export async function restoreBackupFromJson(
       operations: { key: STORAGE_KEYS.OPERATIONS, list: data.operations || [] },
       driverExpenses: { key: STORAGE_KEYS.DRIVER_EXPENSES, list: data.driverExpenses || [] },
       maintenance: { key: STORAGE_KEYS.MAINTENANCE, list: data.maintenance || [] },
-      invoices: { key: STORAGE_KEYS.INVOICES, list: data.invoices || [] },
       walletTransactions: { key: STORAGE_KEYS.WALLET_TRANSACTIONS, list: data.walletTransactions || [] },
       driverPayments: { key: STORAGE_KEYS.DRIVER_PAYMENTS, list: data.driverPayments || [] },
       hotelWork: { key: STORAGE_KEYS.HOTEL_WORK, list: data.hotelWork || [] },
@@ -4997,7 +4772,6 @@ export async function restoreBackupFromJson(
       { entity: 'driverExpenses', table: 'driver_expenses', label: 'مصاريف السائقين', list: data.driverExpenses || [] },
       { entity: 'driverPayments', table: 'driver_payments', label: 'مدفوعات السائقين', list: data.driverPayments || [] },
       { entity: 'maintenance', table: 'maintenance', label: 'الصيانة', list: data.maintenance || [] },
-      { entity: 'invoices', table: 'invoices', label: 'الفواتير', list: data.invoices || [] },
       { entity: 'walletTransactions', table: 'wallet_transactions', label: 'المحفظة', list: data.walletTransactions || [] },
       { entity: 'hotelWork', table: 'hotel_work', label: 'شغل الفنادق', list: data.hotelWork || [] },
       { entity: 'hotelFuel', table: 'hotel_fuel', label: 'بنزين الفنادق', list: data.hotelFuel || [] },
@@ -5167,7 +4941,6 @@ export async function wipeAllRemoteSupabaseData(): Promise<{ success: boolean; e
     'driver_payments',
     'driver_expenses',
     'wallet_transactions',
-    'invoices',
     'maintenance',
     'operations',
     'fuel_station_payments',
@@ -5951,21 +5724,6 @@ export async function syncAllLocalDataToSupabase(): Promise<{
     }
   } catch (err: any) {
     errors.push(`الصيانة: ${err?.message || err}`);
-  }
-
-  // 7. Invoices
-  try {
-    const invoices = getLocal<Invoice>(STORAGE_KEYS.INVOICES);
-    if (invoices.length > 0) {
-      const { error } = await client.from('invoices').upsert(invoices, { onConflict: 'id' });
-      if (error) errors.push(`الفواتير: ${error.message}`);
-      else {
-        syncedCounts['invoices'] = invoices.length;
-        totalSynced += invoices.length;
-      }
-    }
-  } catch (err: any) {
-    errors.push(`الفواتير: ${err?.message || err}`);
   }
 
   // 8. Wallet Transactions

@@ -70,28 +70,6 @@ export interface MaintenanceRecord {
   type?: string; // اختياري - تم الاستغناء عنه لصالح كتابة تفاصيل الصيانة
   description: string;
   amount: number;
-  invoice_url?: string;
-  notes?: string;
-  created_at?: string;
-}
-
-export interface Invoice {
-  id: string;
-  invoice_number?: string;
-  date: string;
-  due_date?: string;
-  client_name?: string;
-  client_type?: 'university' | 'trip' | 'other';
-  workshop?: string;
-  vehicle_id?: string;
-  description: string;
-  amount?: number;
-  total_amount?: number;
-  paid_amount?: number;
-  remaining_amount?: number;
-  invoice_image_url?: string;
-  status: 'غير مدفوعة' | 'مدفوعة' | 'paid' | 'partial' | 'unpaid';
-  paid_at?: string;
   notes?: string;
   created_at?: string;
 }
@@ -271,7 +249,7 @@ export interface HotelVehicleExpenseRecord {
   description: string;           // بيان وتفاصيل المصروف والطلب
   amount: number;                // المبلغ بالجنيه
   paid_by?: string;              // طريقة الدفع (عهدة الفندق، نقدي، محفظة...)
-  receipt_url?: string;          // صورة الفاتورة أو الإيصال
+  receipt_url?: string;          // صورة الإيصال
   notes?: string;                // ملاحظات إضافية
   created_at?: string;
 }

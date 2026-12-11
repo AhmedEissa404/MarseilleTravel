@@ -29,7 +29,6 @@ export interface AccessSectionDef {
  * The screens that can be granted. Ordered the way he sees them in the app, not
  * alphabetically, so the admin screen reads like the sidebar.
  * `home` is not here: everybody who can sign in can open the home screen.
- * `invoices` is not here: the screen is paused and has no button to open it.
  */
 export const ACCESS_SECTION_GROUPS: { title: string; sections: AccessSectionDef[] }[] = [
   {
@@ -92,7 +91,6 @@ export function sectionLabel(id: string): string {
     if (found) return found.label;
   }
   if (id === 'home') return 'الرئيسية';
-  if (id === 'invoices') return 'الفواتير';
   if (id === 'audit_log') return 'سجل التعديلات';
   if (id === 'sheet_reconciliation') return 'مطابقة الشيت';
   return id;

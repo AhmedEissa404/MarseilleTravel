@@ -36,7 +36,6 @@ const MIRRORED: MirroredEntry[] = [
   { key: STORAGE_KEYS.OPERATIONS, table: 'operations', label: 'التشغيلات' },
   { key: STORAGE_KEYS.DRIVER_EXPENSES, table: 'driver_expenses', label: 'مصاريف السائقين' },
   { key: STORAGE_KEYS.MAINTENANCE, table: 'maintenance', label: 'الصيانة' },
-  { key: STORAGE_KEYS.INVOICES, table: 'invoices', label: 'الفواتير' },
   { key: STORAGE_KEYS.WALLET_TRANSACTIONS, table: 'wallet_transactions', label: 'المحفظة' },
   { key: STORAGE_KEYS.DRIVER_PAYMENTS, table: 'driver_payments', label: 'مدفوعات السائقين' },
   { key: STORAGE_KEYS.WEEKLY_SETTLEMENTS, table: 'weekly_settlements', label: 'التسويات الأسبوعية' },

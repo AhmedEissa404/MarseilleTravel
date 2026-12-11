@@ -321,7 +321,7 @@ export function MaintenanceBusIcon({ className = 'w-14 h-14', ...props }: IconPr
   );
 }
 
-// 4. مصاريف السائقين (فاتورة الحسابات + عجلة القيادة + محفظة السائق + عملة ذهبية)
+// 4. مصاريف السائقين (دفتر الحسابات + عجلة القيادة + محفظة السائق + عملة ذهبية)
 export function DriverExpensesIcon({ className = 'w-14 h-14', ...props }: IconProps) {
   return (
     <svg

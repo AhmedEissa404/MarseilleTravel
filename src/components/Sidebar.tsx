@@ -14,7 +14,6 @@ export type NavSection =
   | 'drivers'
   | 'driver_expenses'
   | 'maintenance'
-  | 'invoices'
   | 'wallet'
   | 'weekly_settlements'
   | 'external_weekly'
@@ -109,8 +108,6 @@ export default function Sidebar({
     { id: 'weekly_settlements', label: 'الحسابات الأسبوعية' },
     { id: 'external_weekly', label: 'سيارات الخارج' },
     { id: 'drivers', label: 'السائقين والسيارات' },
-    // الفواتير والمطالبات موقوفة مؤقتاً
-    // { id: 'invoices', label: 'الفواتير والمطالبات' },
     { id: 'reports', label: 'التقارير' },
     { id: 'sheet_reconciliation', label: 'مطابقة الشيت' },
     { id: 'audit_log', label: 'سجل التعديلات' },

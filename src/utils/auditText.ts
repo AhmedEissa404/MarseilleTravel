@@ -44,7 +44,6 @@ const TABLE_LABELS: Record<string, string> = {
   weekly_settlements: 'تصفية أسبوع',
   wallet_transactions: 'حركة محفظة',
   maintenance: 'صيانة',
-  invoices: 'فاتورة',
   hotel_work: 'شغل فندق',
   hotel_fuel: 'وقود فندق',
   hotel_vehicle_expenses: 'مصروف عربية فندق',

@@ -12,6 +12,7 @@ import {
   WRITE_QUEUE_STORAGE_KEY,
 } from '../src/services/supabase';
 import { buildOfficialPrintHtml } from '../src/utils/printReport';
+import { getFullLocalBackup, STORAGE_KEYS, SYSTEM_SECTIONS } from '../src/services/database';
 
 // A tiny localStorage so the write queue can run outside a browser.
 const store = new Map<string, string>();
@@ -202,4 +203,17 @@ test('queued writes are bound to their owner and never replay under another', as
   assert.equal(getWriteQueueSnapshot().entries.length, 1);
   store.clear();
   setWriteQueueOwner(null);
+});
+
+
+test('invoices are gone from backup, sections and storage keys', () => {
+  const backup = getFullLocalBackup();
+  assert.equal('invoices' in backup.data, false);
+  assert.equal('invoices' in backup.counts, false);
+  assert.ok(!Object.values(STORAGE_KEYS).includes('marsilia_invoices' as never));
+  for (const section of SYSTEM_SECTIONS) {
+    assert.notEqual(section.id, 'invoices');
+    assert.ok(!section.remoteTables.includes('invoices'));
+    assert.ok(!section.storageKeys.includes('marsilia_invoices'));
+  }
 });

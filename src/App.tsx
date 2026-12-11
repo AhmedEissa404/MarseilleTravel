@@ -233,7 +233,6 @@ function AppShell() {
     driver_expenses: 'مصاريف السائقين',
     hotels: 'الفنادق',
     maintenance: 'الصيانة',
-    invoices: 'الفواتير',
     wallet: 'المحفظة',
     reports: 'التقارير',
     audit_log: 'سجل التعديلات',

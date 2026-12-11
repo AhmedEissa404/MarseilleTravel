@@ -602,7 +602,6 @@ export async function testSupabaseConnection(
       'operations',
       'driver_expenses',
       'maintenance',
-      'invoices',
       'wallet_transactions',
       'driver_payments',
       'hotel_work',
@@ -1109,7 +1108,6 @@ export async function safeSupabaseDelete(
       await Promise.allSettled([
         activeClient.from('operations').update({ vehicle_id: null }).eq('vehicle_id', id),
         activeClient.from('maintenance').update({ vehicle_id: null }).eq('vehicle_id', id),
-        activeClient.from('invoices').update({ vehicle_id: null }).eq('vehicle_id', id),
         activeClient.from('driver_expenses').update({ vehicle_id: null }).eq('vehicle_id', id),
         activeClient.from('hotel_vehicle_expenses').update({ vehicle_id: null }).eq('vehicle_id', id),
         activeClient.from('hotel_fuel_records').update({ vehicle_id: null }).eq('vehicle_id', id),
@@ -1166,7 +1164,6 @@ alter table if exists operations drop constraint if exists operations_university
 alter table if exists driver_expenses drop constraint if exists driver_expenses_driver_id_fkey;
 alter table if exists driver_expenses drop constraint if exists driver_expenses_vehicle_id_fkey;
 alter table if exists maintenance drop constraint if exists maintenance_vehicle_id_fkey;
-alter table if exists invoices drop constraint if exists invoices_vehicle_id_fkey;
 alter table if exists wallet_transactions drop constraint if exists wallet_transactions_driver_id_fkey;
 alter table if exists driver_payments drop constraint if exists driver_payments_driver_id_fkey;
 alter table if exists driver_payments drop constraint if exists driver_payments_wallet_transaction_id_fkey;
@@ -1312,31 +1309,6 @@ create table if not exists maintenance (
   type text default '',
   description text default '',
   amount numeric not null default 0,
-  invoice_url text default '',
-  notes text default '',
-  created_at timestamp with time zone default timezone('utc'::text, now())
-);
-
--- ==============================================================================
--- 7. جدول الفواتير ومطالبات الجهات (invoices)
--- ==============================================================================
-create table if not exists invoices (
-  id text primary key default gen_random_uuid()::text,
-  invoice_number text default '',
-  date date not null,
-  due_date date,
-  client_name text default '',
-  client_type text default 'university',
-  workshop text default '',
-  vehicle_id text default '',
-  description text default '',
-  amount numeric default 0,
-  total_amount numeric default 0,
-  paid_amount numeric default 0,
-  remaining_amount numeric default 0,
-  invoice_image_url text default '',
-  status text default 'unpaid',
-  paid_at timestamp with time zone,
   notes text default '',
   created_at timestamp with time zone default timezone('utc'::text, now())
 );
@@ -1584,24 +1556,9 @@ alter table if exists driver_expenses add column if not exists notes text defaul
 
 alter table if exists maintenance add column if not exists workshop text default '';
 alter table if exists maintenance add column if not exists type text default '';
-alter table if exists maintenance add column if not exists invoice_url text default '';
 alter table if exists maintenance add column if not exists notes text default '';
 
--- 4. ترقية الفواتير والخزينة والدفعات
-alter table if exists invoices add column if not exists invoice_number text default '';
-alter table if exists invoices add column if not exists due_date date;
-alter table if exists invoices add column if not exists client_name text default '';
-alter table if exists invoices add column if not exists client_type text default 'university';
-alter table if exists invoices alter column client_type set default 'university';
-alter table if exists invoices add column if not exists workshop text default '';
-alter table if exists invoices add column if not exists vehicle_id text default '';
-alter table if exists invoices add column if not exists total_amount numeric default 0;
-alter table if exists invoices add column if not exists paid_amount numeric default 0;
-alter table if exists invoices add column if not exists remaining_amount numeric default 0;
-alter table if exists invoices add column if not exists invoice_image_url text default '';
-alter table if exists invoices add column if not exists status text default 'unpaid';
-alter table if exists invoices add column if not exists paid_at timestamp with time zone;
-alter table if exists invoices add column if not exists notes text default '';
+-- 4. ترقية الخزينة والدفعات
 
 alter table if exists wallet_transactions add column if not exists category text default '';
 alter table if exists wallet_transactions add column if not exists recipient_or_source text default '';
@@ -1660,7 +1617,6 @@ alter table if exists operations drop constraint if exists operations_university
 alter table if exists driver_expenses drop constraint if exists driver_expenses_driver_id_fkey;
 alter table if exists driver_expenses drop constraint if exists driver_expenses_vehicle_id_fkey;
 alter table if exists maintenance drop constraint if exists maintenance_vehicle_id_fkey;
-alter table if exists invoices drop constraint if exists invoices_vehicle_id_fkey;
 alter table if exists wallet_transactions drop constraint if exists wallet_transactions_driver_id_fkey;
 alter table if exists driver_payments drop constraint if exists driver_payments_driver_id_fkey;
 alter table if exists driver_payments drop constraint if exists driver_payments_wallet_transaction_id_fkey;
@@ -1671,7 +1627,6 @@ alter table if exists fuel_station_oil_entries drop constraint if exists fuel_st
 
 alter table if exists wallet_transactions drop constraint if exists wallet_transactions_type_check;
 alter table if exists operations drop constraint if exists operations_operation_type_check;
-alter table if exists invoices drop constraint if exists invoices_status_check;
 alter table if exists driver_payments drop constraint if exists driver_payments_payment_method_check;
 alter table if exists hotel_work drop constraint if exists hotel_work_status_check;
 
@@ -1680,7 +1635,6 @@ alter table if exists drivers alter column phone drop not null;
 alter table if exists vehicles alter column plate_number drop not null;
 alter table if exists maintenance alter column workshop drop not null;
 alter table if exists maintenance alter column type drop not null;
-alter table if exists invoices alter column workshop drop not null;
 alter table if exists wallet_transactions alter column recipient_or_source drop not null;
 alter table if exists driver_payments alter column payment_method drop not null;
 alter table if exists driver_payments alter column description drop not null;
@@ -1703,8 +1657,6 @@ create index if not exists idx_maintenance_date on maintenance(date);
 create index if not exists idx_maintenance_vehicle on maintenance(vehicle_id);
 create index if not exists idx_maintenance_vehicle_date on maintenance(vehicle_id, date desc);
 
-create index if not exists idx_invoices_date on invoices(date);
-create index if not exists idx_invoices_vehicle on invoices(vehicle_id);
 
 create index if not exists idx_wallet_date on wallet_transactions(date);
 create index if not exists idx_wallet_date_desc on wallet_transactions(date desc, created_at desc);
@@ -1732,7 +1684,6 @@ alter table if exists vehicles enable row level security;
 alter table if exists operations enable row level security;
 alter table if exists driver_expenses enable row level security;
 alter table if exists maintenance enable row level security;
-alter table if exists invoices enable row level security;
 alter table if exists wallet_transactions enable row level security;
 alter table if exists driver_payments enable row level security;
 alter table if exists weekly_settlements enable row level security;

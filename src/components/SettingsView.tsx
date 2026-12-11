@@ -496,7 +496,7 @@ export default function SettingsView() {
         totalRecords: 0,
         counts: {
           universities: 0, drivers: 0, vehicles: 0, operations: 0,
-          driverExpenses: 0, maintenance: 0, invoices: 0,
+          driverExpenses: 0, maintenance: 0,
           walletTransactions: 0, driverPayments: 0, hotelWork: 0,
           hotelFuel: 0, hotelVehicleExpenses: 0,
           fuelStationPayments: 0, fuelStationOil: 0,
@@ -604,7 +604,6 @@ export default function SettingsView() {
           (rawData.operations?.length || 0) +
           (rawData.driverExpenses?.length || 0) +
           (rawData.maintenance?.length || 0) +
-          (rawData.invoices?.length || 0) +
           (rawData.walletTransactions?.length || 0) +
           (rawData.driverPayments?.length || 0) +
           (rawData.hotelWork?.length || 0) +
@@ -622,7 +621,6 @@ export default function SettingsView() {
             operations: rawData.operations?.length || 0,
             driverExpenses: rawData.driverExpenses?.length || 0,
             maintenance: rawData.maintenance?.length || 0,
-            invoices: rawData.invoices?.length || 0,
             walletTransactions: rawData.walletTransactions?.length || 0,
             driverPayments: rawData.driverPayments?.length || 0,
             hotelWork: rawData.hotelWork?.length || 0,
@@ -1860,9 +1858,6 @@ export default function SettingsView() {
                   break;
                 case 'wallet':
                   secCount = activeBackupData.counts.walletTransactions;
-                  break;
-                case 'invoices':
-                  secCount = activeBackupData.counts.invoices;
                   break;
                 case 'universities':
                   secCount = activeBackupData.counts.universities;

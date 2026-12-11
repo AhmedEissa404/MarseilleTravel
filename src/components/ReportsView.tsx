@@ -6,7 +6,6 @@ import {
   getOperations,
   getDriverExpenses,
   getMaintenanceRecords,
-  getInvoices,
   getWalletTransactions,
   getWalletBalance,
   getDriverPayments,
@@ -23,7 +22,6 @@ import {
   Operation,
   DriverExpense,
   MaintenanceRecord,
-  Invoice,
   WalletTransaction,
   DriverPayment,
   HotelWorkRecord,
@@ -186,7 +184,6 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
   const [operations, setOperations] = useState<Operation[]>([]);
   const [driverExpenses, setDriverExpenses] = useState<DriverExpense[]>([]);
   const [maintenanceRecords, setMaintenanceRecords] = useState<MaintenanceRecord[]>([]);
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [walletTransactions, setWalletTransactions] = useState<WalletTransaction[]>([]);
   const [walletBalance, setWalletBalance] = useState<number>(0);
   const [driverPayments, setDriverPayments] = useState<DriverPayment[]>([]);
@@ -210,7 +207,6 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
         ops,
         exp,
         maint,
-        inv,
         wal,
         pay,
         hw,
@@ -222,7 +218,6 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
         getOperations(),
         getDriverExpenses(),
         getMaintenanceRecords(),
-        getInvoices(),
         getWalletTransactions(),
         getDriverPayments(),
         getHotelWorkRecords(),
@@ -235,7 +230,6 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
       setOperations(ops);
       setDriverExpenses(exp);
       setMaintenanceRecords(maint);
-      setInvoices(inv);
       setWalletTransactions(wal);
       // One source of truth: the header balance is the last row of the very list the
       // table below prints, instead of a second fetch that could disagree with it.
@@ -340,14 +334,6 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
         .filter((m) => isDateInRange(m.date))
         .sort((a, b) => (a.date || '').localeCompare(b.date || '')),
     [maintenanceRecords, effectiveStart, effectiveEnd]
-  );
-
-  const filteredInvoices = useMemo(
-    () =>
-      invoices
-        .filter((i) => isDateInRange(i.date) || isDateInRange(i.paid_at))
-        .sort((a, b) => (a.date || '').localeCompare(b.date || '')),
-    [invoices, effectiveStart, effectiveEnd]
   );
 
   const filteredWallet = useMemo(
@@ -4231,7 +4217,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                         {toArabicDigits(formatCurrency(item.totalMaintenance))}
                       </td>
                       <td className="p-1.5 text-slate-600 text-3xs">
-                        {toArabicDigits(item.maintenance.length)} فواتير صيانة
+                        {toArabicDigits(item.maintenance.length)} عمليات صيانة
                       </td>
                     </tr>
 

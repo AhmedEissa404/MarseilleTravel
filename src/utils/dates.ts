@@ -3,7 +3,7 @@
  *
  * `new Date().toISOString()` returns a UTC string, so in Egypt (UTC+2) anything
  * between midnight and 02:00 gives *yesterday's* date. Every date this app stores
- * (operation date, expense date, settlement week start/end, invoice date, payout
+ * (operation date, expense date, settlement week start/end, payout
  * date) is a local calendar day, so date strings must be built here, never with
  * toISOString().
  */
