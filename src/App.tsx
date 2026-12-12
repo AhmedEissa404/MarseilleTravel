@@ -13,7 +13,7 @@ import { formatDateArabic, getTodayString } from './utils/arabic';
 import { getPendingDriverExpensesCount } from './services/database';
 import { runDailyAutoBackup } from './services/autoBackup';
 import { loadSystemPricingFromCloud } from './services/systemPricing';
-import { Settings, PenLine, Menu, Search, LogOut } from 'lucide-react';
+import { Settings, PenLine, Menu, Search, LogOut, ChevronLeft } from 'lucide-react';
 import GlobalSearch from './components/GlobalSearch';
 
 // Every section is its own chunk: the app used to ship one 2.5 MB file, so opening
@@ -56,6 +56,7 @@ function AppShell() {
   });
   const [selectedDriverForWeekly, setSelectedDriverForWeekly] = useState<string>('');
   const [isOpenMobile, setIsOpenMobile] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [refreshTrigger] = useState(0);
   const [pendingExpensesCount, setPendingExpensesCount] = useState<number>(0);
   const [isFreeDocModalOpen, setIsFreeDocModalOpen] = useState<boolean>(false);
@@ -72,6 +73,28 @@ function AppShell() {
         event.preventDefault();
         setIsSearchOpen((open) => !open);
       }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [access.status]);
+
+  // The space bar opens and closes the sidebar, as it used to. Typing in a
+  // field, the document editor, or any open dialog keeps its spaces.
+  useEffect(() => {
+    if (access.status !== 'ready' && access.status !== 'local') return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== 'Space' || event.repeat) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.closest(
+          'input, textarea, select, [contenteditable="true"], [role="dialog"]'
+        )
+      ) {
+        return;
+      }
+      event.preventDefault();
+      setIsSidebarOpen((open) => !open);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -229,11 +252,23 @@ function AppShell() {
           if (sec !== 'weekly_settlements') setSelectedDriverForWeekly('');
         }}
         isOpenMobile={isOpenMobile}
+        isOpenDesktop={isSidebarOpen}
         onCloseMobile={() => setIsOpenMobile(false)}
         pendingExpensesCount={pendingExpensesCount}
         allowedSections={access.sections}
         isAdmin={access.isAdmin}
       />
+      {!isSidebarOpen ? (
+        <button
+          type="button"
+          onClick={() => setIsSidebarOpen(true)}
+          aria-label="فتح القائمة الجانبية (مسطرة)"
+          title="فتح القائمة الجانبية (مسطرة)"
+          className="no-print fixed right-0 top-1/2 z-40 hidden h-16 w-5 -translate-y-1/2 items-center justify-center rounded-l-lg border border-r-0 border-line bg-surface text-muted shadow-card transition-colors hover:text-ink lg:flex"
+        >
+          <ChevronLeft className="h-4 w-4" aria-hidden />
+        </button>
+      ) : null}
 
       <main className="flex min-w-0 flex-1 flex-col">
         {/* Top bar: where you are, sync state, and the two global actions. */}

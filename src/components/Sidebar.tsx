@@ -43,6 +43,8 @@ interface SidebarProps {
   onSelectSection: (section: NavSection) => void;
   isOpenMobile?: boolean;
   onCloseMobile?: () => void;
+  /** Desktop sidebar visibility; toggled with the space bar, closed by default. */
+  isOpenDesktop?: boolean;
   pendingExpensesCount?: number;
   /** Screens this person may open. Home is always allowed. */
   allowedSections?: Set<string>;
@@ -53,7 +55,8 @@ type NavItem = { id: NavSection; label: string; icon: LucideIcon; count?: number
 type NavGroup = { heading: string; items: NavItem[] };
 
 /**
- * Predictable navigation: always visible on desktop, a drawer on mobile,
+ * Predictable navigation: hidden on desktop until the space bar opens it,
+ * a drawer on mobile,
  * grouped the way the work is grouped, one quiet active state.
  */
 export default function Sidebar({
@@ -61,6 +64,7 @@ export default function Sidebar({
   onSelectSection,
   isOpenMobile = false,
   onCloseMobile,
+  isOpenDesktop = false,
   pendingExpensesCount = 0,
   allowedSections,
   isAdmin = false,
@@ -149,8 +153,12 @@ export default function Sidebar({
       ) : null}
 
       <aside
-        className={`no-print fixed inset-y-0 right-0 z-50 flex w-64 shrink-0 flex-col border-l border-line bg-surface transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
-          isOpenMobile ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'
+        className={`no-print fixed inset-y-0 right-0 z-50 flex w-64 shrink-0 flex-col overflow-hidden border-l border-line bg-surface transition-all duration-200 lg:sticky lg:top-0 lg:h-screen ${
+          isOpenMobile ? 'translate-x-0' : 'translate-x-full'
+        } ${
+          isOpenDesktop
+            ? 'lg:w-64 lg:translate-x-0 lg:border-l'
+            : 'lg:w-0 lg:translate-x-full lg:border-l-0'
         }`}
         dir="rtl"
         aria-label="التنقل الرئيسي"
