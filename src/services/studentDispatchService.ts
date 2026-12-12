@@ -12,7 +12,7 @@ import {
   BusTripAssignment,
   TimeSlotConfig,
 } from '../types/studentDispatch';
-import type { StudentSubscription, StudentSubscriptionInput } from '../types';
+import type { FormRegistration, FormRegistrationInput, StudentSubscription, StudentSubscriptionInput } from '../types';
 
 export const STORAGE_DISPATCH_SETTINGS = 'marsilia_student_dispatch_settings';
 export const STORAGE_DISPATCH_DATA_PREFIX = 'marsilia_student_dispatch_';
@@ -20,6 +20,8 @@ export const STORAGE_DISPATCH_BUSES_PREFIX = 'marsilia_student_buses_';
 
 export const DEFAULT_DISPATCH_SETTINGS: StudentDispatchSettings = {
   googleSheetUrl: '',
+  dispatchGoogleSheetUrl: '',
+  subscriptionFormGoogleSheetUrl: '',
   universities: [
     'جامعة الدلتا للعلوم والتكنولوجيا',
     'جامعة حورس مصر',
@@ -65,18 +67,27 @@ export const DEFAULT_DISPATCH_SETTINGS: StudentDispatchSettings = {
   ],
 };
 
+export function migrateDispatchSettings(parsed: any): StudentDispatchSettings {
+  const base = parsed && typeof parsed === 'object' ? parsed : {};
+  return {
+    ...DEFAULT_DISPATCH_SETTINGS,
+    ...base,
+    // The one old link was the lines form (فورم الخطوط): it migrates there.
+    // فورم الاشتراك is a different form and starts empty.
+    dispatchGoogleSheetUrl: base.dispatchGoogleSheetUrl ?? base.googleSheetUrl ?? '',
+    subscriptionFormGoogleSheetUrl: base.subscriptionFormGoogleSheetUrl ?? '',
+    googleSheetUrl: base.dispatchGoogleSheetUrl ?? base.googleSheetUrl ?? '',
+    lines: base.lines && base.lines.length > 0 ? base.lines : DEFAULT_DISPATCH_SETTINGS.lines,
+    timeSlots: base.timeSlots && base.timeSlots.length > 0 ? base.timeSlots : DEFAULT_DISPATCH_SETTINGS.timeSlots,
+    universities: base.universities && base.universities.length > 0 ? base.universities : DEFAULT_DISPATCH_SETTINGS.universities,
+  };
+}
+
 export function getDispatchSettings(): StudentDispatchSettings {
   try {
     const raw = localStorage.getItem(STORAGE_DISPATCH_SETTINGS);
     if (!raw) return DEFAULT_DISPATCH_SETTINGS;
-    const parsed = JSON.parse(raw);
-    return {
-      ...DEFAULT_DISPATCH_SETTINGS,
-      ...parsed,
-      lines: parsed.lines && parsed.lines.length > 0 ? parsed.lines : DEFAULT_DISPATCH_SETTINGS.lines,
-      timeSlots: parsed.timeSlots && parsed.timeSlots.length > 0 ? parsed.timeSlots : DEFAULT_DISPATCH_SETTINGS.timeSlots,
-      universities: parsed.universities && parsed.universities.length > 0 ? parsed.universities : DEFAULT_DISPATCH_SETTINGS.universities,
-    };
+    return migrateDispatchSettings(JSON.parse(raw));
   } catch {
     return DEFAULT_DISPATCH_SETTINGS;
   }
@@ -84,7 +95,11 @@ export function getDispatchSettings(): StudentDispatchSettings {
 
 export function saveDispatchSettings(settings: StudentDispatchSettings): void {
   try {
-    localStorage.setItem(STORAGE_DISPATCH_SETTINGS, JSON.stringify(settings));
+    localStorage.setItem(STORAGE_DISPATCH_SETTINGS, JSON.stringify({
+      ...settings,
+      // Keep the legacy key pointing at the lines form for older builds.
+      googleSheetUrl: settings.dispatchGoogleSheetUrl || '',
+    }));
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('marsilia-dispatch-settings-changed'));
     }
@@ -574,7 +589,7 @@ export function subscriptionToRegistration(
   settings: StudentDispatchSettings
 ): StudentRegistration {
   const town = String(row.town || '').trim();
-  const matchedLine = findMatchingLine(town || 'غير محدد', settings.lines);
+  void settings;
 
   return {
     id: row.id,
@@ -585,8 +600,10 @@ export function subscriptionToRegistration(
     phone: row.phone || '',
     university: row.university || 'جامعة غير محددة',
     station: town || 'غير محدد',
-    lineId: matchedLine.id,
-    timeSlot: normalizeTimeSlot(row.time_slot || '', settings.timeSlots),
+    // A subscription is a financial registration only: no line, no ride time.
+    // Line + slot belong to فورم الخطوط dispatch registrations alone.
+    lineId: '',
+    timeSlot: '',
     subscriptionType: row.subscription_type || '',
     price: Number(row.amount) || 0,
     paid: Number(row.paid_amount) || 0,
@@ -596,6 +613,8 @@ export function subscriptionToRegistration(
     termId: row.term_id || undefined,
     sourceChannel: row.source_channel || '',
     receiptUrl: row.receipt_url || '',
+    photoUrl: row.photo_url || '',
+    idPhotoUrl: row.id_photo_url || '',
     registrationStatus: row.registration_status || '',
     alertNote: row.alert_note || '',
     laterPaid: Number(row.later_paid_amount) || 0,
@@ -614,7 +633,8 @@ export function registrationToSubscription(reg: StudentRegistration): StudentSub
     university: reg.university || '',
     subscription_type: reg.subscriptionType || '',
     town: reg.station || '',
-    time_slot: reg.timeSlot || '',
+    // Never write a ride time onto a subscription, whatever the caller held.
+    time_slot: '',
     amount: Number(reg.price) || 0,
     paid_amount: Number(reg.paid) || 0,
     payment_method: reg.paymentMethod || '',
@@ -622,6 +642,8 @@ export function registrationToSubscription(reg: StudentRegistration): StudentSub
     term_id: reg.termId || null,
     source_channel: reg.sourceChannel || '',
     receipt_url: reg.receiptUrl || '',
+    photo_url: reg.photoUrl || '',
+    id_photo_url: reg.idPhotoUrl || '',
     registration_status: reg.registrationStatus || '',
     alert_note: reg.alertNote || '',
     later_paid_amount: Number(reg.laterPaid) || 0,
@@ -632,6 +654,182 @@ export function registrationToSubscription(reg: StudentRegistration): StudentSub
   };
 }
 
+/* =========================================================================
+   فورم الاشتراك vs فورم الخطوط — two different forms, never mixed.
+   - فورم الاشتراك: the student subscribes: their data, payment receipt,
+     personal photo (for the ID card) and ID/university-card photo.
+     Responses live in form_registrations; creating a subscription from one
+     carries name/phone/university/type/town/receipt/photo — no line, no slot.
+   - فورم الخطوط: who rides which line at which time. Dispatch only;
+     syncing it must never create a financial subscription.
+   ========================================================================= */
+
+const cellText = (value: unknown) => String(value ?? '').trim();
+const httpUrl = (value: unknown) => (/^https?:\/\//i.test(cellText(value)) ? cellText(value) : '');
+
+/** Parses فورم الاشتراك responses (his اشتراكات الفورم sheet shape). */
+export function parseSubscriptionFormRows(
+  rows: any[][],
+  termId: string
+): { registrations: FormRegistrationInput[]; duplicateCount: number; headerRowIndex: number } {
+  if (!rows || rows.length < 2) return { registrations: [], duplicateCount: 0, headerRowIndex: 0 };
+  const headerRowIndex = findHeaderRowIndex(rows);
+  const header = (rows[headerRowIndex] || []).map((cell) => normalizeText(String(cell ?? '')));
+  const col = (hints: string[], fallback: number, notHints: string[] = []) => {
+    const found = findColumn(header, hints, notHints);
+    return found === -1 ? fallback : found;
+  };
+  const submittedCol = col(['طابع', 'timestamp'], 0);
+  const typeCol = col(['نوع الاشتراك', 'نوع'], 1);
+  const nameCol = col(['اسم الطالب', 'اسم'], 2, ['جامع']);
+  const townCol = col(['بلد', 'مكان'], 3);
+  const phoneCol = col(['هاتف', 'موبايل', 'تليفون', 'phone'], 4);
+  const universityCol = col(['جامع', 'university'], 5);
+  const receiptDateCol = col(['تاريخ دفع', 'تاريخ الايصال', 'تاريخ الإيصال'], 6);
+  const receiptCol = col(['ايصال الدفع', 'إيصال الدفع', 'صوره ايصال', 'صورة ايصال'], 7);
+  const photoCol = col(['الصوره الشخصيه', 'الصورة الشخصية', 'صوره شخصيه', 'صورة شخصية'], 8);
+  const idPhotoCol = col(['بطاقه الهويه', 'بطاقة الهوية', 'البطاقه الجامعيه', 'البطاقة الجامعية'], 9);
+  const declarationCol = col(['اقرار', 'إقرار', 'تعهد'], 10);
+
+  const seen = new Set<string>();
+  const registrations: FormRegistrationInput[] = [];
+  let duplicateCount = 0;
+  for (let i = headerRowIndex + 1; i < rows.length; i += 1) {
+    const r = rows[i] || [];
+    const name = cellText(r[nameCol]);
+    if (!name || name.startsWith('=')) continue;
+    const submittedRaw = r[submittedCol];
+    const submitted = submittedRaw instanceof Date
+      ? submittedRaw.toISOString()
+      : cellText(submittedRaw) || null;
+    const phone = cleanPhoneNumber(cellText(r[phoneCol]));
+    const importKey = ['subscription-form', submitted || '', normalizeText(name), phone]
+      .filter(Boolean).join('|').slice(0, 500);
+    if (seen.has(importKey)) { duplicateCount += 1; continue; }
+    seen.add(importKey);
+    registrations.push({
+      term_id: termId,
+      submitted_at: submitted,
+      subscription_type: cellText(r[typeCol]),
+      student_name: name,
+      town: cellText(r[townCol]),
+      phone,
+      university: cellText(r[universityCol]),
+      receipt_date: parseSheetDate(r[receiptDateCol]) || null,
+      receipt_url: httpUrl(r[receiptCol]),
+      photo_url: httpUrl(r[photoCol]),
+      id_photo_url: httpUrl(r[idPhotoCol]),
+      declaration: cellText(r[declarationCol]),
+      status: 'جديد',
+      import_key: importKey,
+    });
+  }
+  return { registrations, duplicateCount, headerRowIndex };
+}
+
+/**
+ * A subscription created from a فورم الاشتراك response. Money fields start at
+ * zero for the owner to fill from the receipt/collector sheet; the personal
+ * photo rides along for the ID card. No line, no ride time — ever.
+ */
+export function subscriptionFromFormRegistration(
+  form: FormRegistration,
+  termId: string
+): StudentSubscriptionInput {
+  const submittedDate = form.submitted_at ? String(form.submitted_at).slice(0, 10) : '';
+  return {
+    term_id: termId,
+    student_name: String(form.student_name || '').trim(),
+    student_number: '',
+    phone: form.phone || '',
+    university: form.university || '',
+    subscription_type: form.subscription_type || 'جامعي',
+    town: form.town || '',
+    time_slot: '',
+    amount: 0,
+    paid_amount: 0,
+    later_paid_amount: 0,
+    payment_method: '',
+    collected_by: '',
+    source_channel: 'فورم الاشتراك',
+    receipt_url: form.receipt_url || '',
+    photo_url: form.photo_url || '',
+    id_photo_url: form.id_photo_url || '',
+    registration_status: '',
+    alert_note: '',
+    import_key: '',
+    id_card_delivered: false,
+    date: form.receipt_date || submittedDate || new Date().toISOString().slice(0, 10),
+    notes: '',
+  };
+}
+
+/** Merges فورم الخطوط riders into the day's dispatch list. Dispatch only. */
+export function mergeDispatchRegistrations(
+  existing: StudentRegistration[],
+  incoming: StudentRegistration[]
+): { merged: StudentRegistration[]; added: number; duplicates: number } {
+  const key = (row: StudentRegistration) =>
+    `${normalizeText(row.studentName)}|${cleanPhoneNumber(row.phone || '')}|${row.lineId}|${row.timeSlot}`;
+  const seen = new Set(existing.map(key));
+  const merged = [...existing];
+  let added = 0;
+  let duplicates = 0;
+  for (const row of incoming) {
+    if (seen.has(key(row))) { duplicates += 1; continue; }
+    seen.add(key(row));
+    merged.push(row);
+    added += 1;
+  }
+  return { merged, added, duplicates };
+}
+
+async function fetchGoogleSheetRows(sheetUrl: string): Promise<any[][]> {
+  const csvUrl = getGoogleSheetCsvExportUrl(sheetUrl);
+  if (!csvUrl) throw new Error('الرجاء إدخال رابط Google Sheet صحيح يحتوي على معرف الشيت.');
+  const response = await fetch(csvUrl, { method: 'GET', headers: { Accept: 'text/csv, text/plain, */*' } });
+  if (!response.ok) throw new Error('تعذر جلب الشيت. تأكد أن مشاركة الشيت Anyone with the link can view.');
+  const declared = Number(response.headers.get('content-length') || '0');
+  if (declared > MAX_SPREADSHEET_BYTES) throw new Error('الشيت كبير أوي ومش هيتقرا. قسّمه وحاول تاني.');
+  const csvText = await response.text();
+  if (csvText.length > MAX_SPREADSHEET_BYTES) throw new Error('الشيت كبير أوي ومش هيتقرا. قسّمه وحاول تاني.');
+  if (!csvText.trim()) return [];
+  const { read, utils } = await import('xlsx');
+  const workbook = read(csvText, { type: 'string' });
+  const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+  const rawRows = utils.sheet_to_json(worksheet, { header: 1, defval: '' }) as any[][];
+  assertSheetSize(rawRows, 'الشيت');
+  return rawRows;
+}
+
+/** Syncs فورم الاشتراك responses into form_registrations shape. */
+export async function fetchSubscriptionFormRegistrations(
+  sheetUrl: string,
+  termId: string
+): Promise<{ success: boolean; registrations: FormRegistrationInput[]; duplicateCount: number; message: string }> {
+  try {
+    const rawRows = await fetchGoogleSheetRows(sheetUrl);
+    if (rawRows.length === 0) {
+      return { success: true, registrations: [], duplicateCount: 0, message: 'الشيت لا يحتوي على أي بيانات بعد.' };
+    }
+    const parsed = parseSubscriptionFormRows(rawRows, termId);
+    return {
+      success: true,
+      registrations: parsed.registrations,
+      duplicateCount: parsed.duplicateCount,
+      message: `تم قراءة (${parsed.registrations.length}) رد من فورم الاشتراك.`,
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      registrations: [],
+      duplicateCount: 0,
+      message: arabicUserError(err, 'فشل الاتصال بشيت فورم الاشتراك. اتأكد من الرابط والنت وحاول تاني.'),
+    };
+  }
+}
+
+/** Syncs فورم الخطوط riders (line + ride time). Dispatch registrations only. */
 export async function fetchGoogleSheetRegistrations(
   sheetUrl: string,
   settings: StudentDispatchSettings

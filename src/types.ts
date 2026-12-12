@@ -132,6 +132,7 @@ export interface StudentSubscription {
   subscription_type?: string;
   /** البلد / مكان الركوب */
   town?: string;
+  /** Legacy dispatch column. A subscription has NO ride time: new rows save ''. */
   time_slot?: string;
   /** سعر الاشتراك */
   amount: number;
@@ -142,6 +143,10 @@ export interface StudentSubscription {
   /** الشيت/القناة التي جاء منها التسجيل، مثل بريد الدلتا أو هشام. */
   source_channel?: string;
   receipt_url?: string;
+  /** الصورة الشخصية من فورم الاشتراك، لعمل الكارنيه. */
+  photo_url?: string;
+  /** صورة بطاقة الهوية / البطاقة الجامعية من فورم الاشتراك. */
+  id_photo_url?: string;
   /** حالة التسجيل كما في الشيت: خالص / عليه باقي / سحب اشتراك... */
   registration_status?: string;
   alert_note?: string;
@@ -159,6 +164,7 @@ export interface StudentSubscription {
   description?: string;
   notes?: string;
   created_at?: string;
+  updated_at?: string;
 }
 
 export interface StudentWithdrawal {
@@ -234,7 +240,7 @@ export type FormRegistrationInput = Omit<FormRegistration, 'id' | 'created_at' |
 /** What a screen may write. The remainder and the timestamp are the database's. */
 export type StudentSubscriptionInput = Omit<
   StudentSubscription,
-  'id' | 'created_at' | 'remaining_amount'
+  'id' | 'created_at' | 'updated_at' | 'remaining_amount'
 > & { id?: string };
 
 export interface WeeklySettlementRecord {

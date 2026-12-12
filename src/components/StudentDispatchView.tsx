@@ -58,7 +58,12 @@ import {
   clearStoredDispatchData,
   getStoredBusTrips,
   saveStoredBusTrips,
+  getStoredDispatchData,
+  saveStoredDispatchData,
   fetchGoogleSheetRegistrations,
+  fetchSubscriptionFormRegistrations,
+  mergeDispatchRegistrations,
+  subscriptionFromFormRegistration,
   parseUploadedFile,
   cleanPhoneNumber,
   normalizeText,
@@ -90,9 +95,7 @@ interface StudentForm {
   number: string;
   phone: string;
   station: string;
-  slot: string;
   uni: string;
-  line: 'line-mit-ghamr' | 'line-mit-elamel';
   type: string;
   price: string;
   paid: string;
@@ -104,6 +107,8 @@ interface StudentForm {
   source: string;
   status: string;
   receiptUrl: string;
+  photoUrl: string;
+  idPhotoUrl: string;
 }
 
 function emptyStudentForm(): StudentForm {
@@ -112,9 +117,7 @@ function emptyStudentForm(): StudentForm {
     number: '',
     phone: '',
     station: '',
-    slot: '06:30 ص',
     uni: '',
-    line: 'line-mit-ghamr',
     type: 'جامعي',
     price: '',
     paid: '',
@@ -126,6 +129,8 @@ function emptyStudentForm(): StudentForm {
     source: 'يدوي',
     status: '',
     receiptUrl: '',
+    photoUrl: '',
+    idPhotoUrl: '',
   };
 }
 
@@ -153,6 +158,9 @@ export default function StudentDispatchView() {
   const [settings, setSettings] = useState<StudentDispatchSettings>(() => getDispatchSettings());
   // Filled from the ledger in Supabase by loadLedger below.
   const [registrations, setRegistrations] = useState<StudentRegistration[]>([]);
+  // فورم الخطوط riders for the selected day: line + ride time, dispatch only.
+  // These are NOT subscriptions and never touch the money ledger.
+  const [dispatchRegistrations, setDispatchRegistrations] = useState<StudentRegistration[]>([]);
   const [terms, setTerms] = useState<AcademicTerm[]>([]);
   const [selectedTermId, setSelectedTermId] = useState<string>(DEFAULT_TERM_ID);
   const [rawSubscriptions, setRawSubscriptions] = useState<StudentSubscription[]>([]);
@@ -444,6 +452,7 @@ export default function StudentDispatchView() {
   // The buses are a day's work, not money: those stay on this device.
   useEffect(() => {
     setBusTrips(getStoredBusTrips(selectedDate));
+    setDispatchRegistrations(getStoredDispatchData(selectedDate));
     setSyncNotice(null);
   }, [selectedDate]);
 
@@ -454,10 +463,10 @@ export default function StudentDispatchView() {
 
   // Students on the current line and selected time slot
   const currentSlotStudents = useMemo(() => {
-    return registrations.filter(
+    return dispatchRegistrations.filter(
       (s) => s.lineId === selectedLineId && s.timeSlot === selectedSlot
     );
-  }, [registrations, selectedLineId, selectedSlot]);
+  }, [dispatchRegistrations, selectedLineId, selectedSlot]);
 
   // University breakdown for current slot
   const universityBreakdown = useMemo(() => {
@@ -541,7 +550,7 @@ export default function StudentDispatchView() {
         await addStudentSubscription(registrationToSubscription({
           ...row,
           termId: selectedTermId,
-          sourceChannel: row.sourceChannel || (source === 'الشيت' ? 'الفورم' : 'يدوي'),
+          sourceChannel: row.sourceChannel || 'يدوي',
         }));
         added += 1;
       } catch {
@@ -553,29 +562,104 @@ export default function StudentDispatchView() {
     setSyncNotice(`اتضاف ${added} صف${failed > 0 ? `، وفشل ${failed}` : ''}.`);
   };
 
-  // Sync with Google Sheet
-  const handleSyncGoogleSheet = async () => {
-    if (!settings.googleSheetUrl) {
-      setActiveMainTab('sheet_connect');
-      setSyncNotice('يرجى لصق رابط Google Sheet أولاً.');
+  // فورم الخطوط sync: riders per line/time into the day's dispatch list ONLY.
+  // This must never create a financial subscription.
+  const handleSyncDispatchSheet = async () => {
+    if (!settings.dispatchGoogleSheetUrl) {
+      setSyncNotice('الصق رابط شيت فورم الخطوط الأول.');
       return;
     }
-
     setIsSyncing(true);
-    setSyncNotice('جاري جلب البيانات من Google Sheet...');
-
+    setSyncNotice('جاري جلب ركاب فورم الخطوط...');
     try {
-      const res = await fetchGoogleSheetRegistrations(settings.googleSheetUrl, settings);
-      if (res.success) {
-        setSyncNotice(`تم قراءة (${res.registrations.length}) طالب من الشيت.`);
-        await importIntoLedger(res.registrations, 'الشيت');
-      } else {
+      const res = await fetchGoogleSheetRegistrations(settings.dispatchGoogleSheetUrl, settings);
+      if (!res.success) {
         setSyncNotice(res.message);
+        return;
       }
-    } catch (err: any) {
-      setSyncNotice('حدث خطأ أثناء المزامنة.');
+      const { merged, added, duplicates } = mergeDispatchRegistrations(dispatchRegistrations, res.registrations);
+      setDispatchRegistrations(merged);
+      saveStoredDispatchData(selectedDate, merged);
+      setSyncNotice(
+        `فورم الخطوط: اتضاف ${added} راكب لتقسيم خطوط ${selectedDate}` +
+        `${duplicates > 0 ? `، و${duplicates} موجود بالفعل` : ''}. دي تسجيلات ركوب بس، ما اتعملش أي اشتراك مالي.`
+      );
+    } catch {
+      setSyncNotice('حدث خطأ أثناء مزامنة فورم الخطوط.');
     } finally {
       setIsSyncing(false);
+    }
+  };
+
+  // فورم الاشتراك sync: subscription responses (data + receipt + personal
+  // photo for the ID card) into form_registrations. Not lines, not ride times.
+  const handleSyncSubscriptionForm = async () => {
+    if (!settings.subscriptionFormGoogleSheetUrl) {
+      setSyncNotice('الصق رابط شيت فورم الاشتراك الأول.');
+      return;
+    }
+    setIsSyncing(true);
+    setSyncNotice('جاري جلب ردود فورم الاشتراك...');
+    try {
+      const res = await fetchSubscriptionFormRegistrations(settings.subscriptionFormGoogleSheetUrl, selectedTermId);
+      if (!res.success) {
+        setSyncNotice(res.message);
+        return;
+      }
+      const { fresh, duplicates } = dedupeImport(res.registrations, formRegistrations);
+      let added = 0;
+      let failed = 0;
+      for (const row of fresh) {
+        try { await addFormRegistration(row); added += 1; } catch { failed += 1; }
+      }
+      await loadLedger();
+      setSyncNotice(
+        `فورم الاشتراك: اتضاف ${added} رد جديد` +
+        `${duplicates + res.duplicateCount > 0 ? `، و${duplicates + res.duplicateCount} متكرر اتساب` : ''}` +
+        `${failed > 0 ? `، وفشل ${failed}` : ''}.`
+      );
+    } catch {
+      setSyncNotice('حدث خطأ أثناء مزامنة فورم الاشتراك.');
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  // Create or link a subscription from a فورم الاشتراك response, carrying the
+  // receipt + personal photo (for the ID card). No line, no ride time.
+  const handleCreateOrLinkFromForm = async (row: FormRegistration) => {
+    const match = rawSubscriptions.find((sub) =>
+      (row.phone && sub.phone === row.phone) ||
+      normalizeText(sub.student_name) === normalizeText(row.student_name));
+    const ok = await confirmDialog({
+      title: match ? 'ربط الرد باشتراك موجود' : 'إنشاء اشتراك من فورم الاشتراك',
+      message: match
+        ? `هيتربط رد ${row.student_name} باشتراكه الموجود، والصورة الشخصية والإيصال هيتنقلوا للاشتراك لو مش موجودين.`
+        : `هيتعمل اشتراك جديد ل${row.student_name} ببياناته وصورته الشخصية وإيصال الدفع من الفورم. سعر الاشتراك والمدفوع هيبقوا صفر لحد ما تملاهم من الكشف. مفيش خط ولا ميعاد ركوب في الاشتراك.`,
+      confirmText: match ? 'ربط' : 'إنشاء اشتراك',
+      destructive: false,
+    });
+    if (!ok) return;
+    try {
+      let subscriptionId = match?.id;
+      if (match) {
+        await updateStudentSubscription(match.id, {
+          receipt_url: match.receipt_url || row.receipt_url || '',
+          photo_url: match.photo_url || row.photo_url || '',
+          id_photo_url: match.id_photo_url || row.id_photo_url || '',
+        });
+      } else {
+        const created = await addStudentSubscription(subscriptionFromFormRegistration(row, selectedTermId));
+        subscriptionId = created.id;
+      }
+      await updateFormRegistration(row.id, {
+        matched_subscription_id: subscriptionId || null,
+        status: match ? 'متطابق' : 'اتعمل اشتراك',
+      });
+      await loadLedger();
+      notifyInfo(match ? 'اتربط الرد بالاشتراك واتنقلت الصور.' : 'اتعمل الاشتراك من فورم الاشتراك بصورته وإيصاله.');
+    } catch (err: any) {
+      notifyError(arabicUserError(err, 'مش قادر أعمل/أربط الاشتراك من الرد ده.'));
     }
   };
 
@@ -873,7 +957,7 @@ export default function StudentDispatchView() {
 
   // Prepare Printable Sheet for a single bus
   const preparePrintableSheet = (bus: BusTripAssignment): PrintableBusSheet => {
-    const studentMap = new Map(registrations.map((s) => [s.id, s]));
+    const studentMap = new Map(dispatchRegistrations.map((s) => [s.id, s]));
     const busStudents = bus.studentIds
       .map((id) => studentMap.get(id))
       .filter(Boolean) as StudentRegistration[];
@@ -945,9 +1029,7 @@ export default function StudentDispatchView() {
       number: st.studentNumber || '',
       phone: st.phone || '',
       station: st.station === 'غير محدد' ? '' : st.station,
-      slot: st.timeSlot || '06:30 ص',
       uni: st.university === 'جامعة غير محددة' ? '' : st.university,
-      line: st.lineId === 'line-mit-elamel' ? 'line-mit-elamel' : 'line-mit-ghamr',
       type: st.subscriptionType || 'جامعي',
       price: st.price === undefined ? '' : String(st.price),
       paid: st.paid === undefined ? '' : String(st.paid),
@@ -959,6 +1041,8 @@ export default function StudentDispatchView() {
       source: st.sourceChannel || 'يدوي',
       status: st.registrationStatus || '',
       receiptUrl: st.receiptUrl || '',
+      photoUrl: st.photoUrl || '',
+      idPhotoUrl: st.idPhotoUrl || '',
     });
     setIsAddStudentOpen(true);
   };
@@ -978,8 +1062,9 @@ export default function StudentDispatchView() {
       phone: cleanPhoneNumber(studentForm.phone),
       station: studentForm.station.trim() || 'غير محدد',
       university: studentForm.uni.trim() || 'جامعة غير محددة',
-      lineId: studentForm.line,
-      timeSlot: studentForm.slot,
+      // A subscription has no line and no ride time; those are فورم الخطوط only.
+      lineId: '',
+      timeSlot: '',
       subscriptionType: studentForm.type,
       price,
       paid,
@@ -992,6 +1077,8 @@ export default function StudentDispatchView() {
       sourceChannel: studentForm.source,
       registrationStatus: studentForm.status,
       receiptUrl: studentForm.receiptUrl,
+      photoUrl: studentForm.photoUrl,
+      idPhotoUrl: studentForm.idPhotoUrl,
     };
 
     setIsLedgerLoading(true);
@@ -1013,7 +1100,7 @@ export default function StudentDispatchView() {
     }
   };
 
-  const handleReceiptUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = (field: 'receiptUrl' | 'photoUrl' | 'idPhotoUrl') => async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const refusal = validateImageFile(file, MAX_RECEIPT_IMAGE_BYTES);
@@ -1025,7 +1112,7 @@ export default function StudentDispatchView() {
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => setField('receiptUrl', String(reader.result || ''));
+    reader.onload = () => setField(field, String(reader.result || ''));
     reader.readAsDataURL(file);
     e.target.value = '';
   };
@@ -1086,25 +1173,54 @@ export default function StudentDispatchView() {
 
   // Export Excel
   const handleExportExcel = async () => {
+    const { utils, writeFile } = await import('xlsx');
+    if (activeMainTab === 'dispatch') {
+      // فورم الخطوط export: riders per line/time, nothing financial.
+      if (dispatchRegistrations.length === 0) {
+        notifyInfo('لا يوجد ركاب في تقسيم الخطوط لتصديرهم.');
+        return;
+      }
+      const data = dispatchRegistrations.map((r, i) => ({
+        'م': i + 1,
+        'الاسم': r.studentName,
+        'الموبايل': r.phone,
+        'الخط': r.lineId === 'line-mit-ghamr' ? 'خط ميت غمر' : r.lineId === 'line-mit-elamel' ? 'خط ميت العامل' : '',
+        'مكان الركوب': r.station,
+        'الميعاد': r.timeSlot,
+        'الجامعة': r.university,
+      }));
+      const ws = utils.json_to_sheet(sanitizeSpreadsheetRecords(data));
+      const wb = utils.book_new();
+      utils.book_append_sheet(wb, ws, 'ركاب الخطوط');
+      writeFile(wb, `تقسيم_الخطوط_${selectedDate}.xlsx`);
+      return;
+    }
     if (registrations.length === 0) {
       notifyInfo('لا توجد بيانات لتصديرها.');
       return;
     }
+    // Subscription export: the financial registration only, no line or slot.
     const data = registrations.map((r, i) => ({
       'م': i + 1,
       'الاسم': r.studentName,
+      'رقم الطالب': r.studentNumber || '',
       'الموبايل': r.phone,
-      'الخط': r.lineId === 'line-mit-ghamr' ? 'خط ميت غمر' : 'خط ميت العامل',
-      'مكان الركوب': r.station,
-      'الميعاد': r.timeSlot,
       'الجامعة': r.university,
+      'نوع الاشتراك': r.subscriptionType || '',
+      'البلد': r.station,
+      'سعر الاشتراك': r.price || 0,
+      'المدفوع': r.paid || 0,
+      'الباقي': r.remaining ?? subscriptionRemaining(r.price, r.paid),
+      'طريقة الدفع': r.paymentMethod || '',
+      'المستلم': r.collectedBy || '',
+      'المصدر': r.sourceChannel || '',
+      'الكارنيه': r.idCardDelivered ? 'تم التسليم' : 'لم يُسلّم',
+      'التاريخ': r.date || '',
     }));
-
-    const { utils, writeFile } = await import('xlsx');
     const ws = utils.json_to_sheet(sanitizeSpreadsheetRecords(data));
     const wb = utils.book_new();
-    utils.book_append_sheet(wb, ws, 'كشف الطلاب');
-    writeFile(wb, `تشغيل_الطلاب_${selectedDate}.xlsx`);
+    utils.book_append_sheet(wb, ws, 'اشتراكات الجامعة');
+    writeFile(wb, `اشتراكات_الجامعة_${selectedDate}.xlsx`);
   };
 
 
@@ -1230,7 +1346,7 @@ export default function StudentDispatchView() {
             ['withdrawals', 'سحب الاشتراك'],
             ['expenses', 'المصاريف'],
             ['dispatch', 'تقسيم الخطوط'],
-            ['sheet_connect', 'ربط الفورم'],
+            ['sheet_connect', 'فورم الاشتراك'],
             ['statement', 'كشف حساب هشام'],
           ] as const).map(([id, label]) => (
             <button key={id} onClick={() => setActiveMainTab(id)}
@@ -1257,6 +1373,7 @@ export default function StudentDispatchView() {
                 if (await confirmDialog({ title: 'تصفير اليوم', message: 'هتتمسح باصات اليوم ده بس، الاشتراكات زي ما هي.', confirmText: 'تصفير' })) {
                   clearStoredDispatchData(selectedDate);
                   setBusTrips([]);
+                  setDispatchRegistrations([]);
                 }
               }}
               className="px-2.5 py-1 text-slate-600 hover:text-slate-800 text-xs font-medium">
@@ -1313,6 +1430,37 @@ export default function StudentDispatchView() {
       {/* ===================== TAB 1: LINE DISPATCH ===================== */}
       {activeMainTab === 'dispatch' && (
         <div className="space-y-4">
+          <section className="bg-white rounded-xl p-4 border border-line space-y-3">
+            <div>
+              <h2 className="text-sm font-bold text-ink">فورم الخطوط</h2>
+              <p className="mt-1 text-xs text-slate-500">
+                دي الفورم اللي بنعرف منها مين هيركب في كل خط وميعاده. مزامنتها بتملأ تقسيم الخطوط لليوم المختار بس،
+                ومش بتعمل أي اشتراك مالي. فورم الاشتراك (بيانات الطالب وإيصال الدفع والصورة الشخصية للكارنيه) ليها تبويبها لوحدها.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="url"
+                aria-label="رابط Google Sheet لفورم الخطوط"
+                placeholder="رابط شيت فورم الخطوط: https://docs.google.com/spreadsheets/d/.../edit"
+                value={settings.dispatchGoogleSheetUrl}
+                onChange={(e) => {
+                  const updated = { ...settings, dispatchGoogleSheetUrl: e.target.value.trim() };
+                  setSettings(updated);
+                  saveDispatchSettings(updated);
+                }}
+                className="flex-1 px-3 py-2 bg-canvas border border-line rounded-xl text-xs font-mono outline-none"
+                dir="ltr"
+              />
+              <button onClick={() => void handleSyncDispatchSheet()} disabled={isSyncing}
+                className="min-h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold disabled:opacity-50">
+                {isSyncing ? 'جاري الفحص...' : 'مزامنة فورم الخطوط'}
+              </button>
+            </div>
+            <p className="text-2xs text-slate-500">
+              ركاب اليوم المختار المحفوظين: {dispatchRegistrations.length} طالب. لو لسه ما زامنتش، التقسيم هيبقى فاضي لحد ما تجيب ردود فورم الخطوط.
+            </p>
+          </section>
           {/* Line Selection Buttons (Two Lines) */}
           <div className="grid grid-cols-2 gap-3">
             <button
@@ -1328,7 +1476,7 @@ export default function StudentDispatchView() {
               <div className="text-[11px] mt-1 text-slate-400">
                 إجمالي المسجلين:{' '}
                 <strong className={selectedLineId === 'line-mit-ghamr' ? 'text-slate-700' : 'text-ink'}>
-                  {registrations.filter((r) => r.lineId === 'line-mit-ghamr').length} طالب
+                  {dispatchRegistrations.filter((r) => r.lineId === 'line-mit-ghamr').length} طالب
                 </strong>
               </div>
             </button>
@@ -1346,7 +1494,7 @@ export default function StudentDispatchView() {
               <div className="text-[11px] mt-1 text-slate-400">
                 إجمالي المسجلين:{' '}
                 <strong className={selectedLineId === 'line-mit-elamel' ? 'text-slate-700' : 'text-ink'}>
-                  {registrations.filter((r) => r.lineId === 'line-mit-elamel').length} طالب
+                  {dispatchRegistrations.filter((r) => r.lineId === 'line-mit-elamel').length} طالب
                 </strong>
               </div>
             </button>
@@ -1358,7 +1506,7 @@ export default function StudentDispatchView() {
            
               <div className="flex items-center gap-1.5">
                 {settings.timeSlots.map((slot) => {
-                  const countInSlot = registrations.filter(
+                  const countInSlot = dispatchRegistrations.filter(
                     (r) => r.lineId === selectedLineId && r.timeSlot === slot.time
                   ).length;
                   return (
@@ -1465,7 +1613,7 @@ export default function StudentDispatchView() {
             ) : (
               currentBuses.map((bus) => {
                 const busStudents = bus.studentIds
-                  .map((id) => registrations.find((r) => r.id === id))
+                  .map((id) => dispatchRegistrations.find((r) => r.id === id))
                   .filter(Boolean) as StudentRegistration[];
 
                 return (
@@ -1660,6 +1808,9 @@ export default function StudentDispatchView() {
             </div>
           )}
 
+          <p className="text-2xs text-slate-500">
+            الاشتراك تسجيل مالي بس: مفيش خط ولا ميعاد ركوب هنا. الخط والميعاد مكانهم فورم الخطوط في تبويب تقسيم الخطوط.
+          </p>
           {/* The three numbers he reads first, the same three his sheet carries. */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
             <div className="rounded-xl border border-line bg-canvas px-3 py-2">
@@ -1724,7 +1875,6 @@ export default function StudentDispatchView() {
                   <th className="py-2 px-2">الجامعة</th>
                   <th className="py-2 px-2">النوع</th>
                   <th className="py-2 px-2">البلد</th>
-                  <th className="py-2 px-2">الميعاد</th>
                   <th className="py-2 px-2 text-center">السعر</th>
                   <th className="py-2 px-2 text-center">المدفوع</th>
                   <th className="py-2 px-2 text-center">الباقي</th>
@@ -1732,6 +1882,7 @@ export default function StudentDispatchView() {
                   <th className="py-2 px-2">طريقة الدفع</th>
                   <th className="py-2 px-2">المستلم</th>
                   <th className="py-2 px-2">المصدر</th>
+                  <th className="py-2 px-2 text-center">الصور</th>
                   <th className="py-2 px-2 text-center">الكارنيه</th>
                   <th className="py-2 px-2 text-center">التاريخ</th>
                   <th className="py-2 px-2 text-center w-16">تعديل</th>
@@ -1743,7 +1894,14 @@ export default function StudentDispatchView() {
                     return (
                       <tr key={st.id} className="hover:bg-canvas">
                         <td className="py-2 px-2 text-center text-slate-400 font-mono">{ledgerPager.offset + i + 1}</td>
-                        <td className="py-2 px-2 font-bold text-ink">{st.studentName}</td>
+                        <td className="py-2 px-2 font-bold text-ink">
+                          <span className="flex items-center gap-2">
+                            {st.photoUrl ? (
+                              <img src={st.photoUrl} alt="" className="h-8 w-8 shrink-0 rounded-full border border-line object-cover" />
+                            ) : null}
+                            <span>{st.studentName}</span>
+                          </span>
+                        </td>
                         <td className="py-2 px-2 text-center font-mono text-slate-500">
                           {st.studentNumber || '-'}
                         </td>
@@ -1753,7 +1911,6 @@ export default function StudentDispatchView() {
                         <td className="py-2 px-2 text-slate-700">{st.university}</td>
                         <td className="py-2 px-2 text-slate-600">{st.subscriptionType || '-'}</td>
                         <td className="py-2 px-2 text-slate-800">{st.station}</td>
-                        <td className="py-2 px-2 font-bold text-slate-800">{st.timeSlot}</td>
                         <td className="py-2 px-2 text-center font-mono text-slate-700">
                           {moneyText(st.price || 0)}
                         </td>
@@ -1788,6 +1945,12 @@ export default function StudentDispatchView() {
                         <td className="py-2 px-2 text-slate-600">{st.paymentMethod || '-'}</td>
                         <td className="py-2 px-2 text-slate-600">{st.collectedBy || '-'}</td>
                         <td className="py-2 px-2 text-slate-600">{st.sourceChannel || '-'}</td>
+                        <td className="py-2 px-2 text-center whitespace-nowrap">
+                          {st.photoUrl ? <a className="font-bold text-brand-700 px-1" href={st.photoUrl} target="_blank" rel="noreferrer">شخصية</a> : null}
+                          {st.receiptUrl ? <a className="font-bold text-brand-700 px-1" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a> : null}
+                          {st.idPhotoUrl ? <a className="font-bold text-brand-700 px-1" href={st.idPhotoUrl} target="_blank" rel="noreferrer">بطاقة</a> : null}
+                          {!st.photoUrl && !st.receiptUrl && !st.idPhotoUrl ? <span className="text-slate-300">-</span> : null}
+                        </td>
                         <td className="py-2 px-2 text-center">
                           {st.idCardDelivered ? (
                             <span className="text-slate-600 font-bold">✓</span>
@@ -1819,14 +1982,14 @@ export default function StudentDispatchView() {
                   })}
                 {registrations.length === 0 && !isLedgerLoading && (
                   <tr>
-                    <td colSpan={18} className="py-6 text-center text-slate-400 font-bold">
+                    <td colSpan={19} className="py-6 text-center text-slate-400 font-bold">
                       مفيش اشتراكات مسجلة لسه.
                     </td>
                   </tr>
                 )}
                 {registrations.length > 0 && filteredLedgerRows.length === 0 && (
                   <tr>
-                    <td colSpan={18} className="py-6 text-center text-slate-400 font-bold">
+                    <td colSpan={19} className="py-6 text-center text-slate-400 font-bold">
                       مفيش اشتراك مطابق للبحث.
                     </td>
                   </tr>
@@ -1849,9 +2012,14 @@ export default function StudentDispatchView() {
               return (
                 <div key={st.id} className="p-3 space-y-1.5 text-xs">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <span className="font-mono text-slate-400 ml-1.5">{ledgerPager.offset + i + 1}</span>
-                      <span className="font-bold text-ink">{st.studentName}</span>
+                    <div className="min-w-0 flex items-center gap-2">
+                      {st.photoUrl ? (
+                        <img src={st.photoUrl} alt="" className="h-9 w-9 shrink-0 rounded-full border border-line object-cover" />
+                      ) : null}
+                      <span>
+                        <span className="font-mono text-slate-400 ml-1.5">{ledgerPager.offset + i + 1}</span>
+                        <span className="font-bold text-ink">{st.studentName}</span>
+                      </span>
                     </div>
                     <span className="inline-block px-1.5 py-0.5 rounded border text-2xs font-bold whitespace-nowrap bg-canvas text-slate-700 border-line">
                       {SUBSCRIPTION_STATUS_LABEL[status]}
@@ -1861,9 +2029,7 @@ export default function StudentDispatchView() {
                     {st.university}
                     {st.subscriptionType ? ` · ${st.subscriptionType}` : ''}
                   </div>
-                  <div className="text-slate-600">
-                    {st.station} · <span className="font-bold text-slate-800">{st.timeSlot}</span>
-                  </div>
+                  <div className="text-slate-600">{st.station}</div>
                   <div className="grid grid-cols-3 gap-2 font-mono text-center bg-canvas rounded-lg py-1.5">
                     <div>
                       <div className="text-[10px] text-slate-500 font-sans">السعر</div>
@@ -1885,6 +2051,9 @@ export default function StudentDispatchView() {
                     <span>المستلم: {st.collectedBy || '-'}</span>
                     <span>المصدر: {st.sourceChannel || '-'}</span>
                     <span>الكارنيه: {st.idCardDelivered ? 'تم التسليم' : 'لم يُسلّم'}</span>
+                    {st.photoUrl ? <a className="font-bold text-brand-700" href={st.photoUrl} target="_blank" rel="noreferrer">الصورة الشخصية</a> : null}
+                    {st.receiptUrl ? <a className="font-bold text-brand-700" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال الدفع</a> : null}
+                    {st.idPhotoUrl ? <a className="font-bold text-brand-700" href={st.idPhotoUrl} target="_blank" rel="noreferrer">صورة البطاقة</a> : null}
                     <span>التاريخ: <span className="font-mono">{st.date || '-'}</span></span>
                   </div>
                   <div className="flex items-center justify-end gap-3 pt-0.5">
@@ -2251,21 +2420,23 @@ export default function StudentDispatchView() {
         <div className="space-y-4">
           <section className="bg-white rounded-xl p-5 border border-line space-y-4">
             <div>
-              <h2 className="text-sm font-bold text-ink">ربط الفورم واستيراد ملف الترم</h2>
+              <h2 className="text-sm font-bold text-ink">فورم الاشتراك واستيراد ملف الترم</h2>
               <p className="mt-1 text-xs text-slate-500">
+                دي الفورم اللي الطالب بيملاها لما يشترك: بياناته وإيصال الدفع وصورته الشخصية اللي بنعمل بيها الكارنيه وصورة بطاقته.
+                ملهاش علاقة بفورم الخطوط اللي في تبويب تقسيم الخطوط، ومفيهاش خط ولا ميعاد ركوب.
                 الاستيراد بيروح ل{selectedTerm ? `${selectedTerm.name} ${selectedTerm.academic_year}` : 'الترم المختار'} بس،
                 وبيتعرض للمراجعة قبل أي حفظ، والمتكرر بيتساب.
               </p>
             </div>
             <div className="space-y-2">
-              <label className="block text-xs font-bold text-slate-700" htmlFor="google-sheet-url">رابط Google Sheet لردود الفورم:</label>
+              <label className="block text-xs font-bold text-slate-700" htmlFor="subscription-form-sheet-url">رابط Google Sheet لردود فورم الاشتراك:</label>
               <input
-                id="google-sheet-url"
+                id="subscription-form-sheet-url"
                 type="url"
                 placeholder="https://docs.google.com/spreadsheets/d/.../edit"
-                value={settings.googleSheetUrl}
+                value={settings.subscriptionFormGoogleSheetUrl}
                 onChange={(e) => {
-                  const updated = { ...settings, googleSheetUrl: e.target.value.trim() };
+                  const updated = { ...settings, subscriptionFormGoogleSheetUrl: e.target.value.trim() };
                   setSettings(updated);
                   saveDispatchSettings(updated);
                 }}
@@ -2274,9 +2445,9 @@ export default function StudentDispatchView() {
               />
             </div>
             <div className="flex flex-wrap gap-2">
-              <button onClick={handleSyncGoogleSheet} disabled={isSyncing}
+              <button onClick={() => void handleSyncSubscriptionForm()} disabled={isSyncing}
                 className="min-h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold disabled:opacity-50">
-                {isSyncing ? 'جاري الفحص...' : 'مزامنة ردود الفورم'}
+                {isSyncing ? 'جاري الفحص...' : 'مزامنة ردود فورم الاشتراك'}
               </button>
               <button onClick={() => fileInputRef.current?.click()} disabled={isSyncing}
                 className="min-h-10 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold border border-line disabled:opacity-50">
@@ -2324,20 +2495,21 @@ export default function StudentDispatchView() {
 
           <section className="bg-white rounded-xl border border-line overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-line">
-              <h3 className="text-sm font-bold text-ink">ردود الفورم المحفوظة ({formRegistrations.length})</h3>
+              <h3 className="text-sm font-bold text-ink">ردود فورم الاشتراك المحفوظة ({formRegistrations.length})</h3>
               <input value={formSearch} onChange={(e) => setFormSearch(e.target.value)}
                 placeholder="بحث بالاسم أو الموبايل..."
                 className="px-3 py-2 bg-canvas border border-line rounded-xl text-xs font-medium w-64 outline-none" />
             </div>
             {formRegistrations.length === 0 ? (
-              <p className="px-4 py-6 text-xs font-bold text-slate-400">مفيش ردود فورم محفوظة في الترم ده. استورد ملف الترم أو زامن الشيت.</p>
+              <p className="px-4 py-6 text-xs font-bold text-slate-400">مفيش ردود فورم اشتراك محفوظة في الترم ده. استورد ملف الترم أو زامن شيت فورم الاشتراك.</p>
             ) : (
               <div className="overflow-x-auto max-h-[560px] overflow-y-auto">
                 <table className="w-full text-right text-xs">
                   <thead className="bg-canvas border-b border-line text-slate-600 font-bold sticky top-0"><tr>
                     <th className="py-2 px-3">الطالب</th><th className="py-2 px-3">الموبايل</th>
                     <th className="py-2 px-3">الجامعة</th><th className="py-2 px-3">النوع</th>
-                    <th className="py-2 px-3">البلد</th><th className="py-2 px-3 text-center">الإيصال</th>
+                    <th className="py-2 px-3">البلد</th><th className="py-2 px-3 text-center">الصورة الشخصية</th>
+                    <th className="py-2 px-3 text-center">إيصال الدفع</th><th className="py-2 px-3 text-center">صورة البطاقة</th>
                     <th className="py-2 px-3 text-center">الحالة</th><th className="py-2 px-3 text-center">إجراءات</th>
                   </tr></thead>
                   <tbody className="divide-y divide-slate-100">
@@ -2346,31 +2518,32 @@ export default function StudentDispatchView() {
                       .slice(0, 200)
                       .map((row) => (
                         <tr key={row.id} className="hover:bg-canvas">
-                          <td className="py-2 px-3 font-bold text-ink">{row.student_name}</td>
+                          <td className="py-2 px-3 font-bold text-ink">
+                            <span className="flex items-center gap-2">
+                              {row.photo_url ? (
+                                <img src={row.photo_url} alt="" className="h-9 w-9 shrink-0 rounded-full border border-line object-cover" />
+                              ) : null}
+                              <span>{row.student_name}</span>
+                            </span>
+                          </td>
                           <td className="py-2 px-3 tabular-nums">{row.phone || '-'}</td>
                           <td className="py-2 px-3">{row.university || '-'}</td>
                           <td className="py-2 px-3">{row.subscription_type || '-'}</td>
                           <td className="py-2 px-3">{row.town || '-'}</td>
                           <td className="py-2 px-3 text-center">
+                            {row.photo_url ? <a className="font-bold text-brand-700" href={row.photo_url} target="_blank" rel="noreferrer">فتح</a> : '-'}
+                          </td>
+                          <td className="py-2 px-3 text-center">
                             {row.receipt_url ? <a className="font-bold text-brand-700" href={row.receipt_url} target="_blank" rel="noreferrer">فتح</a> : '-'}
+                          </td>
+                          <td className="py-2 px-3 text-center">
+                            {row.id_photo_url ? <a className="font-bold text-brand-700" href={row.id_photo_url} target="_blank" rel="noreferrer">فتح</a> : '-'}
                           </td>
                           <td className="py-2 px-3 text-center">{row.status || 'جديد'}</td>
                           <td className="py-2 px-3 text-center whitespace-nowrap">
-                            <button type="button" className="font-bold px-1"
-                              onClick={async () => {
-                                const match = rawSubscriptions.find((sub) =>
-                                  (row.phone && sub.phone === row.phone) ||
-                                  normalizeText(sub.student_name) === normalizeText(row.student_name));
-                                try {
-                                  await updateFormRegistration(row.id, {
-                                    matched_subscription_id: match?.id || null,
-                                    status: match ? 'متطابق' : 'غير متطابق',
-                                  });
-                                  await loadLedger();
-                                  notifyInfo(match ? 'اتربط الرد باشتراك موجود.' : 'مفيش اشتراك مطابق لسه.');
-                                } catch (err: any) { notifyError(arabicUserError(err, 'مش قادر أربط الرد.')); }
-                              }}>
-                              مطابقة
+                            <button type="button" className="font-bold px-1 text-brand-700"
+                              onClick={() => void handleCreateOrLinkFromForm(row)}>
+                              {row.matched_subscription_id ? 'مربوط باشتراك' : 'إنشاء/ربط اشتراك'}
                             </button>
                             <button type="button" className="font-bold px-1 text-slate-400"
                               onClick={async () => {
@@ -2529,6 +2702,9 @@ export default function StudentDispatchView() {
               </button>
             </div>
 
+            <p className="text-2xs text-slate-500">
+              الاشتراك تسجيل مالي بس، مفيش تحديد خط ولا ميعاد ركوب هنا. الخط والميعاد بيتحددوا في فورم الخطوط جوه تقسيم الخطوط.
+            </p>
             <form onSubmit={handleAddStudentSubmit} className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -2606,33 +2782,6 @@ export default function StudentDispatchView() {
                     onChange={(e) => setField('station', e.target.value)}
                     className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold"
                   />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">الخط:</label>
-                  <select
-                    value={studentForm.line}
-                    onChange={(e) => setField('line', e.target.value as StudentForm['line'])}
-                    className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold"
-                  >
-                    <option value="line-mit-ghamr">خط ميت غمر</option>
-                    <option value="line-mit-elamel">خط ميت العامل</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">ميعاد الركوب:</label>
-                  <select
-                    value={studentForm.slot}
-                    onChange={(e) => setField('slot', e.target.value)}
-                    className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold"
-                  >
-                    {settings.timeSlots.map((slot) => (
-                      <option key={slot.id} value={slot.time}>
-                        {slot.label}
-                      </option>
-                    ))}
-                  </select>
                 </div>
 
                 <div>
@@ -2744,9 +2893,29 @@ export default function StudentDispatchView() {
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">صورة إيصال الدفع:</label>
-                  <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleReceiptUpload}
+                  <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleImageUpload('receiptUrl')}
                     className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold" />
                   {studentForm.receiptUrl ? <span className="text-2xs font-bold text-brand-700">فيه إيصال مرفق</span> : null}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">الصورة الشخصية (للكارنيه):</label>
+                  <div className="flex items-center gap-2">
+                    {studentForm.photoUrl ? (
+                      <img src={studentForm.photoUrl} alt="" className="h-11 w-11 shrink-0 rounded-full border border-line object-cover" />
+                    ) : null}
+                    <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleImageUpload('photoUrl')}
+                      className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold" />
+                  </div>
+                  {studentForm.photoUrl ? <span className="text-2xs font-bold text-brand-700">فيه صورة شخصية مرفقة</span> : null}
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">صورة بطاقة الهوية / البطاقة الجامعية:</label>
+                  <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleImageUpload('idPhotoUrl')}
+                    className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold" />
+                  {studentForm.idPhotoUrl ? <span className="text-2xs font-bold text-brand-700">فيه صورة بطاقة مرفقة</span> : null}
                 </div>
               </div>
 

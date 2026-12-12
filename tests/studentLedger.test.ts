@@ -10,6 +10,10 @@ import {
   subscriptionStatus,
   subscriptionToRegistration,
   summarizeByCollector,
+  parseSubscriptionFormRows,
+  subscriptionFromFormRegistration,
+  mergeDispatchRegistrations,
+  migrateDispatchSettings,
   DEFAULT_DISPATCH_SETTINGS,
 } from '../src/services/studentDispatchService';
 import { stripComputedSubscriptionFields } from '../src/services/database';
@@ -120,6 +124,8 @@ test('a ledger row and a dispatch row round-trip without losing the money', () =
       subscription_type: 'جامعي',
       town: 'ميت غمر',
       time_slot: '06:30 ص',
+      photo_url: 'https://example.com/photo.jpg',
+      id_photo_url: 'https://example.com/id.jpg',
       amount: 4000,
       paid_amount: 2500,
       remaining_amount: 1500,
@@ -132,7 +138,11 @@ test('a ledger row and a dispatch row round-trip without losing the money', () =
   );
 
   assert.equal(registration.remaining, 1500);
-  assert.equal(registration.lineId, 'line-mit-ghamr', 'ميت غمر is on the Mit Ghamr line');
+  // A subscription has no line and no ride time, even if an old row held one.
+  assert.equal(registration.lineId, '');
+  assert.equal(registration.timeSlot, '');
+  assert.equal(registration.photoUrl, 'https://example.com/photo.jpg');
+  assert.equal(registration.idPhotoUrl, 'https://example.com/id.jpg');
   assert.equal(registration.station, 'ميت غمر');
 
   const back = registrationToSubscription(registration);
@@ -141,6 +151,63 @@ test('a ledger row and a dispatch row round-trip without losing the money', () =
   assert.equal(back.collected_by, 'هشام');
   assert.equal(back.id_card_delivered, true);
   assert.equal(back.date, '2026-12-03');
+  assert.equal(back.time_slot, '', 'saving a subscription never writes a ride time');
+  assert.equal(back.photo_url, 'https://example.com/photo.jpg');
+  assert.equal(back.id_photo_url, 'https://example.com/id.jpg');
+});
+
+test('فورم الاشتراك is not فورم الخطوط: responses carry receipt and ID photo, no slot', () => {
+  const parsed = parseSubscriptionFormRows([
+    ['طابع زمني', 'نوع الاشتراك', 'اسم الطالب رباعي', 'البلد', 'رقم الهاتف', 'الجامعة',
+      'تاريخ دفع ايصال البريد', 'صورة ايصال الدفع', 'الصورة الشخصية', 'صورة بطاقة الهوية / البطاقة الجامعية', 'الاقرار والتعهد'],
+    ['2026-08-06 10:00:00', 'جامعي', 'طالب فورم صناعي', 'بلد تجريبية', '01000000008', 'الدلتا',
+      '2026-08-05', 'https://example.com/receipt.jpg', 'https://example.com/photo.jpg', 'https://example.com/id.jpg', 'أقر'],
+    ['2026-08-06 10:00:00', 'جامعي', 'طالب فورم صناعي', 'بلد تجريبية', '01000000008', 'الدلتا',
+      '2026-08-05', 'https://example.com/receipt.jpg', 'https://example.com/photo.jpg', 'https://example.com/id.jpg', 'أقر'],
+  ], 'term-1-2026-2027');
+
+  assert.equal(parsed.registrations.length, 1);
+  assert.equal(parsed.duplicateCount, 1);
+  const form = parsed.registrations[0];
+  assert.equal(form.receipt_url, 'https://example.com/receipt.jpg');
+  assert.equal(form.photo_url, 'https://example.com/photo.jpg');
+  assert.equal(form.id_photo_url, 'https://example.com/id.jpg');
+
+  const subscription = subscriptionFromFormRegistration(
+    { id: 'form-1', ...form } as any,
+    'term-1-2026-2027'
+  );
+  assert.equal(subscription.student_name, 'طالب فورم صناعي');
+  assert.equal(subscription.source_channel, 'فورم الاشتراك');
+  assert.equal(subscription.photo_url, 'https://example.com/photo.jpg');
+  assert.equal(subscription.receipt_url, 'https://example.com/receipt.jpg');
+  assert.equal(subscription.id_photo_url, 'https://example.com/id.jpg');
+  assert.equal(subscription.time_slot, '', 'no ride time on a subscription');
+  assert.equal(subscription.amount, 0);
+});
+
+test('فورم الخطوط merge is dispatch-only and the old link migrates to it', () => {
+  const rider = {
+    id: 'r1', timestamp: '', studentName: 'راكب صناعي', phone: '01000000007',
+    university: 'الدلتا', station: 'ميت غمر', lineId: 'line-mit-ghamr', timeSlot: '06:30 ص',
+  } as any;
+  const merged = mergeDispatchRegistrations([rider], [rider, { ...rider, id: 'r2', phone: '01000000006' }]);
+  assert.equal(merged.added, 1);
+  assert.equal(merged.duplicates, 1);
+  assert.equal(merged.merged.length, 2);
+  // Dispatch riders carry line/slot and no money fields are invented here.
+  assert.equal(merged.merged[0].timeSlot, '06:30 ص');
+
+  const migrated = migrateDispatchSettings({ googleSheetUrl: 'https://example.com/lines' });
+  assert.equal(migrated.dispatchGoogleSheetUrl, 'https://example.com/lines');
+  assert.equal(migrated.subscriptionFormGoogleSheetUrl, '', 'subscription form link starts empty');
+  const both = migrateDispatchSettings({
+    googleSheetUrl: 'https://example.com/old',
+    dispatchGoogleSheetUrl: 'https://example.com/lines',
+    subscriptionFormGoogleSheetUrl: 'https://example.com/subscribe',
+  });
+  assert.equal(both.dispatchGoogleSheetUrl, 'https://example.com/lines');
+  assert.equal(both.subscriptionFormGoogleSheetUrl, 'https://example.com/subscribe');
 });
 
 test('the write payload never carries the computed remainder', () => {

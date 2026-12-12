@@ -650,6 +650,7 @@ create table if not exists public.student_subscriptions (
   university text default '',
   subscription_type text default 'جامعي',
   town text default '',
+  -- Legacy dispatch column: a subscription has no ride time, new rows save ''.
   time_slot text default '',
   amount numeric(12,2) default 0 not null,
   paid_amount numeric(12,2) default 0 not null,
@@ -658,6 +659,8 @@ create table if not exists public.student_subscriptions (
   collected_by text default '',
   source_channel text default '',
   receipt_url text default '',
+  photo_url text default '',
+  id_photo_url text default '',
   registration_status text default '',
   alert_note text default '',
   import_key text default '',
@@ -1004,6 +1007,8 @@ alter table public.student_subscriptions add column if not exists term_id text d
 alter table public.student_subscriptions add column if not exists later_paid_amount numeric(12,2) default 0;
 alter table public.student_subscriptions add column if not exists source_channel text default '';
 alter table public.student_subscriptions add column if not exists receipt_url text default '';
+alter table public.student_subscriptions add column if not exists photo_url text default '';
+alter table public.student_subscriptions add column if not exists id_photo_url text default '';
 alter table public.student_subscriptions add column if not exists registration_status text default '';
 alter table public.student_subscriptions add column if not exists alert_note text default '';
 alter table public.student_subscriptions add column if not exists import_key text default '';

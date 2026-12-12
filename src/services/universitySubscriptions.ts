@@ -32,7 +32,7 @@ export const LEDGER_SHEET_NAMES = [
   'انستا ايمن',
 ] as const;
 
-export const SOURCE_CHANNELS = [...LEDGER_SHEET_NAMES, 'يدوي', 'الفورم'] as const;
+export const SOURCE_CHANNELS = [...LEDGER_SHEET_NAMES, 'يدوي', 'فورم الاشتراك'] as const;
 export const UNIVERSITY_NAMES = ['الدلتا', 'المنصورة الجديدة', 'المنصورة الأهلية', 'حورس'] as const;
 export const SUBSCRIPTION_TYPES = ['جامعي', 'سكن', 'معيد'] as const;
 export const EXPENSE_CATEGORIES = [
@@ -371,6 +371,7 @@ export function parseUniversityWorkbook(
         university: canonicalUniversity(r[4]),
         subscription_type: cellText(r[5]) || 'جامعي',
         town: cellText(r[6]),
+        time_slot: '',
         amount: parseMoney(r[7]),
         payment_method: cellText(r[8]),
         collected_by: cellText(r[9]),
@@ -382,6 +383,8 @@ export function parseUniversityWorkbook(
         notes: isFormulaText(r[18]) ? '' : cellText(r[18]),
         alert_note: isFormulaText(r[19]) ? '' : cellText(r[19]),
         receipt_url: /^https?:\/\//i.test(cellText(r[33])) ? cellText(r[33]) : '',
+        photo_url: '',
+        id_photo_url: '',
         import_key: importKey([sheetName, i + 1, name, r[3], r[1], r[7], initialPaid]),
       });
       count += 1;

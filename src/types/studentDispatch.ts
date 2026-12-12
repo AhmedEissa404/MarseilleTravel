@@ -22,6 +22,8 @@ export interface StudentRegistration {
   termId?: string;
   sourceChannel?: string;
   receiptUrl?: string;
+  photoUrl?: string;
+  idPhotoUrl?: string;
   registrationStatus?: string;
   alertNote?: string;
   laterPaid?: number;
@@ -71,7 +73,12 @@ export interface TimeSlotConfig {
 }
 
 export interface StudentDispatchSettings {
-  googleSheetUrl: string;
+  /** Legacy single link. Its original purpose was فورم الخطوط, so it migrates there. */
+  googleSheetUrl?: string;
+  /** فورم الخطوط: who rides which line at which time. Dispatch only, never money. */
+  dispatchGoogleSheetUrl: string;
+  /** فورم الاشتراك: subscription data + receipt + personal photo for the ID card. */
+  subscriptionFormGoogleSheetUrl: string;
   timeSlots: TimeSlotConfig[];
   universities: string[];
   lines: DispatchLine[];

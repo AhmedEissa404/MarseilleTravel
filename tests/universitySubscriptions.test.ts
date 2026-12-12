@@ -98,7 +98,7 @@ test('workbook import maps ledger, withdrawals, expenses, debts and form sheets'
     'اشتراكات الفورم': [
       [], [], [],
       ['طابع زمني', 'نوع الاشتراك', 'اسم الطالب رباعي', 'البلد', 'رقم الهاتف', 'الجامعة', 'تاريخ دفع ايصال البريد', 'صورة ايصال الدفع', 'الصورة الشخصية', 'صورة بطاقة الهوية'],
-      ['2026-08-06 10:00:00', 'جامعي', 'طالب فورم صناعي', 'بلد', '01000000008', 'الدلتا', '2026-08-05', 'https://example.com/receipt', '', ''],
+      ['2026-08-06 10:00:00', 'جامعي', 'طالب فورم صناعي', 'بلد', '01000000008', 'الدلتا', '2026-08-05', 'https://example.com/receipt', 'https://example.com/photo', 'https://example.com/id'],
     ],
   }, DEFAULT_TERM_ID);
 
@@ -113,6 +113,9 @@ test('workbook import maps ledger, withdrawals, expenses, debts and form sheets'
   assert.equal(parsed.expenses.reduce((s, e) => s + e.amount, 0), 13000);
   assert.equal(parsed.externalDebts[0].amount, 4000);
   assert.equal(parsed.formRegistrations[0].receipt_url, 'https://example.com/receipt');
+  assert.equal(parsed.formRegistrations[0].photo_url, 'https://example.com/photo');
+  assert.equal(parsed.formRegistrations[0].id_photo_url, 'https://example.com/id');
+  assert.equal(parsed.subscriptions[0].time_slot, '', 'ledger subscriptions carry no ride time');
 
   const again = dedupeImport(parsed.subscriptions, parsed.subscriptions);
   assert.equal(again.fresh.length, 0);

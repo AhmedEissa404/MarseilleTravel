@@ -83,7 +83,7 @@ test('university subscriptions schema has terms and owner-only tables', () => {
   }
   assert.match(schema, /insert into public\.academic_terms[\s\S]*?'term-1-2026-2027', 'الترم الأول', '2026\/2027'/);
   assert.match(schema, /student_subscriptions_term_fk[\s\S]*?references public\.academic_terms\(id\) on delete restrict/);
-  for (const column of ['term_id', 'source_channel', 'receipt_url', 'registration_status', 'later_paid_amount', 'import_key']) {
+  for (const column of ['term_id', 'source_channel', 'receipt_url', 'photo_url', 'id_photo_url', 'registration_status', 'later_paid_amount', 'import_key']) {
     assert.match(schema, new RegExp(`student_subscriptions add column if not exists ${column}`), column);
   }
   assert.match(schema, /student_withdrawals[\s\S]*?remaining_amount numeric\(12,2\) generated always as \(paid_amount - refunded_amount\)/);
