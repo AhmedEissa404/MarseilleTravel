@@ -2202,9 +2202,9 @@ export async function getStudentSubscriptions(filters?: {
   const from = filters?.from;
   const to = filters?.to;
   return ((data || []) as StudentSubscription[])
-    .filter((row) => (!from || row.date >= from) && (!to || row.date <= to))
+    .filter((row) => (!from || (row.date && row.date >= from)) && (!to || (row.date && row.date <= to)))
     .filter((row) => !filters?.termId || (row.term_id || 'term-1-2026-2027') === filters.termId)
-    .sort((a, b) => b.date.localeCompare(a.date) || a.student_name.localeCompare(b.student_name));
+    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || a.student_name.localeCompare(b.student_name));
 }
 
 export async function addStudentSubscription(
