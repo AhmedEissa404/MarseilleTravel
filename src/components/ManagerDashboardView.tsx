@@ -3,7 +3,6 @@ import type { StudentSubscription } from '../types';
 import {
   ArrowRight,
   ChevronLeft,
-  ChevronRight,
   Car,
   Wrench,
   User,
@@ -31,7 +30,6 @@ import {
   formatNumber,
   formatDateArabic,
   getArabicDayName,
-  ARABIC_MONTH_NAMES,
   getMonthDateRange,
   parseOilJerricans,
 } from '../utils/arabic';
@@ -66,8 +64,6 @@ import {
   ErrorState,
   LoadingState,
   PageHeader,
-  Stat,
-  SummaryStrip,
 } from './ui/primitives';
 
 interface ManagerDashboardViewProps {
@@ -87,8 +83,8 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
 
   // Month & Year state
   const now = new Date();
-  const [selectedYear, setSelectedYear] = useState<number>(now.getFullYear());
-  const [selectedMonth, setSelectedMonth] = useState<number>(now.getMonth() + 1);
+  const [selectedYear] = useState<number>(now.getFullYear());
+  const [selectedMonth] = useState<number>(now.getMonth() + 1);
 
   // Selected vehicle id for detail view (null means showing the list of vehicle cards)
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
@@ -229,25 +225,6 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
     return map;
   }, [vehicles]);
 
-  // Navigate months
-  const handlePrevMonth = () => {
-    if (selectedMonth === 1) {
-      setSelectedMonth(12);
-      setSelectedYear((y) => y - 1);
-    } else {
-      setSelectedMonth((m) => m - 1);
-    }
-  };
-
-  const handleNextMonth = () => {
-    if (selectedMonth === 12) {
-      setSelectedMonth(1);
-      setSelectedYear((y) => y + 1);
-    } else {
-      setSelectedMonth((m) => m + 1);
-    }
-  };
-
   // Compute calculations for the selected vehicle
   const selectedVehicleSummary = useMemo(() => {
     if (!selectedVehicleId) return null;
@@ -378,16 +355,6 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
     };
   }, [selectedDriverId, drivers, monthOps, monthPayments, monthExpenses]);
 
-  const monthTotals = useMemo(
-    () => ({
-      ops: monthOps.length,
-      revenue: monthOps.reduce((sum, o) => sum + (Number(o.operation_amount) || 0), 0),
-      driverPay: monthOps.reduce((sum, o) => sum + (Number(o.driver_amount) || 0), 0),
-      maintenance: monthMaint.reduce((sum, m) => sum + (Number(m.amount) || 0), 0),
-    }),
-    [monthOps, monthMaint]
-  );
-
   // Calm overview alerts from data already loaded; zero-count ones are
   // omitted by buildDashboardAlerts, so a quiet day renders no strip at all.
   const dashboardAlerts = useMemo(
@@ -415,38 +382,11 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
     }
   };
 
-  const monthSelector = (
-    <div className="flex items-center gap-1 rounded-lg border border-line bg-surface p-1">
-      <button
-        type="button"
-        onClick={handlePrevMonth}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-canvas hover:text-ink"
-        aria-label="الشهر السابق"
-        title="الشهر السابق"
-      >
-        <ChevronRight className="h-4 w-4" />
-      </button>
-      <span className="num min-w-28 text-center text-sm font-semibold text-ink">
-        {ARABIC_MONTH_NAMES[selectedMonth - 1]} {selectedYear}
-      </span>
-      <button
-        type="button"
-        onClick={handleNextMonth}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-canvas hover:text-ink"
-        aria-label="الشهر التالي"
-        title="الشهر التالي"
-      >
-        <ChevronLeft className="h-4 w-4" />
-      </button>
-    </div>
-  );
-
   return (
     <div dir="rtl">
       <PageHeader
         title="الصفحة الرئيسية"
-        subtitle="ملخص التشغيل والحسابات الشهرية لكل سيارة وسائق."
-        actions={monthSelector}
+        subtitle="الشاشات المفتوحة لحسابك، مرتبة حسب شغل اليوم."
       />
       {loadError ? (
         <Card>
@@ -459,20 +399,6 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
         <LoadingState label="جاري تحميل ملخص الشهر…" />
       ) : (
         <>
-          <SummaryStrip>
-            <Stat label="عمليات الشهر" value={formatNumber(monthTotals.ops)} />
-            <Stat label="إجمالي التشغيل" value={formatCurrency(monthTotals.revenue)} />
-            <Stat label="قبض السائقين" value={formatCurrency(monthTotals.driverPay)} />
-            {isOwner ? (
-              <Stat
-                label="باقي اشتراكات الطلاب"
-                value={formatCurrency(monthSubscriptions.remaining)}
-                hint={monthSubscriptions.count > 0 ? `${formatNumber(monthSubscriptions.count)} اشتراك هذا الشهر` : 'لا اشتراكات هذا الشهر'}
-              />
-            ) : (
-              <Stat label="صيانة الشهر" value={formatCurrency(monthTotals.maintenance)} />
-            )}
-          </SummaryStrip>
         {/* ========================================================================= */}
         {/* 1. HOME: THREE CLEAN CARDS (Icon + Title Only)                            */}
         {/* ========================================================================= */}
@@ -543,30 +469,6 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
                 </button>
               ))}
           </div>
-          <Card className="mt-3 flex flex-wrap items-center gap-2 p-4">
-            <span className="me-1 text-sm font-semibold text-ink">الملخص الشهري:</span>
-            <Button
-              size="sm"
-              onClick={() => {
-                setSelectedVehicleId(null);
-                setActiveTab('operations_summary');
-              }}
-            >
-              تشغيل وحسابات مارسيليا
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => {
-                setSelectedDriverId(null);
-                setActiveTab('drivers_account');
-              }}
-            >
-              حساب السائقين
-            </Button>
-            <Button size="sm" onClick={() => setActiveTab('wallet')}>
-              المحفظة
-            </Button>
-          </Card>
           </>
         )}
 
