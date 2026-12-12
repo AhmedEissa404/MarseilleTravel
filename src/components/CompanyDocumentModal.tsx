@@ -8,16 +8,43 @@ import {
   AlignRight,
   AlignCenter,
   AlignLeft,
+  AlignJustify,
   List,
+  ListOrdered,
   Table as TableIcon,
   Trash2,
   Upload,
   RotateCcw,
+  Undo2,
+  Redo2,
+  RemoveFormatting,
+  FilePlus2,
+  PenLine,
+  Minus,
+  CalendarDays,
 } from 'lucide-react';
 import { formatDateArabic, getTodayString } from '../utils/arabic';
 import { escapeHtml, sanitizeHtmlFragment } from '../utils/html';
 import { validateImageFile, imageBytesLookValid, MAX_WATERMARK_IMAGE_BYTES } from '../utils/fileGuards';
 import { notifyError } from '../services/notify';
+import { confirmDialog } from '../services/dialog';
+import {
+  countWords,
+  DOCUMENT_BASE_FONT_SIZES,
+  DOCUMENT_DRAFT_KEY,
+  DOCUMENT_FONT_FAMILIES,
+  DOCUMENT_LINE_HEIGHTS,
+  parseDocumentDraft,
+  serializeDocumentDraft,
+  type DocumentFontFamily,
+} from '../services/documentDraft';
+
+const SELECTION_FONT_SIZES = [10, 11, 12, 13, 14, 16, 18, 20, 24, 28];
+const FONT_STACKS: Record<DocumentFontFamily, string> = {
+  Almarai: "'Almarai', 'Tajawal', 'Cairo', sans-serif",
+  Cairo: "'Cairo', 'Almarai', 'Tajawal', sans-serif",
+  Tajawal: "'Tajawal', 'Almarai', 'Cairo', sans-serif",
+};
 
 interface CompanyDocumentModalProps {
   isOpen: boolean;
@@ -29,7 +56,18 @@ export default function CompanyDocumentModal({
   onClose,
 }: CompanyDocumentModalProps) {
   const [docDate, setDocDate] = useState(() => formatDateArabic(getTodayString()));
-  
+  const [subject, setSubject] = useState('');
+  const [recipient, setRecipient] = useState('');
+  const [baseFontSize, setBaseFontSize] = useState(13);
+  const [fontFamily, setFontFamily] = useState<DocumentFontFamily>('Almarai');
+  const [lineHeight, setLineHeight] = useState(1.6);
+  const [showDate, setShowDate] = useState(true);
+  const [showFooter, setShowFooter] = useState(true);
+  const [wordCount, setWordCount] = useState(0);
+  const [tableRows, setTableRows] = useState(3);
+  const [tableCols, setTableCols] = useState(4);
+  const restoredRef = useRef(false);
+
   // Watermark controls
   const [showWatermark, setShowWatermark] = useState(true);
   const [watermarkOpacity, setWatermarkOpacity] = useState(0.18); // 18% default for clear contrast
@@ -49,15 +87,87 @@ export default function CompanyDocumentModal({
   const editorRef = useRef<HTMLDivElement>(null);
   const watermarkPopoverRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const printRef = useRef<(() => void) | null>(null);
+  const confirmOpenRef = useRef(false);
 
-  // Auto focus editor when modal opens (blank page, zero default data)
+  // Restore the autosaved draft once per open, then focus the editor.
   useEffect(() => {
-    if (isOpen) {
-      setTimeout(() => {
-        editorRef.current?.focus();
-      }, 100);
+    if (!isOpen) {
+      restoredRef.current = false;
+      return;
     }
+    const timer = setTimeout(() => {
+      if (!restoredRef.current) {
+        restoredRef.current = true;
+        try {
+          const draft = parseDocumentDraft(localStorage.getItem(DOCUMENT_DRAFT_KEY));
+          if (editorRef.current && draft.html) {
+            editorRef.current.innerHTML = sanitizeHtmlFragment(draft.html);
+          }
+          setSubject(draft.subject);
+          setRecipient(draft.recipient);
+          if (draft.docDate) setDocDate(draft.docDate);
+          setBaseFontSize(draft.baseFontSize);
+          setFontFamily(draft.fontFamily);
+          setLineHeight(draft.lineHeight);
+          setShowDate(draft.showDate);
+          setShowFooter(draft.showFooter);
+          setWordCount(countWords(editorRef.current?.innerText || ''));
+        } catch {
+          // A broken draft must never block the editor.
+        }
+      }
+      editorRef.current?.focus();
+    }, 100);
+    return () => clearTimeout(timer);
   }, [isOpen]);
+
+  // Autosave the draft (debounced). The marsilia_ key is purged on sign-out.
+  useEffect(() => {
+    if (!isOpen || !restoredRef.current) return;
+    const timer = setTimeout(() => {
+      try {
+        localStorage.setItem(
+          DOCUMENT_DRAFT_KEY,
+          serializeDocumentDraft({
+            html: editorRef.current?.innerHTML || '',
+            subject,
+            recipient,
+            docDate,
+            baseFontSize,
+            fontFamily,
+            lineHeight,
+            showDate,
+            showFooter,
+          })
+        );
+      } catch {
+        // Storage full/blocked: editing and printing still work.
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [isOpen, subject, recipient, docDate, baseFontSize, fontFamily, lineHeight, showDate, showFooter, wordCount]);
+
+  const saveDraftNow = () => {
+    try {
+      localStorage.setItem(
+        DOCUMENT_DRAFT_KEY,
+        serializeDocumentDraft({
+          html: editorRef.current?.innerHTML || '',
+          subject,
+          recipient,
+          docDate,
+          baseFontSize,
+          fontFamily,
+          lineHeight,
+          showDate,
+          showFooter,
+        })
+      );
+    } catch {
+      // ignore
+    }
+  };
 
   // Close watermark popover when clicking outside
   useEffect(() => {
@@ -118,51 +228,137 @@ export default function CompanyDocumentModal({
     }
   };
 
+  // Ctrl/Cmd+P prints the document (not the page); Esc closes. The draft is
+  // autosaved, so closing never loses work.
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'p') {
+        event.preventDefault();
+        printRef.current?.();
+      } else if (event.key === 'Escape' && !confirmOpenRef.current) {
+        // With a confirmation on top, Esc belongs to that dialog alone.
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const handleFormat = (command: string, value: string | undefined = undefined) => {
+    editorRef.current?.focus();
+    document.execCommand('styleWithCSS', false, 'true');
     document.execCommand(command, false, value);
-    if (editorRef.current) {
-      editorRef.current.focus();
+    setWordCount(countWords(editorRef.current?.innerText || ''));
+  };
+
+  const selectionCollapsed = () => {
+    const sel = window.getSelection();
+    return !sel || sel.rangeCount === 0 || sel.isCollapsed;
+  };
+
+  /** Font size for the current selection; with no selection it sets the base size. */
+  const applySelectionFontSize = (size: number) => {
+    if (selectionCollapsed()) {
+      if ((DOCUMENT_BASE_FONT_SIZES as readonly number[]).includes(size)) setBaseFontSize(size);
+      editorRef.current?.focus();
+      return;
     }
+    editorRef.current?.focus();
+    document.execCommand('styleWithCSS', false, 'false');
+    document.execCommand('fontSize', false, '7');
+    // Convert the legacy <font size="7"> markers into sanitizer-safe spans.
+    editorRef.current?.querySelectorAll('font[size="7"]').forEach((font) => {
+      const span = document.createElement('span');
+      span.style.fontSize = `${size}px`;
+      span.innerHTML = font.innerHTML;
+      font.replaceWith(span);
+    });
+    setWordCount(countWords(editorRef.current?.innerText || ''));
+  };
+
+  const applyFontFamily = (family: DocumentFontFamily) => {
+    setFontFamily(family);
+    if (!selectionCollapsed()) handleFormat('fontName', FONT_STACKS[family]);
+    else editorRef.current?.focus();
+  };
+
+  const insertHtml = (html: string) => {
+    editorRef.current?.focus();
+    document.execCommand('insertHTML', false, html);
+    setWordCount(countWords(editorRef.current?.innerText || ''));
   };
 
   const handleInsertTable = () => {
-    const tableHtml = `
-      <table style="width: 100%; border-collapse: collapse; margin: 12px 0; border: 1px solid #cbd5e1; font-size: 11px;">
-        <thead>
-          <tr style="background-color: #f1f5f9;">
-            <th style="border: 1px solid #cbd5e1; padding: 6px 10px; text-align: right; color: #0f172a; font-weight: bold;">البند</th>
-            <th style="border: 1px solid #cbd5e1; padding: 6px 10px; text-align: center; color: #0f172a; font-weight: bold;">العدد</th>
-            <th style="border: 1px solid #cbd5e1; padding: 6px 10px; text-align: center; color: #0f172a; font-weight: bold;">المبلغ</th>
-            <th style="border: 1px solid #cbd5e1; padding: 6px 10px; text-align: right; color: #0f172a; font-weight: bold;">ملاحظات</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td style="border: 1px solid #cbd5e1; padding: 6px 10px; color: #1e293b;"></td>
-            <td style="border: 1px solid #cbd5e1; padding: 6px 10px; text-align: center; color: #1e293b;"></td>
-            <td style="border: 1px solid #cbd5e1; padding: 6px 10px; text-align: center; color: #1e293b;"></td>
-            <td style="border: 1px solid #cbd5e1; padding: 6px 10px; color: #64748b;"></td>
-          </tr>
-          <tr style="background-color: #f8fafc;">
-            <td style="border: 1px solid #cbd5e1; padding: 6px 10px; color: #1e293b;"></td>
-            <td style="border: 1px solid #cbd5e1; padding: 6px 10px; text-align: center; color: #1e293b;"></td>
-            <td style="border: 1px solid #cbd5e1; padding: 6px 10px; text-align: center; color: #1e293b;"></td>
-            <td style="border: 1px solid #cbd5e1; padding: 6px 10px; color: #64748b;"></td>
-          </tr>
-        </tbody>
-      </table>
-      <p><br></p>
-    `;
-    document.execCommand('insertHTML', false, tableHtml);
+    const rows = Math.min(12, Math.max(1, tableRows));
+    const cols = Math.min(8, Math.max(1, tableCols));
+    const head = Array.from({ length: cols }, () =>
+      '<th style="border: 1px solid #cbd5e1; padding: 6px 10px; text-align: right; color: #0f172a; font-weight: bold;"></th>'
+    ).join('');
+    const bodyRow = (shaded: boolean) =>
+      `<tr${shaded ? ' style="background-color: #f8fafc;"' : ''}>` +
+      Array.from({ length: cols }, () =>
+        '<td style="border: 1px solid #cbd5e1; padding: 6px 10px; color: #1e293b;"></td>'
+      ).join('') +
+      '</tr>';
+    const body = Array.from({ length: rows }, (_, i) => bodyRow(i % 2 === 1)).join('');
+    insertHtml(
+      `<table style="width: 100%; border-collapse: collapse; margin: 12px 0; border: 1px solid #cbd5e1;">` +
+        `<thead><tr style="background-color: #f1f5f9;">${head}</tr></thead><tbody>${body}</tbody></table><p><br></p>`
+    );
   };
 
-  const handleClear = () => {
+  const handleInsertSignature = () => {
+    insertHtml(
+      '<p><br></p><table style="width: 100%; border-collapse: collapse; margin-top: 24px;">' +
+        '<tbody><tr>' +
+        '<td style="width: 33%; padding: 6px 10px; text-align: right;">الاسم: ....................</td>' +
+        '<td style="width: 33%; padding: 6px 10px; text-align: right;">التوقيع: ....................</td>' +
+        '<td style="width: 34%; padding: 6px 10px; text-align: right;">الختم:</td>' +
+        '</tr></tbody></table><p><br></p>'
+    );
+  };
+
+  const handleClear = async () => {
+    confirmOpenRef.current = true;
+    const ok = await confirmDialog({
+      title: 'مسح الصفحة',
+      message: 'هيتمسح نص المستند الحالي. المسودة المحفوظة هتتحدث بعد المسح.',
+      confirmText: 'مسح',
+      destructive: true,
+    });
+    confirmOpenRef.current = false;
+    if (!ok) return;
     if (editorRef.current) {
       editorRef.current.innerHTML = '';
       editorRef.current.focus();
     }
+    setWordCount(0);
+  };
+
+  const handleNewDocument = async () => {
+    confirmOpenRef.current = true;
+    const ok = await confirmDialog({
+      title: 'مستند جديد',
+      message: 'هيتمسح النص والموضوع والجهة والتاريخ، وتبدأ ورقة فاضية.',
+      confirmText: 'مستند جديد',
+      destructive: true,
+    });
+    confirmOpenRef.current = false;
+    if (!ok) return;
+    if (editorRef.current) editorRef.current.innerHTML = '';
+    setSubject('');
+    setRecipient('');
+    setDocDate(formatDateArabic(getTodayString()));
+    setWordCount(0);
+    try {
+      localStorage.removeItem(DOCUMENT_DRAFT_KEY);
+    } catch {
+      // ignore
+    }
+    editorRef.current?.focus();
   };
 
   // Dedicated Print Function using Isolated Iframe
@@ -210,12 +406,12 @@ export default function CompanyDocumentModal({
     }
 
     body {
-      font-family: 'Almarai', 'Tajawal', 'Cairo', system-ui, -apple-system, sans-serif;
+      font-family: ${FONT_STACKS[fontFamily]};
       direction: rtl;
       background: #ffffff;
       color: #0f172a;
-      line-height: 1.6;
-      font-size: 11.5px;
+      line-height: ${lineHeight};
+      font-size: ${baseFontSize}px;
       padding: 4px 10px 10px 10px;
       position: relative;
       min-height: calc(100vh - 20mm);
@@ -322,11 +518,25 @@ export default function CompanyDocumentModal({
       padding: 10px 4px;
     }
 
+    .document-meta {
+      position: relative;
+      z-index: 2;
+      margin-bottom: 10px;
+      font-size: ${baseFontSize}px;
+      line-height: 1.9;
+    }
+    .document-meta b { font-weight: 800; }
+    .document-body h1 { font-size: ${baseFontSize + 9}px; font-weight: 800; margin: 10px 0 6px; }
+    .document-body h2 { font-size: ${baseFontSize + 5}px; font-weight: 800; margin: 10px 0 6px; }
+    .document-body h3 { font-size: ${baseFontSize + 2}px; font-weight: 700; margin: 8px 0 4px; }
+    .document-body ul, .document-body ol { padding-right: 22px; margin: 6px 0; }
+    .document-body hr { border: none; border-top: 1px solid #cbd5e1; margin: 14px 0; }
+
     table {
       width: 100% !important;
       border-collapse: collapse !important;
       margin: 14px 0 !important;
-      font-size: 11px !important;
+      font-size: ${Math.max(10, baseFontSize - 1)}px !important;
       border: 1px solid #cbd5e1 !important;
       background-color: #ffffff !important;
       page-break-inside: auto;
@@ -337,7 +547,7 @@ export default function CompanyDocumentModal({
       padding: 6px 10px !important;
       text-align: right !important;
       color: #0f172a !important;
-      font-size: 10.5px !important;
+      font-size: ${Math.max(10, baseFontSize - 1)}px !important;
     }
 
     table th {
@@ -373,7 +583,7 @@ export default function CompanyDocumentModal({
 
   <!-- HEADER -->
   <div class="report-header">
-    <div class="header-date-left">التاريخ: ${escapeHtml(docDate)}</div>
+    ${showDate ? `<div class="header-date-left">التاريخ: ${escapeHtml(docDate)}</div>` : ''}
     <div class="logo-circle-container">
       <div class="logo-circle">
         <img src="/marsilia-print-logo.jpg" alt="Marseille Travel Logo" />
@@ -383,15 +593,17 @@ export default function CompanyDocumentModal({
     <div class="company-subtitle">لخدمات النقل</div>
   </div>
 
+  ${recipient.trim() || subject.trim() ? `<div class="document-meta">${recipient.trim() ? `<div><b>إلى:</b> ${escapeHtml(recipient.trim())}</div>` : ''}${subject.trim() ? `<div><b>الموضوع:</b> ${escapeHtml(subject.trim())}</div>` : ''}</div>` : ''}
+
   <!-- MAIN DOCUMENT BODY -->
   <div class="document-body">
     ${bodyContent}
   </div>
 
-  <!-- FOOTER (PINNED TO BOTTOM) -->
+  ${showFooter ? `<!-- FOOTER (PINNED TO BOTTOM) -->
   <div class="report-footer">
     مارسيليا تراڤيل - لخدمات النقل © Marseille Travel ${currentYear}
-  </div>
+  </div>` : ''}
 </body>
 </html>`;
 
@@ -451,6 +663,8 @@ export default function CompanyDocumentModal({
       }
     }, 450);
   };
+
+  printRef.current = handlePrintDocument;
 
   return (
     <div
@@ -640,93 +854,325 @@ export default function CompanyDocumentModal({
           </div>
         </div>
 
-        {/* Text & Table Editing Formatting Toolbar */}
-        <div className="bg-canvas border-b border-line px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0 text-slate-700">
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => handleFormat('bold')}
-              className="p-1.5 rounded hover:bg-slate-200 transition cursor-pointer"
-              title="خط عريض"
+        {/* Formatting toolbar: style, font, size, alignment, lists, insert */}
+        <div className="bg-canvas border-b border-line px-3 py-1.5 flex flex-wrap items-center gap-x-1 gap-y-1.5 shrink-0 text-slate-700">
+          <select
+            aria-label="نمط الفقرة"
+            title="نمط الفقرة"
+            defaultValue="p"
+            onChange={(e) => handleFormat('formatBlock', e.target.value)}
+            className="h-8 rounded border border-line bg-white px-1.5 text-xs font-semibold"
+          >
+            <option value="p">نص عادي</option>
+            <option value="h1">عنوان رئيسي</option>
+            <option value="h2">عنوان فرعي</option>
+            <option value="h3">عنوان صغير</option>
+          </select>
+          <select
+            aria-label="نوع الخط"
+            title="نوع الخط"
+            value={fontFamily}
+            onChange={(e) => applyFontFamily(e.target.value as DocumentFontFamily)}
+            className="h-8 rounded border border-line bg-white px-1.5 text-xs font-semibold"
+          >
+            {DOCUMENT_FONT_FAMILIES.map((family) => (
+              <option key={family} value={family}>
+                {family === 'Almarai' ? 'المراعي' : family === 'Cairo' ? 'القاهرة' : 'تجول'}
+              </option>
+            ))}
+          </select>
+          <label className="flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+            حجم التحديد
+            <select
+              aria-label="حجم خط التحديد"
+              title="حجم خط النص المحدد"
+              defaultValue=""
+              onChange={(e) => {
+                if (e.target.value) applySelectionFontSize(Number(e.target.value));
+                e.target.value = '';
+              }}
+              className="num h-8 rounded border border-line bg-white px-1 text-xs font-semibold"
             >
-              <Bold className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => handleFormat('italic')}
-              className="p-1.5 rounded hover:bg-slate-200 transition cursor-pointer"
-              title="خط مائل"
+              <option value="">—</option>
+              {SELECTION_FONT_SIZES.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+            حجم المستند
+            <select
+              aria-label="حجم خط المستند"
+              title="حجم الخط الأساسي للمستند كله"
+              value={baseFontSize}
+              onChange={(e) => setBaseFontSize(Number(e.target.value))}
+              className="num h-8 rounded border border-line bg-white px-1 text-xs font-semibold"
             >
-              <Italic className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => handleFormat('underline')}
-              className="p-1.5 rounded hover:bg-slate-200 transition cursor-pointer"
-              title="تسطير"
+              {DOCUMENT_BASE_FONT_SIZES.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+            تباعد الأسطر
+            <select
+              aria-label="تباعد الأسطر"
+              title="تباعد الأسطر"
+              value={lineHeight}
+              onChange={(e) => setLineHeight(Number(e.target.value))}
+              className="num h-8 rounded border border-line bg-white px-1 text-xs font-semibold"
             >
-              <Underline className="w-3.5 h-3.5" />
-            </button>
+              {DOCUMENT_LINE_HEIGHTS.map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+          </label>
 
-            <div className="h-4 w-px bg-slate-300 mx-1" />
+          <div className="h-4 w-px bg-slate-300 mx-1" />
 
+          {(
+            [
+              ['bold', Bold, 'خط عريض'],
+              ['italic', Italic, 'خط مائل'],
+              ['underline', Underline, 'تسطير'],
+            ] as const
+          ).map(([command, Icon, label]) => (
             <button
+              key={command}
               type="button"
-              onClick={() => handleFormat('justifyRight')}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => handleFormat(command)}
               className="p-1.5 rounded hover:bg-slate-200 transition cursor-pointer"
-              title="محاذاة لليمين"
+              title={label}
+              aria-label={label}
             >
-              <AlignRight className="w-3.5 h-3.5" />
+              <Icon className="w-3.5 h-3.5" />
             </button>
+          ))}
+          <label
+            className="flex items-center gap-1 rounded px-1 py-1 text-[11px] font-semibold hover:bg-slate-200 cursor-pointer"
+            title="لون النص"
+          >
+            لون النص
+            <input
+              type="color"
+              aria-label="لون النص"
+              defaultValue="#0f172a"
+              onChange={(e) => handleFormat('foreColor', e.target.value)}
+              className="h-5 w-6 cursor-pointer rounded border border-line bg-white p-0"
+            />
+          </label>
+          <label
+            className="flex items-center gap-1 rounded px-1 py-1 text-[11px] font-semibold hover:bg-slate-200 cursor-pointer"
+            title="لون التظليل"
+          >
+            تظليل
+            <input
+              type="color"
+              aria-label="لون التظليل"
+              defaultValue="#fef08a"
+              onChange={(e) => {
+                editorRef.current?.focus();
+                if (!document.execCommand('hiliteColor', false, e.target.value)) {
+                  document.execCommand('backColor', false, e.target.value);
+                }
+              }}
+              className="h-5 w-6 cursor-pointer rounded border border-line bg-white p-0"
+            />
+          </label>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleFormat('removeFormat')}
+            className="p-1.5 rounded hover:bg-slate-200 transition cursor-pointer"
+            title="إزالة التنسيق"
+            aria-label="إزالة التنسيق"
+          >
+            <RemoveFormatting className="w-3.5 h-3.5" />
+          </button>
+
+          <div className="h-4 w-px bg-slate-300 mx-1" />
+
+          {(
+            [
+              ['justifyRight', AlignRight, 'محاذاة لليمين'],
+              ['justifyCenter', AlignCenter, 'محاذاة للوسط'],
+              ['justifyLeft', AlignLeft, 'محاذاة لليسار'],
+              ['justifyFull', AlignJustify, 'ضبط الأسطر'],
+              ['insertUnorderedList', List, 'قائمة نقطية'],
+              ['insertOrderedList', ListOrdered, 'قائمة مرقمة'],
+              ['undo', Undo2, 'تراجع'],
+              ['redo', Redo2, 'إعادة'],
+            ] as const
+          ).map(([command, Icon, label]) => (
             <button
+              key={command}
               type="button"
-              onClick={() => handleFormat('justifyCenter')}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => handleFormat(command)}
               className="p-1.5 rounded hover:bg-slate-200 transition cursor-pointer"
-              title="محاذاة للوسط"
+              title={label}
+              aria-label={label}
             >
-              <AlignCenter className="w-3.5 h-3.5" />
+              <Icon className="w-3.5 h-3.5" />
             </button>
+          ))}
+
+          <div className="h-4 w-px bg-slate-300 mx-1" />
+
+          <label className="flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+            صفوف
+            <select
+              aria-label="عدد صفوف الجدول"
+              value={tableRows}
+              onChange={(e) => setTableRows(Number(e.target.value))}
+              className="num h-8 rounded border border-line bg-white px-1 text-xs font-semibold"
+            >
+              {[1, 2, 3, 4, 5, 6, 8, 10, 12].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+            أعمدة
+            <select
+              aria-label="عدد أعمدة الجدول"
+              value={tableCols}
+              onChange={(e) => setTableCols(Number(e.target.value))}
+              className="num h-8 rounded border border-line bg-white px-1 text-xs font-semibold"
+            >
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={handleInsertTable}
+            className="flex items-center gap-1 px-2 py-1.5 rounded text-xs font-bold hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+            title="إدراج جدول"
+          >
+            <TableIcon className="w-3.5 h-3.5 text-slate-500" />
+            <span>جدول</span>
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={handleInsertSignature}
+            className="flex items-center gap-1 px-2 py-1.5 rounded text-xs font-bold hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+            title="إدراج خانات الاسم والتوقيع والختم"
+          >
+            <PenLine className="w-3.5 h-3.5 text-slate-500" />
+            <span>توقيع</span>
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => insertHtml('<hr><p><br></p>')}
+            className="flex items-center gap-1 px-2 py-1.5 rounded text-xs font-bold hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+            title="إدراج خط فاصل"
+          >
+            <Minus className="w-3.5 h-3.5 text-slate-500" />
+            <span>فاصل</span>
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => insertHtml(`${escapeHtml(formatDateArabic(getTodayString()))} `)}
+            className="flex items-center gap-1 px-2 py-1.5 rounded text-xs font-bold hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+            title="إدراج تاريخ اليوم"
+          >
+            <CalendarDays className="w-3.5 h-3.5 text-slate-500" />
+            <span>تاريخ اليوم</span>
+          </button>
+
+          <div className="ms-auto flex items-center gap-1">
+            <span className="num text-[11px] font-semibold text-slate-500" role="status">
+              {wordCount} كلمة
+            </span>
             <button
               type="button"
-              onClick={() => handleFormat('justifyLeft')}
-              className="p-1.5 rounded hover:bg-slate-200 transition cursor-pointer"
-              title="محاذاة لليسار"
+              onClick={handleNewDocument}
+              className="flex items-center gap-1 px-2 py-1.5 rounded text-xs font-bold hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+              title="مستند جديد"
             >
-              <AlignLeft className="w-3.5 h-3.5" />
+              <FilePlus2 className="w-3.5 h-3.5 text-slate-500" />
+              <span>مستند جديد</span>
             </button>
-
-            <div className="h-4 w-px bg-slate-300 mx-1" />
-
-            <button
-              type="button"
-              onClick={() => handleFormat('insertUnorderedList')}
-              className="p-1.5 rounded hover:bg-slate-200 transition cursor-pointer"
-              title="قائمة نقطية"
-            >
-              <List className="w-3.5 h-3.5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={handleInsertTable}
-              className="flex items-center gap-1 px-2 py-1 rounded text-2xs font-bold hover:bg-slate-200 text-slate-700 transition cursor-pointer"
-              title="إدراج جدول"
-            >
-              <TableIcon className="w-3.5 h-3.5 text-slate-500" />
-              <span>إدراج جدول</span>
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleClear}
-              className="p-1 text-slate-400 hover:text-slate-600 transition cursor-pointer"
+              className="p-1.5 rounded text-slate-400 hover:text-danger-700 hover:bg-danger-50 transition cursor-pointer"
               title="مسح الصفحة"
+              aria-label="مسح الصفحة"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
           </div>
+        </div>
+
+        {/* Document fields + print options */}
+        <div className="bg-white border-b border-line px-3 py-2 flex flex-wrap items-center gap-2 shrink-0">
+          <label className="flex min-w-44 flex-1 items-center gap-1.5 text-xs font-semibold text-slate-600">
+            إلى
+            <input
+              type="text"
+              value={recipient}
+              onChange={(e) => setRecipient(e.target.value)}
+              placeholder="الجهة أو الشخص (اختياري)"
+              className="h-8 min-w-0 flex-1 rounded border border-line bg-canvas px-2 text-xs font-medium text-ink outline-none focus:border-brand-300"
+            />
+          </label>
+          <label className="flex min-w-44 flex-1 items-center gap-1.5 text-xs font-semibold text-slate-600">
+            الموضوع
+            <input
+              type="text"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              placeholder="موضوع المستند (اختياري)"
+              className="h-8 min-w-0 flex-1 rounded border border-line bg-canvas px-2 text-xs font-medium text-ink outline-none focus:border-brand-300"
+            />
+          </label>
+          <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+            التاريخ
+            <input
+              type="text"
+              value={docDate}
+              onChange={(e) => setDocDate(e.target.value)}
+              className="h-8 w-36 rounded border border-line bg-canvas px-2 text-xs font-bold text-ink outline-none focus:border-brand-300"
+              title="تاريخ المستند كما يظهر في الطباعة"
+            />
+          </label>
+          <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={showDate}
+              onChange={(e) => setShowDate(e.target.checked)}
+              className="h-4 w-4 accent-brand-700"
+            />
+            إظهار التاريخ
+          </label>
+          <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={showFooter}
+              onChange={(e) => setShowFooter(e.target.checked)}
+              className="h-4 w-4 accent-brand-700"
+            />
+            إظهار التذييل
+          </label>
+          <span className="text-[11px] font-medium text-slate-400">المسودة بتتحفظ تلقائيًا على الجهاز</span>
         </div>
 
         {/* Scrollable Paper Canvas Area */}
@@ -760,25 +1206,17 @@ export default function CompanyDocumentModal({
 
             {/* Document Content Wrapper */}
             <div className="relative z-10 flex-1 flex flex-col">
-              {/* Header: TOP-LEFT DATE + Centered Circular Logo + Marseille Travel */}
+              {/* Header: top-left close mark (screen only) + centered logo */}
               <div className="relative pb-3 mb-3 border-b-2 border-brand-700 min-h-[82px]">
-                {/* Top-Left Date ("فوق خالص عالشمال") */}
-                <div className="absolute left-0 top-0" dir="rtl">
-                  <div className="inline-flex items-center gap-1.5 text-xs text-slate-700 bg-canvas/95 px-2.5 py-1 rounded-md border border-line shadow-card">
-                    <span className="text-slate-500 font-semibold text-[11px] whitespace-nowrap shrink-0">
-                      التاريخ:
-                    </span>
-                    <input
-                      type="text"
-                      value={docDate}
-                      onChange={(e) => setDocDate(e.target.value)}
-                      style={{ width: `${Math.max(docDate.length * 8.5, 88)}px` }}
-                      className="font-bold text-slate-800 bg-transparent border-b border-dashed border-transparent hover:border-slate-400 focus:border-slate-300 outline-none text-xs text-right transition-colors"
-                      dir="rtl"
-                      title="اضغط لتعديل التاريخ"
-                    />
-                  </div>
-                </div>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="absolute left-0 top-0 inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-danger-50 hover:text-danger-700 cursor-pointer"
+                  title="إغلاق المحرر"
+                  aria-label="إغلاق المحرر"
+                >
+                  <X className="h-5 w-5" />
+                </button>
 
                 {/* Center: Circular Logo & Marseille Travel */}
                 <div className="text-center flex flex-col items-center justify-center pt-1">
@@ -802,20 +1240,39 @@ export default function CompanyDocumentModal({
                 </div>
               </div>
 
-              {/* Rich Editable Content Container (starts completely blank) */}
+              {recipient.trim() || subject.trim() ? (
+                <div className="px-2 pb-2 text-sm leading-loose text-slate-800" style={{ fontFamily: FONT_STACKS[fontFamily] }}>
+                  {recipient.trim() ? (
+                    <div>
+                      <b>إلى:</b> {recipient.trim()}
+                    </div>
+                  ) : null}
+                  {subject.trim() ? (
+                    <div>
+                      <b>الموضوع:</b> {subject.trim()}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {/* Rich Editable Content Container */}
               <div
                 ref={editorRef}
                 contentEditable
                 suppressContentEditableWarning
-                className="free-doc-editable flex-1 outline-none text-slate-800 text-xs sm:text-sm leading-relaxed p-2 font-sans select-text min-h-[500px]"
+                onInput={() => setWordCount(countWords(editorRef.current?.innerText || ''))}
+                onBlur={saveDraftNow}
+                className="free-doc-editable flex-1 outline-none text-slate-800 p-2 select-text min-h-[500px]"
+                style={{ fontFamily: FONT_STACKS[fontFamily], fontSize: `${baseFontSize}px`, lineHeight }}
                 dir="rtl"
               />
             </div>
 
-            {/* Footer - Marseille Travel copyright only, pinned to bottom */}
-            <div className="pt-4 mt-auto border-t border-line text-center text-[11px] text-slate-400 relative z-10 shrink-0">
-              <span>مارسيليا تراڤيل - لخدمات النقل © Marseille Travel {new Date().getFullYear()}</span>
-            </div>
+            {showFooter ? (
+              <div className="pt-4 mt-auto border-t border-line text-center text-[11px] text-slate-400 relative z-10 shrink-0">
+                <span>مارسيليا تراڤيل - لخدمات النقل © Marseille Travel {new Date().getFullYear()}</span>
+              </div>
+            ) : null}
           </div>
         </div>
       </div>
