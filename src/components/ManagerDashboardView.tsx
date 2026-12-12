@@ -59,7 +59,6 @@ import {
   PageHeader,
   Stat,
   SummaryStrip,
-  Tabs,
 } from './ui/primitives';
 
 interface ManagerDashboardViewProps {
@@ -436,24 +435,9 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
   return (
     <div dir="rtl">
       <PageHeader
-        title="لوحة المدير"
+        title="الصفحة الرئيسية"
         subtitle="ملخص التشغيل والحسابات الشهرية لكل سيارة وسائق."
         actions={monthSelector}
-      />
-      <Tabs
-        label="أقسام لوحة المدير"
-        value={activeTab}
-        onChange={(tab) => {
-          setActiveTab(tab);
-          if (tab !== 'operations_summary') setSelectedVehicleId(null);
-          if (tab !== 'drivers_account') setSelectedDriverId(null);
-        }}
-        tabs={[
-          { id: 'home', label: 'نظرة عامة' },
-          { id: 'operations_summary', label: 'السيارات' },
-          { id: 'drivers_account', label: 'السائقين' },
-          { id: 'wallet', label: 'المحفظة' },
-        ]}
       />
       {loadError ? (
         <Card>
@@ -520,27 +504,24 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
               </ul>
             </Card>
           ) : null}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="mx-auto w-full max-w-sm space-y-4 py-4 sm:max-w-md">
             {[
               {
                 tab: 'operations_summary' as const,
-                title: 'تشغيل وحسابات السيارات',
-                hint: 'ملخص شهري لكل سيارة: تشغيل وصيانة وصافي.',
+                title: 'تشغيل وحسابات مارسيليا',
                 Icon: MarseilleOperationsIcon,
-              },
-              {
-                tab: 'drivers_account' as const,
-                title: 'حساب السائقين',
-                hint: 'مشاوير وسلف ومصاريف وصافي كل سائق.',
-                Icon: DriversVehiclesIcon,
               },
               {
                 tab: 'wallet' as const,
                 title: 'المحفظة',
-                hint: 'حركة المحفظة للقراءة فقط.',
                 Icon: WalletCardsIcon,
               },
-            ].map(({ tab, title, hint, Icon }) => (
+              {
+                tab: 'drivers_account' as const,
+                title: 'حساب السائقين',
+                Icon: DriversVehiclesIcon,
+              },
+            ].map(({ tab, title, Icon }) => (
               <button
                 key={tab}
                 type="button"
@@ -549,24 +530,14 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
                   setSelectedDriverId(null);
                   setActiveTab(tab);
                 }}
-                className="group rounded-xl border border-line bg-surface p-5 text-start shadow-card transition-colors hover:border-brand-200 hover:bg-brand-50/50"
+                className="group flex w-full flex-col items-center justify-center rounded-2xl border border-line bg-surface px-4 py-6 text-center shadow-card transition-all duration-200 hover:border-brand-300 hover:bg-canvas/70 focus:border-brand-300 focus:outline-none"
               >
-                <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-lg bg-brand-50 p-1.5">
+                <span className="mb-3 flex h-20 w-20 items-center justify-center rounded-2xl bg-canvas/70 p-2 transition-all duration-200 group-hover:scale-105 group-hover:bg-canvas sm:h-24 sm:w-24 sm:p-2.5">
                   <Icon className="h-full w-full" />
                 </span>
-                <span className="block text-[15px] font-bold text-ink">{title}</span>
-                <span className="mt-1 block text-sm leading-relaxed text-muted">{hint}</span>
+                <span className="text-base font-bold text-ink sm:text-lg">{title}</span>
               </button>
             ))}
-            {onNavigate ? (
-              <Card className="flex flex-wrap items-center gap-2 p-4 sm:col-span-3">
-                <span className="me-1 text-sm font-semibold text-ink">اختصارات:</span>
-                <Button size="sm" onClick={() => onNavigate('universities')}>تشغيل مارسيليا</Button>
-                <Button size="sm" onClick={() => onNavigate('weekly_settlements')}>الحسابات الأسبوعية</Button>
-                <Button size="sm" onClick={() => onNavigate('reports')}>التقارير</Button>
-                <Button size="sm" onClick={() => onNavigate('driver_expenses')}>مصاريف السائقين</Button>
-              </Card>
-            ) : null}
           </div>
           </>
         )}
@@ -580,7 +551,11 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
               <Button size="sm" onClick={() => setSelectedVehicleId(null)}>
                 <ArrowRight className="h-4 w-4" /> قائمة السيارات
               </Button>
-            ) : null}
+            ) : (
+              <Button size="sm" onClick={() => setActiveTab('home')}>
+                <ArrowRight className="h-4 w-4" /> الصفحة الرئيسية
+              </Button>
+            )}
 
             {/* اشتراكات الطلبة لهذا الشهر، من كشف الاشتراكات */}
             {isOwner && monthSubscriptions.count > 0 && (
@@ -910,7 +885,11 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
               <Button size="sm" onClick={() => setSelectedDriverId(null)}>
                 <ArrowRight className="h-4 w-4" /> قائمة السائقين
               </Button>
-            ) : null}
+            ) : (
+              <Button size="sm" onClick={() => setActiveTab('home')}>
+                <ArrowRight className="h-4 w-4" /> الصفحة الرئيسية
+              </Button>
+            )}
 
             {/* VIEW A: LIST OF DRIVERS (كروت بأسماء السواقين مستطيل تحت بعضهم) */}
             {!selectedDriverId && (
@@ -1206,6 +1185,9 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
         {/* ========================================================================= */}
         {activeTab === 'wallet' && (
           <div className="space-y-4">
+            <Button size="sm" onClick={() => setActiveTab('home')}>
+              <ArrowRight className="h-4 w-4" /> الصفحة الرئيسية
+            </Button>
             <div className="bg-surface rounded-xl border border-line p-3 sm:p-5 shadow-card">
               <WalletView readOnly={true} />
             </div>

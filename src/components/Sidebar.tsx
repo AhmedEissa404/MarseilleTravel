@@ -16,7 +16,6 @@ import {
   History,
   Building2,
   Settings,
-  LogOut,
   type LucideIcon,
 } from 'lucide-react';
 import { marsiliaLogo } from '../assets/images';
@@ -42,14 +41,11 @@ export type NavSection =
 interface SidebarProps {
   currentSection: NavSection;
   onSelectSection: (section: NavSection) => void;
-  onLogout?: () => void;
   isOpenMobile?: boolean;
   onCloseMobile?: () => void;
   pendingExpensesCount?: number;
   /** Screens this person may open. Home is always allowed. */
   allowedSections?: Set<string>;
-  /** Shown at the bottom of the sidebar: the name or email that is signed in. */
-  userLabel?: string;
   isAdmin?: boolean;
 }
 
@@ -63,19 +59,17 @@ type NavGroup = { heading: string; items: NavItem[] };
 export default function Sidebar({
   currentSection,
   onSelectSection,
-  onLogout,
   isOpenMobile = false,
   onCloseMobile,
   pendingExpensesCount = 0,
   allowedSections,
-  userLabel,
   isAdmin = false,
 }: SidebarProps) {
   const groups: NavGroup[] = [
     {
       heading: 'التشغيل',
       items: [
-        { id: 'home', label: isAdmin ? 'لوحة المدير' : 'الرئيسية', icon: Home },
+        { id: 'home', label: isAdmin ? 'الصفحة الرئيسية' : 'الرئيسية', icon: Home },
         { id: 'universities', label: 'تشغيل مارسيليا', icon: Bus },
         { id: 'trip_booking', label: 'حجز الرحلات', icon: Ticket },
         { id: 'student_dispatch', label: 'حجز وتشغيل الطلاب', icon: GraduationCap },
@@ -201,33 +195,12 @@ export default function Sidebar({
           })}
         </nav>
 
-        {/* User + settings + logout */}
-        <div className="shrink-0 border-t border-line p-3">
-          {showSettings
-            ? renderItem({ id: 'settings', label: 'الإعدادات', icon: Settings })
-            : null}
-          <div className="mt-2 flex items-center gap-2.5 rounded-lg bg-canvas px-3 py-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white" aria-hidden>
-              {(userLabel || 'م').trim().charAt(0).toUpperCase()}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-semibold text-ink" dir="auto">
-                {userLabel || 'مستخدم المنظومة'}
-              </span>
-              <span className="block text-xs text-muted">{isAdmin ? 'مدير' : 'موظف'}</span>
-            </span>
-            {onLogout ? (
-              <button
-                onClick={onLogout}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-danger-50 hover:text-danger-700"
-                aria-label="تسجيل الخروج"
-                title="تسجيل الخروج"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
-            ) : null}
+        {/* Settings */}
+        {showSettings ? (
+          <div className="shrink-0 border-t border-line p-3">
+            {renderItem({ id: 'settings', label: 'الإعدادات', icon: Settings })}
           </div>
-        </div>
+        ) : null}
       </aside>
     </>
   );

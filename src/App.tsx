@@ -2,7 +2,7 @@ import { useState, useEffect, lazy, Suspense } from 'react';
 import Sidebar, { NavSection } from './components/Sidebar';
 import Login from './components/Login';
 import HomeQuickView from './components/HomeQuickView';
-import OfflineIndicator, { useOnlineStatus } from './components/OfflineIndicator';
+import OfflineIndicator from './components/OfflineIndicator';
 import { LoadingState, IconButton } from './components/ui/primitives';
 import ToastHost from './components/ToastHost';
 import DialogHost from './components/DialogHost';
@@ -13,7 +13,7 @@ import { formatDateArabic, getTodayString } from './utils/arabic';
 import { getPendingDriverExpensesCount } from './services/database';
 import { runDailyAutoBackup } from './services/autoBackup';
 import { loadSystemPricingFromCloud } from './services/systemPricing';
-import { Settings, PenLine, Menu, Search } from 'lucide-react';
+import { Settings, PenLine, Menu, Search, LogOut } from 'lucide-react';
 import GlobalSearch from './components/GlobalSearch';
 
 // Every section is its own chunk: the app used to ship one 2.5 MB file, so opening
@@ -44,7 +44,6 @@ function SectionLoading() {
 
 function AppShell() {
   const access = useAccess();
-  const isOnline = useOnlineStatus();
 
   const [currentSection, setCurrentSection] = useState<NavSection>(() => {
     try {
@@ -229,12 +228,10 @@ function AppShell() {
           changeSection(sec);
           if (sec !== 'weekly_settlements') setSelectedDriverForWeekly('');
         }}
-        onLogout={handleLogout}
         isOpenMobile={isOpenMobile}
         onCloseMobile={() => setIsOpenMobile(false)}
         pendingExpensesCount={pendingExpensesCount}
         allowedSections={access.sections}
-        userLabel={access.displayName || access.email || ''}
         isAdmin={access.isAdmin}
       />
 
@@ -255,7 +252,7 @@ function AppShell() {
             <div className="min-w-0 leading-tight">
               <p className="truncate text-[15px] font-bold text-ink">
                 {activeSection === 'home' && access.isAdmin
-                  ? 'لوحة المدير'
+                  ? 'الصفحة الرئيسية'
                   : sectionTitles[activeSection]}
               </p>
               <p className="hidden truncate text-xs text-muted sm:block">{todayFormatted}</p>
@@ -274,16 +271,6 @@ function AppShell() {
               <Search className="h-[18px] w-[18px] shrink-0" aria-hidden />
               <span className="hidden flex-1 text-start sm:inline">بحث…</span>
             </button>
-            <span
-              className="me-1 hidden items-center gap-1.5 text-xs font-medium text-muted sm:inline-flex"
-              role="status"
-            >
-              <span
-                className={`h-2 w-2 rounded-full ${isOnline ? 'bg-success-700' : 'bg-warning-700'}`}
-                aria-hidden
-              />
-              {isOnline ? 'متصل' : 'غير متصل'}
-            </span>
             {access.isAdmin ? (
               <IconButton label="محرر وطباعة ورقة العمل" onClick={() => setIsFreeDocModalOpen(true)}>
                 <PenLine className="h-[18px] w-[18px]" />
@@ -298,6 +285,16 @@ function AppShell() {
                 <Settings className="h-[18px] w-[18px]" />
               </IconButton>
             ) : null}
+            <button
+              type="button"
+              onClick={handleLogout}
+              aria-label="تسجيل الخروج"
+              title="تسجيل الخروج"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-muted transition-colors hover:bg-danger-50 hover:text-danger-700"
+            >
+              <LogOut className="h-[18px] w-[18px]" aria-hidden />
+              <span className="hidden sm:inline">خروج</span>
+            </button>
           </div>
         </header>
 
