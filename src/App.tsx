@@ -198,7 +198,7 @@ function AppShell() {
   const todayFormatted = formatDateArabic(getTodayString());
 
   const sectionTitles: Record<NavSection, string> = {
-    home: 'الرئيسية',
+    home: 'الصفحة الرئيسية',
     trip_booking: 'حجز الرحلات',
     student_dispatch: 'حجز وتشغيل الطلاب',
     universities: 'تشغيل مارسيليا',

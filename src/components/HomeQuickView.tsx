@@ -17,7 +17,6 @@ import {
 import { getPendingDriverExpensesCount } from '../services/database';
 import { useAccess } from '../context/AccessContext';
 import { Card, EmptyState, PageHeader } from './ui/primitives';
-import { ChevronLeft } from 'lucide-react';
 
 interface HomeQuickViewProps {
   onNavigate: (section: NavSection) => void;
@@ -84,28 +83,30 @@ export default function HomeQuickView({ onNavigate }: HomeQuickViewProps) {
 
   const tiles = HOME_TILES.filter((tile) => can(tile.id));
 
-  const renderCard = (item: CardItem) => {
+  const hasLonelyTileOnPhone = tiles.length > 1 && tiles.length % 2 === 1;
+
+  const renderCard = (item: CardItem, index: number) => {
     const Icon = item.icon;
     const badge =
       item.id === 'driver_expenses' && pendingExpensesCount > 0 ? pendingExpensesCount : undefined;
+    const spansPhone = hasLonelyTileOnPhone && index === tiles.length - 1;
     return (
       <button
         key={item.id}
         onClick={() => onNavigate(item.id)}
-        className="group flex min-h-[72px] w-full items-center gap-3.5 rounded-xl border border-line bg-surface px-4 py-3.5 text-start shadow-card transition-colors hover:border-brand-200 hover:bg-brand-50/50"
+        className={`group relative flex flex-col items-center justify-center rounded-2xl border border-line bg-surface p-4 text-center shadow-card transition-all duration-200 hover:border-brand-300 hover:bg-canvas/70 focus:border-brand-300 focus:outline-none sm:p-5 ${
+          spansPhone ? 'col-span-2 sm:col-span-1' : ''
+        }`}
       >
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-brand-50 p-1.5">
-          <Icon className="h-full w-full" />
-        </span>
-        <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink">
-          {item.title}
-        </span>
         {badge !== undefined ? (
-          <span className="num shrink-0 rounded-full bg-accent-400 px-2 py-0.5 text-xs font-bold text-brand-950">
-            {badge} معلقة
+          <span className="num absolute left-2.5 top-2.5 rounded-full bg-accent-400 px-2 py-0.5 text-[11px] font-bold text-brand-950">
+            {badge}
           </span>
         ) : null}
-        <ChevronLeft className="h-4 w-4 shrink-0 text-faint transition-transform group-hover:-translate-x-0.5" aria-hidden />
+        <span className="mb-2.5 flex h-14 w-14 items-center justify-center rounded-2xl bg-canvas/70 p-1.5 transition-all duration-200 group-hover:scale-105 group-hover:bg-canvas sm:h-16 sm:w-16 sm:p-2">
+          <Icon className="h-full w-full" />
+        </span>
+        <span className="text-xs font-bold text-ink sm:text-sm">{item.title}</span>
       </button>
     );
   };
@@ -113,7 +114,7 @@ export default function HomeQuickView({ onNavigate }: HomeQuickViewProps) {
   return (
     <div dir="rtl">
       <PageHeader
-        title="الرئيسية"
+        title="الصفحة الرئيسية"
         subtitle="الشاشات المفتوحة لحسابك، مرتبة حسب شغل اليوم."
       />
       {tiles.length === 0 ? (
@@ -124,7 +125,7 @@ export default function HomeQuickView({ onNavigate }: HomeQuickViewProps) {
           />
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
           {tiles.map(renderCard)}
         </div>
       )}

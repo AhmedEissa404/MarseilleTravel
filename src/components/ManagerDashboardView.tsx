@@ -39,6 +39,15 @@ import {
   MarseilleOperationsIcon,
   WalletCardsIcon,
   DriversVehiclesIcon,
+  MaintenanceBusIcon,
+  DriverExpensesIcon,
+  WeeklySettlementsIcon,
+  HotelsBuildingIcon,
+  SystemReportsIcon,
+  FuelStationGasIcon,
+  ExternalCarsReportIcon,
+  StudentDispatchIcon,
+  TripBookingIcon,
 } from './icons/HomeIllustrations';
 import WalletView from './WalletView';
 import type { NavSection } from './Sidebar';
@@ -504,41 +513,60 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
               </ul>
             </Card>
           ) : null}
-          <div className="mx-auto w-full max-w-sm space-y-4 py-4 sm:max-w-md">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
             {[
-              {
-                tab: 'operations_summary' as const,
-                title: 'تشغيل وحسابات مارسيليا',
-                Icon: MarseilleOperationsIcon,
-              },
-              {
-                tab: 'wallet' as const,
-                title: 'المحفظة',
-                Icon: WalletCardsIcon,
-              },
-              {
-                tab: 'drivers_account' as const,
-                title: 'حساب السائقين',
-                Icon: DriversVehiclesIcon,
-              },
-            ].map(({ tab, title, Icon }) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => {
-                  setSelectedVehicleId(null);
-                  setSelectedDriverId(null);
-                  setActiveTab(tab);
-                }}
-                className="group flex w-full flex-col items-center justify-center rounded-2xl border border-line bg-surface px-4 py-6 text-center shadow-card transition-all duration-200 hover:border-brand-300 hover:bg-canvas/70 focus:border-brand-300 focus:outline-none"
-              >
-                <span className="mb-3 flex h-20 w-20 items-center justify-center rounded-2xl bg-canvas/70 p-2 transition-all duration-200 group-hover:scale-105 group-hover:bg-canvas sm:h-24 sm:w-24 sm:p-2.5">
-                  <Icon className="h-full w-full" />
-                </span>
-                <span className="text-base font-bold text-ink sm:text-lg">{title}</span>
-              </button>
-            ))}
+              { id: 'universities' as NavSection, title: 'تشغيل مارسيليا', Icon: MarseilleOperationsIcon },
+              { id: 'trip_booking' as NavSection, title: 'حجز الرحلات', Icon: TripBookingIcon },
+              { id: 'student_dispatch' as NavSection, title: 'حجز وتشغيل الطلاب', Icon: StudentDispatchIcon },
+              { id: 'external_weekly' as NavSection, title: 'سيارات الخارج', Icon: ExternalCarsReportIcon },
+              { id: 'driver_expenses' as NavSection, title: 'مصاريف السائقين', Icon: DriverExpensesIcon },
+              { id: 'weekly_settlements' as NavSection, title: 'الحسابات الأسبوعية', Icon: WeeklySettlementsIcon },
+              { id: 'wallet' as NavSection, title: 'المحفظة', Icon: WalletCardsIcon },
+              { id: 'fuel_station' as NavSection, title: 'حساب البنزينة', Icon: FuelStationGasIcon },
+              { id: 'hotels' as NavSection, title: 'الفنادق', Icon: HotelsBuildingIcon },
+              { id: 'reports' as NavSection, title: 'التقارير', Icon: SystemReportsIcon },
+              { id: 'maintenance' as NavSection, title: 'الصيانة', Icon: MaintenanceBusIcon },
+              { id: 'drivers' as NavSection, title: 'السائقين والسيارات', Icon: DriversVehiclesIcon },
+            ]
+              .filter((tile) => access.can(tile.id))
+              .map(({ id, title, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => onNavigate?.(id)}
+                  className="group relative flex flex-col items-center justify-center rounded-2xl border border-line bg-surface p-4 text-center shadow-card transition-all duration-200 hover:border-brand-300 hover:bg-canvas/70 focus:border-brand-300 focus:outline-none sm:p-5"
+                >
+                  <span className="mb-2.5 flex h-14 w-14 items-center justify-center rounded-2xl bg-canvas/70 p-1.5 transition-all duration-200 group-hover:scale-105 group-hover:bg-canvas sm:h-16 sm:w-16 sm:p-2">
+                    <Icon className="h-full w-full" />
+                  </span>
+                  <span className="text-xs font-bold text-ink sm:text-sm">{title}</span>
+                </button>
+              ))}
           </div>
+          <Card className="mt-3 flex flex-wrap items-center gap-2 p-4">
+            <span className="me-1 text-sm font-semibold text-ink">الملخص الشهري:</span>
+            <Button
+              size="sm"
+              onClick={() => {
+                setSelectedVehicleId(null);
+                setActiveTab('operations_summary');
+              }}
+            >
+              تشغيل وحسابات مارسيليا
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => {
+                setSelectedDriverId(null);
+                setActiveTab('drivers_account');
+              }}
+            >
+              حساب السائقين
+            </Button>
+            <Button size="sm" onClick={() => setActiveTab('wallet')}>
+              المحفظة
+            </Button>
+          </Card>
           </>
         )}
 

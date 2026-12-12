@@ -69,7 +69,7 @@ export default function Sidebar({
     {
       heading: 'التشغيل',
       items: [
-        { id: 'home', label: isAdmin ? 'الصفحة الرئيسية' : 'الرئيسية', icon: Home },
+        { id: 'home', label: 'الصفحة الرئيسية', icon: Home },
         { id: 'universities', label: 'تشغيل مارسيليا', icon: Bus },
         { id: 'trip_booking', label: 'حجز الرحلات', icon: Ticket },
         { id: 'student_dispatch', label: 'حجز وتشغيل الطلاب', icon: GraduationCap },
