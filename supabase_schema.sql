@@ -29,6 +29,11 @@
 --     granted sections; admins read/write everything except the owner-only
 --     student ledger. Audit log: admin read, trigger-written, immutable,
 --     with sensitive/long values redacted before storage.
+--   * University subscriptions (اشتراكات الجامعة): academic_terms (seeded
+--     الترم الأول 2026/2027; adding a term never touches older terms),
+--     student_subscriptions with term/source/receipt/status, plus
+--     student_withdrawals, university_expenses, external_debts and
+--     form_registrations. All owner-only under RLS, like the ledger.
 --   * settle_driver_week(): admin-only, amounts recalculated server-side.
 --   * No Supabase Storage buckets are created: the app stores receipt
 --     images as data-URLs in text columns and never uses Storage. The
@@ -627,8 +632,18 @@ create table if not exists public.trip_external_fleet (
   notes text default '',
   created_at timestamptz default timezone('utc'::text, now())
 );
+create table if not exists public.academic_terms (
+  id text primary key default gen_random_uuid()::text,
+  name text default '' not null,
+  academic_year text default '' not null,
+  is_active boolean default true not null,
+  sort_order integer default 1 not null,
+  created_at timestamptz default now() not null,
+  updated_at timestamptz default now() not null
+);
 create table if not exists public.student_subscriptions (
   id text primary key default gen_random_uuid()::text,
+  term_id text default 'term-1-2026-2027',
   student_name text default '' not null,
   student_number text default '',
   phone text default '',
@@ -638,15 +653,88 @@ create table if not exists public.student_subscriptions (
   time_slot text default '',
   amount numeric(12,2) default 0 not null,
   paid_amount numeric(12,2) default 0 not null,
+  later_paid_amount numeric(12,2) default 0 not null,
   payment_method text default '',
   collected_by text default '',
+  source_channel text default '',
+  receipt_url text default '',
+  registration_status text default '',
+  alert_note text default '',
+  import_key text default '',
   id_card_delivered boolean default false not null,
   date date not null,
   description text default '',
   notes text default '',
   created_at timestamptz default now() not null,
+  updated_at timestamptz default now() not null,
   remaining_amount numeric(12,2) generated always as (amount - paid_amount) stored
 );
+create table if not exists public.student_withdrawals (
+  id text primary key default gen_random_uuid()::text,
+  term_id text default 'term-1-2026-2027',
+  subscription_id text,
+  student_name text default '' not null,
+  university text default '',
+  paid_amount numeric(12,2) default 0 not null,
+  refunded_amount numeric(12,2) default 0 not null,
+  source_channel text default '',
+  date date,
+  notes text default '',
+  import_key text default '',
+  created_at timestamptz default now() not null,
+  updated_at timestamptz default now() not null,
+  remaining_amount numeric(12,2) generated always as (paid_amount - refunded_amount) stored
+);
+create table if not exists public.university_expenses (
+  id text primary key default gen_random_uuid()::text,
+  term_id text default 'term-1-2026-2027',
+  category text default '' not null,
+  description text default '',
+  amount numeric(12,2) default 0 not null,
+  date date,
+  week_label text default '',
+  paid_by text default '',
+  notes text default '',
+  import_key text default '',
+  created_at timestamptz default now() not null,
+  updated_at timestamptz default now() not null
+);
+create table if not exists public.external_debts (
+  id text primary key default gen_random_uuid()::text,
+  term_id text,
+  title text default '' not null,
+  amount numeric(12,2) default 0 not null,
+  date date,
+  notes text default '',
+  is_settled boolean default false not null,
+  import_key text default '',
+  created_at timestamptz default now() not null,
+  updated_at timestamptz default now() not null
+);
+create table if not exists public.form_registrations (
+  id text primary key default gen_random_uuid()::text,
+  term_id text default 'term-1-2026-2027',
+  submitted_at timestamptz,
+  subscription_type text default '',
+  student_name text default '' not null,
+  town text default '',
+  phone text default '',
+  university text default '',
+  receipt_date date,
+  receipt_url text default '',
+  photo_url text default '',
+  id_photo_url text default '',
+  declaration text default '',
+  matched_subscription_id text,
+  status text default 'جديد' not null,
+  import_key text default '',
+  created_at timestamptz default now() not null,
+  updated_at timestamptz default now() not null
+);
+-- Seed the first term before any foreign key below can reference it.
+insert into public.academic_terms (id, name, academic_year, is_active, sort_order)
+values ('term-1-2026-2027', 'الترم الأول', '2026/2027', true, 1)
+on conflict (id) do nothing;
 create table if not exists public.sync_logs (
   id text primary key,
   sync_type text default 'google_drive_daily' not null,
@@ -906,6 +994,70 @@ alter table public.student_subscriptions add column if not exists date date;
 alter table public.student_subscriptions add column if not exists description text default '';
 alter table public.student_subscriptions add column if not exists notes text default '';
 alter table public.student_subscriptions add column if not exists created_at timestamptz default now();
+alter table public.academic_terms add column if not exists name text default '';
+alter table public.academic_terms add column if not exists academic_year text default '';
+alter table public.academic_terms add column if not exists is_active boolean default true;
+alter table public.academic_terms add column if not exists sort_order integer default 1;
+alter table public.academic_terms add column if not exists created_at timestamptz default now();
+alter table public.academic_terms add column if not exists updated_at timestamptz default now();
+alter table public.student_subscriptions add column if not exists term_id text default 'term-1-2026-2027';
+alter table public.student_subscriptions add column if not exists later_paid_amount numeric(12,2) default 0;
+alter table public.student_subscriptions add column if not exists source_channel text default '';
+alter table public.student_subscriptions add column if not exists receipt_url text default '';
+alter table public.student_subscriptions add column if not exists registration_status text default '';
+alter table public.student_subscriptions add column if not exists alert_note text default '';
+alter table public.student_subscriptions add column if not exists import_key text default '';
+alter table public.student_subscriptions add column if not exists updated_at timestamptz default now();
+alter table public.student_withdrawals add column if not exists term_id text default 'term-1-2026-2027';
+alter table public.student_withdrawals add column if not exists subscription_id text;
+alter table public.student_withdrawals add column if not exists student_name text default '';
+alter table public.student_withdrawals add column if not exists university text default '';
+alter table public.student_withdrawals add column if not exists paid_amount numeric(12,2) default 0;
+alter table public.student_withdrawals add column if not exists refunded_amount numeric(12,2) default 0;
+alter table public.student_withdrawals add column if not exists source_channel text default '';
+alter table public.student_withdrawals add column if not exists date date;
+alter table public.student_withdrawals add column if not exists notes text default '';
+alter table public.student_withdrawals add column if not exists import_key text default '';
+alter table public.student_withdrawals add column if not exists created_at timestamptz default now();
+alter table public.student_withdrawals add column if not exists updated_at timestamptz default now();
+alter table public.student_withdrawals add column if not exists remaining_amount numeric(12,2) generated always as (paid_amount - refunded_amount) stored;
+alter table public.university_expenses add column if not exists term_id text default 'term-1-2026-2027';
+alter table public.university_expenses add column if not exists category text default '';
+alter table public.university_expenses add column if not exists description text default '';
+alter table public.university_expenses add column if not exists amount numeric(12,2) default 0;
+alter table public.university_expenses add column if not exists date date;
+alter table public.university_expenses add column if not exists week_label text default '';
+alter table public.university_expenses add column if not exists paid_by text default '';
+alter table public.university_expenses add column if not exists notes text default '';
+alter table public.university_expenses add column if not exists import_key text default '';
+alter table public.university_expenses add column if not exists created_at timestamptz default now();
+alter table public.university_expenses add column if not exists updated_at timestamptz default now();
+alter table public.external_debts add column if not exists term_id text;
+alter table public.external_debts add column if not exists title text default '';
+alter table public.external_debts add column if not exists amount numeric(12,2) default 0;
+alter table public.external_debts add column if not exists date date;
+alter table public.external_debts add column if not exists notes text default '';
+alter table public.external_debts add column if not exists is_settled boolean default false;
+alter table public.external_debts add column if not exists import_key text default '';
+alter table public.external_debts add column if not exists created_at timestamptz default now();
+alter table public.external_debts add column if not exists updated_at timestamptz default now();
+alter table public.form_registrations add column if not exists term_id text default 'term-1-2026-2027';
+alter table public.form_registrations add column if not exists submitted_at timestamptz;
+alter table public.form_registrations add column if not exists subscription_type text default '';
+alter table public.form_registrations add column if not exists student_name text default '';
+alter table public.form_registrations add column if not exists town text default '';
+alter table public.form_registrations add column if not exists phone text default '';
+alter table public.form_registrations add column if not exists university text default '';
+alter table public.form_registrations add column if not exists receipt_date date;
+alter table public.form_registrations add column if not exists receipt_url text default '';
+alter table public.form_registrations add column if not exists photo_url text default '';
+alter table public.form_registrations add column if not exists id_photo_url text default '';
+alter table public.form_registrations add column if not exists declaration text default '';
+alter table public.form_registrations add column if not exists matched_subscription_id text;
+alter table public.form_registrations add column if not exists status text default 'جديد';
+alter table public.form_registrations add column if not exists import_key text default '';
+alter table public.form_registrations add column if not exists created_at timestamptz default now();
+alter table public.form_registrations add column if not exists updated_at timestamptz default now();
 alter table public.sync_logs add column if not exists sync_type text default 'google_drive_daily';
 alter table public.sync_logs add column if not exists target_folder text default '';
 alter table public.sync_logs add column if not exists month text default '';
@@ -1133,6 +1285,21 @@ update public.fuel_station_oil_entries set driver_id = null
  where driver_id is not null and (btrim(driver_id) = ''
     or not exists (select 1 from public.drivers d where d.id = fuel_station_oil_entries.driver_id));
 
+update public.student_subscriptions set term_id = 'term-1-2026-2027'
+ where term_id is null or btrim(term_id) = '';
+update public.student_withdrawals set term_id = 'term-1-2026-2027'
+ where term_id is null or btrim(term_id) = '';
+update public.university_expenses set term_id = 'term-1-2026-2027'
+ where term_id is null or btrim(term_id) = '';
+update public.form_registrations set term_id = 'term-1-2026-2027'
+ where term_id is null or btrim(term_id) = '';
+update public.student_withdrawals set subscription_id = null
+ where subscription_id is not null and (btrim(subscription_id) = ''
+    or not exists (select 1 from public.student_subscriptions s where s.id = student_withdrawals.subscription_id));
+update public.form_registrations set matched_subscription_id = null
+ where matched_subscription_id is not null and (btrim(matched_subscription_id) = ''
+    or not exists (select 1 from public.student_subscriptions s where s.id = form_registrations.matched_subscription_id));
+
 -- Duplicate plates (normalized): keep the first vehicle, blank the rest.
 update public.vehicles v set plate_number = ''
  where btrim(coalesce(v.plate_number,'')) <> '' and exists (
@@ -1203,6 +1370,22 @@ select public._add_constraint('fuel_station_oil_entries','fuel_station_oil_entri
   'foreign key (vehicle_id) references public.vehicles(id) on delete set null');
 select public._add_constraint('fuel_station_oil_entries','fuel_station_oil_entries_driver_fk',
   'foreign key (driver_id) references public.drivers(id) on delete set null');
+-- University subscriptions: a term is never deleted out from under its rows
+-- (restrict), while a deleted subscription only unlinks withdrawals/form rows.
+select public._add_constraint('student_subscriptions','student_subscriptions_term_fk',
+  'foreign key (term_id) references public.academic_terms(id) on delete restrict');
+select public._add_constraint('student_withdrawals','student_withdrawals_term_fk',
+  'foreign key (term_id) references public.academic_terms(id) on delete restrict');
+select public._add_constraint('student_withdrawals','student_withdrawals_subscription_fk',
+  'foreign key (subscription_id) references public.student_subscriptions(id) on delete set null');
+select public._add_constraint('university_expenses','university_expenses_term_fk',
+  'foreign key (term_id) references public.academic_terms(id) on delete restrict');
+select public._add_constraint('external_debts','external_debts_term_fk',
+  'foreign key (term_id) references public.academic_terms(id) on delete set null');
+select public._add_constraint('form_registrations','form_registrations_term_fk',
+  'foreign key (term_id) references public.academic_terms(id) on delete restrict');
+select public._add_constraint('form_registrations','form_registrations_matched_fk',
+  'foreign key (matched_subscription_id) references public.student_subscriptions(id) on delete set null');
 
 -- Money/amount checks. NOT VALID: enforced on every new/updated row, but
 -- pre-existing dirty experimental rows cannot make this file fail. Validate
@@ -1233,8 +1416,17 @@ select public._add_constraint('weekly_settlements','weekly_settlements_amounts_n
   'check (gross_due >= 0 and advances_deducted >= 0 and advances_carried_over >= 0) not valid');
 select public._add_constraint('trip_bookings','trip_bookings_amounts_not_negative',
   'check (vehicles_count >= 0 and vehicle_rate >= 0 and total_amount >= 0 and deposit_amount >= 0) not valid');
+-- paid_amount may exceed amount (a student overpaid); remaining goes negative.
 select public._add_constraint('student_subscriptions','student_subscriptions_amounts_valid',
-  'check (amount >= 0 and paid_amount >= 0 and paid_amount <= amount) not valid');
+  'check (amount >= 0 and paid_amount >= 0 and later_paid_amount >= 0) not valid');
+select public._add_constraint('student_withdrawals','student_withdrawals_amounts_valid',
+  'check (paid_amount >= 0 and refunded_amount >= 0) not valid');
+select public._add_constraint('university_expenses','university_expenses_amount_not_negative',
+  'check (amount >= 0) not valid');
+select public._add_constraint('external_debts','external_debts_amount_not_negative',
+  'check (amount >= 0) not valid');
+select public._add_constraint('academic_terms','academic_terms_name_present',
+  'check (btrim(name) <> '''') not valid');
 -- net_paid / remaining_amount / balance_after may legitimately be negative
 -- (driver owes the company), so they are deliberately not constrained.
 
@@ -1283,6 +1475,24 @@ create index if not exists idx_fuel_station_payments_date on public.fuel_station
 create index if not exists idx_fuel_station_oil_date on public.fuel_station_oil_entries(date desc, vehicle_id);
 create index if not exists idx_trip_bookings_start on public.trip_bookings(trip_start_date desc);
 create index if not exists idx_student_subscriptions_date on public.student_subscriptions(date desc, student_name);
+create index if not exists idx_student_subscriptions_term on public.student_subscriptions(term_id, date desc);
+create index if not exists idx_student_subscriptions_phone on public.student_subscriptions(phone);
+create index if not exists idx_student_withdrawals_term on public.student_withdrawals(term_id, date desc);
+create index if not exists idx_university_expenses_term on public.university_expenses(term_id, category, date desc);
+create index if not exists idx_external_debts_term on public.external_debts(term_id, is_settled);
+create index if not exists idx_form_registrations_term on public.form_registrations(term_id, submitted_at desc);
+create index if not exists idx_form_registrations_phone on public.form_registrations(phone);
+-- Re-importing the same workbook must not duplicate rows.
+create unique index if not exists student_subscriptions_import_key_unique
+  on public.student_subscriptions(term_id, import_key) where btrim(coalesce(import_key,'')) <> '';
+create unique index if not exists student_withdrawals_import_key_unique
+  on public.student_withdrawals(term_id, import_key) where btrim(coalesce(import_key,'')) <> '';
+create unique index if not exists university_expenses_import_key_unique
+  on public.university_expenses(term_id, import_key) where btrim(coalesce(import_key,'')) <> '';
+create unique index if not exists external_debts_import_key_unique
+  on public.external_debts(term_id, import_key) where btrim(coalesce(import_key,'')) <> '';
+create unique index if not exists form_registrations_import_key_unique
+  on public.form_registrations(term_id, import_key) where btrim(coalesce(import_key,'')) <> '';
 create index if not exists idx_audit_log_at on public.audit_log(at desc);
 create index if not exists idx_audit_log_table_row on public.audit_log(table_name, row_id);
 create index if not exists idx_audit_log_actor on public.audit_log(actor_email, at desc);
@@ -1423,7 +1633,7 @@ begin
   if jsonb_typeof(p_value) = 'object' then
     v_out := '{}'::jsonb;
     for v_key, v_val in select * from jsonb_each(p_value) loop
-      if v_key ~* '(receipt|image|photo|signature|token|password|secret|api[_-]?key|authorization|watermark)' then
+      if v_key ~* '(receipt|image|photo|signature|token|password|secret|api[_-]?key|authorization|watermark|id[_-]?card|document)' then
         v_out := v_out || jsonb_build_object(v_key, '[redacted]');
       elsif v_key ~* 'phone' and jsonb_typeof(v_val) = 'string' then
         v_text := v_val #>> '{}';
@@ -1505,7 +1715,9 @@ declare
     'hotel_fuel','hotel_vehicle_expenses','hotel_driver_advances',
     'fuel_station_payments','fuel_station_oil_entries',
     'fuel_station_settings','external_weekly_settlements','trip_bookings',
-    'trip_external_fleet','student_subscriptions','app_users'];
+    'trip_external_fleet','student_subscriptions','academic_terms',
+    'student_withdrawals','university_expenses','external_debts',
+    'form_registrations','app_users'];
   t text;
 begin
   foreach t in array audited loop
@@ -1564,6 +1776,12 @@ begin
 end $$;
 
 -- Seed the owner (bootstrap) on the freshly reset app_users table.
+-- Seed the first academic term; later terms are added from the section and
+-- never touch this term's rows.
+insert into public.academic_terms (id, name, academic_year, is_active, sort_order)
+values ('term-1-2026-2027', 'الترم الأول', '2026/2027', true, 1)
+on conflict (id) do nothing;
+
 insert into public.app_users (email, role, sections, active)
 values ('marseilliatravel.a@gmail.com', 'admin', '{}', true)
 on conflict (email) do update set role = 'admin', active = true;
@@ -1590,7 +1808,9 @@ begin
     'weekly_settlements','hotel_work','hotel_fuel','hotel_vehicle_expenses',
     'hotel_driver_advances','fuel_station_settings','fuel_station_payments',
     'fuel_station_oil_entries','external_weekly_settlements','trip_bookings',
-    'trip_external_fleet','student_subscriptions','sync_logs','app_users',
+    'trip_external_fleet','student_subscriptions','academic_terms',
+    'student_withdrawals','university_expenses','external_debts',
+    'form_registrations','sync_logs','app_users',
     'audit_log']
   loop
     execute format('alter table public.%I enable row level security', t);
@@ -1682,6 +1902,18 @@ create policy weekly_settlements_delete on public.weekly_settlements
 create policy student_subscriptions_owner on public.student_subscriptions
   for all to authenticated using (public.is_owner()) with check (public.is_owner());
 
+-- University subscriptions section: every table owner-only, same rule.
+create policy academic_terms_owner on public.academic_terms
+  for all to authenticated using (public.is_owner()) with check (public.is_owner());
+create policy student_withdrawals_owner on public.student_withdrawals
+  for all to authenticated using (public.is_owner()) with check (public.is_owner());
+create policy university_expenses_owner on public.university_expenses
+  for all to authenticated using (public.is_owner()) with check (public.is_owner());
+create policy external_debts_owner on public.external_debts
+  for all to authenticated using (public.is_owner()) with check (public.is_owner());
+create policy form_registrations_owner on public.form_registrations
+  for all to authenticated using (public.is_owner()) with check (public.is_owner());
+
 -- Sync logs: settings section may append, admin reads, nobody edits history.
 create policy sync_logs_select on public.sync_logs
   for select to authenticated using (public.is_admin());
@@ -1720,6 +1952,8 @@ grant select, insert, update, delete on
   public.fuel_station_settings, public.fuel_station_payments,
   public.fuel_station_oil_entries, public.external_weekly_settlements,
   public.trip_bookings, public.trip_external_fleet, public.student_subscriptions,
+  public.academic_terms, public.student_withdrawals, public.university_expenses,
+  public.external_debts, public.form_registrations,
   public.app_users
 to authenticated;
 grant select, insert on public.sync_logs to authenticated;

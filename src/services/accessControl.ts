@@ -99,6 +99,7 @@ export function sectionLabel(id: string): string {
   if (id === 'home') return 'الرئيسية';
   if (id === 'audit_log') return 'سجل التعديلات';
   if (id === 'sheet_reconciliation') return 'مطابقة الشيت';
+  if (id === 'student_dispatch') return 'اشتراكات الجامعة';
   return id;
 }
 

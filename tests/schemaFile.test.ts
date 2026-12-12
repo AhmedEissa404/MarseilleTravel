@@ -73,3 +73,19 @@ test('audit triggers cover every operational table and redact sensitive values',
   assert.match(schema, /\[redacted data-url\]/);
   assert.match(schema, /revoke execute on function public\._audit_redact\(jsonb\) from public, anon, authenticated;/);
 });
+
+test('university subscriptions schema has terms and owner-only tables', () => {
+  for (const table of ['academic_terms', 'student_withdrawals', 'university_expenses',
+    'external_debts', 'form_registrations']) {
+    assert.match(schema, new RegExp(`create table if not exists public\\.${table}`), table);
+    assert.match(schema, new RegExp(`create policy ${table}_owner on public\\.${table}[\\s\\S]*?public\\.is_owner\\(\\)`), table);
+    assert.ok(schema.includes(`'${table}'`), `audit/rls list: ${table}`);
+  }
+  assert.match(schema, /insert into public\.academic_terms[\s\S]*?'term-1-2026-2027', 'الترم الأول', '2026\/2027'/);
+  assert.match(schema, /student_subscriptions_term_fk[\s\S]*?references public\.academic_terms\(id\) on delete restrict/);
+  for (const column of ['term_id', 'source_channel', 'receipt_url', 'registration_status', 'later_paid_amount', 'import_key']) {
+    assert.match(schema, new RegExp(`student_subscriptions add column if not exists ${column}`), column);
+  }
+  assert.match(schema, /student_withdrawals[\s\S]*?remaining_amount numeric\(12,2\) generated always as \(paid_amount - refunded_amount\)/);
+  assert.match(schema, /student_subscriptions_import_key_unique/);
+});

@@ -39,7 +39,7 @@ interface CardItem {
 const HOME_TILES: CardItem[] = [
   { id: 'universities', title: 'تشغيل مارسيليا', icon: MarseilleOperationsIcon },
   { id: 'trip_booking', title: 'حجز الرحلات', icon: TripBookingIcon },
-  { id: 'student_dispatch', title: 'حجز وتشغيل الطلاب', icon: StudentDispatchIcon },
+  { id: 'student_dispatch', title: 'اشتراكات الجامعة', icon: StudentDispatchIcon },
   { id: 'external_weekly', title: 'سيارات الخارج', icon: ExternalCarsReportIcon },
   { id: 'driver_expenses', title: 'مصاريف السائقين', icon: DriverExpensesIcon },
   { id: 'weekly_settlements', title: 'الحسابات الأسبوعية', icon: WeeklySettlementsIcon },

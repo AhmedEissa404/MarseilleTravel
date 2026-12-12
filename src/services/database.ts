@@ -28,6 +28,16 @@ import {
   WeeklySettlementData,
   StudentSubscription,
   StudentSubscriptionInput,
+  AcademicTerm,
+  AcademicTermInput,
+  StudentWithdrawal,
+  StudentWithdrawalInput,
+  UniversityExpense,
+  UniversityExpenseInput,
+  ExternalDebt,
+  ExternalDebtInput,
+  FormRegistration,
+  FormRegistrationInput,
   HotelWorkRecord,
   HotelFuelRecord,
   HotelVehicleExpenseRecord,
@@ -2170,6 +2180,7 @@ function subscriptionError(error: any): Error {
 export async function getStudentSubscriptions(filters?: {
   from?: string;
   to?: string;
+  termId?: string;
 }): Promise<StudentSubscription[]> {
   const client = getActiveClient();
   if (!isSupabaseConfigured() || !client) {
@@ -2192,6 +2203,7 @@ export async function getStudentSubscriptions(filters?: {
   const to = filters?.to;
   return ((data || []) as StudentSubscription[])
     .filter((row) => (!from || row.date >= from) && (!to || row.date <= to))
+    .filter((row) => !filters?.termId || (row.term_id || 'term-1-2026-2027') === filters.termId)
     .sort((a, b) => b.date.localeCompare(a.date) || a.student_name.localeCompare(b.student_name));
 }
 
@@ -2258,6 +2270,149 @@ export async function deleteStudentSubscription(id: string): Promise<boolean> {
   }
   return true;
 }
+
+/* =========================================================================
+   UNIVERSITY SUBSCRIPTIONS: terms, withdrawals, expenses, debts, form rows
+   Owner-only money like the student ledger: cloud only, no browser copy.
+   Terms are the one exception for reading: before the final schema is run
+   (or offline) the section still opens on the seeded first term, and a term
+   added then is remembered on this device until the table exists.
+   ========================================================================= */
+
+const LOCAL_TERMS_KEY = 'marsilia_academic_terms_local';
+export const DEFAULT_ACADEMIC_TERM: AcademicTerm = {
+  id: 'term-1-2026-2027',
+  name: 'الترم الأول',
+  academic_year: '2026/2027',
+  is_active: true,
+  sort_order: 1,
+};
+
+function readLocalTerms(): AcademicTerm[] {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(LOCAL_TERMS_KEY) : null;
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (Array.isArray(parsed) && parsed.length > 0) return parsed as AcademicTerm[];
+  } catch { /* fall through to the seed */ }
+  return [{ ...DEFAULT_ACADEMIC_TERM }];
+}
+
+function writeLocalTerms(terms: AcademicTerm[]): void {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(LOCAL_TERMS_KEY, JSON.stringify(terms));
+  } catch { /* device memory is best effort */ }
+}
+
+export async function getAcademicTerms(): Promise<AcademicTerm[]> {
+  const client = getActiveClient();
+  if (!isSupabaseConfigured() || !client || isTableMissing('academic_terms')) return readLocalTerms();
+  const query = client.from('academic_terms').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true });
+  const { data, error } = await runPagedQuery(query);
+  if (error) {
+    if (isTableMissingError(error)) markTableMissing('academic_terms');
+    if (isNetworkOrFetchError(error)) markSupabaseOffline();
+    return readLocalTerms();
+  }
+  const rows = (data || []) as AcademicTerm[];
+  if (rows.length === 0) return readLocalTerms();
+  writeLocalTerms(rows);
+  return rows;
+}
+
+export async function saveAcademicTerm(input: AcademicTermInput): Promise<AcademicTerm> {
+  const row: AcademicTerm = {
+    ...input,
+    id: input.id || generateId(),
+    name: String(input.name || '').trim(),
+    academic_year: String(input.academic_year || '').trim(),
+    sort_order: Number(input.sort_order) || 1,
+  };
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isTableMissing('academic_terms')) {
+    const { data, error } = await safeSupabaseInsert<AcademicTerm>('academic_terms', { ...row });
+    if (!error && data) {
+      const terms = readLocalTerms().filter((t) => t.id !== row.id);
+      writeLocalTerms([...terms, data].sort((a, b) => a.sort_order - b.sort_order));
+      return data;
+    }
+    if (isTableMissingError(error)) markTableMissing('academic_terms');
+    else if (!isNetworkOrFetchError(error)) throw subscriptionError(error);
+  }
+  const terms = readLocalTerms().filter((t) => t.id !== row.id);
+  const next = [...terms, row].sort((a, b) => a.sort_order - b.sort_order);
+  writeLocalTerms(next);
+  return row;
+}
+
+async function listOwnerTable<T>(table: string, termId?: string): Promise<T[]> {
+  const client = getActiveClient();
+  if (!isSupabaseConfigured() || !client) throw new Error(STUDENT_LEDGER_OFFLINE_MESSAGE);
+  if (isTableMissing(table)) return [];
+  const query = client.from(table).select('*').order('created_at', { ascending: false });
+  const { data, error } = await runPagedQuery(query);
+  if (error) {
+    if (isTableMissingError(error)) { markTableMissing(table); return []; }
+    if (isNetworkOrFetchError(error)) markSupabaseOffline();
+    throw subscriptionError(error);
+  }
+  const rows = (data || []) as (T & { term_id?: string | null })[];
+  return termId ? rows.filter((r) => (r.term_id || DEFAULT_ACADEMIC_TERM.id) === termId) : rows;
+}
+
+async function insertOwnerRow<T>(table: string, input: Record<string, unknown>): Promise<T> {
+  const client = getActiveClient();
+  if (!isSupabaseConfigured() || !client) throw new Error(STUDENT_LEDGER_OFFLINE_MESSAGE);
+  const row = { ...input, id: (input.id as string) || generateId() };
+  delete (row as any).remaining_amount;
+  delete (row as any).created_at;
+  delete (row as any).updated_at;
+  const { data, error } = await safeSupabaseInsert<T>(table, row);
+  if (error || !data) {
+    if (isTableMissingError(error)) markTableMissing(table);
+    if (isNetworkOrFetchError(error)) markSupabaseOffline();
+    throw subscriptionError(error);
+  }
+  return data;
+}
+
+async function updateOwnerRow<T>(table: string, id: string, updates: Record<string, unknown>): Promise<T> {
+  const client = getActiveClient();
+  if (!isSupabaseConfigured() || !client) throw new Error(STUDENT_LEDGER_OFFLINE_MESSAGE);
+  const clean = { ...updates };
+  delete (clean as any).remaining_amount;
+  delete (clean as any).created_at;
+  const { data, error } = await safeSupabaseUpdate<T>(table, id, clean);
+  if (error || !data) throw subscriptionError(error);
+  return data;
+}
+
+async function deleteOwnerRow(table: string, id: string): Promise<boolean> {
+  const client = getActiveClient();
+  if (!isSupabaseConfigured() || !client) throw new Error(STUDENT_LEDGER_OFFLINE_MESSAGE);
+  const { success, error } = await safeSupabaseDelete(table, id);
+  if (!success) throw subscriptionError(error);
+  return true;
+}
+
+export const getStudentWithdrawals = (termId?: string) => listOwnerTable<StudentWithdrawal>('student_withdrawals', termId);
+export const addStudentWithdrawal = (input: StudentWithdrawalInput) => insertOwnerRow<StudentWithdrawal>('student_withdrawals', { ...input });
+export const updateStudentWithdrawal = (id: string, updates: Partial<StudentWithdrawal>) => updateOwnerRow<StudentWithdrawal>('student_withdrawals', id, { ...updates });
+export const deleteStudentWithdrawal = (id: string) => deleteOwnerRow('student_withdrawals', id);
+
+export const getUniversityExpenses = (termId?: string) => listOwnerTable<UniversityExpense>('university_expenses', termId);
+export const addUniversityExpense = (input: UniversityExpenseInput) => insertOwnerRow<UniversityExpense>('university_expenses', { ...input });
+export const updateUniversityExpense = (id: string, updates: Partial<UniversityExpense>) => updateOwnerRow<UniversityExpense>('university_expenses', id, { ...updates });
+export const deleteUniversityExpense = (id: string) => deleteOwnerRow('university_expenses', id);
+
+export const getExternalDebts = (termId?: string) => listOwnerTable<ExternalDebt>('external_debts', termId);
+export const addExternalDebt = (input: ExternalDebtInput) => insertOwnerRow<ExternalDebt>('external_debts', { ...input });
+export const updateExternalDebt = (id: string, updates: Partial<ExternalDebt>) => updateOwnerRow<ExternalDebt>('external_debts', id, { ...updates });
+export const deleteExternalDebt = (id: string) => deleteOwnerRow('external_debts', id);
+
+export const getFormRegistrations = (termId?: string) => listOwnerTable<FormRegistration>('form_registrations', termId);
+export const addFormRegistration = (input: FormRegistrationInput) => insertOwnerRow<FormRegistration>('form_registrations', { ...input });
+export const updateFormRegistration = (id: string, updates: Partial<FormRegistration>) => updateOwnerRow<FormRegistration>('form_registrations', id, { ...updates });
+export const deleteFormRegistration = (id: string) => deleteOwnerRow('form_registrations', id);
 
 /* =========================================================================
    WALLET TRANSACTIONS (Cumulative Running Balance)

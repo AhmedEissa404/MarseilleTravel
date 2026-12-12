@@ -1198,7 +1198,7 @@ export function ExternalCarsReportIcon({ className = 'w-14 h-14', ...props }: Ic
   );
 }
 
-// 13. حجز وتشغيل الطلاب (حافلة النقل الجامعي مع كشف الركاب والجدول اليومي)
+// 13. اشتراكات الجامعة (حافلة النقل الجامعي مع كشف الركاب والجدول اليومي)
 export function StudentDispatchIcon({ className = 'w-14 h-14', ...props }: IconProps) {
   return (
     <svg

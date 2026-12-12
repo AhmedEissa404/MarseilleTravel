@@ -10,7 +10,10 @@ import {
   StudentDispatchSettings,
   BusTripAssignment,
 } from '../types/studentDispatch';
-import { Driver, Vehicle } from '../types';
+import {
+  Driver, Vehicle, AcademicTerm, StudentSubscription, StudentWithdrawal,
+  UniversityExpense, ExternalDebt, FormRegistration,
+} from '../types';
 import {
   addStudentSubscription,
   deleteStudentSubscription,
@@ -18,7 +21,37 @@ import {
   getDrivers,
   getVehicles,
   updateStudentSubscription,
+  getAcademicTerms,
+  saveAcademicTerm,
+  getStudentWithdrawals,
+  addStudentWithdrawal,
+  updateStudentWithdrawal,
+  deleteStudentWithdrawal,
+  getUniversityExpenses,
+  addUniversityExpense,
+  updateUniversityExpense,
+  deleteUniversityExpense,
+  getExternalDebts,
+  addExternalDebt,
+  updateExternalDebt,
+  deleteExternalDebt,
+  getFormRegistrations,
+  addFormRegistration,
+  updateFormRegistration,
+  deleteFormRegistration,
 } from '../services/database';
+import {
+  buildUniversityDashboard,
+  canonicalUniversity,
+  dedupeImport,
+  parseUniversityWorkbook,
+  DEFAULT_TERM_ID,
+  EXPENSE_CATEGORIES,
+  SOURCE_CHANNELS,
+  UNIVERSITY_NAMES,
+  type WorkbookImport,
+} from '../services/universitySubscriptions';
+import { validateSpreadsheetFile, spreadsheetBytesLookValid, assertSheetSize, validateImageFile, imageBytesLookValid, MAX_RECEIPT_IMAGE_BYTES } from '../utils/fileGuards';
 import {
   getDispatchSettings,
   saveDispatchSettings,
@@ -48,6 +81,7 @@ import { printHishamStatement } from '../utils/printHishamStatement';
 import type { HishamStatementInput } from '../services/hishamStatement';
 import { formatDateArabic, getTodayString } from '../utils/arabic';
 import { sanitizeSpreadsheetRecords } from '../utils/fileGuards';
+import { UniversityDashboardPanel, WithdrawalsPanel, ExpensesPanel, moneyText as panelMoney } from './UniversityPanels';
 import { arabicUserError } from '../services/notify';
 
 /** One form for adding and for editing: same fields either way. */
@@ -67,6 +101,9 @@ interface StudentForm {
   card: boolean;
   date: string;
   notes: string;
+  source: string;
+  status: string;
+  receiptUrl: string;
 }
 
 function emptyStudentForm(): StudentForm {
@@ -86,6 +123,9 @@ function emptyStudentForm(): StudentForm {
     card: false,
     date: toLocalDateString(new Date()),
     notes: '',
+    source: 'يدوي',
+    status: '',
+    receiptUrl: '',
   };
 }
 
@@ -105,13 +145,33 @@ export default function StudentDispatchView() {
   const [selectedLineId, setSelectedLineId] = useState<'line-mit-ghamr' | 'line-mit-elamel'>('line-mit-ghamr');
   const [selectedSlot, setSelectedSlot] = useState<string>('06:30 ص');
   const [activeMainTab, setActiveMainTab] = useState<
-    'dispatch' | 'all_students' | 'sheet_connect' | 'statement' | 'remaining'
-  >('dispatch');
+    | 'dashboard' | 'all_students' | 'remaining' | 'withdrawals' | 'expenses'
+    | 'dispatch' | 'sheet_connect' | 'statement'
+  >('dashboard');
 
   // Core Data
   const [settings, setSettings] = useState<StudentDispatchSettings>(() => getDispatchSettings());
   // Filled from the ledger in Supabase by loadLedger below.
   const [registrations, setRegistrations] = useState<StudentRegistration[]>([]);
+  const [terms, setTerms] = useState<AcademicTerm[]>([]);
+  const [selectedTermId, setSelectedTermId] = useState<string>(DEFAULT_TERM_ID);
+  const [rawSubscriptions, setRawSubscriptions] = useState<StudentSubscription[]>([]);
+  const [withdrawals, setWithdrawals] = useState<StudentWithdrawal[]>([]);
+  const [uniExpenses, setUniExpenses] = useState<UniversityExpense[]>([]);
+  const [externalDebts, setExternalDebts] = useState<ExternalDebt[]>([]);
+  const [formRegistrations, setFormRegistrations] = useState<FormRegistration[]>([]);
+  const [termForm, setTermForm] = useState({ name: '', year: '' });
+  const [showTermForm, setShowTermForm] = useState(false);
+  const [ledgerFilters, setLedgerFilters] = useState({ university: '', type: '', source: '', status: '' });
+  const [withdrawalForm, setWithdrawalForm] = useState({ id: '', name: '', university: '', paid: '', refunded: '', source: '', date: toLocalDateString(new Date()), notes: '' });
+  const [expenseForm, setExpenseForm] = useState({ id: '', category: 'مصاريف الشركة', description: '', amount: '', date: toLocalDateString(new Date()), week: '', paidBy: '', notes: '' });
+  const [debtForm, setDebtForm] = useState({ id: '', title: '', amount: '', date: '', notes: '', settled: false });
+  const [importPreview, setImportPreview] = useState<WorkbookImport | null>(null);
+  const [importFileName, setImportFileName] = useState('');
+  const [isImporting, setIsImporting] = useState(false);
+  const [formSearch, setFormSearch] = useState('');
+  const [paymentRow, setPaymentRow] = useState<RemainingRow | null>(null);
+  const [paymentAmount, setPaymentAmount] = useState('');
   const [busTrips, setBusTrips] = useState<BusTripAssignment[]>(() =>
     getStoredBusTrips(getTomorrowString())
   );
@@ -164,7 +224,7 @@ export default function StudentDispatchView() {
     setIsRemainingLoading(true);
     setRemainingError('');
     try {
-      const subs = await getStudentSubscriptions({ to: asOf });
+      const subs = await getStudentSubscriptions({ to: asOf, termId: selectedTermId });
       const registrations = subs.map((row) => subscriptionToRegistration(row, settings));
       const all = buildRemainingReport(registrations, asOf, '');
       const shown = collector ? buildRemainingReport(registrations, asOf, collector) : all;
@@ -279,14 +339,29 @@ export default function StudentDispatchView() {
     loadFleet();
   }, []);
 
-  // The students come from the ledger in Supabase.
-  const loadLedger = async () => {
+  const selectedTerm = terms.find((t) => t.id === selectedTermId);
+
+  // Everything in this section is scoped to the selected term. Adding a term
+  // never touches another term's rows.
+  const loadLedger = async (termId = selectedTermId) => {
     setIsLedgerLoading(true);
     try {
-      const rows = await getStudentSubscriptions();
+      const [rows, wRows, eRows, dRows, fRows] = await Promise.all([
+        getStudentSubscriptions({ termId }),
+        getStudentWithdrawals(termId).catch(() => [] as StudentWithdrawal[]),
+        getUniversityExpenses(termId).catch(() => [] as UniversityExpense[]),
+        getExternalDebts(termId).catch(() => [] as ExternalDebt[]),
+        getFormRegistrations(termId).catch(() => [] as FormRegistration[]),
+      ]);
+      setRawSubscriptions(rows);
       setRegistrations(rows.map((row) => subscriptionToRegistration(row, settings)));
+      setWithdrawals(wRows);
+      setUniExpenses(eRows);
+      setExternalDebts(dRows);
+      setFormRegistrations(fRows);
       setLedgerError(null);
     } catch (err: any) {
+      setRawSubscriptions([]);
       setRegistrations([]);
       setLedgerError(arabicUserError(err, 'مش قادر أفتح كشف الاشتراكات. حاول تاني.'));
     } finally {
@@ -295,9 +370,76 @@ export default function StudentDispatchView() {
   };
 
   useEffect(() => {
-    loadLedger();
+    void (async () => {
+      const loaded = await getAcademicTerms();
+      setTerms(loaded);
+      const active = loaded.find((t) => t.is_active) || loaded[0];
+      const termId = active?.id || DEFAULT_TERM_ID;
+      setSelectedTermId(termId);
+      await loadLedger(termId);
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const changeTerm = async (termId: string) => {
+    setSelectedTermId(termId);
+    setRemainingLoaded(false);
+    await loadLedger(termId);
+  };
+
+  const handleAddTerm = async () => {
+    const name = termForm.name.trim();
+    const year = termForm.year.trim();
+    if (!name || !year) {
+      notifyError('اكتب اسم الترم والسنة الدراسية.');
+      return;
+    }
+    try {
+      const term = await saveAcademicTerm({
+        id: '',
+        name,
+        academic_year: year,
+        is_active: false,
+        sort_order: Math.max(0, ...terms.map((t) => t.sort_order || 0)) + 1,
+      });
+      const next = [...terms.filter((t) => t.id !== term.id), term].sort((a, b) => a.sort_order - b.sort_order);
+      setTerms(next);
+      setTermForm({ name: '', year: '' });
+      setShowTermForm(false);
+      await changeTerm(term.id);
+      notifyInfo(`اتضاف ${name} ${year}، وبيانات الترمات القديمة زي ما هي.`);
+    } catch (err: any) {
+      notifyError(arabicUserError(err, 'مش قادر أضيف الترم. حاول تاني.'));
+    }
+  };
+
+  const handleRenameTerm = async () => {
+    if (!selectedTerm) return;
+    const name = termForm.name.trim() || selectedTerm.name;
+    const year = termForm.year.trim() || selectedTerm.academic_year;
+    try {
+      const saved = await saveAcademicTerm({ ...selectedTerm, name, academic_year: year });
+      setTerms(terms.map((t) => (t.id === saved.id ? saved : t)));
+      setShowTermForm(false);
+      notifyInfo('اتحفظ اسم الترم.');
+    } catch (err: any) {
+      notifyError(arabicUserError(err, 'مش قادر أعدل الترم. حاول تاني.'));
+    }
+  };
+
+  const handleActivateTerm = async () => {
+    if (!selectedTerm || selectedTerm.is_active) return;
+    try {
+      const updated: AcademicTerm[] = [];
+      for (const term of terms) {
+        updated.push(await saveAcademicTerm({ ...term, is_active: term.id === selectedTerm.id }));
+      }
+      setTerms(updated.sort((a, b) => a.sort_order - b.sort_order));
+      notifyInfo(`بقى ${selectedTerm.name} هو الترم الحالي.`);
+    } catch (err: any) {
+      notifyError(arabicUserError(err, 'مش قادر أفعّل الترم. حاول تاني.'));
+    }
+  };
 
   // The buses are a day's work, not money: those stay on this device.
   useEffect(() => {
@@ -396,7 +538,11 @@ export default function StudentDispatchView() {
     let failed = 0;
     for (const row of fresh) {
       try {
-        await addStudentSubscription(registrationToSubscription(row));
+        await addStudentSubscription(registrationToSubscription({
+          ...row,
+          termId: selectedTermId,
+          sourceChannel: row.sourceChannel || (source === 'الشيت' ? 'الفورم' : 'يدوي'),
+        }));
         added += 1;
       } catch {
         failed += 1;
@@ -433,28 +579,185 @@ export default function StudentDispatchView() {
     }
   };
 
-  // Upload Excel
+  // Upload Excel: Ahmed's term workbook is previewed first, never written blind.
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     setIsSyncing(true);
     setSyncNotice('جاري قراءة الملف...');
-
+    setImportPreview(null);
     try {
-      const res = await parseUploadedFile(file, settings);
-      if (res.success) {
-        setSyncNotice(`تم قراءة (${res.registrations.length}) طالب من الملف.`);
-        await importIntoLedger(res.registrations, 'الملف');
-      } else {
-        setSyncNotice(res.message);
+      const refusal = validateSpreadsheetFile(file);
+      if (refusal) throw new Error(refusal);
+      const buffer = await file.arrayBuffer();
+      if (!spreadsheetBytesLookValid(file.name, new Uint8Array(buffer.slice(0, 8192)))) {
+        throw new Error('الملف ده مش ملف إكسيل حقيقي. اختار ملف xlsx أو xls أو csv سليم.');
       }
-    } catch {
-      setSyncNotice('تعذر قراءة الملف.');
+      const { read, utils } = await import('xlsx');
+      const workbook = read(buffer, { type: 'array', cellDates: true });
+      const sheets: Record<string, unknown[][]> = {};
+      for (const name of workbook.SheetNames) {
+        const rows = utils.sheet_to_json(workbook.Sheets[name], { header: 1, defval: '' }) as unknown[][];
+        assertSheetSize(rows as any[][], name);
+        sheets[name] = rows;
+      }
+      const parsed = parseUniversityWorkbook(sheets, selectedTermId);
+      const total = parsed.subscriptions.length + parsed.withdrawals.length + parsed.expenses.length
+        + parsed.externalDebts.length + parsed.formRegistrations.length;
+      if (total > 0) {
+        setImportPreview(parsed);
+        setImportFileName(file.name);
+        setSyncNotice('راجع أعداد الاستيراد تحت، وبعدين أكّد الإضافة للترم المختار.');
+      } else {
+        const res = await parseUploadedFile(file, settings);
+        if (res.success) {
+          setSyncNotice(`تم قراءة (${res.registrations.length}) طالب من الملف.`);
+          await importIntoLedger(res.registrations, 'الملف');
+        } else {
+          setSyncNotice(res.message);
+        }
+      }
+    } catch (err: any) {
+      setSyncNotice(arabicUserError(err, 'تعذر قراءة الملف. اتأكد إنه ملف اشتراكات سليم وحاول تاني.'));
     } finally {
       setIsSyncing(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
+  };
+
+  const importSummary = useMemo(() => {
+    if (!importPreview) return null;
+    const subs = dedupeImport(importPreview.subscriptions, rawSubscriptions);
+    const w = dedupeImport(importPreview.withdrawals, withdrawals);
+    const ex = dedupeImport(importPreview.expenses, uniExpenses);
+    const debts = dedupeImport(importPreview.externalDebts, externalDebts);
+    const form = dedupeImport(importPreview.formRegistrations, formRegistrations);
+    return { subs, w, ex, debts, form };
+  }, [importPreview, rawSubscriptions, withdrawals, uniExpenses, externalDebts, formRegistrations]);
+
+  const handleCommitImport = async () => {
+    if (!importPreview || !importSummary) return;
+    const freshCount = importSummary.subs.fresh.length + importSummary.w.fresh.length
+      + importSummary.ex.fresh.length + importSummary.debts.fresh.length + importSummary.form.fresh.length;
+    if (freshCount === 0) {
+      setSyncNotice('كل صفوف الملف موجودة في الترم ده بالفعل، مفيش حاجة تتضاف.');
+      return;
+    }
+    const ok = await confirmDialog({
+      title: 'استيراد ملف الترم',
+      message: `هيتضاف ${freshCount} صف جديد ل${selectedTerm ? `${selectedTerm.name} ${selectedTerm.academic_year}` : 'الترم المختار'}، والمتكرر هيتساب.`,
+      confirmText: 'استيراد',
+      destructive: false,
+    });
+    if (!ok) return;
+    setIsImporting(true);
+    let added = 0;
+    let failed = 0;
+    const run = async (rows: unknown[], add: (row: any) => Promise<unknown>) => {
+      for (const row of rows) {
+        try { await add(row); added += 1; } catch { failed += 1; }
+      }
+    };
+    await run(importSummary.subs.fresh, (row) => addStudentSubscription(row));
+    await run(importSummary.w.fresh, (row) => addStudentWithdrawal(row));
+    await run(importSummary.ex.fresh, (row) => addUniversityExpense(row));
+    await run(importSummary.debts.fresh, (row) => addExternalDebt(row));
+    await run(importSummary.form.fresh, (row) => addFormRegistration(row));
+    await loadLedger();
+    setIsImporting(false);
+    setImportPreview(null);
+    setSyncNotice(`خلص الاستيراد: اتضاف ${added} صف${failed > 0 ? `، وفشل ${failed} — شغّل ملف السكيما الأول لو لسه ما شغلتوش` : ''}.`);
+  };
+
+  const dashboard = useMemo(
+    () => buildUniversityDashboard({
+      subscriptions: rawSubscriptions,
+      withdrawals,
+      expenses: uniExpenses,
+      externalDebts,
+      formRegistrations,
+    }),
+    [rawSubscriptions, withdrawals, uniExpenses, externalDebts, formRegistrations]
+  );
+
+  const saveWithdrawal = async () => {
+    if (!withdrawalForm.name.trim()) return notifyError('اكتب اسم الطالب.');
+    const payload = {
+      term_id: selectedTermId,
+      student_name: withdrawalForm.name.trim(),
+      university: withdrawalForm.university,
+      paid_amount: parseMoney(withdrawalForm.paid),
+      refunded_amount: parseMoney(withdrawalForm.refunded),
+      source_channel: withdrawalForm.source,
+      date: withdrawalForm.date || null,
+      notes: withdrawalForm.notes,
+    };
+    try {
+      if (withdrawalForm.id) await updateStudentWithdrawal(withdrawalForm.id, payload);
+      else await addStudentWithdrawal(payload);
+      setWithdrawalForm({ id: '', name: '', university: '', paid: '', refunded: '', source: '', date: toLocalDateString(new Date()), notes: '' });
+      await loadLedger();
+      notifyInfo('اتحفظ سحب الاشتراك.');
+    } catch (err: any) { notifyError(arabicUserError(err, 'مش قادر أحفظ سحب الاشتراك.')); }
+  };
+
+  const saveExpense = async () => {
+    if (!parseMoney(expenseForm.amount)) return notifyError('اكتب مبلغ المصروف.');
+    const payload = {
+      term_id: selectedTermId,
+      category: expenseForm.category,
+      description: expenseForm.description.trim() || expenseForm.category,
+      amount: parseMoney(expenseForm.amount),
+      date: expenseForm.date || null,
+      week_label: expenseForm.week,
+      paid_by: expenseForm.paidBy,
+      notes: expenseForm.notes,
+    };
+    try {
+      if (expenseForm.id) await updateUniversityExpense(expenseForm.id, payload);
+      else await addUniversityExpense(payload);
+      setExpenseForm({ id: '', category: 'مصاريف الشركة', description: '', amount: '', date: toLocalDateString(new Date()), week: '', paidBy: '', notes: '' });
+      await loadLedger();
+      notifyInfo('اتحفظ المصروف.');
+    } catch (err: any) { notifyError(arabicUserError(err, 'مش قادر أحفظ المصروف.')); }
+  };
+
+  const saveDebt = async () => {
+    if (!debtForm.title.trim() || !parseMoney(debtForm.amount)) return notifyError('اكتب الدين ومبلغه.');
+    const payload = {
+      term_id: selectedTermId,
+      title: debtForm.title.trim(),
+      amount: parseMoney(debtForm.amount),
+      date: debtForm.date || null,
+      notes: debtForm.notes,
+      is_settled: debtForm.settled,
+    };
+    try {
+      if (debtForm.id) await updateExternalDebt(debtForm.id, payload);
+      else await addExternalDebt(payload);
+      setDebtForm({ id: '', title: '', amount: '', date: '', notes: '', settled: false });
+      await loadLedger();
+      notifyInfo('اتحفظ الدين الخارجي.');
+    } catch (err: any) { notifyError(arabicUserError(err, 'مش قادر أحفظ الدين.')); }
+  };
+
+  const recordRemainingPayment = async () => {
+    if (!paymentRow) return;
+    const amount = parseMoney(paymentAmount);
+    if (!amount) return notifyError('اكتب مبلغ الدفعة.');
+    const row = rawSubscriptions.find((r) => r.id === paymentRow.id);
+    if (!row) return;
+    try {
+      await updateStudentSubscription(row.id, {
+        paid_amount: Math.round(((Number(row.paid_amount) || 0) + amount) * 100) / 100,
+        later_paid_amount: Math.round(((Number(row.later_paid_amount) || 0) + amount) * 100) / 100,
+      });
+      setPaymentRow(null);
+      setPaymentAmount('');
+      await loadLedger();
+      await loadRemaining(remainingAsOf, remainingCollector);
+      notifyInfo('اتسجلت الدفعة واتخصمت من الباقي.');
+    } catch (err: any) { notifyError(arabicUserError(err, 'مش قادر أسجل الدفعة.')); }
   };
 
   // Add a new Bus to the current line and time slot
@@ -653,6 +956,9 @@ export default function StudentDispatchView() {
       card: Boolean(st.idCardDelivered),
       date: st.date || toLocalDateString(new Date()),
       notes: st.notes || '',
+      source: st.sourceChannel || 'يدوي',
+      status: st.registrationStatus || '',
+      receiptUrl: st.receiptUrl || '',
     });
     setIsAddStudentOpen(true);
   };
@@ -682,6 +988,10 @@ export default function StudentDispatchView() {
       collectedBy: studentForm.receiver.trim(),
       idCardDelivered: studentForm.card,
       notes: studentForm.notes.trim(),
+      termId: selectedTermId,
+      sourceChannel: studentForm.source,
+      registrationStatus: studentForm.status,
+      receiptUrl: studentForm.receiptUrl,
     };
 
     setIsLedgerLoading(true);
@@ -701,6 +1011,23 @@ export default function StudentDispatchView() {
     } finally {
       setIsLedgerLoading(false);
     }
+  };
+
+  const handleReceiptUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const refusal = validateImageFile(file, MAX_RECEIPT_IMAGE_BYTES);
+    if (refusal) { notifyError(refusal); e.target.value = ''; return; }
+    const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+    if (!imageBytesLookValid(head)) {
+      notifyError('الملف ده مش صورة حقيقية. اختار صورة PNG أو JPG أو WebP.');
+      e.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => setField('receiptUrl', String(reader.result || ''));
+    reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
   // Delete student
@@ -732,7 +1059,7 @@ export default function StudentDispatchView() {
     setStatementError(null);
     try {
       const [subs, expenses] = await Promise.all([
-        getStudentSubscriptions({ from: statementFrom, to: statementTo }),
+        getStudentSubscriptions({ from: statementFrom, to: statementTo, termId: selectedTermId }),
         getHishamStatementExpenses(statementFrom, statementTo),
       ]);
       setExpenseBreakdown(expenses.breakdown);
@@ -785,16 +1112,20 @@ export default function StudentDispatchView() {
   // what matched, so searching never hides a row that exists.
   const filteredLedgerRows = useMemo(() => {
     const term = searchTerm.trim();
-    if (!term) return registrations;
-    return registrations.filter(
-      (st) =>
-        st.studentName.includes(term) ||
-        (st.phone || '').includes(term) ||
-        st.station.includes(term) ||
-        (st.studentNumber || '').includes(term) ||
-        (st.university || '').includes(term)
-    );
-  }, [registrations, searchTerm]);
+    return registrations.filter((st) => {
+      if (ledgerFilters.university && canonicalUniversity(st.university) !== ledgerFilters.university) return false;
+      if (ledgerFilters.type && (st.subscriptionType || '') !== ledgerFilters.type) return false;
+      if (ledgerFilters.source && (st.sourceChannel || '') !== ledgerFilters.source) return false;
+      if (ledgerFilters.status) {
+        const status = st.registrationStatus || SUBSCRIPTION_STATUS_LABEL[subscriptionStatus(st.price, st.paid)];
+        if (!status.includes(ledgerFilters.status)) return false;
+      }
+      if (!term) return true;
+      const needle = normalizeText(term);
+      return [st.studentName, st.phone || '', st.station, st.studentNumber || '', st.university || '', st.sourceChannel || '']
+        .some((value) => normalizeText(value).includes(needle) || value.includes(term));
+    });
+  }, [registrations, searchTerm, ledgerFilters]);
   const ledgerPager = usePager(filteredLedgerRows);
   const shownLedgerRows = ledgerPager.items;
 
@@ -805,165 +1136,179 @@ export default function StudentDispatchView() {
 
   return (
     <div className="space-y-5 pb-16 text-slate-800" dir="rtl">
-      {/* Top Header & Date Navigation */}
-      <div className="bg-white rounded-xl p-4 border border-line shadow-card flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-ink sm:text-2xl">
-            حجز وتشغيل طلاب الجامعات اليومي
-          </h1>
-        </div>
-
-        {/* Date Controls & Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-line text-xs font-bold">
-            <button
-              onClick={() => setSelectedDate(getTodayString())}
-              className={`px-3 py-1 rounded-md transition cursor-pointer ${
-                selectedDate === getTodayString() ? 'bg-white text-ink shadow-card' : 'text-slate-600'
-              }`}
-            >
-              تشغيل اليوم
-            </button>
-            <button
-              onClick={() => setSelectedDate(getTomorrowString())}
-              className={`px-3 py-1 rounded-md transition cursor-pointer ${
-                selectedDate === getTomorrowString() ? 'bg-white text-ink shadow-card' : 'text-slate-600'
-              }`}
-            >
-              تشغيل الغد
-            </button>
-            <input
-              type="date"
-              value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
-              className="bg-transparent px-2 py-0.5 text-xs font-bold text-slate-700 outline-none cursor-pointer"
-            />
+      {/* Section header: term first, everything below is scoped to it. */}
+      <div className="bg-white rounded-xl p-4 border border-line shadow-card space-y-3">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-bold text-ink sm:text-2xl">اشتراكات الجامعة</h1>
+            <p className="mt-1 text-xs text-slate-500">
+              {selectedTerm ? `${selectedTerm.name} · ${selectedTerm.academic_year}` : 'اختر الترم'}
+              {selectedTerm?.is_active ? ' · الترم الحالي' : ''}
+            </p>
           </div>
-
-          <button
-            onClick={handleSyncGoogleSheet}
-            disabled={isSyncing}
-            className="px-3.5 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold transition cursor-pointer disabled:opacity-50"
-          >
-            {isSyncing ? 'جاري المزامنة...' : 'مزامنة الردود'}
-          </button>
-
-          <button
-            onClick={handlePrintAllBuses}
-            className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-ink rounded-xl text-xs font-bold border border-slate-300 transition cursor-pointer"
-          >
-            طباعة أوراق اليوم
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="text-xs font-bold text-slate-600" htmlFor="academic-term">الترم</label>
+            <select
+              id="academic-term"
+              value={selectedTermId}
+              onChange={(e) => void changeTerm(e.target.value)}
+              className="min-h-10 px-3 bg-canvas border border-line rounded-xl text-xs font-bold outline-none"
+            >
+              {terms.map((term) => (
+                <option key={term.id} value={term.id}>
+                  {term.name} · {term.academic_year}{term.is_active ? ' (الحالي)' : ''}
+                </option>
+              ))}
+            </select>
+            <button type="button" onClick={() => { setTermForm({ name: '', year: '' }); setShowTermForm(!showTermForm); }}
+              className="min-h-10 px-3 bg-slate-100 hover:bg-slate-200 text-ink rounded-xl text-xs font-bold border border-line">
+              + إضافة ترم
+            </button>
+            {selectedTerm && !selectedTerm.is_active && (
+              <button type="button" onClick={() => void handleActivateTerm()}
+                className="min-h-10 px-3 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold">
+                خليه الترم الحالي
+              </button>
+            )}
+            {activeMainTab === 'dispatch' && (
+              <>
+                <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-line text-xs font-bold">
+                  <button onClick={() => setSelectedDate(getTodayString())}
+                    className={`px-3 py-1 rounded-md transition cursor-pointer ${selectedDate === getTodayString() ? 'bg-white text-ink shadow-card' : 'text-slate-600'}`}>
+                    تشغيل اليوم
+                  </button>
+                  <button onClick={() => setSelectedDate(getTomorrowString())}
+                    className={`px-3 py-1 rounded-md transition cursor-pointer ${selectedDate === getTomorrowString() ? 'bg-white text-ink shadow-card' : 'text-slate-600'}`}>
+                    تشغيل الغد
+                  </button>
+                  <input type="date" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)}
+                    className="bg-transparent px-2 py-0.5 text-xs font-bold text-slate-700 outline-none cursor-pointer" />
+                </div>
+                <button onClick={handlePrintAllBuses}
+                  className="min-h-10 px-3.5 bg-slate-100 hover:bg-slate-200 text-ink rounded-xl text-xs font-bold border border-slate-300">
+                  طباعة أوراق اليوم
+                </button>
+              </>
+            )}
+          </div>
         </div>
+        {showTermForm && (
+          <div className="flex flex-wrap items-end gap-2 border-t border-line pt-3">
+            <div>
+              <label className="block text-2xs font-bold text-slate-500 mb-1">اسم الترم</label>
+              <input value={termForm.name} onChange={(e) => setTermForm({ ...termForm, name: e.target.value })}
+                placeholder="الترم الثاني" className="min-h-10 px-3 bg-canvas border border-line rounded-xl text-xs font-bold outline-none" />
+            </div>
+            <div>
+              <label className="block text-2xs font-bold text-slate-500 mb-1">السنة الدراسية</label>
+              <input value={termForm.year} onChange={(e) => setTermForm({ ...termForm, year: e.target.value })}
+                placeholder="2026/2027" className="min-h-10 px-3 bg-canvas border border-line rounded-xl text-xs font-bold outline-none" dir="ltr" />
+            </div>
+            <button type="button" onClick={() => void handleAddTerm()}
+              className="min-h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold">إضافة ترم جديد</button>
+            <button type="button" onClick={() => void handleRenameTerm()}
+              className="min-h-10 px-4 bg-white hover:bg-canvas text-ink rounded-xl text-xs font-bold border border-line">حفظ كتعديل للترم الحالي</button>
+            <span className="text-2xs text-slate-500">إضافة ترم لا تمس بيانات أي ترم قديم.</span>
+          </div>
+        )}
       </div>
 
-      {/* Sync Notice Alert if available */}
       {syncNotice && (
         <div className="p-3 rounded-xl bg-slate-100 border border-slate-300 text-xs font-medium text-slate-800 flex items-center justify-between">
           <span>{syncNotice}</span>
-          <button
-            onClick={() => setSyncNotice(null)}
-            className="text-slate-500 hover:text-slate-800 font-bold px-1"
-          >
-            ×
-          </button>
+          <button onClick={() => setSyncNotice(null)} className="text-slate-500 hover:text-slate-800 font-bold px-1">×</button>
         </div>
       )}
 
-      {/* Main Mode Tabs */}
-      <div className="flex items-center justify-between border-b border-line bg-white rounded-t-xl px-4 pt-1">
-        <div className="flex items-center gap-1">
-          <button
-            onClick={() => setActiveMainTab('dispatch')}
-            className={`py-3 px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
-              activeMainTab === 'dispatch'
-                ? 'border-brand-700 text-ink font-bold'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            توزيع وتشغيل الخطوط
-          </button>
-
-          <button
-            onClick={() => setActiveMainTab('all_students')}
-            className={`py-3 px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
-              activeMainTab === 'all_students'
-                ? 'border-brand-700 text-ink font-bold'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            كشف الطلاب ({registrations.length})
-          </button>
-
-          <button
-            onClick={() => setActiveMainTab('statement')}
-            className={`py-3 px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
-              activeMainTab === 'statement'
-                ? 'border-brand-700 text-ink font-bold'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            كشف حساب هشام
-          </button>
-
-          <button
-            onClick={() => setActiveMainTab('remaining')}
-            className={`py-3 px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
-              activeMainTab === 'remaining'
-                ? 'border-brand-700 text-ink font-bold'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            كشف البواقي
-          </button>
-
-          <button
-            onClick={() => setActiveMainTab('sheet_connect')}
-            className={`py-3 px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
-              activeMainTab === 'sheet_connect'
-                ? 'border-brand-700 text-ink font-bold'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            ربط Google Sheet
-          </button>
+      {/* Sub-tabs: the university work first, line division is one small part. */}
+      <div className="flex items-center justify-between border-b border-line bg-white rounded-t-xl px-2 sm:px-4 pt-1 overflow-x-auto">
+        <div className="flex items-center gap-1 whitespace-nowrap">
+          {([
+            ['dashboard', 'لوحة التحكم'],
+            ['all_students', `الاشتراكات (${registrations.length})`],
+            ['remaining', 'البواقي'],
+            ['withdrawals', 'سحب الاشتراك'],
+            ['expenses', 'المصاريف'],
+            ['dispatch', 'تقسيم الخطوط'],
+            ['sheet_connect', 'ربط الفورم'],
+            ['statement', 'كشف حساب هشام'],
+          ] as const).map(([id, label]) => (
+            <button key={id} onClick={() => setActiveMainTab(id)}
+              className={`py-3 px-3 sm:px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
+                activeMainTab === id ? 'border-brand-700 text-ink' : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}>
+              {label}
+            </button>
+          ))}
         </div>
-
-        <div className="flex items-center gap-2">
+        <div className="hidden sm:flex items-center gap-2">
           {activeMainTab === 'all_students' && (
-            <button
-              onClick={openAddStudent}
-              className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-md text-xs font-bold border border-line transition cursor-pointer"
-            >
+            <button onClick={openAddStudent}
+              className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-md text-xs font-bold border border-line">
               + إضافة اشتراك
             </button>
           )}
-
-          <button
-            onClick={() =>
-              void handleExportExcel().catch(() =>
-                notifyError('مش عارف أنزّل ملف الإكسل. حاول تاني.')
-              )
-            }
-            className="px-2.5 py-1 text-slate-600 hover:text-ink text-xs font-medium cursor-pointer"
-          >
+          <button onClick={() => void handleExportExcel().catch(() => notifyError('مش عارف أنزّل ملف الإكسل. حاول تاني.'))}
+            className="px-2.5 py-1 text-slate-600 hover:text-ink text-xs font-medium">
             تصدير Excel
           </button>
-
-          <button
-            onClick={async () => {
-              if (await confirmDialog({ title: 'تصفير اليوم', message: 'هتتمسح بيانات اليوم ده.', confirmText: 'تصفير' })) {
-                clearStoredDispatchData(selectedDate);
-                setRegistrations([]);
-                setBusTrips([]);
-              }
-            }}
-            className="px-2.5 py-1 text-slate-600 hover:text-slate-800 text-xs font-medium cursor-pointer"
-          >
-            تصفير اليوم
-          </button>
+          {activeMainTab === 'dispatch' && (
+            <button onClick={async () => {
+                if (await confirmDialog({ title: 'تصفير اليوم', message: 'هتتمسح باصات اليوم ده بس، الاشتراكات زي ما هي.', confirmText: 'تصفير' })) {
+                  clearStoredDispatchData(selectedDate);
+                  setBusTrips([]);
+                }
+              }}
+              className="px-2.5 py-1 text-slate-600 hover:text-slate-800 text-xs font-medium">
+              تصفير اليوم
+            </button>
+          )}
         </div>
       </div>
+
+      {activeMainTab === 'dashboard' && (
+        <UniversityDashboardPanel
+          dashboard={dashboard}
+          termLabel={selectedTerm ? `${selectedTerm.name} ${selectedTerm.academic_year}` : ''}
+        />
+      )}
+
+      {activeMainTab === 'withdrawals' && (
+        <WithdrawalsPanel
+          rows={withdrawals}
+          form={withdrawalForm}
+          setForm={setWithdrawalForm}
+          onSave={() => void saveWithdrawal()}
+          onDelete={async (row) => {
+            if (!(await confirmDialog({ title: 'حذف سحب اشتراك', message: `هيتحذف سحب ${row.student_name}.`, confirmText: 'حذف' }))) return;
+            try { await deleteStudentWithdrawal(row.id); await loadLedger(); }
+            catch (err: any) { notifyError(arabicUserError(err, 'مش قادر أحذف سحب الاشتراك.')); }
+          }}
+        />
+      )}
+
+      {activeMainTab === 'expenses' && (
+        <ExpensesPanel
+          expenses={uniExpenses}
+          debts={externalDebts}
+          expenseForm={expenseForm}
+          setExpenseForm={setExpenseForm}
+          onSaveExpense={() => void saveExpense()}
+          onDeleteExpense={async (row) => {
+            if (!(await confirmDialog({ title: 'حذف مصروف', message: `هيتحذف ${row.description || row.category} بمبلغ ${panelMoney(row.amount)}.`, confirmText: 'حذف' }))) return;
+            try { await deleteUniversityExpense(row.id); await loadLedger(); }
+            catch (err: any) { notifyError(arabicUserError(err, 'مش قادر أحذف المصروف.')); }
+          }}
+          debtForm={debtForm}
+          setDebtForm={setDebtForm}
+          onSaveDebt={() => void saveDebt()}
+          onDeleteDebt={async (row) => {
+            if (!(await confirmDialog({ title: 'حذف دين خارجي', message: `هيتحذف ${row.title}.`, confirmText: 'حذف' }))) return;
+            try { await deleteExternalDebt(row.id); await loadLedger(); }
+            catch (err: any) { notifyError(arabicUserError(err, 'مش قادر أحذف الدين.')); }
+          }}
+        />
+      )}
 
       {/* ===================== TAB 1: LINE DISPATCH ===================== */}
       {activeMainTab === 'dispatch' && (
@@ -1257,13 +1602,41 @@ export default function StudentDispatchView() {
       {activeMainTab === 'all_students' && (
         <div className="bg-white rounded-xl p-4 border border-line space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <input
-              type="text"
-              placeholder="بحث بالاسم أو الموبايل أو البلد أو رقم الطالب..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="px-3 py-2 bg-canvas border border-line rounded-xl text-xs font-medium w-80 outline-none"
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                placeholder="استعلام بالاسم أو الموبايل أو رقم الطالب..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="px-3 py-2 bg-canvas border border-line rounded-xl text-xs font-medium w-72 outline-none"
+              />
+              <select aria-label="الجامعة" value={ledgerFilters.university}
+                onChange={(e) => setLedgerFilters({ ...ledgerFilters, university: e.target.value })}
+                className="px-2 py-2 bg-canvas border border-line rounded-xl text-xs font-bold outline-none">
+                <option value="">كل الجامعات</option>
+                {UNIVERSITY_NAMES.map((u) => <option key={u} value={u}>{u}</option>)}
+              </select>
+              <select aria-label="نوع الاشتراك" value={ledgerFilters.type}
+                onChange={(e) => setLedgerFilters({ ...ledgerFilters, type: e.target.value })}
+                className="px-2 py-2 bg-canvas border border-line rounded-xl text-xs font-bold outline-none">
+                <option value="">كل الأنواع</option>
+                <option value="جامعي">جامعي</option><option value="سكن">سكن</option><option value="معيد">معيد</option>
+              </select>
+              <select aria-label="المصدر" value={ledgerFilters.source}
+                onChange={(e) => setLedgerFilters({ ...ledgerFilters, source: e.target.value })}
+                className="px-2 py-2 bg-canvas border border-line rounded-xl text-xs font-bold outline-none">
+                <option value="">كل المصادر</option>
+                {SOURCE_CHANNELS.map((source) => <option key={source} value={source}>{source}</option>)}
+              </select>
+              <select aria-label="الحالة" value={ledgerFilters.status}
+                onChange={(e) => setLedgerFilters({ ...ledgerFilters, status: e.target.value })}
+                className="px-2 py-2 bg-canvas border border-line rounded-xl text-xs font-bold outline-none">
+                <option value="">كل الحالات</option>
+                <option value="سدد">سدد بالكامل</option>
+                <option value="باقي">عليه باقي</option>
+                <option value="سحب">سحب اشتراك</option>
+              </select>
+            </div>
             <div className="flex items-center gap-2">
               {isLedgerLoading ? (
                 <span className="text-xs text-slate-500 font-bold">جاري التحميل...</span>
@@ -1358,6 +1731,7 @@ export default function StudentDispatchView() {
                   <th className="py-2 px-2 text-center">الحالة</th>
                   <th className="py-2 px-2">طريقة الدفع</th>
                   <th className="py-2 px-2">المستلم</th>
+                  <th className="py-2 px-2">المصدر</th>
                   <th className="py-2 px-2 text-center">الكارنيه</th>
                   <th className="py-2 px-2 text-center">التاريخ</th>
                   <th className="py-2 px-2 text-center w-16">تعديل</th>
@@ -1413,6 +1787,7 @@ export default function StudentDispatchView() {
                         </td>
                         <td className="py-2 px-2 text-slate-600">{st.paymentMethod || '-'}</td>
                         <td className="py-2 px-2 text-slate-600">{st.collectedBy || '-'}</td>
+                        <td className="py-2 px-2 text-slate-600">{st.sourceChannel || '-'}</td>
                         <td className="py-2 px-2 text-center">
                           {st.idCardDelivered ? (
                             <span className="text-slate-600 font-bold">✓</span>
@@ -1444,14 +1819,14 @@ export default function StudentDispatchView() {
                   })}
                 {registrations.length === 0 && !isLedgerLoading && (
                   <tr>
-                    <td colSpan={17} className="py-6 text-center text-slate-400 font-bold">
+                    <td colSpan={18} className="py-6 text-center text-slate-400 font-bold">
                       مفيش اشتراكات مسجلة لسه.
                     </td>
                   </tr>
                 )}
                 {registrations.length > 0 && filteredLedgerRows.length === 0 && (
                   <tr>
-                    <td colSpan={17} className="py-6 text-center text-slate-400 font-bold">
+                    <td colSpan={18} className="py-6 text-center text-slate-400 font-bold">
                       مفيش اشتراك مطابق للبحث.
                     </td>
                   </tr>
@@ -1508,6 +1883,7 @@ export default function StudentDispatchView() {
                     <span>الموبايل: <span className="font-mono dir-ltr">{st.phone || '-'}</span></span>
                     <span>الدفع: {st.paymentMethod || '-'}</span>
                     <span>المستلم: {st.collectedBy || '-'}</span>
+                    <span>المصدر: {st.sourceChannel || '-'}</span>
                     <span>الكارنيه: {st.idCardDelivered ? 'تم التسليم' : 'لم يُسلّم'}</span>
                     <span>التاريخ: <span className="font-mono">{st.date || '-'}</span></span>
                   </div>
@@ -1822,6 +2198,7 @@ export default function StudentDispatchView() {
                         <th className="py-1.5 px-2 text-center">المدفوع</th>
                         <th className="py-1.5 px-2 text-center">الباقي</th>
                         <th className="py-1.5 px-2">المحصّل</th>
+                        <th className="py-1.5 px-2 text-center">دفعة</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -1839,6 +2216,12 @@ export default function StudentDispatchView() {
                             {moneyText(row.remaining)}
                           </td>
                           <td className="py-1.5 px-2 text-slate-600">{row.collectedBy}</td>
+                          <td className="py-1.5 px-2 text-center">
+                            <button type="button" className="font-bold text-brand-700 hover:text-brand-800"
+                              onClick={() => { setPaymentRow(row); setPaymentAmount(String(row.remaining)); }}>
+                              تسجيل دفعة
+                            </button>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -1865,46 +2248,164 @@ export default function StudentDispatchView() {
       )}
 
       {activeMainTab === 'sheet_connect' && (
-        <div className="bg-white rounded-xl p-5 border border-line space-y-4 max-w-2xl">
-          <h2 className="text-sm font-bold text-ink">ربط استمارة الردود في Google Sheet</h2>
-          
-          <div className="space-y-2">
-            <label className="block text-xs font-bold text-slate-700">رابط الـ Google Sheet:</label>
-            <input
-              type="url"
-              placeholder="https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit"
-              value={settings.googleSheetUrl}
-              onChange={(e) => {
-                const updated = { ...settings, googleSheetUrl: e.target.value.trim() };
-                setSettings(updated);
-                saveDispatchSettings(updated);
-              }}
-              className="w-full px-3 py-2 bg-canvas border border-line rounded-xl text-xs font-mono outline-none"
-              dir="ltr"
-            />
-          </div>
+        <div className="space-y-4">
+          <section className="bg-white rounded-xl p-5 border border-line space-y-4">
+            <div>
+              <h2 className="text-sm font-bold text-ink">ربط الفورم واستيراد ملف الترم</h2>
+              <p className="mt-1 text-xs text-slate-500">
+                الاستيراد بيروح ل{selectedTerm ? `${selectedTerm.name} ${selectedTerm.academic_year}` : 'الترم المختار'} بس،
+                وبيتعرض للمراجعة قبل أي حفظ، والمتكرر بيتساب.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-slate-700" htmlFor="google-sheet-url">رابط Google Sheet لردود الفورم:</label>
+              <input
+                id="google-sheet-url"
+                type="url"
+                placeholder="https://docs.google.com/spreadsheets/d/.../edit"
+                value={settings.googleSheetUrl}
+                onChange={(e) => {
+                  const updated = { ...settings, googleSheetUrl: e.target.value.trim() };
+                  setSettings(updated);
+                  saveDispatchSettings(updated);
+                }}
+                className="w-full px-3 py-2 bg-canvas border border-line rounded-xl text-xs font-mono outline-none"
+                dir="ltr"
+              />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button onClick={handleSyncGoogleSheet} disabled={isSyncing}
+                className="min-h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold disabled:opacity-50">
+                {isSyncing ? 'جاري الفحص...' : 'مزامنة ردود الفورم'}
+              </button>
+              <button onClick={() => fileInputRef.current?.click()} disabled={isSyncing}
+                className="min-h-10 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold border border-line disabled:opacity-50">
+                رفع ملف الترم Excel
+              </button>
+              <input ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" onChange={handleFileUpload} className="hidden" />
+            </div>
 
-          <div className="flex gap-2">
-            <button
-              onClick={handleSyncGoogleSheet}
-              disabled={isSyncing}
-              className="px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold cursor-pointer"
-            >
-              {isSyncing ? 'جاري الفحص...' : 'حفظ ومزامنة فورية'}
-            </button>
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold cursor-pointer"
-            >
-              رفع ملف Excel يدوي
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".xlsx,.xls,.csv"
-              onChange={handleFileUpload}
-              className="hidden"
-            />
+            {importPreview && importSummary && (
+              <div className="rounded-xl border border-brand-100 bg-brand-50/60 p-4 space-y-3">
+                <h3 className="text-xs font-bold text-ink">معاينة الاستيراد — {importFileName}</h3>
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-xs">
+                  {([
+                    ['اشتراكات', importSummary.subs],
+                    ['سحب اشتراك', importSummary.w],
+                    ['مصاريف', importSummary.ex],
+                    ['ديون خارجية', importSummary.debts],
+                    ['ردود فورم', importSummary.form],
+                  ] as const).map(([label, part]) => (
+                    <div key={label} className="rounded-lg bg-white border border-line px-3 py-2">
+                      <div className="text-2xs font-bold text-slate-500">{label}</div>
+                      <div className="font-bold text-ink tabular-nums">{part.fresh.length} جديد</div>
+                      <div className="text-2xs text-slate-500 tabular-nums">{part.duplicates} متكرر هيتساب</div>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-1.5 text-2xs text-slate-600">
+                  {Object.entries(importPreview.sheetCounts).map(([sheet, count]) => (
+                    <span key={sheet} className="rounded-full bg-white border border-line px-2 py-1">{sheet}: {count}</span>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <button type="button" disabled={isImporting} onClick={() => void handleCommitImport()}
+                    className="min-h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold disabled:opacity-50">
+                    {isImporting ? 'جاري الاستيراد...' : 'تأكيد الاستيراد للترم'}
+                  </button>
+                  <button type="button" disabled={isImporting} onClick={() => setImportPreview(null)}
+                    className="min-h-10 px-4 bg-white border border-line rounded-xl text-xs font-bold disabled:opacity-50">
+                    إلغاء
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+
+          <section className="bg-white rounded-xl border border-line overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-line">
+              <h3 className="text-sm font-bold text-ink">ردود الفورم المحفوظة ({formRegistrations.length})</h3>
+              <input value={formSearch} onChange={(e) => setFormSearch(e.target.value)}
+                placeholder="بحث بالاسم أو الموبايل..."
+                className="px-3 py-2 bg-canvas border border-line rounded-xl text-xs font-medium w-64 outline-none" />
+            </div>
+            {formRegistrations.length === 0 ? (
+              <p className="px-4 py-6 text-xs font-bold text-slate-400">مفيش ردود فورم محفوظة في الترم ده. استورد ملف الترم أو زامن الشيت.</p>
+            ) : (
+              <div className="overflow-x-auto max-h-[560px] overflow-y-auto">
+                <table className="w-full text-right text-xs">
+                  <thead className="bg-canvas border-b border-line text-slate-600 font-bold sticky top-0"><tr>
+                    <th className="py-2 px-3">الطالب</th><th className="py-2 px-3">الموبايل</th>
+                    <th className="py-2 px-3">الجامعة</th><th className="py-2 px-3">النوع</th>
+                    <th className="py-2 px-3">البلد</th><th className="py-2 px-3 text-center">الإيصال</th>
+                    <th className="py-2 px-3 text-center">الحالة</th><th className="py-2 px-3 text-center">إجراءات</th>
+                  </tr></thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {formRegistrations
+                      .filter((row) => !formSearch.trim() || normalizeText(row.student_name).includes(normalizeText(formSearch)) || (row.phone || '').includes(formSearch.trim()))
+                      .slice(0, 200)
+                      .map((row) => (
+                        <tr key={row.id} className="hover:bg-canvas">
+                          <td className="py-2 px-3 font-bold text-ink">{row.student_name}</td>
+                          <td className="py-2 px-3 tabular-nums">{row.phone || '-'}</td>
+                          <td className="py-2 px-3">{row.university || '-'}</td>
+                          <td className="py-2 px-3">{row.subscription_type || '-'}</td>
+                          <td className="py-2 px-3">{row.town || '-'}</td>
+                          <td className="py-2 px-3 text-center">
+                            {row.receipt_url ? <a className="font-bold text-brand-700" href={row.receipt_url} target="_blank" rel="noreferrer">فتح</a> : '-'}
+                          </td>
+                          <td className="py-2 px-3 text-center">{row.status || 'جديد'}</td>
+                          <td className="py-2 px-3 text-center whitespace-nowrap">
+                            <button type="button" className="font-bold px-1"
+                              onClick={async () => {
+                                const match = rawSubscriptions.find((sub) =>
+                                  (row.phone && sub.phone === row.phone) ||
+                                  normalizeText(sub.student_name) === normalizeText(row.student_name));
+                                try {
+                                  await updateFormRegistration(row.id, {
+                                    matched_subscription_id: match?.id || null,
+                                    status: match ? 'متطابق' : 'غير متطابق',
+                                  });
+                                  await loadLedger();
+                                  notifyInfo(match ? 'اتربط الرد باشتراك موجود.' : 'مفيش اشتراك مطابق لسه.');
+                                } catch (err: any) { notifyError(arabicUserError(err, 'مش قادر أربط الرد.')); }
+                              }}>
+                              مطابقة
+                            </button>
+                            <button type="button" className="font-bold px-1 text-slate-400"
+                              onClick={async () => {
+                                if (!(await confirmDialog({ title: 'حذف رد فورم', message: `هيتحذف رد ${row.student_name}.`, confirmText: 'حذف' }))) return;
+                                try { await deleteFormRegistration(row.id); await loadLedger(); }
+                                catch (err: any) { notifyError(arabicUserError(err, 'مش قادر أحذف الرد.')); }
+                              }}>
+                              حذف
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {paymentRow && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" role="dialog" aria-label="تسجيل دفعة">
+          <div className="bg-white rounded-xl max-w-sm w-full p-5 border border-line shadow-sm space-y-3 text-xs">
+            <h3 className="font-bold text-sm text-ink">تسجيل دفعة — {paymentRow.name}</h3>
+            <p className="text-slate-500">الباقي الحالي {moneyText(paymentRow.remaining)} من اشتراك {moneyText(paymentRow.price)}.</p>
+            <div>
+              <label className="block font-bold text-slate-700 mb-1" htmlFor="remaining-payment">مبلغ الدفعة</label>
+              <input id="remaining-payment" type="number" min="0" step="0.01" dir="ltr" value={paymentAmount}
+                onChange={(e) => setPaymentAmount(e.target.value)}
+                className="w-full px-3 py-2 bg-canvas border border-line rounded-xl outline-none font-mono font-bold" />
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <button type="button" onClick={() => setPaymentRow(null)} className="min-h-10 px-4 bg-slate-100 rounded-xl font-bold">إلغاء</button>
+              <button type="button" onClick={() => void recordRemainingPayment()} className="min-h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white rounded-xl font-bold">تسجيل</button>
+            </div>
           </div>
         </div>
       )}
@@ -2220,6 +2721,32 @@ export default function StudentDispatchView() {
                     />
                     الكارنيه اتسلّم
                   </label>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">المصدر / الشيت:</label>
+                  <select value={studentForm.source} onChange={(e) => setField('source', e.target.value)}
+                    className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold">
+                    {SOURCE_CHANNELS.map((source) => <option key={source} value={source}>{source}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">حالة التسجيل:</label>
+                  <select value={studentForm.status} onChange={(e) => setField('status', e.target.value)}
+                    className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold">
+                    <option value="">تلقائي من المدفوع</option>
+                    <option value="خالص">خالص</option>
+                    <option value="عليه باقي">عليه باقي</option>
+                    <option value="سحب اشتراك">سحب اشتراك</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">صورة إيصال الدفع:</label>
+                  <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleReceiptUpload}
+                    className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold" />
+                  {studentForm.receiptUrl ? <span className="text-2xs font-bold text-brand-700">فيه إيصال مرفق</span> : null}
                 </div>
               </div>
 

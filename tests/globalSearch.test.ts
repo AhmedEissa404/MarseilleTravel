@@ -103,7 +103,7 @@ test('permission filtering is strict about which grant reveals what', () => {
       [
         { id: 'home', label: 'الرئيسية' },
         { id: 'drivers', label: 'السائقين والسيارات' },
-        { id: 'student_dispatch', label: 'حجز وتشغيل الطلاب' },
+        { id: 'student_dispatch', label: 'اشتراكات الجامعة' },
       ],
       () => true
     ),

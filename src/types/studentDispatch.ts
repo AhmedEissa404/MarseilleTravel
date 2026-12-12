@@ -19,6 +19,13 @@ export interface StudentRegistration {
   remaining?: number;
   paymentMethod?: string;
   collectedBy?: string;
+  termId?: string;
+  sourceChannel?: string;
+  receiptUrl?: string;
+  registrationStatus?: string;
+  alertNote?: string;
+  laterPaid?: number;
+  importKey?: string;
   idCardDelivered?: boolean;
   /** YYYY-MM-DD, the day of the subscription. */
   date?: string;

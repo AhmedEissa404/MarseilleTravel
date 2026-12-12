@@ -76,7 +76,7 @@ export default function Sidebar({
         { id: 'home', label: 'الصفحة الرئيسية', icon: Home },
         { id: 'universities', label: 'تشغيل مارسيليا', icon: Bus },
         { id: 'trip_booking', label: 'حجز الرحلات', icon: Ticket },
-        { id: 'student_dispatch', label: 'حجز وتشغيل الطلاب', icon: GraduationCap },
+        { id: 'student_dispatch', label: 'اشتراكات الجامعة', icon: GraduationCap },
         { id: 'hotels', label: 'الفنادق', icon: Building2 },
       ],
     },

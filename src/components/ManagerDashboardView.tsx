@@ -12,6 +12,7 @@ import {
   getDrivers,
   getOperations,
   getStudentSubscriptions,
+  getAcademicTerms,
   getMaintenanceRecords,
   getDriverPayments,
   getDriverExpenses,
@@ -130,7 +131,9 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
         // The student ledger lives in Supabase only, so a dashboard that cannot
         // reach it still opens, without the subscription numbers.
         try {
-          const subs = await getStudentSubscriptions();
+          const terms = await getAcademicTerms();
+          const activeTerm = terms.find((t) => t.is_active) || terms[0];
+          const subs = await getStudentSubscriptions({ termId: activeTerm?.id });
           if (isMounted) setSubscriptions(subs);
         } catch {
           if (isMounted) setSubscriptions([]);
@@ -443,7 +446,7 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
             {[
               { id: 'universities' as NavSection, title: 'تشغيل مارسيليا', Icon: MarseilleOperationsIcon },
               { id: 'trip_booking' as NavSection, title: 'حجز الرحلات', Icon: TripBookingIcon },
-              { id: 'student_dispatch' as NavSection, title: 'حجز وتشغيل الطلاب', Icon: StudentDispatchIcon },
+              { id: 'student_dispatch' as NavSection, title: 'اشتراكات الجامعة', Icon: StudentDispatchIcon },
               { id: 'external_weekly' as NavSection, title: 'سيارات الخارج', Icon: ExternalCarsReportIcon },
               { id: 'driver_expenses' as NavSection, title: 'مصاريف السائقين', Icon: DriverExpensesIcon },
               { id: 'weekly_settlements' as NavSection, title: 'الحسابات الأسبوعية', Icon: WeeklySettlementsIcon },

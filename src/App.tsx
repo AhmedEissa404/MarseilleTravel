@@ -223,7 +223,7 @@ function AppShell() {
   const sectionTitles: Record<NavSection, string> = {
     home: 'الصفحة الرئيسية',
     trip_booking: 'حجز الرحلات',
-    student_dispatch: 'حجز وتشغيل الطلاب',
+    student_dispatch: 'اشتراكات الجامعة',
     universities: 'تشغيل مارسيليا',
     fuel_station: 'حساب البنزينة',
     drivers: 'السائقين والسيارات',

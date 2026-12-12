@@ -40,7 +40,7 @@ const KIND_ICONS: Record<SearchKind, typeof Search> = {
 // ledger is owner-only and deliberately absent from the groups, so its label
 // is spelled out here (same wording as the sidebar).
 const OWNER_ONLY_LABELS: Record<string, string> = {
-  student_dispatch: 'حجز وتشغيل الطلاب',
+  student_dispatch: 'اشتراكات الجامعة',
 };
 
 interface GlobalSearchProps {

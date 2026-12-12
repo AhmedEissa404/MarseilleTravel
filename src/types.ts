@@ -107,8 +107,21 @@ export interface DriverPayment {
  *  student, the subscription they took, what they paid, what is left, and who
  *  took the money. A subscription IS the registration row, not a separate
  *  name-and-amount line. */
+export interface AcademicTerm {
+  id: string;
+  name: string;
+  academic_year: string;
+  is_active: boolean;
+  sort_order: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export type AcademicTermInput = Omit<AcademicTerm, 'created_at' | 'updated_at'>;
+
 export interface StudentSubscription {
   id: string;
+  term_id?: string | null;
   /** The name exactly as it is written on the statement. */
   student_name: string;
   /** رقم الطالب on the ID card. */
@@ -124,6 +137,16 @@ export interface StudentSubscription {
   amount: number;
   /** المبلغ المدفوع */
   paid_amount?: number;
+  /** الجزء المدفوع بعد التسجيل (العمود المخفي في شيتات التحصيل). */
+  later_paid_amount?: number;
+  /** الشيت/القناة التي جاء منها التسجيل، مثل بريد الدلتا أو هشام. */
+  source_channel?: string;
+  receipt_url?: string;
+  /** حالة التسجيل كما في الشيت: خالص / عليه باقي / سحب اشتراك... */
+  registration_status?: string;
+  alert_note?: string;
+  /** مفتاح ثابت لمنع تكرار نفس الصف عند إعادة استيراد الملف. */
+  import_key?: string;
   /** Computed by the database: amount - paid_amount. Never written by hand. */
   remaining_amount?: number;
   payment_method?: string;
@@ -137,6 +160,76 @@ export interface StudentSubscription {
   notes?: string;
   created_at?: string;
 }
+
+export interface StudentWithdrawal {
+  id: string;
+  term_id?: string | null;
+  subscription_id?: string | null;
+  student_name: string;
+  university?: string;
+  paid_amount: number;
+  refunded_amount: number;
+  remaining_amount?: number;
+  source_channel?: string;
+  date?: string | null;
+  notes?: string;
+  import_key?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+export type StudentWithdrawalInput = Omit<StudentWithdrawal, 'id' | 'created_at' | 'updated_at' | 'remaining_amount'> & { id?: string };
+
+export interface UniversityExpense {
+  id: string;
+  term_id?: string | null;
+  category: string;
+  description?: string;
+  amount: number;
+  date?: string | null;
+  week_label?: string;
+  paid_by?: string;
+  notes?: string;
+  import_key?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+export type UniversityExpenseInput = Omit<UniversityExpense, 'id' | 'created_at' | 'updated_at'> & { id?: string };
+
+export interface ExternalDebt {
+  id: string;
+  term_id?: string | null;
+  title: string;
+  amount: number;
+  date?: string | null;
+  notes?: string;
+  is_settled?: boolean;
+  import_key?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+export type ExternalDebtInput = Omit<ExternalDebt, 'id' | 'created_at' | 'updated_at'> & { id?: string };
+
+export interface FormRegistration {
+  id: string;
+  term_id?: string | null;
+  submitted_at?: string | null;
+  subscription_type?: string;
+  student_name: string;
+  town?: string;
+  phone?: string;
+  university?: string;
+  receipt_date?: string | null;
+  receipt_url?: string;
+  photo_url?: string;
+  id_photo_url?: string;
+  declaration?: string;
+  matched_subscription_id?: string | null;
+  status?: string;
+  import_key?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+export type FormRegistrationInput = Omit<FormRegistration, 'id' | 'created_at' | 'updated_at'> & { id?: string };
 
 /** What a screen may write. The remainder and the timestamp are the database's. */
 export type StudentSubscriptionInput = Omit<

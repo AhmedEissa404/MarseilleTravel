@@ -39,8 +39,8 @@ test('only what is still owed, up to the chosen day', () => {
 test('a fully paid subscription and an overpaid one are not باقي', () => {
   const report = buildRemainingReport(
     [
-      row({ id: 'a', price: 2000, paid: 2000 }),
-      row({ id: 'b', price: 2000, paid: 2500 }),
+      row({ id: 'a', studentName: 'أحمد', price: 2000, paid: 2000 }),
+      row({ id: 'b', studentName: 'سمر', price: 2000, paid: 2500 }),
     ],
     '2026-12-10'
   );
@@ -74,9 +74,9 @@ test('the collector filter narrows the list, but every collector is still listed
 test('the rows are the largest debt first, and the totals equal the rows', () => {
   const report = buildRemainingReport(
     [
-      row({ id: 'a', price: 2000, paid: 500 }),
-      row({ id: 'b', price: 8000, paid: 1000 }),
-      row({ id: 'c', price: 1000, paid: 400 }),
+      row({ id: 'a', studentName: 'أحمد', price: 2000, paid: 500 }),
+      row({ id: 'b', studentName: 'سمر', price: 8000, paid: 1000 }),
+      row({ id: 'c', studentName: 'عمر', price: 1000, paid: 400 }),
     ],
     '2026-12-10'
   );
@@ -88,4 +88,17 @@ test('the rows are the largest debt first, and the totals equal the rows', () =>
   );
   assert.equal(report.totals.price, 11000);
   assert.equal(report.totals.paid, 1900);
+});
+
+test('later payments in another collector sheet reduce the same student balance', () => {
+  const report = buildRemainingReport(
+    [
+      row({ id: 'a', studentName: 'طالب تجريبي', price: 8000, paid: 6000 }),
+      row({ id: 'b', studentName: 'طالب تجريبي', price: 0, paid: 1500 }),
+    ],
+    '2026-12-10'
+  );
+  assert.equal(report.rows.length, 1);
+  assert.equal(report.rows[0].remaining, 500);
+  assert.equal(report.rows[0].paid, 7500);
 });
