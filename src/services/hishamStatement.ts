@@ -61,7 +61,7 @@ export function buildHishamStatementNumbers(input: HishamStatementInput): Hisham
     .slice()
     // Same-day lines keep the order they were entered in, the way his own sheet
     // lists them; sorting by name would silently reorder his statement.
-    .sort((a, b) => a.date.localeCompare(b.date));
+    .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
 
   const subscriptionLines: HishamSubscriptionLine[] = subscriptions.map((row, index) => ({
     index: index + 1,
