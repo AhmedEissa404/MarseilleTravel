@@ -442,7 +442,7 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
               </ul>
             </Card>
           ) : null}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
+          <div className="mt-[6vh] grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
             {[
               { id: 'universities' as NavSection, title: 'تشغيل مارسيليا', Icon: MarseilleOperationsIcon },
               { id: 'trip_booking' as NavSection, title: 'حجز الرحلات', Icon: TripBookingIcon },

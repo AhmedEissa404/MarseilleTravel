@@ -125,7 +125,7 @@ export default function HomeQuickView({ onNavigate }: HomeQuickViewProps) {
           />
         </Card>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
+        <div className="mt-[6vh] grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
           {tiles.map(renderCard)}
         </div>
       )}
