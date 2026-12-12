@@ -723,14 +723,14 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
                       <button
                         type="button"
                         onClick={() => handleOpenEdit(item)}
-                        className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-700 bg-canvas hover:bg-slate-100 rounded transition cursor-pointer"
+                        className="min-h-10 px-3 py-1 text-xs font-semibold text-slate-600 hover:text-slate-700 bg-canvas hover:bg-slate-100 rounded transition cursor-pointer"
                       >
                         تعديل
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDelete(item.id, item.description)}
-                        className="px-2 py-1 text-xs font-semibold text-slate-600 hover:text-ink bg-canvas hover:bg-slate-100 rounded transition cursor-pointer"
+                        className="min-h-10 px-3 py-1 text-xs font-semibold text-slate-600 hover:text-ink bg-canvas hover:bg-slate-100 rounded transition cursor-pointer"
                       >
                         حذف
                       </button>

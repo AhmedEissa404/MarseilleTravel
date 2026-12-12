@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import {
   validateSpreadsheetFile,
   spreadsheetBytesLookValid,
@@ -112,7 +111,8 @@ export async function parseWeeklyExpensesExcelFile(
     arrayBuffer = file;
   }
 
-  const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+  const { read, utils } = await import('xlsx');
+  const workbook = read(arrayBuffer, { type: 'array' });
   assertWorkbookSize(workbook.SheetNames || []);
   if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
     throw new Error('ملف الإكسيل فارغ أو لا يحتوي على أوراق عمل.');
@@ -133,7 +133,7 @@ export async function parseWeeklyExpensesExcelFile(
     throw new Error('تعذر قراءة ورقة العمل من ملف الإكسيل.');
   }
 
-  const rawRows: any[][] = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+  const rawRows: any[][] = utils.sheet_to_json(sheet, { header: 1 });
   assertSheetSize(rawRows, 'الشيت');
   if (!rawRows || rawRows.length < 2) {
     throw new Error('شيت الإكسيل لا يحتوي على صفوف بيانات كافية.');
@@ -412,7 +412,7 @@ export function syncMatrixToDiscreteEntries(
  */
 // Not called anywhere. The screen does not export through this routine. Kept
 // because nothing in the repo is deleted; reading it as live code would be a mistake.
-export function exportWeeklyExpensesToExcel(data: DynamicExternalWeeklyData): void {
+export async function exportWeeklyExpensesToExcel(data: DynamicExternalWeeklyData): Promise<void> {
   const days = data.days || DEFAULT_WEEK_DAYS;
   const matrix = data.expenses && data.expenses.length > 0
     ? data.expenses
@@ -459,7 +459,8 @@ export function exportWeeklyExpensesToExcel(data: DynamicExternalWeeklyData): vo
     grandTotal,
   ]);
 
-  const worksheet = XLSX.utils.aoa_to_sheet(sanitizeSpreadsheetRows([headers, ...rows]));
+  const { utils, writeFile } = await import('xlsx');
+  const worksheet = utils.aoa_to_sheet(sanitizeSpreadsheetRows([headers, ...rows]));
   worksheet['!views'] = [{ rightToLeft: true }];
 
   // Set column widths
@@ -471,11 +472,11 @@ export function exportWeeklyExpensesToExcel(data: DynamicExternalWeeklyData): vo
     { wch: 18 }, // الإجمالي
   ];
 
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, 'جدول المصاريف والمقابلات');
+  const workbook = utils.book_new();
+  utils.book_append_sheet(workbook, worksheet, 'جدول المصاريف والمقابلات');
 
   const fileName = `مصاريف_ومقابلات_سيارات_الخارج_${toLocalDateString()}.xlsx`;
-  XLSX.writeFile(workbook, fileName);
+  writeFile(workbook, fileName);
 }
 
 /**
@@ -483,7 +484,7 @@ export function exportWeeklyExpensesToExcel(data: DynamicExternalWeeklyData): vo
  */
 // Not called anywhere. No screen offers this template download today. Kept
 // because nothing in the repo is deleted; reading it as live code would be a mistake.
-export function downloadWeeklyExpensesTemplate(days?: DayDefinition[]): void {
+export async function downloadWeeklyExpensesTemplate(days?: DayDefinition[]): Promise<void> {
   const activeDays = days || DEFAULT_WEEK_DAYS;
 
   // Header matching user's exact specification:
@@ -509,7 +510,8 @@ export function downloadWeeklyExpensesTemplate(days?: DayDefinition[]): void {
     ['مقابلة من المفارق إلى حورس', 0, 200, 0, 0, 0, 0, 200],
   ];
 
-  const worksheet = XLSX.utils.aoa_to_sheet(sanitizeSpreadsheetRows([headers, ...sampleRows]));
+  const { utils, writeFile } = await import('xlsx');
+  const worksheet = utils.aoa_to_sheet(sanitizeSpreadsheetRows([headers, ...sampleRows]));
   worksheet['!views'] = [{ rightToLeft: true }];
 
   worksheet['!cols'] = [
@@ -518,10 +520,10 @@ export function downloadWeeklyExpensesTemplate(days?: DayDefinition[]): void {
     { wch: 18 }, // الإجمالي
   ];
 
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, 'شيت المصاريف والمقابلات');
+  const workbook = utils.book_new();
+  utils.book_append_sheet(workbook, worksheet, 'شيت المصاريف والمقابلات');
 
-  XLSX.writeFile(workbook, 'نموذج_إكسيل_مصاريف_ومقابلات_الأسبوع.xlsx');
+  writeFile(workbook, 'نموذج_إكسيل_مصاريف_ومقابلات_الأسبوع.xlsx');
 }
 
 /**

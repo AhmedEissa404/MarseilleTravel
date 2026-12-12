@@ -669,7 +669,7 @@ export default function DriverExpensesView() {
       {/* Driver Expenses Table */}
       {filterPaymentStatus !== 'advances' && (
         <div className="bg-white rounded-xl border border-line overflow-hidden shadow-card">
-          <div className="overflow-x-auto">
+          <div className="hidden sm:block overflow-x-auto">
             <table className="w-full text-right border-collapse text-xs">
               <thead>
                 <tr className="bg-canvas text-slate-700 font-bold border-b border-line text-[11px]">
@@ -788,6 +788,91 @@ export default function DriverExpensesView() {
               </tbody>
             </table>
           </div>
+
+          {/* Mobile: same rows as cards so nothing needs sideways scrolling */}
+          <div className="sm:hidden divide-y divide-slate-100">
+            {filteredExpenses.length === 0 ? (
+              <div className="py-12 text-center text-slate-400 text-xs">لا توجد مصاريف</div>
+            ) : (
+              expensePager.items.map((item) => {
+                const driver = drivers.find((d) => d.id === item.driver_id);
+                const vehicle = vehicles.find((v) => v.id === item.vehicle_id);
+                const isItemPaid = checkIsPaid(item);
+                return (
+                  <div key={item.id} className="py-3 px-3.5 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-ink text-xs">
+                        {item.description || item.category || 'مصاريف تشغيل'}
+                      </span>
+                      {isItemPaid ? (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-800 border border-line shrink-0">
+                          خالص
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[11px] font-semibold bg-white text-slate-600 border border-line shrink-0">
+                          غير خالص
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="text-slate-600">
+                        {driver ? driver.name : '—'} • {vehicle ? vehicle.name : '—'}
+                      </span>
+                      <span className="font-mono font-bold text-ink">{formatCurrency(item.amount)}</span>
+                    </div>
+                    <div className="text-xs font-mono text-slate-600">{formatArabicDate(item.date)}</div>
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5 no-print">
+                      {!isItemPaid ? (
+                        <button
+                          type="button"
+                          onClick={() => handleTogglePaid(item)}
+                          className="min-h-10 px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-line rounded text-[11px] font-semibold transition cursor-pointer"
+                          title="تسجيل المصروف كخالص وتم سداده للسائق"
+                        >
+                          تسجيل كخالص
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleTogglePaid(item)}
+                          className="min-h-10 px-3 py-1 text-xs font-semibold text-slate-600 hover:text-ink bg-canvas hover:bg-slate-100 rounded transition cursor-pointer"
+                          title="إرجاع الحالة كغير خالص"
+                        >
+                          إرجاع
+                        </button>
+                      )}
+                      {item.receipt_url && (
+                        <button
+                          type="button"
+                          onClick={() => setPreviewImage(item.receipt_url || null)}
+                          className="min-h-10 px-3 py-1 text-xs font-semibold text-slate-600 hover:text-ink bg-canvas hover:bg-slate-100 rounded transition cursor-pointer"
+                          title="عرض صورة الإيصال"
+                        >
+                          الإيصال
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleEdit(item)}
+                        className="min-h-10 px-3 py-1 text-xs font-semibold text-slate-600 hover:text-ink bg-canvas hover:bg-slate-100 rounded transition cursor-pointer"
+                        title="تعديل"
+                      >
+                        تعديل
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteExpense(item.id, item.description)}
+                        className="min-h-10 px-3 py-1 text-xs font-semibold text-slate-600 hover:text-ink bg-canvas hover:bg-slate-100 rounded transition cursor-pointer"
+                        title="حذف"
+                      >
+                        حذف
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
           <Pager pager={expensePager} />
         </div>
       )}
@@ -801,7 +886,7 @@ export default function DriverExpensesView() {
               الإجمالي: {formatCurrency(totalAdvancesAmount)}
             </span>
           </div>
-          <div className="overflow-x-auto">
+          <div className="hidden sm:block overflow-x-auto">
             <table className="w-full text-right border-collapse text-xs">
               <thead>
                 <tr className="bg-canvas text-slate-700 font-bold border-b border-line text-[11px]">
@@ -862,6 +947,47 @@ export default function DriverExpensesView() {
                 )}
               </tbody>
             </table>
+          </div>
+
+          {/* Mobile: same rows as cards so nothing needs sideways scrolling */}
+          <div className="sm:hidden divide-y divide-slate-100">
+            {filteredPayments.length === 0 ? (
+              <div className="py-10 text-center text-slate-400 text-xs">لا توجد سلف مسجلة</div>
+            ) : (
+              paymentPager.items.map((pay) => {
+                const driver = drivers.find((d) => d.id === pay.driver_id);
+                return (
+                  <div key={pay.id} className="py-3 px-3.5 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-ink text-xs">{driver ? driver.name : '—'}</span>
+                      <span className="font-mono font-bold text-ink text-xs">{formatCurrency(pay.amount)}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="text-slate-700">{pay.notes || pay.description || 'سلفة نقدية'}</span>
+                      <span className="font-mono text-slate-600 shrink-0">{formatArabicDate(pay.date)}</span>
+                    </div>
+                    <div className="flex items-center gap-2 pt-0.5 no-print">
+                      <button
+                        type="button"
+                        onClick={() => handleEditAdvance(pay)}
+                        className="min-h-10 px-3 py-1 text-xs font-semibold text-slate-600 hover:text-ink bg-canvas hover:bg-slate-100 rounded transition cursor-pointer"
+                        title="تعديل السلفة"
+                      >
+                        تعديل
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteAdvance(pay.id, pay.notes || 'سلفة')}
+                        className="min-h-10 px-3 py-1 text-xs font-semibold text-slate-600 hover:text-ink bg-canvas hover:bg-slate-100 rounded transition cursor-pointer"
+                        title="حذف السلفة"
+                      >
+                        حذف
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
           </div>
           <Pager pager={paymentPager} />
         </div>

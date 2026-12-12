@@ -42,7 +42,15 @@ import {
 } from './icons/HomeIllustrations';
 import WalletView from './WalletView';
 import type { NavSection } from './Sidebar';
+import { useAccess } from '../context/AccessContext';
+import { isOwnerEmail } from '../services/accessControl';
 import {
+  buildDashboardAlerts,
+  HIGH_COST_MAINTENANCE_THRESHOLD,
+  type DashboardAlert,
+} from '../utils/dashboardAlerts';
+import {
+  Badge,
   Button,
   Card,
   EmptyState,
@@ -62,6 +70,11 @@ interface ManagerDashboardViewProps {
 type ManagerActiveTab = 'home' | 'operations_summary' | 'wallet' | 'drivers_account';
 
 export default function ManagerDashboardView({ onNavigate }: ManagerDashboardViewProps) {
+  const access = useAccess();
+  // The student ledger is the owner's alone: subscription figures and the
+  // subscription alert are shown only for the owner's email, even though
+  // other admins open this dashboard. Loading is unchanged.
+  const isOwner = isOwnerEmail(access.email);
   const [activeTab, setActiveTab] = useState<ManagerActiveTab>('home');
 
   // Month & Year state
@@ -367,6 +380,33 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
     [monthOps, monthMaint]
   );
 
+  // Calm overview alerts from data already loaded; zero-count ones are
+  // omitted by buildDashboardAlerts, so a quiet day renders no strip at all.
+  const dashboardAlerts = useMemo(
+    () =>
+      buildDashboardAlerts({
+        expenses: driverExpenses,
+        operations,
+        maintenance,
+        subscriptions,
+        isOwner,
+      }),
+    [driverExpenses, operations, maintenance, subscriptions, isOwner]
+  );
+
+  const alertText = (alert: DashboardAlert): string => {
+    switch (alert.id) {
+      case 'pending_expenses':
+        return `مصاريف سائقين بانتظار الاعتماد أو السداد — إجمالي ${formatCurrency(alert.total)}`;
+      case 'unsettled_operations':
+        return 'تشغيلات غير مقفولة في أسبوع التسوية الحالي (السبت–الخميس)';
+      case 'high_cost_maintenance':
+        return `صيانة عالية التكلفة آخر ٣٠ يومًا (${formatCurrency(HIGH_COST_MAINTENANCE_THRESHOLD)} فأكثر للفاتورة) — إجمالي ${formatCurrency(alert.total)}`;
+      case 'subscription_balances':
+        return `أرصدة اشتراكات طلاب متبقية — إجمالي ${formatCurrency(alert.total)}`;
+    }
+  };
+
   const monthSelector = (
     <div className="flex items-center gap-1 rounded-lg border border-line bg-surface p-1">
       <button
@@ -430,16 +470,56 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
             <Stat label="عمليات الشهر" value={formatNumber(monthTotals.ops)} />
             <Stat label="إجمالي التشغيل" value={formatCurrency(monthTotals.revenue)} />
             <Stat label="قبض السائقين" value={formatCurrency(monthTotals.driverPay)} />
-            <Stat
-              label="باقي اشتراكات الطلاب"
-              value={formatCurrency(monthSubscriptions.remaining)}
-              hint={monthSubscriptions.count > 0 ? `${formatNumber(monthSubscriptions.count)} اشتراك هذا الشهر` : 'لا اشتراكات هذا الشهر'}
-            />
+            {isOwner ? (
+              <Stat
+                label="باقي اشتراكات الطلاب"
+                value={formatCurrency(monthSubscriptions.remaining)}
+                hint={monthSubscriptions.count > 0 ? `${formatNumber(monthSubscriptions.count)} اشتراك هذا الشهر` : 'لا اشتراكات هذا الشهر'}
+              />
+            ) : (
+              <Stat label="صيانة الشهر" value={formatCurrency(monthTotals.maintenance)} />
+            )}
           </SummaryStrip>
         {/* ========================================================================= */}
         {/* 1. HOME: THREE CLEAN CARDS (Icon + Title Only)                            */}
         {/* ========================================================================= */}
         {activeTab === 'home' && (
+          <>
+          {dashboardAlerts.length > 0 ? (
+            <Card className="mb-3 overflow-hidden">
+              <ul className="divide-y divide-line">
+                {dashboardAlerts.map((alert) => {
+                  const row = (
+                    <>
+                      <span className="h-8 w-1 shrink-0 rounded-full bg-accent-400" aria-hidden />
+                      <Badge tone="brand">{formatNumber(alert.count)}</Badge>
+                      <span className="min-w-0 flex-1 text-sm font-medium leading-snug text-ink">
+                        {alertText(alert)}
+                      </span>
+                      {onNavigate ? (
+                        <ChevronLeft className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+                      ) : null}
+                    </>
+                  );
+                  return (
+                    <li key={alert.id}>
+                      {onNavigate ? (
+                        <button
+                          type="button"
+                          onClick={() => onNavigate(alert.section as NavSection)}
+                          className="flex w-full items-center gap-3 px-4 py-3 text-start transition-colors hover:bg-canvas"
+                        >
+                          {row}
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-3 px-4 py-3">{row}</div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </Card>
+          ) : null}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {[
               {
@@ -488,6 +568,7 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
               </Card>
             ) : null}
           </div>
+          </>
         )}
 
         {/* ========================================================================= */}
@@ -502,7 +583,7 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
             ) : null}
 
             {/* اشتراكات الطلبة لهذا الشهر، من كشف الاشتراكات */}
-            {monthSubscriptions.count > 0 && (
+            {isOwner && monthSubscriptions.count > 0 && (
               <div className="bg-surface rounded-xl border border-line p-3 flex flex-wrap items-center justify-between gap-3">
                 <span className="text-xs font-bold text-ink-soft">
                   اشتراكات الطلبة هذا الشهر ({monthSubscriptions.count})

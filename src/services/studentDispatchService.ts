@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import {
   validateSpreadsheetFile,
   spreadsheetBytesLookValid,
@@ -646,10 +645,11 @@ export async function fetchGoogleSheetRegistrations(
       };
     }
 
-    const workbook = XLSX.read(csvText, { type: 'string' });
+    const { read, utils } = await import('xlsx');
+    const workbook = read(csvText, { type: 'string' });
     const firstSheetName = workbook.SheetNames[0];
     const worksheet = workbook.Sheets[firstSheetName];
-    const rawRows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' }) as any[][];
+    const rawRows = utils.sheet_to_json(worksheet, { header: 1, defval: '' }) as any[][];
     assertSheetSize(rawRows, 'الشيت');
 
     const parsed = parseStudentRows(rawRows, settings);
@@ -685,10 +685,11 @@ export async function parseUploadedFile(
     if (!spreadsheetBytesLookValid(file.name, new Uint8Array(buffer.slice(0, 8192)))) {
       throw new Error('الملف ده مش ملف إكسيل حقيقي. اختار ملف xlsx أو xls أو csv سليم.');
     }
-    const workbook = XLSX.read(buffer, { type: 'array' });
+    const { read, utils } = await import('xlsx');
+    const workbook = read(buffer, { type: 'array' });
     const firstSheetName = workbook.SheetNames[0];
     const worksheet = workbook.Sheets[firstSheetName];
-    const rawRows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' }) as any[][];
+    const rawRows = utils.sheet_to_json(worksheet, { header: 1, defval: '' }) as any[][];
     assertSheetSize(rawRows, 'الملف');
 
     const parsed = parseStudentRows(rawRows, settings);

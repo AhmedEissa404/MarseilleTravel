@@ -120,6 +120,17 @@
   }
 }
 
+/* مضغوطة: the person's saved density choice (data-density on <html>, set
+   from tablePrefs). Unlayered on purpose so it wins over the py-* utilities
+   on individual cells. Screen only — print keeps its own spacing. */
+@media screen {
+  html[data-density='compact'] main table th,
+  html[data-density='compact'] main table td {
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+  }
+}
+
 /* Custom Print / PDF Generator Styling */
 @media print {
   @page {

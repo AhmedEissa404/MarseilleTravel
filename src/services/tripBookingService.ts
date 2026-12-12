@@ -16,7 +16,6 @@ import {
   safeSupabaseDelete,
   runPagedQuery,
 } from './supabase';
-import * as XLSX from 'xlsx';
 import { sanitizeSpreadsheetRecords } from '../utils/fileGuards';
 
 const STORAGE_KEY_TRIPS = 'marsilia_trip_bookings';
@@ -452,7 +451,8 @@ export function computeClientStatement(
 
 // --- EXCEL EXPORT ---
 
-export function exportTripBookingsToExcel(bookings: TripBooking[], filename = 'حجوزات_رحلات_مارسيليا.xlsx') {
+export async function exportTripBookingsToExcel(bookings: TripBooking[], filename = 'حجوزات_رحلات_مارسيليا.xlsx'): Promise<void> {
+  const { utils, writeFile } = await import('xlsx');
   const rows: any[] = [];
 
   bookings.forEach((b) => {
@@ -479,8 +479,8 @@ export function exportTripBookingsToExcel(bookings: TripBooking[], filename = '�
     });
   });
 
-  const ws = XLSX.utils.json_to_sheet(sanitizeSpreadsheetRecords(rows));
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'حجوزات الرحلات');
-  XLSX.writeFile(wb, filename);
+  const ws = utils.json_to_sheet(sanitizeSpreadsheetRecords(rows));
+  const wb = utils.book_new();
+  utils.book_append_sheet(wb, ws, 'حجوزات الرحلات');
+  writeFile(wb, filename);
 }

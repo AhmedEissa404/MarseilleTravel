@@ -13,7 +13,8 @@ import { formatDateArabic, getTodayString } from './utils/arabic';
 import { getPendingDriverExpensesCount } from './services/database';
 import { runDailyAutoBackup } from './services/autoBackup';
 import { loadSystemPricingFromCloud } from './services/systemPricing';
-import { Settings, PenLine, Menu } from 'lucide-react';
+import { Settings, PenLine, Menu, Search } from 'lucide-react';
+import GlobalSearch from './components/GlobalSearch';
 
 // Every section is its own chunk: the app used to ship one 2.5 MB file, so opening
 // the home screen meant downloading the reports, the hotels and the settings code
@@ -60,8 +61,22 @@ function AppShell() {
   const [pendingExpensesCount, setPendingExpensesCount] = useState<number>(0);
   const [isFreeDocModalOpen, setIsFreeDocModalOpen] = useState<boolean>(false);
   const [isSupabaseModalOpen, setIsSupabaseModalOpen] = useState<boolean>(false);
+  const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
 
   useEffect(() => installModalKeyboard(), []);
+
+  // Ctrl/Cmd+K opens the global search palette from anywhere in the shell.
+  useEffect(() => {
+    if (access.status !== 'ready' && access.status !== 'local') return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setIsSearchOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [access.status]);
 
   useEffect(() => {
     const handleOpenSupabaseModal = () => {
@@ -248,6 +263,20 @@ function AppShell() {
           </div>
 
           <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setIsSearchOpen(true)}
+              aria-label="بحث سريع"
+              aria-haspopup="dialog"
+              title="بحث سريع (Ctrl+K)"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-canvas px-2.5 text-sm text-muted transition-colors hover:border-line-strong hover:text-ink sm:min-w-44 sm:px-3"
+            >
+              <Search className="h-[18px] w-[18px] shrink-0" aria-hidden />
+              <span className="hidden flex-1 text-start sm:inline">بحث…</span>
+              <kbd className="num hidden rounded border border-line-strong bg-surface px-1.5 py-0.5 text-[11px] font-semibold leading-none text-muted lg:inline">
+                Ctrl K
+              </kbd>
+            </button>
             <span
               className="me-1 hidden items-center gap-1.5 text-xs font-medium text-muted sm:inline-flex"
               role="status"
@@ -333,6 +362,17 @@ function AppShell() {
             </Suspense>
           </div>
       </main>
+
+      <GlobalSearch
+        open={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
+        can={access.can}
+        onNavigate={(sec) => {
+          if (!access.can(sec)) return;
+          changeSection(sec);
+          if (sec !== 'weekly_settlements') setSelectedDriverForWeekly('');
+        }}
+      />
 
       {/* Connectivity Status Banner */}
       <OfflineIndicator />

@@ -138,10 +138,14 @@ export default function SheetReconciliationView() {
     ? comparison.days.filter((day) => day.status !== 'match' && !confirmed.includes(day.date)).length
     : 0;
 
-  const handleExport = () => {
+  const handleExport = async () => {
     if (!week || !comparison) return;
     const base = `مطابقة-${week.startDate || 'شيت'}-${week.endDate || ''}`.replace(/\s+/g, '');
-    exportComparisonToExcel(week, comparison, `${base}.xlsx`);
+    try {
+      await exportComparisonToExcel(week, comparison, `${base}.xlsx`);
+    } catch (err) {
+      setError(arabicUserError(err, 'مش عارف أنزّل ملف المطابقة. حاول تاني.'));
+    }
   };
 
   return (

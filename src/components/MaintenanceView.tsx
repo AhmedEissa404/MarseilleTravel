@@ -486,7 +486,7 @@ export default function MaintenanceView() {
 
           {/* Maintenance Records Table for this Car */}
           <div className="bg-white rounded-xl border border-line shadow-card overflow-hidden">
-            <div className="overflow-x-auto">
+            <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-right text-xs">
                 <thead className="bg-canvas text-slate-700 font-bold border-b border-line text-[11px]">
                   <tr>
@@ -568,6 +568,63 @@ export default function MaintenanceView() {
                   </tfoot>
                 )}
               </table>
+            </div>
+
+            {/* Mobile: same rows as cards so nothing needs sideways scrolling */}
+            <div className="sm:hidden divide-y divide-slate-100">
+              {filteredActiveRecords.length === 0 ? (
+                <div className="py-12 text-center text-slate-400 text-xs">
+                  <span>لا توجد صيانة لهذه السيارة الآن</span>
+                  <div className="mt-3">
+                    <button
+                      onClick={() => handleOpenAdd(activeVehicle.id)}
+                      className="min-h-10 px-3.5 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded-md text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5"
+                    >
+                      <span>إضافة صيانة</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {recordPager.items.map((item) => (
+                    <div key={item.id} className="py-3 px-3.5 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-ink text-xs">
+                          {item.description || item.type || '-'}
+                        </span>
+                        <span className="font-mono font-bold text-ink text-xs shrink-0">
+                          {formatCurrency(item.amount)}
+                        </span>
+                      </div>
+                      <div className="text-xs font-mono text-slate-700">{formatArabicDate(item.date)}</div>
+                      <div className="flex items-center gap-2 pt-0.5 no-print">
+                        <button
+                          onClick={() => handleEdit(item)}
+                          className="min-h-10 px-3 py-1 text-xs font-semibold text-slate-600 hover:text-slate-700 bg-canvas hover:bg-slate-100 rounded-md transition cursor-pointer"
+                          title="تعديل الصيانة"
+                        >
+                          تعديل
+                        </button>
+                        <button
+                          onClick={() => handleDelete(item.id, item.description || 'الصيانة')}
+                          className="min-h-10 px-3 py-1 text-xs font-semibold text-slate-600 hover:text-ink bg-canvas hover:bg-slate-100 rounded-md transition cursor-pointer"
+                          title="حذف الصيانة"
+                        >
+                          حذف
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                  <div className="bg-brand-800 text-white font-bold text-xs flex items-center justify-between gap-2 py-3 px-3.5">
+                    <span>
+                      إجمالي صيانة {activeVehicle.name} ({filteredActiveRecords.length} عملية)
+                    </span>
+                    <span className="font-mono font-bold text-emerald-300 shrink-0">
+                      {formatCurrency(filteredActiveRecords.reduce((sum, r) => sum + toNumber(r.amount), 0))}
+                    </span>
+                  </div>
+                </>
+              )}
             </div>
             <Pager pager={recordPager} />
           </div>

@@ -604,14 +604,14 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                     <button
                       type="button"
                       onClick={() => onNavigateToWeekly(item.driver.id)}
-                      className="px-2.5 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-semibold transition cursor-pointer"
+                      className="min-h-10 px-3 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-semibold transition cursor-pointer"
                     >
                       كشف حساب
                     </button>
                     <button
                       type="button"
                       onClick={() => handleEditDriver(item.driver)}
-                      className="px-2 py-1 text-[11px] font-semibold text-slate-600 bg-canvas rounded transition cursor-pointer"
+                      className="min-h-10 px-3 py-1 text-[11px] font-semibold text-slate-600 bg-canvas rounded transition cursor-pointer"
                     >
                       تعديل
                     </button>
@@ -624,7 +624,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                           label: `السائق (${item.driver.name})`,
                         })
                       }
-                      className="px-2 py-1 text-[11px] font-semibold text-slate-600 bg-canvas rounded transition cursor-pointer"
+                      className="min-h-10 px-3 py-1 text-[11px] font-semibold text-slate-600 bg-canvas rounded transition cursor-pointer"
                     >
                       حذف
                     </button>
@@ -739,7 +739,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                       <button
                         type="button"
                         onClick={() => handleEditVehicle(veh)}
-                        className="px-2 py-1 text-[11px] font-semibold text-slate-600 bg-canvas rounded transition cursor-pointer"
+                        className="min-h-10 px-3 py-1 text-[11px] font-semibold text-slate-600 bg-canvas rounded transition cursor-pointer"
                       >
                         تعديل
                       </button>
@@ -752,7 +752,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                             label: `السيارة (${veh.name})`,
                           })
                         }
-                        className="px-2 py-1 text-[11px] font-semibold text-slate-600 bg-canvas rounded transition cursor-pointer"
+                        className="min-h-10 px-3 py-1 text-[11px] font-semibold text-slate-600 bg-canvas rounded transition cursor-pointer"
                       >
                         حذف
                       </button>

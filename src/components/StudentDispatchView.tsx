@@ -1,6 +1,6 @@
 import { usePager } from '../services/usePager';
 import Pager from './Pager';
-import { notifyInfo } from '../services/notify';
+import { notifyError, notifyInfo } from '../services/notify';
 import { confirmDialog } from '../services/dialog';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { toLocalDateString } from '../utils/dates';
@@ -47,7 +47,6 @@ import { buildHishamStatementNumbers, dmy, moneyText as statementMoney } from '.
 import { printHishamStatement } from '../utils/printHishamStatement';
 import type { HishamStatementInput } from '../services/hishamStatement';
 import { formatDateArabic, getTodayString } from '../utils/arabic';
-import * as XLSX from 'xlsx';
 import { sanitizeSpreadsheetRecords } from '../utils/fileGuards';
 import { arabicUserError } from '../services/notify';
 
@@ -188,7 +187,7 @@ export default function StudentDispatchView() {
   };
 
   /** One file, either for everyone or for the collector picked above. */
-  const exportRemaining = (scope: 'all' | 'collector') => {
+  const exportRemaining = async (scope: 'all' | 'collector') => {
     const source = scope === 'all' ? remainingAllRows : remainingRows;
     if (source.length === 0) {
       setRemainingError('مفيش بواقي تتصدّر للاختيار ده.');
@@ -221,12 +220,13 @@ export default function StudentDispatchView() {
       'الباقي': Math.round(total * 100) / 100,
       'المحصّل': '',
     });
-    const ws = XLSX.utils.json_to_sheet(sanitizeSpreadsheetRecords(sheetRows));
-    const wb = XLSX.utils.book_new();
+    const { utils, writeFile } = await import('xlsx');
+    const ws = utils.json_to_sheet(sanitizeSpreadsheetRecords(sheetRows));
+    const wb = utils.book_new();
     const sheetName = scope === 'all' ? 'بواقي كل الطلبة' : `بواقي ${remainingCollector || 'محصّل'}`.slice(0, 31);
-    XLSX.utils.book_append_sheet(wb, ws, sheetName);
+    utils.book_append_sheet(wb, ws, sheetName);
     const suffix = scope === 'all' ? 'كل_الطلبة' : (remainingCollector || 'محصل').replace(/\s+/g, '_');
-    XLSX.writeFile(wb, `بواقي_${suffix}_${remainingAsOf}.xlsx`);
+    writeFile(wb, `بواقي_${suffix}_${remainingAsOf}.xlsx`);
   };
   const [statementError, setStatementError] = useState<string | null>(null);
   const [isBuildingStatement, setIsBuildingStatement] = useState<boolean>(false);
@@ -758,7 +758,7 @@ export default function StudentDispatchView() {
   const statementNumbers = statementInput ? buildHishamStatementNumbers(statementInput) : null;
 
   // Export Excel
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     if (registrations.length === 0) {
       notifyInfo('لا توجد بيانات لتصديرها.');
       return;
@@ -773,10 +773,11 @@ export default function StudentDispatchView() {
       'الجامعة': r.university,
     }));
 
-    const ws = XLSX.utils.json_to_sheet(sanitizeSpreadsheetRecords(data));
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'كشف الطلاب');
-    XLSX.writeFile(wb, `تشغيل_الطلاب_${selectedDate}.xlsx`);
+    const { utils, writeFile } = await import('xlsx');
+    const ws = utils.json_to_sheet(sanitizeSpreadsheetRecords(data));
+    const wb = utils.book_new();
+    utils.book_append_sheet(wb, ws, 'كشف الطلاب');
+    writeFile(wb, `تشغيل_الطلاب_${selectedDate}.xlsx`);
   };
 
 
@@ -939,7 +940,11 @@ export default function StudentDispatchView() {
           )}
 
           <button
-            onClick={handleExportExcel}
+            onClick={() =>
+              void handleExportExcel().catch(() =>
+                notifyError('مش عارف أنزّل ملف الإكسل. حاول تاني.')
+              )
+            }
             className="px-2.5 py-1 text-slate-600 hover:text-ink text-xs font-medium cursor-pointer"
           >
             تصدير Excel
@@ -1711,7 +1716,11 @@ export default function StudentDispatchView() {
             </button>
             <button
               type="button"
-              onClick={() => exportRemaining('all')}
+              onClick={() =>
+                void exportRemaining('all').catch(() =>
+                  setRemainingError('مش عارف أنزّل ملف البواقي. حاول تاني.')
+                )
+              }
               disabled={remainingAllRows.length === 0}
               className="px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold disabled:opacity-40"
             >
@@ -1719,7 +1728,11 @@ export default function StudentDispatchView() {
             </button>
             <button
               type="button"
-              onClick={() => exportRemaining('collector')}
+              onClick={() =>
+                void exportRemaining('collector').catch(() =>
+                  setRemainingError('مش عارف أنزّل ملف البواقي. حاول تاني.')
+                )
+              }
               disabled={!remainingCollector || remainingRows.length === 0}
               className="px-4 py-2 bg-white border border-slate-300 hover:bg-canvas text-slate-800 rounded-xl text-xs font-bold disabled:opacity-40"
             >

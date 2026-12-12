@@ -514,7 +514,11 @@ export default function TripBookingView() {
             {/* Print & Export Actions */}
             <div className="flex items-center gap-2">
               <button
-                onClick={() => exportTripBookingsToExcel(filteredBookings)}
+                onClick={() =>
+                  void exportTripBookingsToExcel(filteredBookings).catch(() =>
+                    notifyError('مش عارف أنزّل ملف الإكسل. حاول تاني.')
+                  )
+                }
                 className="px-3 py-2 bg-canvas hover:bg-slate-100 text-slate-800 border border-line rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
                 title="تصدير إلى ملف إكسل"
               >

@@ -49,21 +49,9 @@ import { getSystemPricing, saveSystemPricing } from '../services/systemPricing';
 import MarsiliaLogo from './MarsiliaLogo';
 import SignatureAhmed from './icons/SignatureAhmed';
 import { Printer } from 'lucide-react';
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  PieChart,
-  Pie,
-  Cell,
-} from 'recharts';
+// The donut (and the whole chart library behind it) loads only when a chart
+// section renders, not with the rest of the Reports screen.
+const ReportsDonutChart = React.lazy(() => import('./ReportsDonutChart'));
 
 const VEHICLE_CHART_COLORS = [
   '#0f172a', // slate-900
@@ -2046,66 +2034,17 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 {/* Donut Chart + Legend Grid */}
                 <div className="flex flex-col lg:flex-row items-center gap-6 pt-2">
                   {/* Left: Donut Chart with Centered Total */}
-                  <div className="relative w-full lg:w-[320px] h-[260px] flex items-center justify-center shrink-0">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={vehiclesCircularChartData.filter((d) => d.value > 0)}
-                          dataKey="value"
-                          nameKey="name"
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={65}
-                          outerRadius={105}
-                          paddingAngle={3}
-                          stroke="#ffffff"
-                          strokeWidth={2}
-                        >
-                          {vehiclesCircularChartData.filter((d) => d.value > 0).map((entry) => (
-                            <Cell key={`cell-${entry.id}`} fill={entry.color} />
-                          ))}
-                        </Pie>
-                        <Tooltip
-                          content={({ active, payload }: any) => {
-                            if (active && payload && payload.length) {
-                              const d = payload[0].payload;
-                              return (
-                                <div className="bg-brand-800 text-white p-2.5 rounded-xl shadow-sm border border-slate-800 text-xs text-right font-sans min-w-[150px]">
-                                  <div className="flex items-center justify-between gap-2 border-b border-slate-700 pb-1 mb-1.5">
-                                    <span className="font-bold text-slate-700">{d.name}</span>
-                                    {d.plate && <span className="font-mono text-2xs text-slate-300">({d.plate})</span>}
-                                  </div>
-                                  <div className="flex items-center justify-between gap-3 text-slate-200">
-                                    <span>{vehiclesChartMetric === 'net' ? 'الصافي:' : 'التشغيل:'}</span>
-                                    <span className="font-mono font-bold text-white">{formatCurrency(d.value)}</span>
-                                  </div>
-                                  <div className="flex items-center justify-between gap-3 text-slate-400 font-bold mt-1">
-                                    <span>النسبة:</span>
-                                    <span className="font-mono font-bold">{d.percentage.toFixed(1)}%</span>
-                                  </div>
-                                </div>
-                              );
-                            }
-                            return null;
-                          }}
-                        />
-                      </PieChart>
-                    </ResponsiveContainer>
-
-                    {/* Donut Center Display */}
-                    <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                      <span className="text-[11px] text-slate-500 font-bold">
-                        {vehiclesChartMetric === 'net' ? 'إجمالي الصافي' : 'إجمالي التشغيل'}
-                      </span>
-                      <span className="text-sm sm:text-base font-bold font-mono text-ink mt-0.5">
-                        {formatCurrency(totalVehiclesCircularChartValue)}
-                      </span>
-                      <span className="text-[11px] text-slate-800 font-bold bg-canvas px-2 py-0.5 rounded-full mt-1 border border-line">
-                        100%
-                      </span>
-                    </div>
-                  </div>
-
+                  <React.Suspense fallback={<div className="relative w-full lg:w-[320px] h-[260px] flex items-center justify-center shrink-0 text-xs text-muted">
+                        جاري تحميل الرسم…
+                      </div>}>
+                    <ReportsDonutChart
+                      data={vehiclesCircularChartData}
+                      valueLabel={vehiclesChartMetric === 'net' ? 'الصافي:' : 'التشغيل:'}
+                      centerLabel={vehiclesChartMetric === 'net' ? 'إجمالي الصافي' : 'إجمالي التشغيل'}
+                      centerValue={totalVehiclesCircularChartValue}
+                      showPercentBadge
+                    />
+                  </React.Suspense>
                   {/* Right: Legend Breakdown Cards */}
                   <div className="w-full grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
                     {vehiclesCircularChartData.map((d) => (
@@ -3696,63 +3635,16 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 {/* Donut Chart + Legend Grid */}
                 <div className="flex flex-col lg:flex-row items-center gap-6 pt-2">
                   {/* Left: Donut Chart with Centered Total */}
-                  <div className="relative w-full lg:w-[320px] h-[260px] flex items-center justify-center shrink-0">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={summaryChartData.filter((d) => d.value > 0)}
-                          dataKey="value"
-                          nameKey="name"
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={65}
-                          outerRadius={105}
-                          paddingAngle={3}
-                          stroke="#ffffff"
-                          strokeWidth={2}
-                        >
-                          {summaryChartData.filter((d) => d.value > 0).map((entry) => (
-                            <Cell key={`cell-${entry.id}`} fill={entry.color} />
-                          ))}
-                        </Pie>
-                        <Tooltip
-                          content={({ active, payload }: any) => {
-                            if (active && payload && payload.length) {
-                              const d = payload[0].payload;
-                              return (
-                                <div className="bg-brand-800 text-white p-2.5 rounded-xl shadow-sm border border-slate-800 text-xs text-right font-sans min-w-[150px]">
-                                  <div className="flex items-center justify-between gap-2 border-b border-slate-700 pb-1 mb-1.5">
-                                    <span className="font-bold text-slate-700">{d.name}</span>
-                                    {d.plate && <span className="font-mono text-2xs text-slate-300">({d.plate})</span>}
-                                  </div>
-                                  <div className="flex items-center justify-between gap-3 text-slate-200">
-                                    <span>{summaryChartMetric === 'net' ? 'الصافي:' : 'التشغيل:'}</span>
-                                    <span className="font-mono font-bold text-white">{formatCurrency(d.value)}</span>
-                                  </div>
-                                  <div className="flex items-center justify-between gap-3 text-slate-400 font-bold mt-1">
-                                    <span>النسبة:</span>
-                                    <span className="font-mono font-bold">{d.percentage.toFixed(1)}%</span>
-                                  </div>
-                                </div>
-                              );
-                            }
-                            return null;
-                          }}
-                        />
-                      </PieChart>
-                    </ResponsiveContainer>
-
-                    {/* Donut Center Display */}
-                    <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                      <span className="text-[11px] text-slate-500 font-bold">
-                        {summaryChartMetric === 'net' ? 'إجمالي الصافي' : 'إجمالي التشغيل'}
-                      </span>
-                      <span className="text-xs sm:text-sm font-mono font-bold text-ink mt-0.5">
-                        {formatCurrency(totalChartValue)}
-                      </span>
-                    </div>
-                  </div>
-
+                  <React.Suspense fallback={<div className="relative w-full lg:w-[320px] h-[260px] flex items-center justify-center shrink-0 text-xs text-muted">
+                        جاري تحميل الرسم…
+                      </div>}>
+                    <ReportsDonutChart
+                      data={summaryChartData}
+                      valueLabel={summaryChartMetric === 'net' ? 'الصافي:' : 'التشغيل:'}
+                      centerLabel={summaryChartMetric === 'net' ? 'إجمالي الصافي' : 'إجمالي التشغيل'}
+                      centerValue={totalChartValue}
+                    />
+                  </React.Suspense>
                   {/* Right: Colored Cars Grid with Percentages & Values */}
                   <div className="w-full grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 flex-1">
                     {summaryChartData.map((item) => (

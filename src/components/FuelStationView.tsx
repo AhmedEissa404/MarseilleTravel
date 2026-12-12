@@ -1488,7 +1488,7 @@ export default function FuelStationView() {
               </button>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div>
               <div className="p-2.5 border-b border-slate-100 no-print">
                 <input
                   type="text"
@@ -1498,6 +1498,7 @@ export default function FuelStationView() {
                   className="w-full sm:w-64 px-3 py-1 border border-line rounded-md bg-canvas text-xs outline-none focus:bg-white focus:border-slate-400"
                 />
               </div>
+              <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-right text-xs">
                 <thead className="bg-canvas border-b border-line text-slate-700 font-bold whitespace-nowrap">
                   <tr>
@@ -1573,6 +1574,60 @@ export default function FuelStationView() {
                   </tr>
                 </tfoot>
               </table>
+              </div>
+
+              {/* Mobile: same rows as cards so nothing needs sideways scrolling */}
+              <div className="sm:hidden divide-y divide-slate-100">
+                {payPager.items.map((p, idx) => (
+                  <div
+                    key={p.id}
+                    className={`py-3 px-3 space-y-1.5 ${
+                      p.id === highlightPaymentId ? 'bg-amber-100/80 font-bold' : ''
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-mono text-slate-800">
+                        <span className="text-slate-400 text-[11px]">{idx + 1} • </span>
+                        {getArabicDayName(p.date)} {formatArabicDate(p.date)}
+                      </span>
+                      <span className="font-mono font-bold text-ink text-xs shrink-0">
+                        {formatCurrency(p.amount)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="text-slate-700 font-medium">{p.payment_method || 'كاش'}</span>
+                      <span className="text-slate-600">{p.details || p.notes || '—'}</span>
+                    </div>
+                    <div className="flex items-center gap-2 pt-0.5 no-print">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditPayment(p)}
+                        className="min-h-10 px-3 py-1 text-xs text-slate-700 hover:text-ink font-semibold bg-canvas hover:bg-slate-100 rounded transition cursor-pointer"
+                      >
+                        تعديل
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setItemToDelete({
+                            id: p.id,
+                            type: 'payment',
+                            title: 'تأكيد حذف الدفعة',
+                            desc: `هل أنت متأكد من حذف دفعة مبلغ ${formatCurrency(p.amount)} المسددة بتاريخ ${formatArabicDate(p.date)}؟`,
+                          })
+                        }
+                        className="min-h-10 px-3 py-1 text-xs text-slate-600 hover:text-slate-800 font-semibold bg-canvas hover:bg-slate-100 rounded transition cursor-pointer"
+                      >
+                        حذف
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                <div className="bg-canvas border-t-2 border-slate-300 font-bold text-ink text-xs flex items-center justify-between gap-2 py-2.5 px-3">
+                  <span>إجمالي الدفعات المسددة:</span>
+                  <span className="font-mono text-slate-800">{formatCurrency(totalPaymentsAll)}</span>
+                </div>
+              </div>
               <Pager pager={payPager} />
             </div>
           )}
