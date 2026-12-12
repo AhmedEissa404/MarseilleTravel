@@ -3,6 +3,7 @@ import { Eye, EyeOff, Mail } from 'lucide-react';
 import { vanLogin, marsiliaLogo } from '../assets/images';
 import { getSupabase } from '../services/supabase';
 import { Button, Field, inputClass } from './ui/primitives';
+import AppFooter from './AppFooter';
 
 /**
  * Real sign-in. The email and password are checked by Supabase, not by anything
@@ -206,6 +207,9 @@ export default function Login() {
               {isSendingReset ? 'جاري الإرسال…' : 'نسيت كلمة المرور؟'}
             </button>
           </form>
+          <div className="mt-8">
+            <AppFooter />
+          </div>
         </div>
       </div>
     </div>

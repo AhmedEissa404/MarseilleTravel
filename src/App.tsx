@@ -15,6 +15,7 @@ import { runDailyAutoBackup } from './services/autoBackup';
 import { loadSystemPricingFromCloud } from './services/systemPricing';
 import { Settings, PenLine, Menu, Search, LogOut, ChevronLeft } from 'lucide-react';
 import GlobalSearch from './components/GlobalSearch';
+import AppFooter from './components/AppFooter';
 
 // Every section is its own chunk: the app used to ship one 2.5 MB file, so opening
 // the home screen meant downloading the reports, the hotels and the settings code
@@ -390,6 +391,7 @@ function AppShell() {
             {activeSection === 'settings' && <SettingsView />}
             </Suspense>
           </div>
+        <AppFooter />
       </main>
 
       <GlobalSearch
