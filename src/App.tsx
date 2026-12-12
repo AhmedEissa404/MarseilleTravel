@@ -268,14 +268,11 @@ function AppShell() {
               onClick={() => setIsSearchOpen(true)}
               aria-label="بحث سريع"
               aria-haspopup="dialog"
-              title="بحث سريع (Ctrl+K)"
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-canvas px-2.5 text-sm text-muted transition-colors hover:border-line-strong hover:text-ink sm:min-w-44 sm:px-3"
+              title="بحث سريع"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-canvas px-2.5 text-sm text-muted transition-colors hover:border-line-strong hover:text-ink sm:w-32 sm:px-3"
             >
               <Search className="h-[18px] w-[18px] shrink-0" aria-hidden />
               <span className="hidden flex-1 text-start sm:inline">بحث…</span>
-              <kbd className="num hidden rounded border border-line-strong bg-surface px-1.5 py-0.5 text-[11px] font-semibold leading-none text-muted lg:inline">
-                Ctrl K
-              </kbd>
             </button>
             <span
               className="me-1 hidden items-center gap-1.5 text-xs font-medium text-muted sm:inline-flex"
