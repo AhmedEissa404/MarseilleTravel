@@ -9,6 +9,7 @@ import type {
   UniversityExpenseInput,
 } from '../types';
 import { cleanPhoneNumber, normalizeText, parseMoney, parseSheetDate } from './studentDispatchService';
+import { effectiveSubscriptionAmounts } from '../utils/subscriptionAmounts';
 
 export const DEFAULT_TERM_ID = 'term-1-2026-2027';
 export const DEFAULT_TERM = {
@@ -169,7 +170,9 @@ function studentGroups(rows: StudentSubscription[]): StudentGroup[] {
   return [...map.values()].filter((g) => g.hasActive);
 }
 
-const groupRemaining = (g: StudentGroup) => Math.max(0, g.price - g.paid);
+// Settled student: effective price = total paid, remaining = 0 (never دفع زيادة).
+const groupAmounts = (g: StudentGroup) => effectiveSubscriptionAmounts(g.price, g.paid);
+const groupRemaining = (g: StudentGroup) => groupAmounts(g).remaining;
 
 function breakdown(
   rows: StudentSubscription[],
@@ -192,12 +195,12 @@ function breakdown(
   for (const row of rows) {
     const item = get(keyOf(row) || 'غير محدد');
     item.registrations += 1;
-    item.price += Number(row.amount) || 0;
     item.paid += Number(row.paid_amount) || 0;
     if (!isWithdrawnSubscription(row)) item.keys.add(studentKey(row));
   }
   for (const group of studentGroups(rows)) {
     const item = get(keyOf(group.primary) || 'غير محدد');
+    item.price += groupAmounts(group).price;
     item.remaining += groupRemaining(group);
     if (group.idCard) item.idCards += 1;
   }
@@ -219,7 +222,8 @@ function breakdown(
 /**
  * Dashboard definitions, mirroring the workbook's لوحة التحكم:
  * - إجمالي الاشتراكات = كل المدفوع في شيتات التحصيل (المدفوع + اللي اتدفع بعد التسجيل).
- * - البواقي = سعر الاشتراك - المدفوع للاشتراكات غير المسحوبة فقط، ولا تقل عن صفر للطالب.
+ * - من لا باقي عليه سعر اشتراكه الفعّال = كل ما دفعه بالظبط وباقيه صفر (لا «دفع زيادة»)؛
+ *   والبواقي للاشتراكات غير المسحوبة فقط، ولا تقل عن صفر للطالب.
  * - المصاريف = مصاريف الترم المسجلة؛ سحب الاشتراك يعرض وحده ثم يجمع معها في الإجمالي.
  * - الصافي = إجمالي الاشتراكات - المصاريف - المبالغ المستردة في سحب الاشتراك.
  * - عدد الطلاب فريد بالاسم المنظّف عبر الشيتات كما في الملف، ومن سحب اشتراكه بالكامل لا يحسب طالبًا نشطًا.
@@ -274,7 +278,7 @@ export function buildUniversityDashboard(input: {
     totals: {
       registrations: rows.length,
       students: groups.length,
-      price: round2(groups.reduce((s, g) => s + g.price, 0)),
+      price: round2(groups.reduce((s, g) => s + groupAmounts(g).price, 0)),
       paid,
       laterPaid: round2(groups.reduce((s, g) => s + g.laterPaid, 0)),
       remaining: round2(groups.reduce((s, g) => s + groupRemaining(g), 0)),

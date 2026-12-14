@@ -13,6 +13,19 @@ import {
   TimeSlotConfig,
 } from '../types/studentDispatch';
 import type { FormRegistration, FormRegistrationInput, StudentSubscription, StudentSubscriptionInput } from '../types';
+import {
+  effectiveSubscriptionAmounts,
+  subscriptionRemaining,
+} from '../utils/subscriptionAmounts';
+
+export {
+  effectiveSubscriptionAmounts,
+  effectiveSubscriptionPrice,
+  subscriptionRemaining,
+  subscriptionStatus,
+  SUBSCRIPTION_STATUS_LABEL,
+} from '../utils/subscriptionAmounts';
+export type { EffectiveSubscriptionAmounts, SubscriptionStatus } from '../utils/subscriptionAmounts';
 
 export const STORAGE_DISPATCH_SETTINGS = 'marsilia_student_dispatch_settings';
 export const STORAGE_DISPATCH_DATA_PREFIX = 'marsilia_student_dispatch_';
@@ -291,30 +304,6 @@ export function parseMoney(raw: unknown): number {
   return Number.isFinite(value) ? Math.round(value * 100) / 100 : 0;
 }
 
-/** سعر الاشتراك - المدفوع, the same sum the database does in remaining_amount. */
-export function subscriptionRemaining(price: unknown, paid: unknown): number {
-  const a = Number(price);
-  const b = Number(paid);
-  return Math.round(((Number.isFinite(a) ? a : 0) - (Number.isFinite(b) ? b : 0)) * 100) / 100;
-}
-
-/** Where a subscription stands, in the words his لوحة التحكم uses. */
-export type SubscriptionStatus = 'paid' | 'partial' | 'unpaid' | 'over';
-
-export function subscriptionStatus(price: unknown, paid: unknown): SubscriptionStatus {
-  const left = subscriptionRemaining(price, paid);
-  if (left < 0) return 'over';
-  if (left === 0) return 'paid';
-  return Number(paid) > 0 ? 'partial' : 'unpaid';
-}
-
-export const SUBSCRIPTION_STATUS_LABEL: Record<SubscriptionStatus, string> = {
-  paid: 'سدد بالكامل',
-  partial: 'عليه باقي',
-  unpaid: 'ما دفعش',
-  over: 'دفع زيادة',
-};
-
 /** A cell from his sheet, as YYYY-MM-DD. Empty when it is not a date we know. */
 export function parseSheetDate(raw: unknown): string {
   if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
@@ -566,10 +555,11 @@ export function summarizeByCollector(rows: StudentRegistration[]): CollectorSumm
     const name = String(row.collectedBy || '').trim() || 'غير محدد';
     const item =
       map.get(name) || { name, count: 0, price: 0, paid: 0, remaining: 0 };
+    const amounts = effectiveSubscriptionAmounts(row.price, row.paid);
     item.count += 1;
-    item.price += Number(row.price) || 0;
-    item.paid += Number(row.paid) || 0;
-    item.remaining += row.remaining ?? subscriptionRemaining(row.price, row.paid);
+    item.price += amounts.price;
+    item.paid += amounts.paid;
+    item.remaining += amounts.remaining;
     map.set(name, item);
   }
 

@@ -39,6 +39,7 @@ import WalletView from './WalletView';
 import type { NavSection } from './Sidebar';
 import { useAccess } from '../context/AccessContext';
 import { isOwnerEmail } from '../services/accessControl';
+import { effectiveSubscriptionAmounts } from '../utils/subscriptionAmounts';
 import {
   buildDashboardAlerts,
   HIGH_COST_MAINTENANCE_THRESHOLD,
@@ -189,15 +190,20 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
     const rows = subscriptions.filter((row) => row.date >= startDate && row.date <= endDate);
     let price = 0;
     let paid = 0;
+    let remaining = 0;
     for (const row of rows) {
-      price += Number(row.amount) || 0;
-      paid += Number(row.paid_amount) || 0;
+      // Settled student counts at price = paid; overpayment never offsets
+      // another student's remaining balance.
+      const amounts = effectiveSubscriptionAmounts(row.amount, row.paid_amount);
+      price += amounts.price;
+      paid += amounts.paid;
+      remaining += amounts.remaining;
     }
     return {
       count: rows.length,
       price: Math.round(price * 100) / 100,
       paid: Math.round(paid * 100) / 100,
-      remaining: Math.round((price - paid) * 100) / 100,
+      remaining: Math.round(remaining * 100) / 100,
     };
   }, [subscriptions, startDate, endDate]);
 

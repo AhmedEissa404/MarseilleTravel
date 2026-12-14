@@ -87,7 +87,7 @@ test('a form export with the header on row 1 still reads', () => {
 test('the remainder is price minus paid, and it never comes from the sheet', () => {
   assert.equal(subscriptionRemaining(4000, 2500), 1500);
   assert.equal(subscriptionRemaining(4000, 4000), 0);
-  assert.equal(subscriptionRemaining(4000, 4500), -500, 'an overpayment shows as a negative balance');
+  assert.equal(subscriptionRemaining(4000, 4500), 0, 'no remaining: price becomes the paid amount, never negative');
   assert.equal(subscriptionRemaining('4000', '0.25'), 3999.75);
 
   // The sheet's own الباقي column is ignored: the number is computed, so a wrong
@@ -230,7 +230,7 @@ test('the status follows the money, and says it in his words', () => {
   assert.equal(subscriptionStatus(4000, 4000), 'paid');
   assert.equal(subscriptionStatus(4000, 2500), 'partial');
   assert.equal(subscriptionStatus(4000, 0), 'unpaid');
-  assert.equal(subscriptionStatus(4000, 4500), 'over');
+  assert.equal(subscriptionStatus(4000, 4500), 'paid', 'overpaid is settled, never دفع زيادة');
   assert.equal(subscriptionStatus(4000, undefined), 'unpaid');
   assert.equal(subscriptionStatus(0, 0), 'paid', 'a free place is settled, not owing');
 });

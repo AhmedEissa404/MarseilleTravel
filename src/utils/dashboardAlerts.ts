@@ -1,4 +1,5 @@
 import { getDefaultSettlementWeek, isActualOperation } from './arabic';
+import { effectiveSubscriptionAmounts } from './subscriptionAmounts';
 
 /**
  * Pure logic for the calm alert strip on the manager dashboard overview.
@@ -163,10 +164,12 @@ export function overdueSubscriptionBalances(
   let total = 0;
   for (const row of subscriptions || []) {
     if (!row) continue;
+    // Effective amounts: settled/overpaid students owe 0, whatever the
+    // database's raw remaining_amount says.
     const remaining =
-      row.remaining_amount !== null && row.remaining_amount !== undefined
-        ? amountOf(row.remaining_amount)
-        : money(amountOf(row.amount) - amountOf(row.paid_amount));
+      row.amount !== null && row.amount !== undefined
+        ? effectiveSubscriptionAmounts(row.amount, row.paid_amount).remaining
+        : Math.max(0, amountOf(row.remaining_amount));
     if (remaining > 0) {
       count += 1;
       total += remaining;

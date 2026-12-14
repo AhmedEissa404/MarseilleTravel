@@ -70,6 +70,7 @@ import {
   parseMoney,
   registrationToSubscription,
   subscriptionRemaining,
+  effectiveSubscriptionAmounts,
   subscriptionStatus,
   SUBSCRIPTION_STATUS_LABEL,
   summarizeByCollector,
@@ -354,11 +355,13 @@ export default function StudentDispatchView() {
     let remaining = 0;
     let owing = 0;
     for (const row of registrations) {
-      price += Number(row.price) || 0;
-      paid += Number(row.paid) || 0;
-      const left = row.remaining ?? subscriptionRemaining(row.price, row.paid);
-      remaining += left;
-      if (left > 0) owing += 1;
+      // Settled rows count at price = paid, so totals reconcile and an
+      // overpayment never offsets another student's remaining balance.
+      const amounts = effectiveSubscriptionAmounts(row.price, row.paid);
+      price += amounts.price;
+      paid += amounts.paid;
+      remaining += amounts.remaining;
+      if (amounts.remaining > 0) owing += 1;
     }
     return {
       price: Math.round(price * 100) / 100,
@@ -1213,7 +1216,9 @@ export default function StudentDispatchView() {
       return;
     }
     // Subscription export: the financial registration only, no line or slot.
-    const data = registrations.map((r, i) => ({
+    const data = registrations.map((r, i) => {
+      const amounts = effectiveSubscriptionAmounts(r.price, r.paid);
+      return {
       'م': i + 1,
       'التاريخ': r.date || '',
       'الاسم': r.studentName,
@@ -1221,14 +1226,15 @@ export default function StudentDispatchView() {
       'الجامعة': r.university,
       'نوع الاشتراك': r.subscriptionType || '',
       'البلد': r.station,
-      'سعر الاشتراك': r.price || 0,
-      'المدفوع': r.paid || 0,
-      'الباقي': r.remaining ?? subscriptionRemaining(r.price, r.paid),
+      'سعر الاشتراك': amounts.price,
+      'المدفوع': amounts.paid,
+      'الباقي': amounts.remaining,
       'طريقة الدفع': r.paymentMethod || '',
       'المستلم': r.collectedBy || '',
       'المصدر': r.sourceChannel || '',
       'ID': r.idCardDelivered ? 'تم التسليم' : 'لم يُسلّم',
-    }));
+      };
+    });
     const ws = utils.json_to_sheet(sanitizeSpreadsheetRecords(data));
     const wb = utils.book_new();
     utils.book_append_sheet(wb, ws, 'اشتراكات الجامعة');
@@ -1250,7 +1256,9 @@ export default function StudentDispatchView() {
       if (ledgerFilters.type && (st.subscriptionType || '') !== ledgerFilters.type) return false;
       if (ledgerFilters.source && (st.sourceChannel || '') !== ledgerFilters.source) return false;
       if (ledgerFilters.status) {
-        const status = st.registrationStatus || SUBSCRIPTION_STATUS_LABEL[subscriptionStatus(st.price, st.paid)];
+        const status = (st.registrationStatus || '').includes('سحب')
+          ? (st.registrationStatus || '')
+          : SUBSCRIPTION_STATUS_LABEL[subscriptionStatus(st.price, st.paid)];
         if (!status.includes(ledgerFilters.status)) return false;
       }
       if (!term) return true;
@@ -1922,7 +1930,8 @@ export default function StudentDispatchView() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {shownLedgerRows.map((st, i) => {
-                    const remaining = st.remaining ?? subscriptionRemaining(st.price, st.paid);
+                    const amounts = effectiveSubscriptionAmounts(st.price, st.paid);
+                    const remaining = amounts.remaining;
                     return (
                       <tr key={st.id} className="hover:bg-canvas">
                         <td className="py-2 px-2 text-center text-slate-400 font-mono">{ledgerPager.offset + i + 1}</td>
@@ -1948,7 +1957,7 @@ export default function StudentDispatchView() {
                         <td className="py-2 px-2 text-slate-600">{st.subscriptionType || '-'}</td>
                         <td className="py-2 px-2 text-slate-800">{st.station}</td>
                         <td className="py-2 px-2 text-center font-mono text-slate-700">
-                          {moneyText(st.price || 0)}
+                          {moneyText(amounts.price)}
                         </td>
                         <td className="py-2 px-2 text-center font-mono text-slate-700">
                           {moneyText(st.paid || 0)}
@@ -1962,7 +1971,7 @@ export default function StudentDispatchView() {
                         </td>
                         <td className="py-2 px-2 text-center">
                           {(() => {
-                            const status = subscriptionStatus(st.price, st.paid);
+                            const status = amounts.status;
                             const tone =
                               status === 'paid'
                                 ? 'bg-slate-100 text-slate-700 border-line'
@@ -2035,8 +2044,9 @@ export default function StudentDispatchView() {
               <div className="py-6 text-center text-slate-400 font-bold text-xs">مفيش اشتراك مطابق للبحث.</div>
             )}
             {shownLedgerRows.map((st, i) => {
-              const remaining = st.remaining ?? subscriptionRemaining(st.price, st.paid);
-              const status = subscriptionStatus(st.price, st.paid);
+              const amounts = effectiveSubscriptionAmounts(st.price, st.paid);
+              const remaining = amounts.remaining;
+              const status = amounts.status;
               return (
                 <div key={st.id} className="p-3 space-y-1.5 text-xs">
                   <div className="flex items-start justify-between gap-2">
@@ -2066,7 +2076,7 @@ export default function StudentDispatchView() {
                   <div className="grid grid-cols-3 gap-2 font-mono text-center bg-canvas rounded-lg py-1.5">
                     <div>
                       <div className="text-[10px] text-slate-500 font-sans">السعر</div>
-                      <div className="text-slate-700">{moneyText(st.price || 0)}</div>
+                      <div className="text-slate-700">{moneyText(amounts.price)}</div>
                     </div>
                     <div>
                       <div className="text-[10px] text-slate-500 font-sans">المدفوع</div>
