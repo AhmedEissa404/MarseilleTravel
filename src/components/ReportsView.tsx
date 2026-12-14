@@ -48,6 +48,7 @@ import { printOfficialReport, printExactSummaryReport } from '../utils/printRepo
 import { getSystemPricing, saveSystemPricing } from '../services/systemPricing';
 import MarsiliaLogo from './MarsiliaLogo';
 import PriceDraftInput from './PriceDraftInput';
+import PageErrorBoundary from './PageErrorBoundary';
 import SignatureAhmed from './icons/SignatureAhmed';
 import { Printer } from 'lucide-react';
 // The donut (and the whole chart library behind it) loads only when a chart
@@ -2028,6 +2029,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 {/* Donut Chart + Legend Grid */}
                 <div className="flex flex-col lg:flex-row items-center gap-6 pt-2">
                   {/* Left: Donut Chart with Centered Total */}
+                  <PageErrorBoundary compact>
                   <React.Suspense fallback={<div className="relative w-full lg:w-[320px] h-[260px] flex items-center justify-center shrink-0 text-xs text-muted">
                         جاري تحميل الرسم…
                       </div>}>
@@ -2039,6 +2041,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       showPercentBadge
                     />
                   </React.Suspense>
+                  </PageErrorBoundary>
                   {/* Right: Legend Breakdown Cards */}
                   <div className="w-full grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
                     {vehiclesCircularChartData.map((d) => (
@@ -3621,6 +3624,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 {/* Donut Chart + Legend Grid */}
                 <div className="flex flex-col lg:flex-row items-center gap-6 pt-2">
                   {/* Left: Donut Chart with Centered Total */}
+                  <PageErrorBoundary compact>
                   <React.Suspense fallback={<div className="relative w-full lg:w-[320px] h-[260px] flex items-center justify-center shrink-0 text-xs text-muted">
                         جاري تحميل الرسم…
                       </div>}>
@@ -3631,6 +3635,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       centerValue={totalChartValue}
                     />
                   </React.Suspense>
+                  </PageErrorBoundary>
                   {/* Right: Colored Cars Grid with Percentages & Values */}
                   <div className="w-full grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 flex-1">
                     {summaryChartData.map((item) => (

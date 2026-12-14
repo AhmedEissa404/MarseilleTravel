@@ -16,6 +16,7 @@ import { loadSystemPricingFromCloud } from './services/systemPricing';
 import { Settings, PenLine, Menu, Search, LogOut, ChevronLeft } from 'lucide-react';
 import GlobalSearch from './components/GlobalSearch';
 import AppFooter from './components/AppFooter';
+import PageErrorBoundary from './components/PageErrorBoundary';
 
 // Every section is its own chunk: the app used to ship one 2.5 MB file, so opening
 // the home screen meant downloading the reports, the hotels and the settings code
@@ -40,7 +41,20 @@ const ManagerDashboardView = lazy(() => import('./components/ManagerDashboardVie
 const SupabaseConnectModal = lazy(() => import('./components/SupabaseConnectModal'));
 
 function SectionLoading() {
-  return <LoadingState />;
+  return <LoadingState label="جاري فتح الصفحة…" />;
+}
+
+function ModalLoading() {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30"
+      role="status"
+    >
+      <div className="rounded-xl border border-line bg-surface px-6 shadow-card">
+        <LoadingState label="جاري الفتح…" />
+      </div>
+    </div>
+  );
 }
 
 function AppShell() {
@@ -336,6 +350,10 @@ function AppShell() {
 
           {/* View Content */}
           <div className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8" key={`${activeSection}-${refreshTrigger}`}>
+            {/* One failing page never white-screens the shell: a stale chunk
+                after a deploy reloads once by itself, anything else shows
+                an Arabic message with retry/reload. */}
+            <PageErrorBoundary resetKey={activeSection}>
             <Suspense fallback={<SectionLoading />}>
             {activeSection === 'home' &&
               (access.isAdmin ? (
@@ -390,6 +408,7 @@ function AppShell() {
 
             {activeSection === 'settings' && <SettingsView />}
             </Suspense>
+            </PageErrorBoundary>
           </div>
         <AppFooter />
       </main>
@@ -413,22 +432,26 @@ function AppShell() {
 
       {/* Free Company Document & Official Sheet Modal - only loaded when opened */}
       {isFreeDocModalOpen && (
-        <Suspense fallback={null}>
-          <CompanyDocumentModal
-            isOpen={isFreeDocModalOpen}
-            onClose={() => setIsFreeDocModalOpen(false)}
-          />
-        </Suspense>
+        <PageErrorBoundary compact onClose={() => setIsFreeDocModalOpen(false)}>
+          <Suspense fallback={<ModalLoading />}>
+            <CompanyDocumentModal
+              isOpen={isFreeDocModalOpen}
+              onClose={() => setIsFreeDocModalOpen(false)}
+            />
+          </Suspense>
+        </PageErrorBoundary>
       )}
 
       {/* Supabase Cloud Connection & Sync Modal - only loaded when opened */}
       {isSupabaseModalOpen && access.isAdmin && (
-        <Suspense fallback={null}>
-          <SupabaseConnectModal
-            isOpen={isSupabaseModalOpen}
-            onClose={() => setIsSupabaseModalOpen(false)}
-          />
-        </Suspense>
+        <PageErrorBoundary compact onClose={() => setIsSupabaseModalOpen(false)}>
+          <Suspense fallback={<ModalLoading />}>
+            <SupabaseConnectModal
+              isOpen={isSupabaseModalOpen}
+              onClose={() => setIsSupabaseModalOpen(false)}
+            />
+          </Suspense>
+        </PageErrorBoundary>
       )}
     </div>
   );
