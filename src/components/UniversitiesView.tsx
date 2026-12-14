@@ -968,7 +968,7 @@ export default function UniversitiesView() {
           <div className="w-full sm:w-64">
             <input
               type="text"
-              placeholder="بحث بالسائق، السيارة، الوجهة..."
+              placeholder="بحث بالسائق، السيارة..."
               value={searchTerm}
               onChange={(e) => {
                 setSearchTerm(e.target.value);
@@ -988,7 +988,7 @@ export default function UniversitiesView() {
             <span className="font-bold text-ink">
               {currentVehicleObj ? currentVehicleObj.name : 'جميع السيارات'}
             </span>
-            <span className="text-slate-400 font-mono text-[11px]">({filteredOperations.length} سطر)</span>
+            {/* <span className="text-slate-400 font-mono text-[11px]">({filteredOperations.length} سطر)</span> */}
             <button
               onClick={handleStartInlineAdd}
               className="w-7 h-7 flex items-center justify-center rounded-md bg-brand-700 hover:bg-brand-800 active:bg-slate-950 text-white text-base font-bold leading-none transition cursor-pointer ml-1 shadow-card"
@@ -1832,11 +1832,9 @@ export default function UniversitiesView() {
                           {/* Title / Description: colSpan={4} */}
                           <td colSpan={4} className="py-2.5 px-3 whitespace-nowrap bg-slate-100/70 border-r-4 border-slate-300">
                             <div className="flex items-center gap-2">
-                              <span className="inline-block px-1.5 py-0.5 bg-brand-800 text-white text-[11px] font-bold rounded">
-                                تصفية أسبوعية
-                              </span>
+                             
                               <span className="font-bold text-ink">
-                                تصفية الأسبوع ({formatArabicDate(weekOpsSummary.startDate)} إلى {formatArabicDate(currentWeekThu)})
+                                تصفية الأسبوع ( {formatArabicDate(weekOpsSummary.startDate)} إلى {formatArabicDate(currentWeekThu)} )
                               </span>
                             </div>
                           </td>
