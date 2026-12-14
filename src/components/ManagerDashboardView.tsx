@@ -34,20 +34,7 @@ import {
   getMonthDateRange,
   parseOilJerricans,
 } from '../utils/arabic';
-import {
-  MarseilleOperationsIcon,
-  WalletCardsIcon,
-  DriversVehiclesIcon,
-  MaintenanceBusIcon,
-  DriverExpensesIcon,
-  WeeklySettlementsIcon,
-  HotelsBuildingIcon,
-  SystemReportsIcon,
-  FuelStationGasIcon,
-  ExternalCarsReportIcon,
-  StudentDispatchIcon,
-  TripBookingIcon,
-} from './icons/HomeIllustrations';
+import HomeQuickLinks from './HomeQuickLinks';
 import WalletView from './WalletView';
 import type { NavSection } from './Sidebar';
 import { useAccess } from '../context/AccessContext';
@@ -403,14 +390,14 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
       ) : (
         <>
         {/* ========================================================================= */}
-        {/* 1. HOME: THREE CLEAN CARDS (Icon + Title Only)                            */}
+        {/* 1. HOME: QUICK LINKS (icon + visible name, per-email permissions)                            */}
         {/* ========================================================================= */}
         {activeTab === 'home' && (
           <>
-          {dashboardAlerts.length > 0 ? (
+          {dashboardAlerts.filter((alert) => access.can(alert.section)).length > 0 ? (
             <Card className="mb-3 overflow-hidden">
               <ul className="divide-y divide-line">
-                {dashboardAlerts.map((alert) => {
+                {dashboardAlerts.filter((alert) => access.can(alert.section)).map((alert) => {
                   const row = (
                     <>
                       <span className="h-8 w-1 shrink-0 rounded-full bg-accent-400" aria-hidden />
@@ -428,7 +415,7 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
                       {onNavigate ? (
                         <button
                           type="button"
-                          onClick={() => onNavigate(alert.section as NavSection)}
+                          onClick={() => { if (access.can(alert.section)) onNavigate(alert.section as NavSection); }}
                           className="flex w-full items-center gap-3 px-4 py-3 text-start transition-colors hover:bg-canvas"
                         >
                           {row}
@@ -442,36 +429,7 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
               </ul>
             </Card>
           ) : null}
-          <div className="mt-[6vh] grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
-            {[
-              { id: 'universities' as NavSection, title: 'تشغيل مارسيليا', Icon: MarseilleOperationsIcon },
-              { id: 'trip_booking' as NavSection, title: 'حجز الرحلات', Icon: TripBookingIcon },
-              { id: 'student_dispatch' as NavSection, title: 'اشتراكات الجامعة', Icon: StudentDispatchIcon },
-              { id: 'external_weekly' as NavSection, title: 'سيارات الخارج', Icon: ExternalCarsReportIcon },
-              { id: 'driver_expenses' as NavSection, title: 'مصاريف السائقين', Icon: DriverExpensesIcon },
-              { id: 'weekly_settlements' as NavSection, title: 'الحسابات الأسبوعية', Icon: WeeklySettlementsIcon },
-              { id: 'wallet' as NavSection, title: 'المحفظة', Icon: WalletCardsIcon },
-              { id: 'fuel_station' as NavSection, title: 'حساب البنزينة', Icon: FuelStationGasIcon },
-              { id: 'hotels' as NavSection, title: 'الفنادق', Icon: HotelsBuildingIcon },
-              { id: 'reports' as NavSection, title: 'التقارير', Icon: SystemReportsIcon },
-              { id: 'maintenance' as NavSection, title: 'الصيانة', Icon: MaintenanceBusIcon },
-              { id: 'drivers' as NavSection, title: 'السائقين والسيارات', Icon: DriversVehiclesIcon },
-            ]
-              .filter((tile) => access.can(tile.id))
-              .map(({ id, title, Icon }) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => onNavigate?.(id)}
-                  className="group relative flex flex-col items-center justify-center rounded-2xl border border-line bg-surface p-4 text-center shadow-card transition-all duration-200 hover:border-brand-300 hover:bg-canvas/70 focus:border-brand-300 focus:outline-none sm:p-5"
-                >
-                  <span className="mb-2.5 flex h-14 w-14 items-center justify-center rounded-2xl bg-canvas/70 p-1.5 transition-all duration-200 group-hover:scale-105 group-hover:bg-canvas sm:h-16 sm:w-16 sm:p-2">
-                    <Icon className="h-full w-full" />
-                  </span>
-                  <span className="text-xs font-bold text-ink sm:text-sm">{title}</span>
-                </button>
-              ))}
-          </div>
+          <HomeQuickLinks can={access.can} onNavigate={(sec) => onNavigate?.(sec)} />
           </>
         )}
 

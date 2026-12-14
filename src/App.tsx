@@ -147,6 +147,10 @@ function AppShell() {
   }, [access.status]);
 
   const changeSection = (sec: NavSection) => {
+    // Opening a section is governed by the signed-in email's permissions,
+    // wherever the click came from: home quick links, sidebar, search, or
+    // a stale card rendered before a grant was revoked.
+    if (sec !== 'home' && !access.can(sec)) return;
     setCurrentSection(sec);
     try {
       localStorage.setItem('marsilia_current_section', sec);

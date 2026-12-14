@@ -108,6 +108,9 @@ export default function Sidebar({
       : items;
 
   const handleNav = (section: NavSection) => {
+    // Only sections granted to this email open, even if a stale item is
+    // somehow still rendered after a permission change.
+    if (section !== 'home' && allowedSections && !allowedSections.has(section)) return;
     onSelectSection(section);
     onCloseMobile?.();
   };
