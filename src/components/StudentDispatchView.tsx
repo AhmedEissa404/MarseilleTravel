@@ -88,6 +88,7 @@ import { formatDateArabic, getTodayString } from '../utils/arabic';
 import { sanitizeSpreadsheetRecords } from '../utils/fileGuards';
 import { UniversityDashboardPanel, WithdrawalsPanel, ExpensesPanel, moneyText as panelMoney } from './UniversityPanels';
 import { arabicUserError } from '../services/notify';
+import { displayableStudentPhotoUrl, studentPhotoInitials } from '../utils/studentPhoto';
 
 /** One form for adding and for editing: same fields either way. */
 interface StudentForm {
@@ -137,6 +138,46 @@ function emptyStudentForm(): StudentForm {
 function moneyText(value: number): string {
   const rounded = Math.round((Number(value) || 0) * 100) / 100;
   return rounded.toLocaleString('en-US', { maximumFractionDigits: 2 });
+}
+
+/**
+ * The student's actual personal photo beside their name. Google Forms photo
+ * links are converted to a displayable Drive thumbnail; if the image is
+ * missing or cannot load, initials replace the old empty circle.
+ */
+function StudentPhotoAvatar({
+  name,
+  photoUrl,
+  className = 'h-9 w-9',
+}: {
+  name: string;
+  photoUrl?: string | null;
+  className?: string;
+}) {
+  const src = displayableStudentPhotoUrl(photoUrl);
+  const [failedSrc, setFailedSrc] = useState('');
+
+  if (src && failedSrc !== src) {
+    return (
+      <img
+        src={src}
+        alt={name ? `الصورة الشخصية لـ ${name}` : 'الصورة الشخصية'}
+        referrerPolicy="no-referrer"
+        onError={() => setFailedSrc(src)}
+        className={`${className} shrink-0 rounded-full border border-line bg-canvas object-cover`}
+      />
+    );
+  }
+
+  return (
+    <span
+      aria-label={name ? `لا توجد صورة شخصية متاحة لـ ${name}` : 'لا توجد صورة شخصية متاحة'}
+      title="لا توجد صورة شخصية متاحة"
+      className={`${className} flex shrink-0 items-center justify-center rounded-full border border-line bg-brand-50 text-2xs font-bold text-brand-800`}
+    >
+      {studentPhotoInitials(name)}
+    </span>
+  );
 }
 
 export default function StudentDispatchView() {
@@ -1896,9 +1937,7 @@ export default function StudentDispatchView() {
                         <td className="py-2 px-2 text-center text-slate-400 font-mono">{ledgerPager.offset + i + 1}</td>
                         <td className="py-2 px-2 font-bold text-ink">
                           <span className="flex items-center gap-2">
-                            {st.photoUrl ? (
-                              <img src={st.photoUrl} alt="" className="h-8 w-8 shrink-0 rounded-full border border-line object-cover" />
-                            ) : null}
+                            <StudentPhotoAvatar name={st.studentName} photoUrl={st.photoUrl} className="h-8 w-8" />
                             <span>{st.studentName}</span>
                           </span>
                         </td>
@@ -2013,9 +2052,7 @@ export default function StudentDispatchView() {
                 <div key={st.id} className="p-3 space-y-1.5 text-xs">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex items-center gap-2">
-                      {st.photoUrl ? (
-                        <img src={st.photoUrl} alt="" className="h-9 w-9 shrink-0 rounded-full border border-line object-cover" />
-                      ) : null}
+                      <StudentPhotoAvatar name={st.studentName} photoUrl={st.photoUrl} className="h-9 w-9" />
                       <span>
                         <span className="font-mono text-slate-400 ml-1.5">{ledgerPager.offset + i + 1}</span>
                         <span className="font-bold text-ink">{st.studentName}</span>
@@ -2520,9 +2557,7 @@ export default function StudentDispatchView() {
                         <tr key={row.id} className="hover:bg-canvas">
                           <td className="py-2 px-3 font-bold text-ink">
                             <span className="flex items-center gap-2">
-                              {row.photo_url ? (
-                                <img src={row.photo_url} alt="" className="h-9 w-9 shrink-0 rounded-full border border-line object-cover" />
-                              ) : null}
+                              <StudentPhotoAvatar name={row.student_name} photoUrl={row.photo_url} className="h-9 w-9" />
                               <span>{row.student_name}</span>
                             </span>
                           </td>
@@ -2904,7 +2939,7 @@ export default function StudentDispatchView() {
                   <label className="block font-bold text-slate-700 mb-1">الصورة الشخصية (للكارنيه):</label>
                   <div className="flex items-center gap-2">
                     {studentForm.photoUrl ? (
-                      <img src={studentForm.photoUrl} alt="" className="h-11 w-11 shrink-0 rounded-full border border-line object-cover" />
+                      <StudentPhotoAvatar name={studentForm.name} photoUrl={studentForm.photoUrl} className="h-11 w-11" />
                     ) : null}
                     <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleImageUpload('photoUrl')}
                       className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold" />
