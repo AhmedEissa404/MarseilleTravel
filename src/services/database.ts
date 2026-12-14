@@ -89,7 +89,12 @@ import { filterBackupSettings } from './deviceData';
 import { toNumber } from '../utils/numbers';
 import { toLocalDateString } from '../utils/dates';
 import { computeWalletLedger, isCreditWalletTx, getWalletBalance } from './walletLedger';
-import { reconcileOperations, pendingOperationIds } from '../utils/operationSync';
+import {
+  reconcileOperations,
+  pendingOperationIds,
+  pendingRowIds,
+  reconcileCloudRows,
+} from '../utils/operationSync';
 
 // Storage keys for local fallback when Supabase keys are not provided
 export const STORAGE_KEYS = {
@@ -703,8 +708,27 @@ export async function cleanAndDeduplicateAll(): Promise<{
 }
 
 /**
+ * Park a just-created row in the write queue when its cloud insert did not
+ * land (offline, no client, or an error). The queued insert is the proof
+ * mergeRemoteAndLocal needs to tell a genuinely unsynced row apart from a
+ * stale cache copy of a row cleared/deleted in Supabase; without it the row
+ * would be dropped as stale on the next sync. Skipped when safeSupabaseInsert
+ * already queued the insert on a network error, so its cleaned payload is
+ * kept and the row is never queued twice.
+ */
+function queuePendingInsert(table: string, item: { id: string }): void {
+  if (pendingRowIds(table, getWriteQueueSnapshot().entries).has(item.id)) return;
+  enqueueWrite({ table, op: 'insert', payload: item as unknown as Record<string, any> });
+}
+
+/**
  * Merges data returned from remote Supabase with locally stored items,
  * preventing duplicates by checking both IDs and canonical names/plates.
+ *
+ * The cloud is the record for every table: a cache-only row is kept and
+ * re-uploaded only when the write queue proves this device still owes it to
+ * the cloud (see queuePendingInsert). Any other cache-only row was cleared
+ * or deleted in Supabase and is dropped instead of resurrecting.
  */
 export function mergeRemoteAndLocal<T extends { id: string }>(
   remoteData: T[],
@@ -723,6 +747,7 @@ export function mergeRemoteAndLocal<T extends { id: string }>(
 
     const unsyncedDrivers: Driver[] = [];
     const localRemap: Record<string, string> = { ...remoteDedup.remap };
+    const pendingDriverIds = pendingRowIds('drivers', getWriteQueueSnapshot().entries);
 
     for (const locDrv of rawLocal) {
       if (!locDrv || !locDrv.name || !locDrv.name.trim()) continue;
@@ -733,9 +758,11 @@ export function mergeRemoteAndLocal<T extends { id: string }>(
         if (!matchedRemote.phone && locDrv.phone) matchedRemote.phone = locDrv.phone;
         if (!matchedRemote.default_vehicle_id && locDrv.default_vehicle_id) matchedRemote.default_vehicle_id = locDrv.default_vehicle_id;
         if (!matchedRemote.notes && locDrv.notes) matchedRemote.notes = locDrv.notes;
-      } else {
+      } else if (pendingDriverIds.has(locDrv.id)) {
         unsyncedDrivers.push(locDrv);
       }
+      // Otherwise the driver was cleared/deleted in Supabase: drop the stale
+      // cache copy instead of resurrecting and re-uploading it.
     }
 
     const merged = [...cleanRemote, ...unsyncedDrivers];
@@ -777,6 +804,7 @@ export function mergeRemoteAndLocal<T extends { id: string }>(
 
     const unsyncedVehicles: Vehicle[] = [];
     const localRemap: Record<string, string> = { ...remoteDedup.remap };
+    const pendingVehicleIds = pendingRowIds('vehicles', getWriteQueueSnapshot().entries);
 
     for (const locVeh of rawLocal) {
       if (!locVeh || !locVeh.name || !locVeh.name.trim()) continue;
@@ -788,9 +816,11 @@ export function mergeRemoteAndLocal<T extends { id: string }>(
         if (!matchedRemote.driver_id && locVeh.driver_id) matchedRemote.driver_id = locVeh.driver_id;
         if (!matchedRemote.university_id && locVeh.university_id) matchedRemote.university_id = locVeh.university_id;
         if (!matchedRemote.notes && locVeh.notes) matchedRemote.notes = locVeh.notes;
-      } else {
+      } else if (pendingVehicleIds.has(locVeh.id)) {
         unsyncedVehicles.push(locVeh);
       }
+      // Otherwise the vehicle was cleared/deleted in Supabase: drop the stale
+      // cache copy instead of resurrecting and re-uploading it.
     }
 
     const merged = [...cleanRemote, ...unsyncedVehicles];
@@ -832,6 +862,7 @@ export function mergeRemoteAndLocal<T extends { id: string }>(
 
     const unsyncedUnis: University[] = [];
     const localRemap: Record<string, string> = { ...remoteDedup.remap };
+    const pendingUniIds = pendingRowIds('universities', getWriteQueueSnapshot().entries);
 
     for (const locUni of rawLocal) {
       if (!locUni || !locUni.name || !locUni.name.trim()) continue;
@@ -839,9 +870,11 @@ export function mergeRemoteAndLocal<T extends { id: string }>(
       const matchedRemote = cleanRemote.find((rem) => rem.id === locUni.id);
       if (matchedRemote) {
         if (!matchedRemote.notes && locUni.notes) matchedRemote.notes = locUni.notes;
-      } else {
+      } else if (pendingUniIds.has(locUni.id)) {
         unsyncedUnis.push(locUni);
       }
+      // Otherwise the university was cleared/deleted in Supabase: drop the
+      // stale cache copy instead of resurrecting and re-uploading it.
     }
 
     const merged = [...cleanRemote, ...unsyncedUnis];
@@ -911,23 +944,29 @@ export function mergeRemoteAndLocal<T extends { id: string }>(
     return finalDedup.clean as unknown as T[];
   }
 
-  // 5. Other tables
-  if (!Array.isArray(localList) || localList.length === 0) {
-    setLocal(localKey, remoteData, false);
-    return remoteData;
-  }
-  const remoteIdSet = new Set(remoteData.map((item) => item.id));
-  const unsynced = localList.filter((item) => !remoteIdSet.has(item.id));
-
-  const merged = [...remoteData, ...unsynced];
+  // 5. Other tables (maintenance, wallet_transactions, driver_payments,
+  // weekly_settlements, hotel_work, hotel_fuel, hotel_vehicle_expenses,
+  // hotel_driver_advances). Same rule as operations: a cache-only row is
+  // kept and re-uploaded only when the write queue proves it pending;
+  // anything else was cleared/deleted in Supabase and is dropped. Callers
+  // only merge an unfiltered fetch of the whole table, so a row missing from
+  // remoteData is really missing from the cloud.
+  const pendingIds = tableName
+    ? pendingRowIds(tableName, getWriteQueueSnapshot().entries)
+    : new Set<string>();
+  const { merged, toUpload } = reconcileCloudRows(
+    remoteData || [],
+    Array.isArray(localList) ? localList : [],
+    pendingIds
+  );
   setLocal(localKey, merged, false);
 
-  if (unsynced.length > 0 && tableName) {
+  if (toUpload.length > 0 && tableName) {
     const client = getActiveClient();
     if (client && isSupabaseConfigured() && !isSupabaseConnectionOffline()) {
       (async () => {
         try {
-          const { error } = await client.from(tableName).upsert(unsynced, { onConflict: 'id' });
+          const { error } = await client.from(tableName).upsert(toUpload, { onConflict: 'id' });
           if (error) console.warn(`[AutoSync] Background upload for ${tableName}:`, error.message);
         } catch (err: any) {
           console.warn(`[AutoSync] Error uploading to ${tableName}:`, err);
@@ -1129,6 +1168,7 @@ export async function createUniversity(
     }
   }
 
+  queuePendingInsert('universities', newItem);
   const list = getLocal<University>(STORAGE_KEYS.UNIVERSITIES);
   if (!list.some((u) => isUniversityEqual(u, newItem))) {
     list.push(newItem);
@@ -1280,6 +1320,7 @@ export async function createDriver(
     }
   }
 
+  queuePendingInsert('drivers', newItem);
   const list = getLocal<Driver>(STORAGE_KEYS.DRIVERS);
   if (!list.some((d) => isDriverEqual(d, newItem))) {
     list.push(newItem);
@@ -1458,6 +1499,7 @@ export async function createVehicle(
     }
   }
 
+  queuePendingInsert('vehicles', newItem);
   return newItem;
 }
 
@@ -1671,7 +1713,7 @@ export async function createOperation(
 
   // Fallback to local save. Queue the insert so sync can tell this row apart
   // from a stale cache copy of a row cleared in the cloud.
-  enqueueWrite({ table: 'operations', op: 'insert', payload: newItem as unknown as Record<string, any> });
+  queuePendingInsert('operations', newItem);
   const list = getLocal<Operation>(STORAGE_KEYS.OPERATIONS);
   list.unshift(newItem);
   setLocal(STORAGE_KEYS.OPERATIONS, list, true);
@@ -2112,6 +2154,7 @@ export async function createMaintenanceRecord(
     }
   }
 
+  queuePendingInsert('maintenance', newItem);
   return newItem;
 }
 
@@ -2590,6 +2633,7 @@ export async function createWalletTransaction(
     }
   }
 
+  queuePendingInsert('wallet_transactions', newItem);
   rawList.push(newItem);
   setLocal(STORAGE_KEYS.WALLET_TRANSACTIONS, rawList, true);
   return newItem;
@@ -2770,6 +2814,7 @@ export async function createDriverPayment(
     }
   }
 
+  queuePendingInsert('driver_payments', newItem);
   const list = getLocal<DriverPayment>(STORAGE_KEYS.DRIVER_PAYMENTS);
   list.unshift(newItem);
   setLocal(STORAGE_KEYS.DRIVER_PAYMENTS, list, true);
@@ -2916,6 +2961,8 @@ export async function createWeeklySettlement(
       if (isNetworkOrFetchError(err)) markSupabaseOffline();
     }
   }
+
+  if (!synced) queuePendingInsert('weekly_settlements', newItem);
 
   const list = getLocal<WeeklySettlementRecord>(STORAGE_KEYS.WEEKLY_SETTLEMENTS, []);
   // Remove any existing settlement for same driver and range
@@ -3567,6 +3614,15 @@ export async function batchSettleDriverWeek(
     }
   }
 
+  if (!synced) {
+    // The advance/settlement exist only on this device until the queue
+    // replays them; queueing is also what keeps the next merge from
+    // dropping them as stale cache. Re-upserting an identical row that did
+    // land is harmless (same id, same payload).
+    if (createdAdvance) queuePendingInsert('driver_payments', createdAdvance);
+    queuePendingInsert('weekly_settlements', newSettlement);
+  }
+
   // Broadcast single event
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('marsilia-expenses-changed'));
@@ -3794,6 +3850,7 @@ export async function createHotelWorkRecord(
     }
   }
 
+  queuePendingInsert('hotel_work', newItem);
   const list = getLocal<HotelWorkRecord>(STORAGE_KEYS.HOTEL_WORK);
   list.unshift(newItem);
   setLocal(STORAGE_KEYS.HOTEL_WORK, list);
@@ -4041,6 +4098,7 @@ export async function createHotelFuelRecord(
     }
   }
 
+  queuePendingInsert('hotel_fuel', newItem);
   const list = getLocal<HotelFuelRecord>(STORAGE_KEYS.HOTEL_FUEL);
   list.unshift(newItem);
   setLocal(STORAGE_KEYS.HOTEL_FUEL, list);
@@ -4206,6 +4264,7 @@ export async function createHotelVehicleExpense(
     }
   }
 
+  queuePendingInsert('hotel_vehicle_expenses', newItem);
   const list = getLocal<HotelVehicleExpenseRecord>(STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES);
   list.unshift(newItem);
   setLocal(STORAGE_KEYS.HOTEL_VEHICLE_EXPENSES, list);
@@ -4377,6 +4436,7 @@ export async function createHotelDriverAdvance(
     }
   }
 
+  queuePendingInsert('hotel_driver_advances', newItem);
   const list = getLocal<HotelDriverAdvance>(STORAGE_KEYS.HOTEL_ADVANCES);
   list.unshift(newItem);
   setLocal(STORAGE_KEYS.HOTEL_ADVANCES, list);
