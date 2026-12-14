@@ -312,7 +312,6 @@ export default function StudentDispatchView() {
     const sheetRows = source.map((row, index) => ({
       'م': index + 1,
       'الطالب': row.name,
-      'رقم الطالب': row.number,
       'الموبايل': row.phone,
       'البلد': row.town,
       'الجامعة': row.university,
@@ -326,7 +325,6 @@ export default function StudentDispatchView() {
     sheetRows.push({
       'م': '' as any,
       'الطالب': 'الإجمالي',
-      'رقم الطالب': '',
       'الموبايل': '',
       'البلد': '',
       'الجامعة': '',
@@ -1218,7 +1216,6 @@ export default function StudentDispatchView() {
     const data = registrations.map((r, i) => ({
       'م': i + 1,
       'الاسم': r.studentName,
-      'رقم الطالب': r.studentNumber || '',
       'الموبايل': r.phone,
       'الجامعة': r.university,
       'نوع الاشتراك': r.subscriptionType || '',
@@ -1767,7 +1764,7 @@ export default function StudentDispatchView() {
             <div className="flex flex-wrap items-center gap-2">
               <input
                 type="text"
-                placeholder="استعلام بالاسم أو الموبايل أو رقم الطالب..."
+                placeholder="استعلام بالاسم أو الموبايل..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="px-3 py-2 bg-canvas border border-line rounded-xl text-xs font-medium w-72 outline-none"
@@ -1879,26 +1876,25 @@ export default function StudentDispatchView() {
           )}
 
           <div className="hidden sm:block overflow-x-auto border border-line rounded-xl">
-            <table className="w-full text-right text-xs">
+            <table className="w-full min-w-[1280px] text-right text-[13px] [&_th]:whitespace-nowrap">
               <thead className="bg-canvas border-b border-line text-slate-700 font-bold">
                 <tr>
                   <th className="py-2 px-2 text-center w-8">م</th>
-                  <th className="py-2 px-2">اسم الطالب</th>
-                  <th className="py-2 px-2 text-center">رقم الطالب</th>
-                  <th className="py-2 px-2 text-center">الموبايل</th>
-                  <th className="py-2 px-2">الجامعة</th>
+                  <th className="py-2 px-3 min-w-52">اسم الطالب</th>
+                  <th className="py-2 px-3 text-center w-36">الموبايل</th>
+                  <th className="py-2 px-3 w-40">الجامعة</th>
                   <th className="py-2 px-2">النوع</th>
-                  <th className="py-2 px-2">البلد</th>
+                  <th className="py-2 px-3 w-32">البلد</th>
                   <th className="py-2 px-2 text-center">السعر</th>
                   <th className="py-2 px-2 text-center">المدفوع</th>
                   <th className="py-2 px-2 text-center">الباقي</th>
-                  <th className="py-2 px-2 text-center">الحالة</th>
-                  <th className="py-2 px-2">طريقة الدفع</th>
-                  <th className="py-2 px-2">المستلم</th>
-                  <th className="py-2 px-2">المصدر</th>
+                  <th className="py-2 px-3 text-center w-28">الحالة</th>
+                  <th className="py-2 px-3 w-28">طريقة الدفع</th>
+                  <th className="py-2 px-3 w-28">المستلم</th>
+                  <th className="py-2 px-3 w-28">المصدر</th>
                   <th className="py-2 px-2 text-center">الصور</th>
                   <th className="py-2 px-2 text-center">الكارنيه</th>
-                  <th className="py-2 px-2 text-center">التاريخ</th>
+                  <th className="py-2 px-3 text-center w-28">التاريخ</th>
                   <th className="py-2 px-2 text-center w-16">تعديل</th>
                 </tr>
               </thead>
@@ -1913,9 +1909,6 @@ export default function StudentDispatchView() {
                             <StudentPhotoAvatar name={st.studentName} photoUrl={st.photoUrl} className="h-8 w-8" />
                             <span>{st.studentName}</span>
                           </span>
-                        </td>
-                        <td className="py-2 px-2 text-center font-mono text-slate-500">
-                          {st.studentNumber || '-'}
                         </td>
                         <td className="py-2 px-2 text-center font-mono text-slate-600 dir-ltr">
                           {st.phone || '-'}
@@ -2055,7 +2048,6 @@ export default function StudentDispatchView() {
                     </div>
                   </div>
                   <div className="text-slate-600 flex flex-wrap gap-x-3 gap-y-0.5">
-                    <span>رقم الطالب: <span className="font-mono">{st.studentNumber || '-'}</span></span>
                     <span>الموبايل: <span className="font-mono dir-ltr">{st.phone || '-'}</span></span>
                     <span>الدفع: {st.paymentMethod || '-'}</span>
                     <span>المستلم: {st.collectedBy || '-'}</span>
