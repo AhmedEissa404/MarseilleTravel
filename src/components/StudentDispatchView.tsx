@@ -1361,8 +1361,9 @@ export default function StudentDispatchView() {
         </div>
       )}
 
-      {/* Sub-tabs: the university work first, line division is one small part. */}
-      <div className="flex items-center justify-between border-b border-line bg-white rounded-t-xl px-2 sm:px-4 pt-1 overflow-x-auto">
+      {/* Sub-tabs: university work grouped at the start; line division sits
+          alone at the far end, set apart by a slim divider. */}
+      <div className="flex items-center border-b border-line bg-white rounded-t-xl px-2 sm:px-4 pt-1 overflow-x-auto">
         <div className="flex items-center gap-1 whitespace-nowrap">
           {([
             ['dashboard', 'لوحة التحكم'],
@@ -1370,7 +1371,6 @@ export default function StudentDispatchView() {
             ['remaining', 'البواقي'],
             ['withdrawals', 'سحب الاشتراك'],
             ['expenses', 'المصاريف'],
-            ['dispatch', 'تقسيم الخطوط'],
             ['sheet_connect', 'فورم الاشتراك'],
           ] as const).map(([id, label]) => (
             <button key={id} onClick={() => setActiveMainTab(id)}
@@ -1381,7 +1381,7 @@ export default function StudentDispatchView() {
             </button>
           ))}
         </div>
-        <div className="hidden sm:flex items-center gap-2">
+        <div className="hidden sm:flex items-center gap-2 whitespace-nowrap ps-3">
           {activeMainTab === 'all_students' && (
             <button onClick={openAddStudent}
               className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-md text-xs font-bold border border-line">
@@ -1404,6 +1404,15 @@ export default function StudentDispatchView() {
               تصفير اليوم
             </button>
           )}
+        </div>
+        <div className="ms-auto flex items-center whitespace-nowrap ps-4">
+          <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 rounded-full bg-gradient-to-b from-transparent via-slate-300 to-transparent" />
+          <button onClick={() => setActiveMainTab('dispatch')}
+            className={`py-3 px-3 sm:px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
+              activeMainTab === 'dispatch' ? 'border-brand-700 text-ink' : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}>
+            تقسيم الخطوط
+          </button>
         </div>
       </div>
 
