@@ -1360,9 +1360,18 @@ export default function StudentDispatchView() {
         </div>
       )}
 
-      {/* Sub-tabs: university work grouped at the start; line division sits
-          alone at the far end, set apart by a slim divider. */}
+      {/* Sub-tabs: line division sits alone at the far right, set apart by
+          a slim divider; university tabs follow, actions at the far left. */}
       <div className="flex items-center border-b border-line bg-white rounded-t-xl px-2 sm:px-4 pt-1 overflow-x-auto">
+        <div className="flex items-center whitespace-nowrap pe-2">
+          <button onClick={() => setActiveMainTab('dispatch')}
+            className={`py-3 px-3 sm:px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
+              activeMainTab === 'dispatch' ? 'border-brand-700 text-ink' : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}>
+            تقسيم الخطوط
+          </button>
+          <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 rounded-full bg-gradient-to-b from-transparent via-slate-300 to-transparent" />
+        </div>
         <div className="flex items-center gap-1 whitespace-nowrap">
           {([
             ['dashboard', 'لوحة التحكم'],
@@ -1380,17 +1389,13 @@ export default function StudentDispatchView() {
             </button>
           ))}
         </div>
-        <div className="hidden sm:flex items-center gap-2 whitespace-nowrap ps-3">
+        <div className="ms-auto hidden sm:flex items-center gap-2 whitespace-nowrap ps-4">
           {activeMainTab === 'all_students' && (
             <button onClick={openAddStudent}
               className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-md text-xs font-bold border border-line">
               + إضافة اشتراك
             </button>
           )}
-          <button onClick={() => void handleExportExcel().catch(() => notifyError('مش عارف أنزّل ملف الإكسل. حاول تاني.'))}
-            className="px-2.5 py-1 text-slate-600 hover:text-ink text-xs font-medium">
-            تصدير Excel
-          </button>
           {activeMainTab === 'dispatch' && (
             <button onClick={async () => {
                 if (await confirmDialog({ title: 'تصفير اليوم', message: 'هتتمسح باصات اليوم ده بس، الاشتراكات زي ما هي.', confirmText: 'تصفير' })) {
@@ -1403,14 +1408,9 @@ export default function StudentDispatchView() {
               تصفير اليوم
             </button>
           )}
-        </div>
-        <div className="ms-auto flex items-center whitespace-nowrap ps-4">
-          <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 rounded-full bg-gradient-to-b from-transparent via-slate-300 to-transparent" />
-          <button onClick={() => setActiveMainTab('dispatch')}
-            className={`py-3 px-3 sm:px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
-              activeMainTab === 'dispatch' ? 'border-brand-700 text-ink' : 'border-transparent text-slate-500 hover:text-slate-800'
-            }`}>
-            تقسيم الخطوط
+          <button onClick={() => void handleExportExcel().catch(() => notifyError('مش عارف أنزّل ملف الإكسل. حاول تاني.'))}
+            className="px-2.5 py-1 text-slate-600 hover:text-ink text-xs font-medium">
+            تصدير Excel
           </button>
         </div>
       </div>
