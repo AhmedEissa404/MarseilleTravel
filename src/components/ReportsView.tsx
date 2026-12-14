@@ -1103,13 +1103,8 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               },
             },
             {
-              label: 'الصافي',
+              label: 'صافي العربية',
               value: toArabicDigits(formatCurrency(item.finalProfit)),
-              netValueBadge: `الداخل: ${toArabicDigits(formatCurrency(item.totalNetOps))}`,
-              explanationText: `− السولار والزيت: ${toArabicDigits(formatCurrency(item.fuelOilSmokeTotal))}${item.totalMaintenance > 0 ? ` &nbsp;|&nbsp; − الصيانة: ${toArabicDigits(formatCurrency(item.totalMaintenance))}` : ''}`,
-              subValue: splitVehicleIds[item.vehicle.id]
-                ? `÷ ٢ = ${toArabicDigits(formatCurrency(item.finalProfit / 2))}`
-                : undefined,
               highlight: true,
               fullWidth: true,
             },
