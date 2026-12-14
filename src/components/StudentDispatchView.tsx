@@ -1985,7 +1985,6 @@ export default function StudentDispatchView() {
                             <span className="text-slate-300">-</span>
                           )}
                           {st.receiptUrl ? <a className="font-bold text-brand-700 px-1 text-2xs" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a> : null}
-                          {st.idPhotoUrl ? <a className="font-bold text-brand-700 px-1 text-2xs" href={st.idPhotoUrl} target="_blank" rel="noreferrer">بطاقة</a> : null}
                         </td>
                         <td className="py-2 px-2 text-center font-mono text-slate-500">
                           {st.date || '-'}
@@ -2082,7 +2081,7 @@ export default function StudentDispatchView() {
                     <span>الدفع: {st.paymentMethod || '-'}</span>
                     <span>المستلم: {st.collectedBy || '-'}</span>
                     <span>المصدر: {st.sourceChannel || '-'}</span>
-                    <span>الكارنيه: {st.idCardDelivered ? 'تم التسليم' : 'لم يُسلّم'}{st.receiptUrl ? <> · <a className="font-bold text-brand-700" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a></> : null}{st.idPhotoUrl ? <> · <a className="font-bold text-brand-700" href={st.idPhotoUrl} target="_blank" rel="noreferrer">بطاقة</a></> : null}</span>
+                    <span>الكارنيه: {st.idCardDelivered ? 'تم التسليم' : 'لم يُسلّم'}{st.receiptUrl ? <> · <a className="font-bold text-brand-700" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a></> : null}</span>
                     <span>التاريخ: <span className="font-mono">{st.date || '-'}</span></span>
                   </div>
                   <div className="flex items-center justify-end gap-3 pt-0.5">
