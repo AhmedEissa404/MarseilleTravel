@@ -1230,7 +1230,6 @@ export default function StudentDispatchView() {
       'المدفوع': amounts.paid,
       'الباقي': amounts.remaining,
       'طريقة الدفع': r.paymentMethod || '',
-      'المستلم': r.collectedBy || '',
       'المصدر': r.sourceChannel || '',
       'ID': r.idCardDelivered ? 'تم التسليم' : 'لم يُسلّم',
       };
@@ -1912,7 +1911,6 @@ export default function StudentDispatchView() {
                   <th className="py-2 px-3 text-center whitespace-nowrap">الباقي</th>
                   <th className="py-2 px-3 text-center whitespace-nowrap">الحالة</th>
                   <th className="py-2 px-3 whitespace-nowrap">طريقة الدفع</th>
-                  <th className="py-2 px-3 whitespace-nowrap">المستلم</th>
                   <th className="py-2 px-3 whitespace-nowrap">المصدر</th>
                   <th className="py-2 px-3 text-center whitespace-nowrap">ID</th>
                   <th className="py-2 px-3 text-center whitespace-nowrap">تعديل</th>
@@ -1962,7 +1960,6 @@ export default function StudentDispatchView() {
                           {SUBSCRIPTION_STATUS_LABEL[amounts.status]}
                         </td>
                         <td className="py-2 px-3 whitespace-nowrap text-slate-600">{st.paymentMethod || '-'}</td>
-                        <td className="py-2 px-3 whitespace-nowrap text-slate-600">{st.collectedBy || '-'}</td>
                         <td className="py-2 px-3 whitespace-nowrap text-slate-600">{st.sourceChannel || '-'}</td>
                         <td className="py-2 px-3 text-center whitespace-nowrap">
                           {st.idCardDelivered ? (
@@ -2061,7 +2058,6 @@ export default function StudentDispatchView() {
                   <div className="text-slate-600 flex flex-wrap gap-x-3 gap-y-0.5">
                     <span>الموبايل: <span className="font-mono dir-ltr">{st.phone || '-'}</span></span>
                     <span>الدفع: {st.paymentMethod || '-'}</span>
-                    <span>المستلم: {st.collectedBy || '-'}</span>
                     <span>المصدر: {st.sourceChannel || '-'}</span>
                     <span>ID: {st.idCardDelivered ? 'تم التسليم' : 'لم يُسلّم'}{st.receiptUrl ? <> · <a className="font-bold text-brand-700" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a></> : null}</span>
                   </div>
