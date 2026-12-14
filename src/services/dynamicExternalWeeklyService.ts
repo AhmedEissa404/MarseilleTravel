@@ -106,7 +106,7 @@ export function formatDateRangeLabel(startDate?: string, endDate?: string): stri
 export function groupSavedWeeksByRange(items: SavedWeekArchiveItem[]): SavedWeekArchiveItem[] {
   const byRange = new Map<string, SavedWeekArchiveItem>();
   for (const item of items) {
-    if (!item || !item.id || item.id === 'current') continue;
+    if (!item || !item.id || item.id === 'current' || item.id === 'current_week') continue;
     const { startDate, endDate } = getWeekDateRange(
       item.data ? { startDate: item.data.startDate || item.startDate, days: item.data.days } : { startDate: item.startDate }
     );
@@ -559,6 +559,12 @@ export async function saveDynamicExternalWeeklyDataToSupabase(
   weekId: string = 'current_week',
   options: { force?: boolean } = {}
 ): Promise<{ success: boolean; message: string; conflict?: boolean }> {
+  // A deleted week must stay deleted: a late auto-save of the copy still open
+  // on screen would otherwise upsert it straight back into the cloud.
+  // Restore passes force after removing the week from the deleted list.
+  if (!options.force && getDeletedWeekIds().has(weekId)) {
+    return { success: false, message: 'الأسبوع ده محذوف، فمش هيتحفظ تاني. رجّعه من «الأسابيع المحذوفة» لو عاوزه.' };
+  }
   const client = getSupabase();
   if (!isSupabaseConfigured() || !client) {
     return { success: false, message: 'قاعدة بيانات Supabase غير متصلة (تم الحفظ محلياً)' };
@@ -649,8 +655,10 @@ export function saveStoredDynamicExternalWeeklyData(data: DynamicExternalWeeklyD
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(STORAGE_DYNAMIC_EXTERNAL_KEY, JSON.stringify(updatedData));
 
-      // If this week is an archived week, keep its archived entry up to date too!
-      if (updatedData.id && updatedData.id !== 'current_week') {
+      // If this week is an archived week, keep its archived entry up to date
+      // too — unless it was deleted, in which case an auto-save of the copy
+      // still open on screen must not resurrect it in the archive.
+      if (updatedData.id && updatedData.id !== 'current_week' && !getDeletedWeekIds().has(updatedData.id)) {
         const existing = getSavedWeeksArchive();
         const foundIdx = existing.findIndex((w) => w.id === updatedData.id);
         const summary = calculateDynamicExternalSummary(updatedData);
@@ -695,8 +703,9 @@ export function saveStoredDynamicExternalWeeklyData(data: DynamicExternalWeeklyD
     console.warn('Error saving dynamic external weekly data:', err);
   }
 
-  // Auto-sync in background to Supabase
+  // Auto-sync in background to Supabase (never for a deleted week)
   const syncWeekId = updatedData.id && updatedData.id !== 'current_week' ? updatedData.id : 'current_week';
+  if (getDeletedWeekIds().has(syncWeekId)) return;
   saveDynamicExternalWeeklyDataToSupabase(updatedData, syncWeekId).catch((e) => {
     console.warn('[ExternalWeekly] Auto-sync notice:', e);
   });
@@ -728,7 +737,12 @@ export function getSavedWeeksArchive(): SavedWeekArchiveItem[] {
       const raw = localStorage.getItem(STORAGE_EXTERNAL_ARCHIVE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) return parsed;
+        if (Array.isArray(parsed)) {
+          // The active week is not an archived week. Older syncs merged the
+          // cloud 'current_week' row into the archive, where it showed as a
+          // saved week whose delete button could never work.
+          return parsed.filter((w: any) => w && w.id && w.id !== 'current' && w.id !== 'current_week');
+        }
       }
     }
   } catch (err) {
@@ -761,7 +775,7 @@ export async function fetchAllExternalWeeklySettlementsFromSupabase(): Promise<S
       const existingMap = new Map(existing.map((w) => [w.id, w]));
 
       remoteRows.forEach((row) => {
-        if (!row.id || !Array.isArray(row.owners)) return;
+        if (!row.id || row.id === 'current' || row.id === 'current_week' || !Array.isArray(row.owners)) return;
         const weekData: DynamicExternalWeeklyData = {
           id: row.id,
           title: row.title || 'كشف حساب سيارات الخارج الأسبوعي',
@@ -799,7 +813,12 @@ export async function fetchAllExternalWeeklySettlementsFromSupabase(): Promise<S
       });
 
       const deletedIds = getDeletedWeekIds();
-      const merged = Array.from(existingMap.values()).filter((w) => !deletedIds.has(w.id));
+      // Also block unknown cloud copies of a deleted week: same date range
+      // under an id this device never saw must not bring the chip back.
+      const deletedRanges = new Set(getDeletedWeeksArchive().map((w) => savedWeekRangeKey(w)));
+      const merged = Array.from(existingMap.values()).filter(
+        (w) => !deletedIds.has(w.id) && !deletedRanges.has(savedWeekRangeKey(w))
+      );
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem(STORAGE_EXTERNAL_ARCHIVE_KEY, JSON.stringify(merged));
         window.dispatchEvent(new CustomEvent('marsilia-external-archive-changed'));
@@ -840,6 +859,15 @@ export async function saveCurrentWeekToArchive(
       data: { ...data, id: weekId },
     };
 
+    // Explicitly saving this week again lifts any earlier delete guard for
+    // the same id/range, so the fresh save is not blocked by its own trash.
+    if (typeof localStorage !== 'undefined') {
+      const rangeKey = savedWeekRangeKey(archiveItem);
+      const trash = getDeletedWeeksArchive().filter(
+        (w) => w.id !== weekId && savedWeekRangeKey(w) !== rangeKey
+      );
+      localStorage.setItem(STORAGE_EXTERNAL_ARCHIVE_TRASH_KEY, JSON.stringify(trash));
+    }
     const existing = getSavedWeeksArchive();
     const filtered = existing.filter((w) => w.id !== weekId);
     const updated = [archiveItem, ...filtered];
@@ -894,7 +922,7 @@ export function getDeletedWeekIds(): Set<string> {
  * a cloud sync cannot bring any copy back. The active week can never be
  * deleted here. Returns the ids actually removed.
  */
-export function deleteWeeksFromArchive(weekIds: string[]): string[] {
+export function deleteWeeksFromArchive(weekIds: string[], knownItems: SavedWeekArchiveItem[] = []): string[] {
   const ids = Array.from(
     new Set(weekIds.filter((id) => id && id !== 'current' && id !== 'current_week'))
   );
@@ -903,7 +931,12 @@ export function deleteWeeksFromArchive(weekIds: string[]): string[] {
     if (typeof localStorage === 'undefined') return [];
     const existing = getSavedWeeksArchive();
     const idSet = new Set(ids);
-    const targets = existing.filter((w) => idSet.has(w.id));
+    // Copies known to the screen but missing from local storage (cloud-only)
+    // still need a trash entry, or the next sync would merge them back.
+    const knownById = new Map(knownItems.filter((w) => w && idSet.has(w.id)).map((w) => [w.id, w]));
+    const targets = ids
+      .map((id) => existing.find((w) => w.id === id) || knownById.get(id))
+      .filter(Boolean) as SavedWeekArchiveItem[];
     const remaining = existing.filter((w) => !idSet.has(w.id));
 
     if (targets.length > 0) {
@@ -977,6 +1010,18 @@ export async function deleteExternalWeeklySettlementsFromSupabase(
     const { error } = await client.from('external_weekly_settlements').delete().in('id', ids);
     if (error) {
       return { success: false, message: 'السحابة رفضت الحذف، فالحذف على الجهاز بس' };
+    }
+    // PostgREST reports no error when row-level security quietly deletes
+    // nothing, so confirm the rows are really gone before claiming success.
+    const { data: remainingRows, error: verifyError } = await client
+      .from('external_weekly_settlements')
+      .select('id')
+      .in('id', ids);
+    if (verifyError || (Array.isArray(remainingRows) && remainingRows.length > 0)) {
+      return {
+        success: false,
+        message: 'السحابة ما أكدتش حذف الأسبوع، فالحذف على الجهاز بس وهيظهر تاني على أجهزة تانية',
+      };
     }
     ids.forEach((id) => weekBaseStamp.delete(id));
     return { success: true, message: 'واتحذف من السحابة كمان' };

@@ -190,3 +190,83 @@ test('one delete removes every duplicate copy of the same week', () => {
     assert.ok(getDeletedWeekIds().has(id));
   }
 });
+
+test('the active current_week row never shows as a deletable saved week', () => {
+  storage.clear();
+  const makeItem = (id: string) =>
+    ({
+      id,
+      title: 'كشف',
+      period: 'أسبوع',
+      startDate: '2026-12-05',
+      endDate: '2026-12-10',
+      savedAt: '2026-12-12T18:00:00.000Z',
+      totalOwners: 1,
+      totalCars: 1,
+      totalDays: 2,
+      grandTotal: 1000,
+      data: { id, title: 'كشف', period: 'أسبوع', startDate: '2026-12-05', days: [], owners: [] },
+    }) as any;
+  // Older syncs merged the cloud current_week row into the archive; its chip
+  // looked like a saved week but delete silently did nothing.
+  storage.setItem(
+    STORAGE_EXTERNAL_ARCHIVE_KEY,
+    JSON.stringify([makeItem('current_week'), makeItem('week_a')])
+  );
+  assert.deepEqual(getSavedWeeksArchive().map((w) => w.id), ['week_a']);
+  assert.deepEqual(groupSavedWeeksByRange(getSavedWeeksArchive()).map((w) => w.id), ['week_a']);
+  // Deleting the chip removes the archived copy; the active week is untouched.
+  const copyIds = findSavedWeekCopyIds(getSavedWeeksArchive(), 'week_a');
+  assert.deepEqual(deleteWeeksFromArchive(copyIds, getSavedWeeksArchive()), ['week_a']);
+  assert.equal(getSavedWeeksArchive().length, 0);
+});
+
+test('auto-saving a deleted week does not resurrect it in the archive', async () => {
+  storage.clear();
+  const { saveStoredDynamicExternalWeeklyData } = await import(
+    '../src/services/dynamicExternalWeeklyService'
+  );
+  const item = {
+    id: 'week_gone',
+    title: 'كشف',
+    period: 'أسبوع',
+    startDate: '2026-12-05',
+    endDate: '2026-12-10',
+    savedAt: '2026-12-12T18:00:00.000Z',
+    totalOwners: 1,
+    totalCars: 1,
+    totalDays: 2,
+    grandTotal: 1000,
+    data: { id: 'week_gone', title: 'كشف', period: 'أسبوع', startDate: '2026-12-05', days: [], owners: [] },
+  } as any;
+  storage.setItem(STORAGE_EXTERNAL_ARCHIVE_KEY, JSON.stringify([item]));
+  assert.deepEqual(deleteWeeksFromArchive(['week_gone'], [item]), ['week_gone']);
+  // The deleted week is still open on screen; any edit auto-saves it.
+  saveStoredDynamicExternalWeeklyData(item.data);
+  assert.equal(getSavedWeeksArchive().length, 0, 'deleted week must stay deleted after auto-save');
+  assert.ok(getDeletedWeekIds().has('week_gone'));
+  // Restore still works after the guard.
+  assert.equal(restoreWeekFromArchive('week_gone'), true);
+  assert.equal(getSavedWeeksArchive().length, 1);
+});
+
+test('a cloud-only copy deleted from the screen still gets a trash guard', () => {
+  storage.clear();
+  const cloudOnly = {
+    id: 'week_cloud_only',
+    title: 'كشف',
+    period: 'أسبوع',
+    startDate: '2026-12-05',
+    endDate: '2026-12-10',
+    savedAt: '2026-12-12T18:00:00.000Z',
+    totalOwners: 1,
+    totalCars: 1,
+    totalDays: 2,
+    grandTotal: 1000,
+    data: { id: 'week_cloud_only', title: 'كشف', period: 'أسبوع', startDate: '2026-12-05', days: [], owners: [] },
+  } as any;
+  // Not in local storage at all; the screen knows it from the cloud merge.
+  assert.deepEqual(deleteWeeksFromArchive(['week_cloud_only'], [cloudOnly]), ['week_cloud_only']);
+  assert.ok(getDeletedWeekIds().has('week_cloud_only'));
+  assert.equal(getDeletedWeeksArchive().length, 1);
+});

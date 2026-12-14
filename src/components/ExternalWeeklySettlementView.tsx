@@ -848,14 +848,18 @@ export default function ExternalWeeklySettlementView() {
       // different ids). Delete every copy in this single confirmed action,
       // locally and in the cloud, instead of one copy per delete.
       const copyIds = findSavedWeekCopyIds(savedWeeks, id);
-      const removedIds = deleteWeeksFromArchive(copyIds);
+      const removedIds = deleteWeeksFromArchive(copyIds, savedWeeks);
       setSavedWeeks(getSavedWeeksArchive());
       setDeletedWeeks(getDeletedWeeksArchive());
       if (copyIds.includes(selectedWeekId)) handleSelectArchivedWeek('current');
+      if (removedIds.length === 0) {
+        notifyError('الأسبوع ده ما اتحذفش. حدّث الصفحة وحاول تاني، ولو فضل ظاهر ابعت صورة للشاشة.');
+      }
       if (removedIds.length > 0) {
         setIsDeletingTarget(true);
         const cloud = await deleteExternalWeeklySettlementsFromSupabase(removedIds);
         setIsDeletingTarget(false);
+        if (!cloud.success) notifyError(cloud.message);
         setNewWeekToast(
           `اتحذف أسبوع ${label || deleteItemTarget.title} من الأرشيف${removedIds.length > 1 ? ` بكل نسخه (${toArabicDigits(removedIds.length)})` : ''}. ${cloud.message}. تقدر ترجّعه من «الأسابيع المحذوفة».`
         );
