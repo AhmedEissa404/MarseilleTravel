@@ -982,16 +982,21 @@ export default function UniversitiesView() {
 
       {/* Main Operations Table */}
       <div className="bg-white rounded-xl border border-line overflow-hidden shadow-card">
-        <div className="p-3.5 bg-canvas border-b border-line flex flex-wrap items-center justify-between gap-3 text-xs no-print">
+        <div className="p-3.5 bg-canvas border-b border-line flex flex-col gap-2 text-xs no-print">
+          {/* Vehicle name on its own line, above the controls */}
           <div className="flex items-center gap-2">
-            {/* <span className="font-bold text-slate-700">كشف تشغيل:</span> */}
             <span className="font-bold text-ink">
               {currentVehicleObj ? currentVehicleObj.name : 'جميع السيارات'}
             </span>
             <span className="text-slate-400 font-mono text-[11px]">({filteredOperations.length} سطر)</span>
+          </div>
+
+          {/* Add-operation control and prices on one row below the name */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
             <button
               onClick={handleStartInlineAdd}
-              className="w-7 h-7 flex items-center justify-center rounded-md bg-brand-700 hover:bg-brand-800 active:bg-slate-950 text-white text-base font-bold leading-none transition cursor-pointer ml-1 shadow-card"
+              className="w-7 h-7 flex items-center justify-center rounded-md bg-brand-700 hover:bg-brand-800 active:bg-slate-950 text-white text-base font-bold leading-none transition cursor-pointer shadow-card"
               title="تسجيل تشغيلة جديدة (اختصار: Enter)"
               aria-label="إضافة تشغيلة"
             >
@@ -1089,6 +1094,7 @@ export default function UniversitiesView() {
                 إخفاء
               </button>
             </>)}
+          </div>
           </div>
         </div>
 
