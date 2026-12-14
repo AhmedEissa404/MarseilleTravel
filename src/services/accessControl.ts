@@ -76,7 +76,6 @@ export const ACCESS_SECTION_GROUPS: { title: string; sections: AccessSectionDef[
  */
 export const ADMIN_ONLY_SECTION_IDS: string[] = [
   'audit_log',
-  'sheet_reconciliation',
   // The student ledger holds the money his collectors take, and he asked for it
   // to open for the owner's email and nobody else: not offered on the
   // permissions screen, not drawn on the home page, not reachable by URL.
@@ -98,7 +97,6 @@ export function sectionLabel(id: string): string {
   }
   if (id === 'home') return 'الرئيسية';
   if (id === 'audit_log') return 'سجل التعديلات';
-  if (id === 'sheet_reconciliation') return 'مطابقة الشيت';
   if (id === 'student_dispatch') return 'اشتراكات الجامعة';
   return id;
 }

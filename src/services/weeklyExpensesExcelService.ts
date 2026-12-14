@@ -90,7 +90,7 @@ export interface ParsedWeeklyExpensesResult {
  * مصاريف | السبت وجنبه التاريخ | الأحد | ... | الخميس | الإجمالي
  */
 // Not called anywhere. No screen imports this today. It is the parser a future
-// spreadsheet reconciliation would use (sheet to app, read-only) if that work
+// spreadsheet import would use (sheet to app, read-only) if that work
 // takes the weekly expenses sheet first; until then it is kept only because
 // nothing in the repo is deleted, and reading it as live code would be a mistake.
 export async function parseWeeklyExpensesExcelFile(

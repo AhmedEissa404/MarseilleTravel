@@ -12,7 +12,6 @@ import {
   CarFront,
   Users,
   BarChart3,
-  FileSpreadsheet,
   History,
   Building2,
   Settings,
@@ -35,7 +34,6 @@ export type NavSection =
   | 'weekly_settlements'
   | 'external_weekly'
   | 'audit_log'
-  | 'sheet_reconciliation'
   | 'settings';
 
 interface SidebarProps {
@@ -96,7 +94,6 @@ export default function Sidebar({
         { id: 'drivers', label: 'السائقين والسيارات', icon: Users },
         { id: 'maintenance', label: 'الصيانة', icon: Wrench },
         { id: 'reports', label: 'التقارير', icon: BarChart3 },
-        { id: 'sheet_reconciliation', label: 'مطابقة الشيت', icon: FileSpreadsheet },
         { id: 'audit_log', label: 'سجل التعديلات', icon: History },
       ],
     },

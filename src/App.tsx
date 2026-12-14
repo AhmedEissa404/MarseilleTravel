@@ -30,7 +30,6 @@ const WeeklySettlementView = lazy(() => import('./components/WeeklySettlementVie
 const HotelsView = lazy(() => import('./components/HotelsView'));
 const ReportsView = lazy(() => import('./components/ReportsView'));
 const AuditLogView = lazy(() => import('./components/AuditLogView'));
-const SheetReconciliationView = lazy(() => import('./components/SheetReconciliationView'));
 const SettingsView = lazy(() => import('./components/SettingsView'));
 const FuelStationView = lazy(() => import('./components/FuelStationView'));
 const ExternalWeeklySettlementView = lazy(() => import('./components/ExternalWeeklySettlementView'));
@@ -254,7 +253,6 @@ function AppShell() {
     wallet: 'المحفظة',
     reports: 'التقارير',
     audit_log: 'سجل التعديلات',
-    sheet_reconciliation: 'مطابقة الشيت',
     settings: 'الإعدادات',
   };
 
@@ -407,7 +405,6 @@ function AppShell() {
 
             {activeSection === 'reports' && <ReportsView />}
 
-            {activeSection === 'sheet_reconciliation' && <SheetReconciliationView />}
             {activeSection === 'audit_log' && <AuditLogView />}
 
             {activeSection === 'settings' && <SettingsView />}
