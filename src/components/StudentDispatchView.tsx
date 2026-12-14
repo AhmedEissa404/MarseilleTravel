@@ -1215,6 +1215,7 @@ export default function StudentDispatchView() {
     // Subscription export: the financial registration only, no line or slot.
     const data = registrations.map((r, i) => ({
       'م': i + 1,
+      'التاريخ': r.date || '',
       'الاسم': r.studentName,
       'الموبايل': r.phone,
       'الجامعة': r.university,
@@ -1226,8 +1227,7 @@ export default function StudentDispatchView() {
       'طريقة الدفع': r.paymentMethod || '',
       'المستلم': r.collectedBy || '',
       'المصدر': r.sourceChannel || '',
-      'الكارنيه': r.idCardDelivered ? 'تم التسليم' : 'لم يُسلّم',
-      'التاريخ': r.date || '',
+      'ID': r.idCardDelivered ? 'تم التسليم' : 'لم يُسلّم',
     }));
     const ws = utils.json_to_sheet(sanitizeSpreadsheetRecords(data));
     const wb = utils.book_new();
@@ -1884,6 +1884,7 @@ export default function StudentDispatchView() {
             <table className="w-full table-fixed text-right text-[13px] [&_th]:whitespace-nowrap">
               <colgroup>
                 <col style={{ width: '2.5%' }} />
+                <col style={{ width: '6%' }} />
                 <col style={{ width: '15.5%' }} />
                 <col style={{ width: '9.5%' }} />
                 <col style={{ width: '9.5%' }} />
@@ -1897,12 +1898,12 @@ export default function StudentDispatchView() {
                 <col style={{ width: '5.5%' }} />
                 <col style={{ width: '5.5%' }} />
                 <col style={{ width: '6%' }} />
-                <col style={{ width: '6%' }} />
                 <col style={{ width: '4.5%' }} />
               </colgroup>
               <thead className="bg-canvas border-b border-line text-slate-700 font-bold">
                 <tr>
                   <th className="py-2.5 px-2 text-center">م</th>
+                  <th className="py-2.5 px-2 text-center">التاريخ</th>
                   <th className="py-2.5 px-3">اسم الطالب</th>
                   <th className="py-2.5 px-2 text-center">الموبايل</th>
                   <th className="py-2.5 px-2">الجامعة</th>
@@ -1915,8 +1916,7 @@ export default function StudentDispatchView() {
                   <th className="py-2.5 px-2">طريقة الدفع</th>
                   <th className="py-2.5 px-2">المستلم</th>
                   <th className="py-2.5 px-2">المصدر</th>
-                  <th className="py-2 px-2 text-center">الكارنيه</th>
-                  <th className="py-2.5 px-2 text-center">التاريخ</th>
+                  <th className="py-2 px-2 text-center">ID</th>
                   <th className="py-2.5 px-2 text-center">تعديل</th>
                 </tr>
               </thead>
@@ -1926,6 +1926,9 @@ export default function StudentDispatchView() {
                     return (
                       <tr key={st.id} className="hover:bg-canvas">
                         <td className="py-2 px-2 text-center text-slate-400 font-mono">{ledgerPager.offset + i + 1}</td>
+                        <td className="py-2 px-2 text-center font-mono text-slate-500">
+                          {st.date || '-'}
+                        </td>
                         <td className="py-2 px-2 font-bold text-ink">
                           <span className="flex items-center gap-2">
                             {subscriptionPhotoUrl(st) ? (
@@ -1986,9 +1989,6 @@ export default function StudentDispatchView() {
                           )}
                           {st.receiptUrl ? <a className="font-bold text-brand-700 px-1 text-2xs" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a> : null}
                         </td>
-                        <td className="py-2 px-2 text-center font-mono text-slate-500">
-                          {st.date || '-'}
-                        </td>
                         <td className="py-2 px-2 text-center whitespace-nowrap">
                           <button
                             onClick={() => openEditStudent(st)}
@@ -2041,6 +2041,7 @@ export default function StudentDispatchView() {
                 <div key={st.id} className="p-3 space-y-1.5 text-xs">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex items-center gap-2">
+                      <span className="font-mono text-slate-500 shrink-0">{st.date || '-'}</span>
                       {subscriptionPhotoUrl(st) ? (
                         <a href={subscriptionPhotoUrl(st)} target="_blank" rel="noreferrer" title="فتح الصورة الشخصية" className="shrink-0">
                           <StudentPhotoAvatar name={st.studentName} photoUrl={subscriptionPhotoUrl(st)} className="h-10 w-10" />
@@ -2081,8 +2082,7 @@ export default function StudentDispatchView() {
                     <span>الدفع: {st.paymentMethod || '-'}</span>
                     <span>المستلم: {st.collectedBy || '-'}</span>
                     <span>المصدر: {st.sourceChannel || '-'}</span>
-                    <span>الكارنيه: {st.idCardDelivered ? 'تم التسليم' : 'لم يُسلّم'}{st.receiptUrl ? <> · <a className="font-bold text-brand-700" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a></> : null}</span>
-                    <span>التاريخ: <span className="font-mono">{st.date || '-'}</span></span>
+                    <span>ID: {st.idCardDelivered ? 'تم التسليم' : 'لم يُسلّم'}{st.receiptUrl ? <> · <a className="font-bold text-brand-700" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a></> : null}</span>
                   </div>
                   <div className="flex items-center justify-end gap-3 pt-0.5">
                     <button onClick={() => openEditStudent(st)} className="text-slate-600 hover:text-ink font-bold px-1 cursor-pointer" title="تعديل">
