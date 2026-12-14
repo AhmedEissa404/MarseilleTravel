@@ -1162,10 +1162,10 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               title: 'جدول صيانة السيارة',
               normalBodyWeight: true,
               columns: [
-                { header: 'م', width: '25px', align: 'center' as const, render: (_: any, i: number) => toArabicDigits(i + 1) },
-                { header: 'التاريخ', align: 'center' as const, render: (m: any) => formatDateArabic(m.date, true) },
-                { header: 'الصيانة', key: 'description', align: 'right' as const },
-                { header: 'المبلغ', align: 'left' as const, render: (m: any) => toArabicDigits(formatCurrency(m.amount)) },
+                { header: 'م', width: '4%', align: 'center' as const, render: (_: any, i: number) => toArabicDigits(i + 1) },
+                { header: 'التاريخ', width: '18%', align: 'center' as const, render: (m: any) => formatDateArabic(m.date, true) },
+                { header: 'الصيانة', width: '66%', key: 'description', align: 'right' as const },
+                { header: 'المبلغ', width: '12%', align: 'left' as const, render: (m: any) => toArabicDigits(formatCurrency(m.amount)) },
               ],
               rows: item.maintenance,
               footerCells: item.maintenance.length > 0 ? [
@@ -1326,10 +1326,10 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                   title: `سجل صيانة ${item.vehicle.name} (${item.maintenance.length} عملية)`,
                   normalBodyWeight: true,
                   columns: [
-                    { header: 'م', width: '25px', align: 'center', render: (_, i) => String(i + 1) },
-                    { header: 'التاريخ', key: 'date', align: 'center' },
-                    { header: 'الصيانة والتفاصيل', align: 'right', render: (m) => m.description || m.type || '—' },
-                    { header: 'المبلغ', align: 'left', render: (m) => formatCurrency(m.amount) },
+                    { header: 'م', width: '4%', align: 'center', render: (_, i) => String(i + 1) },
+                    { header: 'التاريخ', width: '18%', key: 'date', align: 'center' },
+                    { header: 'الصيانة والتفاصيل', width: '66%', align: 'right', render: (m) => m.description || m.type || '—' },
+                    { header: 'المبلغ', width: '12%', align: 'left', render: (m) => formatCurrency(m.amount) },
                   ],
                   rows: item.maintenance,
                   footerCells: [
@@ -1348,10 +1348,10 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
             title: `سيارة: ${item.vehicle.name} ${item.vehicle.plate_number ? `(${item.vehicle.plate_number})` : ''} — (${item.maintenance.length} عملية)`,
             normalBodyWeight: true,
             columns: [
-              { header: 'م', width: '25px', align: 'center' as const, render: (_: any, i: number) => String(i + 1) },
-              { header: 'التاريخ', align: 'center' as const, render: (m: any) => formatDateArabic(m.date, true) },
-              { header: 'الصيانة والتفاصيل', align: 'right' as const, render: (m: any) => m.description || m.type || '—' },
-              { header: 'المبلغ', align: 'left' as const, render: (m: any) => formatCurrency(m.amount) },
+              { header: 'م', width: '4%', align: 'center' as const, render: (_: any, i: number) => String(i + 1) },
+              { header: 'التاريخ', width: '18%', align: 'center' as const, render: (m: any) => formatDateArabic(m.date, true) },
+              { header: 'الصيانة والتفاصيل', width: '66%', align: 'right' as const, render: (m: any) => m.description || m.type || '—' },
+              { header: 'المبلغ', width: '12%', align: 'left' as const, render: (m: any) => formatCurrency(m.amount) },
             ],
             rows: item.maintenance,
             footerCells: [
@@ -4013,9 +4013,9 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                   <table className="w-full text-right text-3xs border border-slate-300 border-collapse">
                     <thead>
                       <tr className="bg-canvas font-bold border-b border-slate-300">
-                        <th className="p-1 border-l border-slate-300">التاريخ</th>
-                        <th className="p-1 border-l border-slate-300"> الصيانة</th>
-                        <th className="p-1 font-mono">المبلغ</th>
+                        <th className="p-1 border-l border-slate-300" style={{ width: '18%' }}>التاريخ</th>
+                        <th className="p-1 border-l border-slate-300" style={{ width: '70%' }}> الصيانة</th>
+                        <th className="p-1 font-mono" style={{ width: '12%' }}>المبلغ</th>
                       </tr>
                     </thead>
                     <tbody>

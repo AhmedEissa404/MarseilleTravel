@@ -1345,7 +1345,7 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
             <th style="width: 30px; text-align: center; color: #000000; font-weight: 700;">م</th>
             <th style="text-align: center; width: 110px; color: #000000; font-weight: 700;">التاريخ</th>
             <th style="text-align: right; color: #000000; font-weight: 700;">الصيانة</th>
-            <th style="text-align: left; width: 110px; color: #000000; font-weight: 700;">المبلغ</th>
+            <th style="text-align: left; width: 85px; color: #000000; font-weight: 700;">المبلغ</th>
           </tr>
         </thead>
         <tbody>
