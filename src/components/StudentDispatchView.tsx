@@ -82,7 +82,7 @@ import { formatDateArabic, getTodayString } from '../utils/arabic';
 import { sanitizeSpreadsheetRecords } from '../utils/fileGuards';
 import { UniversityDashboardPanel, WithdrawalsPanel, ExpensesPanel, moneyText as panelMoney } from './UniversityPanels';
 import { arabicUserError } from '../services/notify';
-import { studentPhotoInitials, studentPhotoUrlCandidates } from '../utils/studentPhoto';
+import { buildFormPhotoIndex, resolveSubscriptionPhotoUrl, studentPhotoInitials, studentPhotoUrlCandidates } from '../utils/studentPhoto';
 
 /** YYYY-MM-DD -> DD/MM/YYYY for the remaining-balances table. */
 function dmy(iso: string): string {
@@ -1238,6 +1238,11 @@ export default function StudentDispatchView() {
 
   // Search looks at every subscription, then the table draws the first page of
   // what matched, so searching never hides a row that exists.
+  // Workbook subscriptions have no photo_url; borrow the personal photo from
+  // the matching فورم الاشتراك response (linked id, phone, then exact name).
+  const formPhotoIndex = useMemo(() => buildFormPhotoIndex(formRegistrations), [formRegistrations]);
+  const subscriptionPhotoUrl = (st: StudentRegistration) => resolveSubscriptionPhotoUrl(st, formPhotoIndex);
+
   const filteredLedgerRows = useMemo(() => {
     const term = searchTerm.trim();
     return registrations.filter((st) => {
@@ -1876,26 +1881,43 @@ export default function StudentDispatchView() {
           )}
 
           <div className="hidden sm:block overflow-x-auto border border-line rounded-xl">
-            <table className="w-full min-w-[1280px] text-right text-[13px] [&_th]:whitespace-nowrap">
+            <table className="w-full table-fixed text-right text-[13px] [&_th]:whitespace-nowrap">
+              <colgroup>
+                <col style={{ width: '2.5%' }} />
+                <col style={{ width: '15.5%' }} />
+                <col style={{ width: '9.5%' }} />
+                <col style={{ width: '9.5%' }} />
+                <col style={{ width: '5%' }} />
+                <col style={{ width: '7.5%' }} />
+                <col style={{ width: '5.5%' }} />
+                <col style={{ width: '5.5%' }} />
+                <col style={{ width: '5.5%' }} />
+                <col style={{ width: '6%' }} />
+                <col style={{ width: '5.5%' }} />
+                <col style={{ width: '5.5%' }} />
+                <col style={{ width: '5.5%' }} />
+                <col style={{ width: '6%' }} />
+                <col style={{ width: '6%' }} />
+                <col style={{ width: '4.5%' }} />
+              </colgroup>
               <thead className="bg-canvas border-b border-line text-slate-700 font-bold">
                 <tr>
-                  <th className="py-2 px-2 text-center w-8">م</th>
-                  <th className="py-2 px-3 min-w-52">اسم الطالب</th>
-                  <th className="py-2 px-3 text-center w-36">الموبايل</th>
-                  <th className="py-2 px-3 w-40">الجامعة</th>
+                  <th className="py-2.5 px-2 text-center">م</th>
+                  <th className="py-2.5 px-3">اسم الطالب</th>
+                  <th className="py-2.5 px-2 text-center">الموبايل</th>
+                  <th className="py-2.5 px-2">الجامعة</th>
                   <th className="py-2 px-2">النوع</th>
-                  <th className="py-2 px-3 w-32">البلد</th>
+                  <th className="py-2.5 px-2">البلد</th>
                   <th className="py-2 px-2 text-center">السعر</th>
                   <th className="py-2 px-2 text-center">المدفوع</th>
                   <th className="py-2 px-2 text-center">الباقي</th>
-                  <th className="py-2 px-3 text-center w-28">الحالة</th>
-                  <th className="py-2 px-3 w-28">طريقة الدفع</th>
-                  <th className="py-2 px-3 w-28">المستلم</th>
-                  <th className="py-2 px-3 w-28">المصدر</th>
-                  <th className="py-2 px-2 text-center">الصور</th>
+                  <th className="py-2.5 px-2 text-center">الحالة</th>
+                  <th className="py-2.5 px-2">طريقة الدفع</th>
+                  <th className="py-2.5 px-2">المستلم</th>
+                  <th className="py-2.5 px-2">المصدر</th>
                   <th className="py-2 px-2 text-center">الكارنيه</th>
-                  <th className="py-2 px-3 text-center w-28">التاريخ</th>
-                  <th className="py-2 px-2 text-center w-16">تعديل</th>
+                  <th className="py-2.5 px-2 text-center">التاريخ</th>
+                  <th className="py-2.5 px-2 text-center">تعديل</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -1906,8 +1928,14 @@ export default function StudentDispatchView() {
                         <td className="py-2 px-2 text-center text-slate-400 font-mono">{ledgerPager.offset + i + 1}</td>
                         <td className="py-2 px-2 font-bold text-ink">
                           <span className="flex items-center gap-2">
-                            <StudentPhotoAvatar name={st.studentName} photoUrl={st.photoUrl} className="h-8 w-8" />
-                            <span>{st.studentName}</span>
+                            {subscriptionPhotoUrl(st) ? (
+                              <a href={subscriptionPhotoUrl(st)} target="_blank" rel="noreferrer" title="فتح الصورة الشخصية" className="shrink-0">
+                                <StudentPhotoAvatar name={st.studentName} photoUrl={subscriptionPhotoUrl(st)} className="h-9 w-9" />
+                              </a>
+                            ) : (
+                              <StudentPhotoAvatar name={st.studentName} photoUrl={subscriptionPhotoUrl(st)} className="h-9 w-9" />
+                            )}
+                            <span className="min-w-0">{st.studentName}</span>
                           </span>
                         </td>
                         <td className="py-2 px-2 text-center font-mono text-slate-600 dir-ltr">
@@ -1951,17 +1979,13 @@ export default function StudentDispatchView() {
                         <td className="py-2 px-2 text-slate-600">{st.collectedBy || '-'}</td>
                         <td className="py-2 px-2 text-slate-600">{st.sourceChannel || '-'}</td>
                         <td className="py-2 px-2 text-center whitespace-nowrap">
-                          {st.photoUrl ? <a className="font-bold text-brand-700 px-1" href={st.photoUrl} target="_blank" rel="noreferrer">شخصية</a> : null}
-                          {st.receiptUrl ? <a className="font-bold text-brand-700 px-1" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a> : null}
-                          {st.idPhotoUrl ? <a className="font-bold text-brand-700 px-1" href={st.idPhotoUrl} target="_blank" rel="noreferrer">بطاقة</a> : null}
-                          {!st.photoUrl && !st.receiptUrl && !st.idPhotoUrl ? <span className="text-slate-300">-</span> : null}
-                        </td>
-                        <td className="py-2 px-2 text-center">
                           {st.idCardDelivered ? (
                             <span className="text-slate-600 font-bold">✓</span>
                           ) : (
                             <span className="text-slate-300">-</span>
                           )}
+                          {st.receiptUrl ? <a className="font-bold text-brand-700 px-1 text-2xs" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a> : null}
+                          {st.idPhotoUrl ? <a className="font-bold text-brand-700 px-1 text-2xs" href={st.idPhotoUrl} target="_blank" rel="noreferrer">بطاقة</a> : null}
                         </td>
                         <td className="py-2 px-2 text-center font-mono text-slate-500">
                           {st.date || '-'}
@@ -1987,14 +2011,14 @@ export default function StudentDispatchView() {
                   })}
                 {registrations.length === 0 && !isLedgerLoading && (
                   <tr>
-                    <td colSpan={19} className="py-6 text-center text-slate-400 font-bold">
+                    <td colSpan={16} className="py-6 text-center text-slate-400 font-bold">
                       مفيش اشتراكات مسجلة لسه.
                     </td>
                   </tr>
                 )}
                 {registrations.length > 0 && filteredLedgerRows.length === 0 && (
                   <tr>
-                    <td colSpan={19} className="py-6 text-center text-slate-400 font-bold">
+                    <td colSpan={16} className="py-6 text-center text-slate-400 font-bold">
                       مفيش اشتراك مطابق للبحث.
                     </td>
                   </tr>
@@ -2018,7 +2042,13 @@ export default function StudentDispatchView() {
                 <div key={st.id} className="p-3 space-y-1.5 text-xs">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex items-center gap-2">
-                      <StudentPhotoAvatar name={st.studentName} photoUrl={st.photoUrl} className="h-9 w-9" />
+                      {subscriptionPhotoUrl(st) ? (
+                        <a href={subscriptionPhotoUrl(st)} target="_blank" rel="noreferrer" title="فتح الصورة الشخصية" className="shrink-0">
+                          <StudentPhotoAvatar name={st.studentName} photoUrl={subscriptionPhotoUrl(st)} className="h-10 w-10" />
+                        </a>
+                      ) : (
+                        <StudentPhotoAvatar name={st.studentName} photoUrl={subscriptionPhotoUrl(st)} className="h-10 w-10" />
+                      )}
                       <span>
                         <span className="font-mono text-slate-400 ml-1.5">{ledgerPager.offset + i + 1}</span>
                         <span className="font-bold text-ink">{st.studentName}</span>
@@ -2052,10 +2082,7 @@ export default function StudentDispatchView() {
                     <span>الدفع: {st.paymentMethod || '-'}</span>
                     <span>المستلم: {st.collectedBy || '-'}</span>
                     <span>المصدر: {st.sourceChannel || '-'}</span>
-                    <span>الكارنيه: {st.idCardDelivered ? 'تم التسليم' : 'لم يُسلّم'}</span>
-                    {st.photoUrl ? <a className="font-bold text-brand-700" href={st.photoUrl} target="_blank" rel="noreferrer">الصورة الشخصية</a> : null}
-                    {st.receiptUrl ? <a className="font-bold text-brand-700" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال الدفع</a> : null}
-                    {st.idPhotoUrl ? <a className="font-bold text-brand-700" href={st.idPhotoUrl} target="_blank" rel="noreferrer">صورة البطاقة</a> : null}
+                    <span>الكارنيه: {st.idCardDelivered ? 'تم التسليم' : 'لم يُسلّم'}{st.receiptUrl ? <> · <a className="font-bold text-brand-700" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a></> : null}{st.idPhotoUrl ? <> · <a className="font-bold text-brand-700" href={st.idPhotoUrl} target="_blank" rel="noreferrer">بطاقة</a></> : null}</span>
                     <span>التاريخ: <span className="font-mono">{st.date || '-'}</span></span>
                   </div>
                   <div className="flex items-center justify-end gap-3 pt-0.5">

@@ -61,3 +61,66 @@ test('photo fallback initials are never an empty circle', () => {
   assert.equal(studentPhotoInitials('  '), '؟');
   assert.equal(studentPhotoInitials(null), '؟');
 });
+
+import {
+  buildFormPhotoIndex,
+  normalizePhoneForPhotoMatch,
+  resolveSubscriptionPhotoUrl,
+} from '../src/utils/studentPhoto.ts';
+
+test('phone normalization covers Arabic digits and country prefixes', () => {
+  assert.equal(normalizePhoneForPhotoMatch('01094910238'), '01094910238');
+  assert.equal(normalizePhoneForPhotoMatch('+20 109 491 0238'), '01094910238');
+  assert.equal(normalizePhoneForPhotoMatch('00201094910238'), '01094910238');
+  assert.equal(normalizePhoneForPhotoMatch('٠١٠٩٤٩١٠٢٣٨'), '01094910238');
+  assert.equal(normalizePhoneForPhotoMatch('1094910238'), '01094910238');
+  assert.equal(normalizePhoneForPhotoMatch(''), '');
+});
+
+test('subscription without photo borrows it from the matching form response', () => {
+  const index = buildFormPhotoIndex([
+    { student_name: 'أحمد محمد علي', phone: '+201094910238', photo_url: 'https://drive/photo-a' },
+    { student_name: 'سارة خالد', phone: '01112223334', photo_url: 'https://drive/photo-b' },
+    { student_name: 'منى سامي', phone: '', photo_url: 'https://drive/photo-c', matched_subscription_id: 'sub-9' },
+  ]);
+  // Workbook row: no photo, phone in local form.
+  assert.equal(
+    resolveSubscriptionPhotoUrl({ id: 'sub-1', phone: '01094910238', studentName: 'احمد محمد على', photoUrl: '' }, index),
+    'https://drive/photo-a',
+  );
+  // Exact normalized name when phone differs/missing.
+  assert.equal(
+    resolveSubscriptionPhotoUrl({ id: 'sub-2', phone: '', studentName: 'ساره خالد', photoUrl: null }, index),
+    'https://drive/photo-b',
+  );
+  // Linked form response wins.
+  assert.equal(
+    resolveSubscriptionPhotoUrl({ id: 'sub-9', phone: '01000000000', studentName: 'حد تاني', photoUrl: '' }, index),
+    'https://drive/photo-c',
+  );
+  // Own photo is never overridden.
+  assert.equal(
+    resolveSubscriptionPhotoUrl({ id: 'sub-1', phone: '01094910238', studentName: 'أحمد محمد علي', photoUrl: 'https://drive/own' }, index),
+    'https://drive/own',
+  );
+  // No match -> empty (initials fallback).
+  assert.equal(
+    resolveSubscriptionPhotoUrl({ id: 'sub-3', phone: '01555555555', studentName: 'طالب جديد', photoUrl: '' }, index),
+    '',
+  );
+});
+
+test('ambiguous name or phone never shows another student photo', () => {
+  const index = buildFormPhotoIndex([
+    { student_name: 'محمد أحمد', phone: '01011111111', photo_url: 'https://drive/one' },
+    { student_name: 'محمد احمد', phone: '01022222222', photo_url: 'https://drive/two' },
+  ]);
+  assert.equal(
+    resolveSubscriptionPhotoUrl({ phone: '', studentName: 'محمد أحمد', photoUrl: '' }, index),
+    '',
+  );
+  assert.equal(
+    resolveSubscriptionPhotoUrl({ phone: '01022222222', studentName: 'محمد أحمد', photoUrl: '' }, index),
+    'https://drive/two',
+  );
+});

@@ -79,3 +79,93 @@ export function studentPhotoInitials(name: string | null | undefined): string {
     .map((word) => Array.from(word)[0])
     .join('');
 }
+
+/**
+ * Workbook-imported subscriptions carry no photo_url: the personal photos
+ * live on the فورم الاشتراك responses (form_registrations). To show the photo
+ * beside the name in the subscriptions tab too, match a subscription to its
+ * form response by linked id first, then normalized phone, then exact
+ * normalized name. Ambiguous keys (same phone/name, different photos) are
+ * dropped so a wrong student's photo is never shown.
+ */
+export interface FormPhotoRow {
+  student_name?: string | null;
+  phone?: string | null;
+  photo_url?: string | null;
+  matched_subscription_id?: string | null;
+}
+
+export interface FormPhotoIndex {
+  bySubscriptionId: Map<string, string>;
+  byPhone: Map<string, string>;
+  byName: Map<string, string>;
+}
+
+/** ٠١٢٣ / ۰۱۲۳ digits, +20 / 0020 prefixes -> local 0xxxxxxxxxx form. */
+export function normalizePhoneForPhotoMatch(value: string | null | undefined): string {
+  const latin = String(value ?? '')
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+  let digits = latin.replace(/\D/g, '');
+  if (digits.startsWith('0020')) digits = digits.slice(4);
+  else if (digits.startsWith('20') && digits.length === 12) digits = digits.slice(2);
+  if (digits.length === 10 && digits.startsWith('1')) digits = `0${digits}`;
+  return digits;
+}
+
+export function normalizeNameForPhotoMatch(value: string | null | undefined): string {
+  return String(value ?? '')
+    .trim()
+    .replace(/[ً-ٰٟ]/g, '')
+    .replace(/ـ/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+}
+
+function addUnambiguous(map: Map<string, string>, key: string, photo: string) {
+  if (!key || !photo) return;
+  const existing = map.get(key);
+  if (existing === undefined) map.set(key, photo);
+  else if (existing !== photo) map.set(key, '');
+}
+
+export function buildFormPhotoIndex(rows: FormPhotoRow[]): FormPhotoIndex {
+  const index: FormPhotoIndex = {
+    bySubscriptionId: new Map(),
+    byPhone: new Map(),
+    byName: new Map(),
+  };
+  for (const row of rows || []) {
+    const photo = String(row.photo_url ?? '').trim();
+    if (!photo) continue;
+    if (row.matched_subscription_id) {
+      addUnambiguous(index.bySubscriptionId, String(row.matched_subscription_id), photo);
+    }
+    addUnambiguous(index.byPhone, normalizePhoneForPhotoMatch(row.phone), photo);
+    addUnambiguous(index.byName, normalizeNameForPhotoMatch(row.student_name), photo);
+  }
+  return index;
+}
+
+export function resolveSubscriptionPhotoUrl(
+  subscription: {
+    id?: string | null;
+    phone?: string | null;
+    studentName?: string | null;
+    photoUrl?: string | null;
+  },
+  index: FormPhotoIndex,
+): string {
+  const own = String(subscription.photoUrl ?? '').trim();
+  if (own) return own;
+  if (subscription.id) {
+    const linked = index.bySubscriptionId.get(String(subscription.id));
+    if (linked) return linked;
+  }
+  const byPhone = index.byPhone.get(normalizePhoneForPhotoMatch(subscription.phone));
+  if (byPhone) return byPhone;
+  return index.byName.get(normalizeNameForPhotoMatch(subscription.studentName)) || '';
+}
