@@ -1094,12 +1094,9 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               label: 'السولار والزيت',
               value: toArabicDigits(formatCurrency(item.fuelOilSmokeTotal)),
               breakdown: [
-                { label: 'السولار', value: `${toArabicDigits(formatCurrency(item.fuelCost))} (${toArabicDigits(formatNumber(item.fuelLiters))} لتر)` },
+                { label: 'السولار', value: `${toArabicDigits(formatCurrency(item.fuelAndSmokeTotal))} (${toArabicDigits(formatNumber(item.fuelLiters))} لتر)` },
                 ...(item.oilCans > 0
                   ? [{ label: 'الزيت', value: `${toArabicDigits(formatCurrency(item.oilCost))} (${toArabicDigits(item.oilCans)} چركن)` }]
-                  : []),
-                ...(item.smokeTips > 0
-                  ? [{ label: 'الدخان', value: `${toArabicDigits(formatCurrency(item.smokeTips))} (${toArabicDigits(smokePricePerLiter)} ج.م/لتر)` }]
                   : []),
               ],
             },

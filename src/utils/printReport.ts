@@ -676,23 +676,23 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
     }
 
     .summary-breakdown {
-      margin-top: 5px;
-      padding-top: 4px;
+      margin-top: 7px;
+      padding-top: 6px;
       border-top: 1px dashed #cbd5e1;
       font-size: 9.5px;
       text-align: right;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 6px;
     }
 
     .summary-breakdown-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       color: #334155;
-      line-height: 1.25;
+      line-height: 1.5;
     }
 
     .breakdown-label {
