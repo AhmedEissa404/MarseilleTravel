@@ -1889,56 +1889,33 @@ export default function StudentDispatchView() {
           )}
 
           <div className="hidden sm:block overflow-x-auto border border-line rounded-xl">
-            <table className="w-full table-fixed text-right text-[13px] [&_th]:whitespace-nowrap">
-              <colgroup>
-                <col style={{ width: '2.5%' }} />
-                <col style={{ width: '6%' }} />
-                <col style={{ width: '15.5%' }} />
-                <col style={{ width: '9.5%' }} />
-                <col style={{ width: '9.5%' }} />
-                <col style={{ width: '5%' }} />
-                <col style={{ width: '7.5%' }} />
-                <col style={{ width: '5.5%' }} />
-                <col style={{ width: '5.5%' }} />
-                <col style={{ width: '5.5%' }} />
-                <col style={{ width: '6%' }} />
-                <col style={{ width: '5.5%' }} />
-                <col style={{ width: '5.5%' }} />
-                <col style={{ width: '5.5%' }} />
-                <col style={{ width: '6%' }} />
-                <col style={{ width: '4.5%' }} />
-              </colgroup>
-              <thead className="bg-canvas border-b border-line text-slate-700 font-bold">
+            <table className="w-full text-right text-xs">
+              <thead className="bg-canvas border-b border-line text-slate-600 font-bold">
                 <tr>
-                  <th className="py-2.5 px-2 text-center">م</th>
-                  <th className="py-2.5 px-2 text-center">التاريخ</th>
-                  <th className="py-2.5 px-3">اسم الطالب</th>
-                  <th className="py-2.5 px-2 text-center">الموبايل</th>
-                  <th className="py-2.5 px-2">الجامعة</th>
-                  <th className="py-2 px-2">النوع</th>
-                  <th className="py-2.5 px-2">البلد</th>
-                  <th className="py-2 px-2 text-center">السعر</th>
-                  <th className="py-2 px-2 text-center">المدفوع</th>
-                  <th className="py-2 px-2 text-center">الباقي</th>
-                  <th className="py-2.5 px-2 text-center">الحالة</th>
-                  <th className="py-2.5 px-2">طريقة الدفع</th>
-                  <th className="py-2.5 px-2">المستلم</th>
-                  <th className="py-2.5 px-2">المصدر</th>
-                  <th className="py-2 px-2 text-center">ID</th>
-                  <th className="py-2.5 px-2 text-center">تعديل</th>
+                  <th className="py-2 px-3 whitespace-nowrap">اسم الطالب</th>
+                  <th className="py-2 px-3 text-center whitespace-nowrap">التاريخ</th>
+                  <th className="py-2 px-3 whitespace-nowrap">الموبايل</th>
+                  <th className="py-2 px-3 whitespace-nowrap">الجامعة</th>
+                  <th className="py-2 px-3 whitespace-nowrap">النوع</th>
+                  <th className="py-2 px-3 whitespace-nowrap">البلد</th>
+                  <th className="py-2 px-3 text-center whitespace-nowrap">السعر</th>
+                  <th className="py-2 px-3 text-center whitespace-nowrap">المدفوع</th>
+                  <th className="py-2 px-3 text-center whitespace-nowrap">الباقي</th>
+                  <th className="py-2 px-3 text-center whitespace-nowrap">الحالة</th>
+                  <th className="py-2 px-3 whitespace-nowrap">طريقة الدفع</th>
+                  <th className="py-2 px-3 whitespace-nowrap">المستلم</th>
+                  <th className="py-2 px-3 whitespace-nowrap">المصدر</th>
+                  <th className="py-2 px-3 text-center whitespace-nowrap">ID</th>
+                  <th className="py-2 px-3 text-center whitespace-nowrap">تعديل</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {shownLedgerRows.map((st, i) => {
+                {shownLedgerRows.map((st) => {
                     const amounts = effectiveSubscriptionAmounts(st.price, st.paid);
                     const remaining = amounts.remaining;
                     return (
                       <tr key={st.id} className="hover:bg-canvas">
-                        <td className="py-2 px-2 text-center text-slate-400 font-mono">{ledgerPager.offset + i + 1}</td>
-                        <td className="py-2 px-2 text-center font-mono text-slate-500">
-                          {st.date || '-'}
-                        </td>
-                        <td className="py-2 px-2 font-bold text-ink">
+                        <td className="py-2 px-3 font-bold text-ink whitespace-nowrap">
                           <span className="flex items-center gap-2">
                             {subscriptionPhotoUrl(st) ? (
                               <a href={subscriptionPhotoUrl(st)} target="_blank" rel="noreferrer" title="فتح الصورة الشخصية" className="shrink-0">
@@ -1950,47 +1927,35 @@ export default function StudentDispatchView() {
                             <span className="min-w-0">{st.studentName}</span>
                           </span>
                         </td>
-                        <td className="py-2 px-2 text-center font-mono text-slate-600 dir-ltr">
+                        <td className="py-2 px-3 text-center tabular-nums whitespace-nowrap">
+                          {st.date || '-'}
+                        </td>
+                        <td className="py-2 px-3 text-center tabular-nums whitespace-nowrap dir-ltr">
                           {st.phone || '-'}
                         </td>
-                        <td className="py-2 px-2 text-slate-700">{st.university}</td>
-                        <td className="py-2 px-2 text-slate-600">{st.subscriptionType || '-'}</td>
-                        <td className="py-2 px-2 text-slate-800">{st.station}</td>
-                        <td className="py-2 px-2 text-center font-mono text-slate-700">
+                        <td className="py-2 px-3 whitespace-nowrap text-slate-700">{st.university}</td>
+                        <td className="py-2 px-3 whitespace-nowrap text-slate-600">{st.subscriptionType || '-'}</td>
+                        <td className="py-2 px-3 whitespace-nowrap text-slate-800">{st.station}</td>
+                        <td className="py-2 px-3 text-center tabular-nums whitespace-nowrap">
                           {moneyText(amounts.price)}
                         </td>
-                        <td className="py-2 px-2 text-center font-mono text-slate-700">
+                        <td className="py-2 px-3 text-center tabular-nums whitespace-nowrap">
                           {moneyText(st.paid || 0)}
                         </td>
                         <td
-                          className={`py-2 px-2 text-center font-mono font-bold ${
+                          className={`py-2 px-3 text-center tabular-nums whitespace-nowrap font-bold ${
                             remaining > 0 ? 'text-ink' : 'text-slate-400'
                           }`}
                         >
                           {moneyText(remaining)}
                         </td>
-                        <td className="py-2 px-2 text-center">
-                          {(() => {
-                            const status = amounts.status;
-                            const tone =
-                              status === 'paid'
-                                ? 'bg-slate-100 text-slate-700 border-line'
-                                : status === 'over'
-                                  ? 'bg-canvas text-slate-800 border-line'
-                                  : status === 'partial'
-                                    ? 'bg-amber-50 text-amber-900 border-amber-100'
-                                    : 'bg-canvas text-slate-600 border-line';
-                            return (
-                              <span className={`inline-block px-1.5 py-0.5 rounded border text-2xs font-bold whitespace-nowrap ${tone}`}>
-                                {SUBSCRIPTION_STATUS_LABEL[status]}
-                              </span>
-                            );
-                          })()}
+                        <td className="py-2 px-3 text-center whitespace-nowrap">
+                          {SUBSCRIPTION_STATUS_LABEL[amounts.status]}
                         </td>
-                        <td className="py-2 px-2 text-slate-600">{st.paymentMethod || '-'}</td>
-                        <td className="py-2 px-2 text-slate-600">{st.collectedBy || '-'}</td>
-                        <td className="py-2 px-2 text-slate-600">{st.sourceChannel || '-'}</td>
-                        <td className="py-2 px-2 text-center whitespace-nowrap">
+                        <td className="py-2 px-3 whitespace-nowrap text-slate-600">{st.paymentMethod || '-'}</td>
+                        <td className="py-2 px-3 whitespace-nowrap text-slate-600">{st.collectedBy || '-'}</td>
+                        <td className="py-2 px-3 whitespace-nowrap text-slate-600">{st.sourceChannel || '-'}</td>
+                        <td className="py-2 px-3 text-center whitespace-nowrap">
                           {st.idCardDelivered ? (
                             <span className="text-slate-600 font-bold">✓</span>
                           ) : (
@@ -1998,7 +1963,7 @@ export default function StudentDispatchView() {
                           )}
                           {st.receiptUrl ? <a className="font-bold text-brand-700 px-1 text-2xs" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a> : null}
                         </td>
-                        <td className="py-2 px-2 text-center whitespace-nowrap">
+                        <td className="py-2 px-3 text-center whitespace-nowrap">
                           <button
                             onClick={() => openEditStudent(st)}
                             className="text-slate-500 hover:text-ink font-bold px-1"
@@ -2019,14 +1984,14 @@ export default function StudentDispatchView() {
                   })}
                 {registrations.length === 0 && !isLedgerLoading && (
                   <tr>
-                    <td colSpan={16} className="py-6 text-center text-slate-400 font-bold">
+                    <td colSpan={15} className="py-6 text-center text-slate-400 font-bold">
                       مفيش اشتراكات مسجلة لسه.
                     </td>
                   </tr>
                 )}
                 {registrations.length > 0 && filteredLedgerRows.length === 0 && (
                   <tr>
-                    <td colSpan={16} className="py-6 text-center text-slate-400 font-bold">
+                    <td colSpan={15} className="py-6 text-center text-slate-400 font-bold">
                       مفيش اشتراك مطابق للبحث.
                     </td>
                   </tr>
@@ -2043,7 +2008,7 @@ export default function StudentDispatchView() {
             {registrations.length > 0 && filteredLedgerRows.length === 0 && (
               <div className="py-6 text-center text-slate-400 font-bold text-xs">مفيش اشتراك مطابق للبحث.</div>
             )}
-            {shownLedgerRows.map((st, i) => {
+            {shownLedgerRows.map((st) => {
               const amounts = effectiveSubscriptionAmounts(st.price, st.paid);
               const remaining = amounts.remaining;
               const status = amounts.status;
@@ -2051,7 +2016,6 @@ export default function StudentDispatchView() {
                 <div key={st.id} className="p-3 space-y-1.5 text-xs">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex items-center gap-2">
-                      <span className="font-mono text-slate-500 shrink-0">{st.date || '-'}</span>
                       {subscriptionPhotoUrl(st) ? (
                         <a href={subscriptionPhotoUrl(st)} target="_blank" rel="noreferrer" title="فتح الصورة الشخصية" className="shrink-0">
                           <StudentPhotoAvatar name={st.studentName} photoUrl={subscriptionPhotoUrl(st)} className="h-10 w-10" />
@@ -2059,12 +2023,10 @@ export default function StudentDispatchView() {
                       ) : (
                         <StudentPhotoAvatar name={st.studentName} photoUrl={subscriptionPhotoUrl(st)} className="h-10 w-10" />
                       )}
-                      <span>
-                        <span className="font-mono text-slate-400 ml-1.5">{ledgerPager.offset + i + 1}</span>
-                        <span className="font-bold text-ink">{st.studentName}</span>
-                      </span>
+                      <span className="font-bold text-ink">{st.studentName}</span>
+                      <span className="tabular-nums text-slate-500 shrink-0 whitespace-nowrap">{st.date || '-'}</span>
                     </div>
-                    <span className="inline-block px-1.5 py-0.5 rounded border text-2xs font-bold whitespace-nowrap bg-canvas text-slate-700 border-line">
+                    <span className="whitespace-nowrap text-slate-700">
                       {SUBSCRIPTION_STATUS_LABEL[status]}
                     </span>
                   </div>
