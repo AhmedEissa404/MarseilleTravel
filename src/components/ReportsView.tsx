@@ -1799,57 +1799,61 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
           ) : selectedVehicleId === 'all' ? (
             <div className="space-y-5">
               {/* 1. الصناديق المالية الأساسية متناسقة ومتوازنة ومحاذاة مركزية */}
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 items-stretch">
                 {/* إجمالي التشغيل */}
-                <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-line shadow-card flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
+                <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-line shadow-card flex flex-col justify-center items-center text-center min-h-[104px] h-full gap-1">
                   <span className="text-xs font-bold text-slate-600 block whitespace-nowrap">إجمالي التشغيل</span>
-                  <div className="text-base sm:text-lg font-bold font-mono text-ink leading-tight">
+                  <div className="text-sm sm:text-base xl:text-lg font-bold font-mono text-ink leading-tight min-w-0 [overflow-wrap:anywhere]">
                     {formatCurrency(vehiclesTabTotals.totalRevenue)}
                   </div>
                 </div>
 
                 {/* قبض السائقين */}
-                <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-line shadow-card flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
+                <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-line shadow-card flex flex-col justify-center items-center text-center min-h-[104px] h-full gap-1">
                   <span className="text-xs font-bold text-slate-600 block whitespace-nowrap">قبض السائقين</span>
-                  <div className="text-base sm:text-lg font-bold font-mono text-slate-800 leading-tight">
+                  <div className="text-sm sm:text-base xl:text-lg font-bold font-mono text-slate-800 leading-tight min-w-0 [overflow-wrap:anywhere]">
                     -{formatCurrency(vehiclesTabTotals.totalDriverPay)}
                   </div>
                 </div>
 
                 {/* الكارتة */}
-                <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-line shadow-card flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
+                <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-line shadow-card flex flex-col justify-center items-center text-center min-h-[104px] h-full gap-1">
                   <span className="text-xs font-bold text-slate-600 block whitespace-nowrap">الكارتة</span>
-                  <div className="text-base sm:text-lg font-bold font-mono text-slate-800 leading-tight">
+                  <div className="text-sm sm:text-base xl:text-lg font-bold font-mono text-slate-800 leading-tight min-w-0 [overflow-wrap:anywhere]">
                     {vehiclesTabTotals.totalTolls > 0 ? `-${formatCurrency(vehiclesTabTotals.totalTolls)}` : '0 ج.م'}
                   </div>
                 </div>
 
                 {/* الصيانة */}
-                <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-line shadow-card flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
+                <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-line shadow-card flex flex-col justify-center items-center text-center min-h-[104px] h-full gap-1">
                   <span className="text-xs font-bold text-slate-600 block whitespace-nowrap">الصيانة</span>
-                  <div className="text-base sm:text-lg font-bold font-mono text-slate-800 leading-tight">
+                  <div className="text-sm sm:text-base xl:text-lg font-bold font-mono text-slate-800 leading-tight min-w-0 [overflow-wrap:anywhere]">
                     {vehiclesTabTotals.totalMaintenance > 0 ? `-${formatCurrency(vehiclesTabTotals.totalMaintenance)}` : '0 ج.م'}
                   </div>
                 </div>
 
                 {/* مربع مقسوم نصفين للسولار والزيت مع الخصم قبل الصافي */}
-                <div className="bg-white p-2.5 sm:p-3 rounded-xl border border-line shadow-card flex flex-col justify-center min-h-[82px] gap-1">
-                  <div className="grid grid-cols-2 gap-1 pt-1 border-t border-slate-100 text-center items-center">
-                    <div className="border-l border-line pl-1">
-                      <div className="text-3xs text-slate-500 font-bold">السولار ({formatNumber(vehiclesTabTotals.totalFuelLiters)} لتر)</div>
-                      <div className="text-xs font-mono font-bold text-slate-800 mt-0.5">-{formatCurrency(vehiclesTabTotals.totalFuelCost)}</div>
+                <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-line shadow-card flex flex-col min-h-[104px] h-full gap-1 text-center">
+                  <span className="text-xs font-bold text-slate-600 block">السولار والزيت</span>
+                  <div className="text-sm sm:text-base xl:text-lg font-bold font-mono text-slate-800 leading-tight min-w-0 [overflow-wrap:anywhere]">-{formatCurrency(vehiclesTabTotals.totalFuelCost + vehiclesTabTotals.totalOilCost)}</div>
+                  <div className="grid grid-cols-2 gap-1 pt-1.5 mt-auto border-t border-slate-100 text-center">
+                    <div className="border-l border-line pl-1 min-w-0">
+                      <div className="text-3xs text-slate-500 font-bold">السولار</div>
+                      <div className="text-xs font-mono font-bold text-slate-800 mt-0.5 leading-tight [overflow-wrap:anywhere]">-{formatCurrency(vehiclesTabTotals.totalFuelCost)}</div>
+                      <div className="text-3xs text-slate-400 font-medium">{formatNumber(vehiclesTabTotals.totalFuelLiters)} لتر</div>
                     </div>
-                    <div className="pr-1">
-                      <div className="text-3xs text-slate-500 font-bold">الزيت ({vehiclesTabTotals.totalOilCans} جركن)</div>
-                      <div className="text-xs font-mono font-bold text-slate-800 mt-0.5">-{formatCurrency(vehiclesTabTotals.totalOilCost)}</div>
+                    <div className="pr-1 min-w-0">
+                      <div className="text-3xs text-slate-500 font-bold">الزيت</div>
+                      <div className="text-xs font-mono font-bold text-slate-800 mt-0.5 leading-tight [overflow-wrap:anywhere]">-{formatCurrency(vehiclesTabTotals.totalOilCost)}</div>
+                      <div className="text-3xs text-slate-400 font-medium">{vehiclesTabTotals.totalOilCans} جركن</div>
                     </div>
                   </div>
                 </div>
 
                 {/* صافي التشغيل */}
-                <div className="col-span-2 md:col-span-1 bg-white text-ink p-3 sm:p-3.5 rounded-xl border-2 border-brand-700 shadow-card flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
+                <div className="col-span-2 md:col-span-1 bg-white text-ink p-3 sm:p-3.5 rounded-xl border-2 border-brand-700 shadow-card flex flex-col justify-center items-center text-center min-h-[104px] h-full gap-1">
                   <span className="text-xs font-bold text-ink block">صافي التشغيل</span>
-                  <div className="text-base sm:text-lg font-bold font-mono text-ink leading-tight">
+                  <div className="text-sm sm:text-base xl:text-lg font-bold font-mono text-ink leading-tight min-w-0 [overflow-wrap:anywhere]">
                     {formatCurrency(vehiclesTabTotals.totalNetProfit)}
                   </div>
                 </div>
@@ -2273,100 +2277,82 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                   </div>
 
                   {/* 4 Calm Operational Boxes with Math Operators: [إجمالي التشغيل] − [القبض والكارتة] − [الصيانة] − [السولار والزيت] */}
-                  <div className="flex flex-col lg:flex-row items-stretch gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-2.5">
                     {/* Box 1: إجمالي التشغيل */}
-                    <div className="bg-white p-3.5 rounded-xl border border-line flex-1 min-w-0 flex flex-col justify-between">
-                      <div>
-                        <div className="text-slate-500 text-xs font-semibold mb-1">إجمالي التشغيل</div>
-                        <div className="text-lg font-bold font-mono text-ink">
-                          {toArabicDigits(formatCurrency(item.totalRevenue))}
-                        </div>
+                    <div className="bg-white p-3.5 rounded-xl border border-line min-w-0 h-full min-h-[132px] flex flex-col">
+                      <div className="text-slate-500 text-xs font-semibold mb-1">إجمالي التشغيل</div>
+                      <div className="text-base xl:text-lg font-bold font-mono text-ink leading-tight [overflow-wrap:anywhere]">
+                        {toArabicDigits(formatCurrency(item.totalRevenue))}
                       </div>
-                      <div className="text-[11px] text-slate-400 mt-2">
-                       
+                      <div className="mt-auto pt-2 border-t border-slate-100 text-[11px] text-slate-400">
+                        {toArabicDigits(item.totalOpsCount)} عملية تشغيل
                       </div>
                     </div>
 
-                    {/* Math Operator 1: ناقص (−) */}
-                    <div className="flex items-center justify-center my-0.5 lg:my-0 lg:px-0.5">
-                      <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm border border-slate-300 shadow-card" title="يطرح منه">
-                        −
-                      </span>
+                    <div className="hidden xl:flex items-center justify-center px-0.5" aria-hidden="true">
+                      <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm border border-slate-300 shadow-card" title="يطرح منه">−</span>
                     </div>
 
-                    {/* Box 2: القبض والكارتة */}
-                    <div className="bg-white p-3.5 rounded-xl border border-line flex-1 min-w-0 flex flex-col justify-between">
-                      <div>
-                        <div className="text-slate-500 text-xs font-semibold mb-1">القبض والكارتة</div>
-                        <div className="grid grid-cols-2 gap-2 divide-x divide-x-reverse divide-line">
-                          <div>
-                            <div className="text-[11px] text-slate-400 font-medium">القبض</div>
-                            <div className="text-base font-bold font-mono text-ink">
-                              {toArabicDigits(formatCurrency(item.totalDriverPay))}
-                            </div>
+                    {/* Box 2: القبض والكارتة — الإجمالي فوق ومقسوم نصفين تحته */}
+                    <div className="bg-white p-3.5 rounded-xl border border-line min-w-0 h-full min-h-[132px] flex flex-col">
+                      <div className="text-slate-500 text-xs font-semibold mb-1">القبض والكارتة</div>
+                      <div className="text-base xl:text-lg font-bold font-mono text-ink leading-tight [overflow-wrap:anywhere]">
+                        {toArabicDigits(formatCurrency(item.totalDriverPayWithTolls))}
+                      </div>
+                      <div className="mt-auto pt-2 border-t border-slate-100 grid grid-cols-2 gap-2 divide-x divide-x-reverse divide-line">
+                        <div className="min-w-0">
+                          <div className="text-[11px] text-slate-400 font-medium">القبض</div>
+                          <div className="text-sm font-bold font-mono text-ink leading-tight [overflow-wrap:anywhere]">
+                            {toArabicDigits(formatCurrency(item.totalDriverPay))}
                           </div>
-                          <div className="pr-2">
-                            <div className="text-[11px] text-slate-400 font-medium">الكارتة</div>
-                            <div className="text-base font-bold font-mono text-ink">
-                              {toArabicDigits(formatCurrency(item.totalTolls))}
-                            </div>
+                        </div>
+                        <div className="pr-2 min-w-0">
+                          <div className="text-[11px] text-slate-400 font-medium">الكارتة</div>
+                          <div className="text-sm font-bold font-mono text-ink leading-tight [overflow-wrap:anywhere]">
+                            {toArabicDigits(formatCurrency(item.totalTolls))}
                           </div>
                         </div>
                       </div>
-                      <div className="mt-2 pt-1 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
-                        <span>الإجمالي :</span>
-                        <span className="font-mono font-bold text-slate-800">{toArabicDigits(formatCurrency(item.totalDriverPayWithTolls))}</span>
-                      </div>
                     </div>
 
-                    {/* Math Operator 2: ناقص (−) */}
-                    <div className="flex items-center justify-center my-0.5 lg:my-0 lg:px-0.5">
-                      <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm border border-slate-300 shadow-card" title="يطرح منه">
-                        −
-                      </span>
+                    <div className="hidden xl:flex items-center justify-center px-0.5" aria-hidden="true">
+                      <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm border border-slate-300 shadow-card" title="يطرح منه">−</span>
                     </div>
 
                     {/* Box 3: الصيانة */}
-                    <div className="bg-white p-3.5 rounded-xl border border-line flex-1 min-w-0 flex flex-col justify-between">
-                      <div>
-                        <div className="text-slate-500 text-xs font-semibold mb-1">الصيانة</div>
-                        <div className="text-lg font-bold font-mono text-ink">
-                          {toArabicDigits(formatCurrency(item.totalMaintenance))}
-                        </div>
+                    <div className="bg-white p-3.5 rounded-xl border border-line min-w-0 h-full min-h-[132px] flex flex-col">
+                      <div className="text-slate-500 text-xs font-semibold mb-1">الصيانة</div>
+                      <div className="text-base xl:text-lg font-bold font-mono text-ink leading-tight [overflow-wrap:anywhere]">
+                        {toArabicDigits(formatCurrency(item.totalMaintenance))}
                       </div>
-                      <div className="text-[11px] text-slate-400 mt-2">
+                      <div className="mt-auto pt-2 border-t border-slate-100 text-[11px] text-slate-400">
                         {toArabicDigits(item.maintenance.length)} عملية صيانة
                       </div>
                     </div>
 
-                    {/* Math Operator 3: ناقص (−) */}
-                    <div className="flex items-center justify-center my-0.5 lg:my-0 lg:px-0.5">
-                      <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm border border-slate-300 shadow-card" title="يطرح منه">
-                        −
-                      </span>
+                    <div className="hidden xl:flex items-center justify-center px-0.5" aria-hidden="true">
+                      <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm border border-slate-300 shadow-card" title="يطرح منه">−</span>
                     </div>
 
-                    {/* Box 4: السولار والزيت — الإجمالي فوق، ومقسوم نصفين تحته زي القبض والكارتة */}
-                    <div className="bg-white p-3.5 rounded-xl border border-line flex-1 min-w-0 flex flex-col justify-between">
-                      <div>
-                        <div className="text-slate-500 text-xs font-semibold mb-1">السولار والزيت</div>
-                        <div className="text-lg font-bold font-mono text-ink">
-                          {toArabicDigits(formatCurrency(item.fuelOilSmokeTotal))}
-                        </div>
+                    {/* Box 4: السولار والزيت — الإجمالي فوق، ومقسوم نصفين تحته، والكمية تحت المبلغ */}
+                    <div className="bg-white p-3.5 rounded-xl border border-line min-w-0 h-full min-h-[132px] flex flex-col">
+                      <div className="text-slate-500 text-xs font-semibold mb-1">السولار والزيت</div>
+                      <div className="text-base xl:text-lg font-bold font-mono text-ink leading-tight [overflow-wrap:anywhere]">
+                        {toArabicDigits(formatCurrency(item.fuelOilSmokeTotal))}
                       </div>
-                      <div className="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2 divide-x divide-x-reverse divide-line">
-                        <div>
+                      <div className="mt-auto pt-2 border-t border-slate-100 grid grid-cols-2 gap-2 divide-x divide-x-reverse divide-line">
+                        <div className="min-w-0">
                           <div className="text-[11px] text-slate-400 font-medium">السولار</div>
-                          <div className="text-base font-bold font-mono text-ink">
+                          <div className="text-sm font-bold font-mono text-ink leading-tight [overflow-wrap:anywhere]">
                             {toArabicDigits(formatCurrency(item.fuelAndSmokeTotal))}
                           </div>
                           <div className="text-[11px] text-slate-400 font-medium">
                             {toArabicDigits(formatNumber(item.fuelLiters))} لتر
                           </div>
                         </div>
-                        <div className="pr-2">
+                        <div className="pr-2 min-w-0">
                           <div className="text-[11px] text-slate-400 font-medium">الزيت</div>
-                          <div className="text-base font-bold font-mono text-ink">
+                          <div className="text-sm font-bold font-mono text-ink leading-tight [overflow-wrap:anywhere]">
                             {toArabicDigits(formatCurrency(item.oilCost))}
                           </div>
                           <div className="text-[11px] text-slate-400 font-medium">
@@ -3384,58 +3370,61 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
           </div>
 
           {/* 2. الصناديق المالية الأساسية متناسقة ومتوازنة ومحاذاة مركزية */}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 items-stretch">
             {/* إجمالي التشغيل */}
-            <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-line shadow-card flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
+            <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-line shadow-card flex flex-col justify-center items-center text-center min-h-[104px] h-full gap-1">
               <span className="text-xs font-bold text-slate-600 block whitespace-nowrap">إجمالي التشغيل</span>
-              <div className="text-base sm:text-lg font-bold font-mono text-ink leading-tight">
+              <div className="text-sm sm:text-base xl:text-lg font-bold font-mono text-ink leading-tight min-w-0 [overflow-wrap:anywhere]">
                 {formatCurrency(summaryData.totalRevenue)}
               </div>
             </div>
 
             {/* قبض السائقين */}
-            <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-line shadow-card flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
+            <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-line shadow-card flex flex-col justify-center items-center text-center min-h-[104px] h-full gap-1">
               <span className="text-xs font-bold text-slate-600 block whitespace-nowrap">قبض السائقين</span>
-              <div className="text-base sm:text-lg font-bold font-mono text-slate-800 leading-tight">
+              <div className="text-sm sm:text-base xl:text-lg font-bold font-mono text-slate-800 leading-tight min-w-0 [overflow-wrap:anywhere]">
                 -{formatCurrency(summaryData.totalDriverPay)}
               </div>
             </div>
 
             {/* الكارتة */}
-            <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-line shadow-card flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
+            <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-line shadow-card flex flex-col justify-center items-center text-center min-h-[104px] h-full gap-1">
               <span className="text-xs font-bold text-slate-600 block whitespace-nowrap">الكارتة</span>
-              <div className="text-base sm:text-lg font-bold font-mono text-slate-800 leading-tight">
+              <div className="text-sm sm:text-base xl:text-lg font-bold font-mono text-slate-800 leading-tight min-w-0 [overflow-wrap:anywhere]">
                 {summaryData.totalTolls > 0 ? `-${formatCurrency(summaryData.totalTolls)}` : '0 ج.م'}
               </div>
             </div>
 
             {/* الصيانة */}
-            <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-line shadow-card flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
+            <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-line shadow-card flex flex-col justify-center items-center text-center min-h-[104px] h-full gap-1">
               <span className="text-xs font-bold text-slate-600 block whitespace-nowrap">الصيانة</span>
-              <div className="text-base sm:text-lg font-bold font-mono text-slate-800 leading-tight">
+              <div className="text-sm sm:text-base xl:text-lg font-bold font-mono text-slate-800 leading-tight min-w-0 [overflow-wrap:anywhere]">
                 {summaryData.totalMaintenance > 0 ? `-${formatCurrency(summaryData.totalMaintenance)}` : '0 ج.م'}
               </div>
             </div>
 
             {/* مربع مقسوم نصفين للسولار والزيت مع الخصم قبل الصافي */}
-            <div className="bg-white p-2.5 sm:p-3 rounded-xl border border-line shadow-card flex flex-col justify-center min-h-[82px] gap-1">
-             
-              <div className="grid grid-cols-2 gap-1 pt-1 border-t border-slate-100 text-center items-center">
-                <div className="border-l border-line pl-1">
-                  <div className="text-3xs text-slate-500 font-bold">السولار ({formatNumber(summaryData.totalFuelLiters)} لتر)</div>
-                  <div className="text-xs font-mono font-bold text-slate-800 mt-0.5">-{formatCurrency(summaryData.totalFuelCost)}</div>
+            <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-line shadow-card flex flex-col min-h-[104px] h-full gap-1 text-center">
+              <span className="text-xs font-bold text-slate-600 block">السولار والزيت</span>
+              <div className="text-sm sm:text-base xl:text-lg font-bold font-mono text-slate-800 leading-tight min-w-0 [overflow-wrap:anywhere]">-{formatCurrency(summaryData.totalFuelCost + summaryData.totalOilCost)}</div>
+              <div className="grid grid-cols-2 gap-1 pt-1.5 mt-auto border-t border-slate-100 text-center">
+                <div className="border-l border-line pl-1 min-w-0">
+                  <div className="text-3xs text-slate-500 font-bold">السولار</div>
+                  <div className="text-xs font-mono font-bold text-slate-800 mt-0.5 leading-tight [overflow-wrap:anywhere]">-{formatCurrency(summaryData.totalFuelCost)}</div>
+                  <div className="text-3xs text-slate-400 font-medium">{formatNumber(summaryData.totalFuelLiters)} لتر</div>
                 </div>
-                <div className="pr-1">
-                  <div className="text-3xs text-slate-500 font-bold">الزيت ({summaryData.totalOilCans} جركن)</div>
-                  <div className="text-xs font-mono font-bold text-slate-800 mt-0.5">-{formatCurrency(summaryData.totalOilCost)}</div>
+                <div className="pr-1 min-w-0">
+                  <div className="text-3xs text-slate-500 font-bold">الزيت</div>
+                  <div className="text-xs font-mono font-bold text-slate-800 mt-0.5 leading-tight [overflow-wrap:anywhere]">-{formatCurrency(summaryData.totalOilCost)}</div>
+                  <div className="text-3xs text-slate-400 font-medium">{summaryData.totalOilCans} جركن</div>
                 </div>
               </div>
             </div>
 
             {/* صافي التشغيل (مربع مميز بإطار أسود عادي وبدون تعبئة داخلية وكتابة خضراء داكنة) */}
-            <div className="col-span-2 md:col-span-1 bg-white text-ink p-3 sm:p-3.5 rounded-xl border-2 border-brand-700 shadow-card flex flex-col justify-center items-center text-center min-h-[82px] gap-1">
+            <div className="col-span-2 md:col-span-1 bg-white text-ink p-3 sm:p-3.5 rounded-xl border-2 border-brand-700 shadow-card flex flex-col justify-center items-center text-center min-h-[104px] h-full gap-1">
               <span className="text-xs font-bold text-ink block">صافي التشغيل</span>
-              <div className="text-base sm:text-lg font-bold font-mono text-ink leading-tight">
+              <div className="text-sm sm:text-base xl:text-lg font-bold font-mono text-ink leading-tight min-w-0 [overflow-wrap:anywhere]">
                 {formatCurrency(summaryData.profitToSplit)}
               </div>
               {Boolean(!summaryData.isAll && summaryVehicle && splitVehicleIds[summaryVehicle.id]) && (
