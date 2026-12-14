@@ -7,6 +7,7 @@ import {
   isMaintenanceDay,
   isFuelOnlyDay,
   isActualOperation,
+  toArabicDigits,
 } from './arabic';
 import { SIGNATURE_AHMED_SVG_HTML } from '../components/icons/SignatureAhmed';
 import { escapeHtml, sanitizeHtmlFragment } from './html';
@@ -218,7 +219,7 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
         .map((c) => {
           let splitBadgeHtml = '';
           if (c.subValue) {
-            if (c.subValue.includes('÷ ٢') || c.subValue.includes('÷ 2')) {
+            if (c.subValue.includes('÷ ٢') || c.subValue.includes('÷ 2') || c.subValue.includes('÷ ٣') || c.subValue.includes('÷ 3')) {
               const splitParts = c.subValue.split('=');
               const splitLabel = splitParts[0]?.trim() || '÷ ٢';
               const splitVal = splitParts[1]?.trim() || '';
@@ -1251,8 +1252,7 @@ export interface ExactSummaryReportOptions {
   isAll: boolean;
   vehicleName?: string;
   plateNumber?: string;
-  isSplit?: boolean;
-  splitVehicleIds?: Record<string, boolean>;
+  splitDivisor?: 2 | 3;
   periodLabel: string;
   fuelPricePerLiter: number;
   oilPricePerCan: number;
@@ -1294,7 +1294,7 @@ export interface ExactSummaryReportOptions {
     fuelLiters: number;
     oilCans: number;
     netProfit: number;
-    isSplit?: boolean;
+    splitDivisor?: 2 | 3;
   }[];
 }
 
@@ -1455,9 +1455,9 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
           </div>
           <div style="text-align: left;">
             <div style="font-size: 16px; font-weight: 900; font-family: monospace; color: #0f172a;">${formatCurrency(opts.profitToSplit)}</div>
-            ${opts.isSplit ? `
+            ${opts.splitDivisor ? `
             <div style="font-size: 12px; font-weight: 700; color: #1e293b; margin-top: 2px;">
-              ÷ 2 = <span style="font-family: monospace;">${formatCurrency(opts.profitToSplit / 2)}</span>
+              ÷ ${toArabicDigits(opts.splitDivisor)} = <span style="font-family: monospace;">${formatCurrency(opts.profitToSplit / opts.splitDivisor)}</span>
             </div>
             ` : ''}
           </div>
@@ -1935,9 +1935,9 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
     <div class="kpi-card kpi-card-net">
       <div class="kpi-label">صافي التشغيل</div>
       <div class="kpi-val">${formatCurrency(opts.profitToSplit)}</div>
-      ${opts.isSplit ? `
+      ${opts.splitDivisor ? `
       <div class="kpi-split-badge">
-        ÷ 2 = <span>${formatCurrency(opts.profitToSplit / 2)}</span>
+        ÷ ${toArabicDigits(opts.splitDivisor)} = <span>${formatCurrency(opts.profitToSplit / opts.splitDivisor)}</span>
       </div>
       ` : ''}
     </div>

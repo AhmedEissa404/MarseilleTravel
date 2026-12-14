@@ -46,6 +46,7 @@ import {
 import { exportElementToPdf } from '../utils/pdfExport';
 import { printOfficialReport, printExactSummaryReport } from '../utils/printReport';
 import { getSystemPricing, saveSystemPricing } from '../services/systemPricing';
+import { canDivideByThree, nextSplitDivisor, type SplitDivisor } from '../utils/vehicleSplit';
 import MarsiliaLogo from './MarsiliaLogo';
 import PriceDraftInput from './PriceDraftInput';
 import PageErrorBoundary from './PageErrorBoundary';
@@ -121,8 +122,18 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
   // Summary Tab Specific State
   const [summaryVehicleId, setSummaryVehicleId] = useState<string>('all');
-  // Vehicles where net profit should be split by 2 (default is false / not split)
-  const [splitVehicleIds, setSplitVehicleIds] = useState<Record<string, boolean>>({});
+  // Per-vehicle net-profit split divisor: ÷2 for any vehicle, ÷3 only for
+  // الجيوشي 1 / الجيوشي 2. Absent entry = full amount. Mutually exclusive.
+  const [splitDivisors, setSplitDivisors] = useState<Record<string, SplitDivisor>>({});
+  const toggleSplitDivisor = (vehicleId: string, divisor: SplitDivisor, checked: boolean) => {
+    setSplitDivisors((prev) => {
+      const next = nextSplitDivisor(prev[vehicleId], divisor, checked);
+      const copy = { ...prev };
+      if (next === undefined) delete copy[vehicleId];
+      else copy[vehicleId] = next;
+      return copy;
+    });
+  };
   const [summaryChartMetric, setSummaryChartMetric] = useState<'net' | 'revenue'>('net');
   const [vehiclesChartMetric, setVehiclesChartMetric] = useState<'net' | 'revenue'>('net');
   const [pricing, setPricing] = useState(() => getSystemPricing());
@@ -1105,8 +1116,8 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
             {
               label: 'صافي العربية',
               value: toArabicDigits(formatCurrency(item.finalProfit)),
-              subValue: splitVehicleIds[item.vehicle.id]
-                ? `÷ ٢ = ${toArabicDigits(formatCurrency(item.finalProfit / 2))}`
+              subValue: splitDivisors[item.vehicle.id]
+                ? `÷ ${toArabicDigits(splitDivisors[item.vehicle.id])} = ${toArabicDigits(formatCurrency(item.finalProfit / splitDivisors[item.vehicle.id]))}`
                 : undefined,
               highlight: true,
               fullWidth: true,
@@ -1433,8 +1444,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
       isAll: summaryData.isAll,
       vehicleName: summaryData.vehicle?.name,
       plateNumber: summaryData.vehicle?.plate_number,
-      isSplit: summaryData.isAll ? false : Boolean(splitVehicleIds[summaryData.vehicle?.id || '']),
-      splitVehicleIds,
+      splitDivisor: summaryData.isAll ? undefined : splitDivisors[summaryData.vehicle?.id || ''],
       periodLabel,
       fuelPricePerLiter: effectiveTotalFuelPrice,
       oilPricePerCan,
@@ -2387,32 +2397,36 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       <div className="text-xl sm:text-2xl font-bold font-mono text-ink">
                         {toArabicDigits(formatCurrency(item.finalProfit))}
                       </div>
-                      {splitVehicleIds[item.vehicle.id] ? (
+                      {splitDivisors[item.vehicle.id] ? (
                         <div className="flex items-center gap-1.5 bg-canvas border border-slate-300/80 px-3 py-1.5 rounded-xl text-xs font-mono font-bold">
-                          <span className="text-slate-600 font-bold">÷ ٢ =</span>
-                          <span className="text-slate-800 font-bold text-sm sm:text-base">{toArabicDigits(formatCurrency(item.finalProfit / 2))}</span>
+                          <span className="text-slate-600 font-bold">÷ {toArabicDigits(splitDivisors[item.vehicle.id])} =</span>
+                          <span className="text-slate-800 font-bold text-sm sm:text-base">{toArabicDigits(formatCurrency(item.finalProfit / splitDivisors[item.vehicle.id]))}</span>
                         </div>
                       ) : null}
                     </div>
                   </div>
 
-                  <div className="mt-2.5 pt-2 border-t border-line/80 flex items-center justify-between flex-wrap gap-2 text-xs">
+                  <div className="mt-2.5 pt-2 border-t border-line/80 flex items-center gap-4 flex-wrap text-xs">
                     <label className="inline-flex items-center gap-2 cursor-pointer select-none font-bold text-slate-700 hover:text-ink">
                       <input
                         type="checkbox"
-                        checked={Boolean(splitVehicleIds[item.vehicle.id])}
-                        onChange={(e) => {
-                          const checked = e.target.checked;
-                          setSplitVehicleIds((prev) => ({
-                            ...prev,
-                            [item.vehicle.id]: checked,
-                          }));
-                        }}
+                        checked={splitDivisors[item.vehicle.id] === 2}
+                        onChange={(e) => toggleSplitDivisor(item.vehicle.id, 2, e.target.checked)}
                         className="w-4 h-4 rounded text-slate-700 focus:ring-slate-300 border-slate-300 cursor-pointer"
                       />
                       <span>  ÷ 2 </span>
                     </label>
-                    {splitVehicleIds[item.vehicle.id]}
+                    {canDivideByThree(item.vehicle.name) && (
+                      <label className="inline-flex items-center gap-2 cursor-pointer select-none font-bold text-slate-700 hover:text-ink">
+                        <input
+                          type="checkbox"
+                          checked={splitDivisors[item.vehicle.id] === 3}
+                          onChange={(e) => toggleSplitDivisor(item.vehicle.id, 3, e.target.checked)}
+                          className="w-4 h-4 rounded text-slate-700 focus:ring-slate-300 border-slate-300 cursor-pointer"
+                        />
+                        <span>  ÷ 3 </span>
+                      </label>
+                    )}
                   </div>
                 </div>
               </div>
@@ -3346,23 +3360,27 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
             {/* Vehicle Split Toggle (when single vehicle is selected) */}
             {!summaryData.isAll && summaryVehicle && (
-              <div className="pt-2.5 mt-2 border-t border-slate-100 flex items-center justify-between flex-wrap gap-2 text-xs">
+              <div className="pt-2.5 mt-2 border-t border-slate-100 flex items-center gap-2 flex-wrap text-xs">
                 <label className="inline-flex items-center gap-2 cursor-pointer select-none font-bold text-slate-700 hover:text-ink bg-canvas border border-line px-3 py-1.5 rounded-xl transition hover:bg-slate-100">
                   <input
                     type="checkbox"
-                    checked={Boolean(splitVehicleIds[summaryVehicle.id])}
-                    onChange={(e) => {
-                      const checked = e.target.checked;
-                      setSplitVehicleIds((prev) => ({
-                        ...prev,
-                        [summaryVehicle.id]: checked,
-                      }));
-                    }}
+                    checked={splitDivisors[summaryVehicle.id] === 2}
+                    onChange={(e) => toggleSplitDivisor(summaryVehicle.id, 2, e.target.checked)}
                     className="w-4 h-4 rounded text-slate-700 focus:ring-slate-300 border-slate-300 cursor-pointer"
                   />
                   <span>  ÷2 | {summaryVehicle.name}</span>
                 </label>
-                {splitVehicleIds[summaryVehicle.id] }
+                {canDivideByThree(summaryVehicle.name) && (
+                  <label className="inline-flex items-center gap-2 cursor-pointer select-none font-bold text-slate-700 hover:text-ink bg-canvas border border-line px-3 py-1.5 rounded-xl transition hover:bg-slate-100">
+                    <input
+                      type="checkbox"
+                      checked={splitDivisors[summaryVehicle.id] === 3}
+                      onChange={(e) => toggleSplitDivisor(summaryVehicle.id, 3, e.target.checked)}
+                      className="w-4 h-4 rounded text-slate-700 focus:ring-slate-300 border-slate-300 cursor-pointer"
+                    />
+                    <span>  ÷3</span>
+                  </label>
+                )}
               </div>
             )}
           </div>
@@ -3425,9 +3443,9 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               <div className="text-sm sm:text-base xl:text-lg font-bold font-mono text-ink leading-tight min-w-0 [overflow-wrap:anywhere]">
                 {formatCurrency(summaryData.profitToSplit)}
               </div>
-              {Boolean(!summaryData.isAll && summaryVehicle && splitVehicleIds[summaryVehicle.id]) && (
+              {Boolean(!summaryData.isAll && summaryVehicle && splitDivisors[summaryVehicle.id]) && (
                 <div className="text-2xs font-mono font-bold text-ink bg-canvas px-2 py-0.5 rounded border border-slate-300 mt-0.5">
-                  ÷ 2 = <span className="font-bold text-ink">{formatCurrency(summaryData.profitToSplit / 2)}</span>
+                  ÷ {toArabicDigits(splitDivisors[summaryVehicle!.id])} = <span className="font-bold text-ink">{formatCurrency(summaryData.profitToSplit / splitDivisors[summaryVehicle!.id])}</span>
                 </div>
               )}
             </div>
@@ -3854,8 +3872,8 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                     </div>
                     <div className="text-left font-mono">
                       <span className="font-bold text-ink text-base block">{formatCurrency(summaryData.profitToSplit)}</span>
-                      {Boolean(!summaryData.isAll && summaryVehicle && splitVehicleIds[summaryVehicle.id]) && (
-                        <span className="text-xs font-bold text-slate-800">÷ 2 = {formatCurrency(summaryData.profitToSplit / 2)}</span>
+                      {Boolean(!summaryData.isAll && summaryVehicle && splitDivisors[summaryVehicle.id]) && (
+                        <span className="text-xs font-bold text-slate-800">÷ {toArabicDigits(splitDivisors[summaryVehicle!.id])} = {formatCurrency(summaryData.profitToSplit / splitDivisors[summaryVehicle!.id])}</span>
                       )}
                     </div>
                   </div>
@@ -4109,13 +4127,13 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
                     <tr className="bg-slate-200 font-bold">
                       <td className="p-2 border-l border-slate-300 text-ink">
-                        {splitVehicleIds[item.vehicle.id] ? '6. الصافي ÷ 2' : '6. الصافي (كامل)'}
+                        {splitDivisors[item.vehicle.id] ? `6. الصافي ÷ ${toArabicDigits(splitDivisors[item.vehicle.id])}` : '6. الصافي (كامل)'}
                       </td>
                       <td className="p-2 font-mono text-sm text-ink">
                         {toArabicDigits(formatCurrency(item.finalProfit))}
-                        {splitVehicleIds[item.vehicle.id] && (
+                        {splitDivisors[item.vehicle.id] && (
                           <span className="text-xs text-slate-800 mr-2 font-bold">
-                            (÷ ٢ = {toArabicDigits(formatCurrency(item.finalProfit / 2))})
+                            (÷ {toArabicDigits(splitDivisors[item.vehicle.id])} = {toArabicDigits(formatCurrency(item.finalProfit / splitDivisors[item.vehicle.id]))})
                           </span>
                         )}
                       </td>
