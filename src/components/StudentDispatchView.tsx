@@ -1465,16 +1465,12 @@ export default function StudentDispatchView() {
           <section className="bg-white rounded-xl p-4 border border-line space-y-3">
             <div>
               <h2 className="text-sm font-bold text-ink">فورم الخطوط</h2>
-              <p className="mt-1 text-xs text-slate-500">
-                دي الفورم اللي بنعرف منها مين هيركب في كل خط وميعاده. مزامنتها بتملأ تقسيم الخطوط لليوم المختار بس،
-                ومش بتعمل أي اشتراك مالي. فورم الاشتراك (بيانات الطالب وإيصال الدفع والصورة الشخصية للكارنيه) ليها تبويبها لوحدها.
-              </p>
+              
             </div>
             <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="url"
                 aria-label="رابط Google Sheet لفورم الخطوط"
-                placeholder="رابط شيت فورم الخطوط: https://docs.google.com/spreadsheets/d/.../edit"
                 value={settings.dispatchGoogleSheetUrl}
                 onChange={(e) => {
                   const updated = { ...settings, dispatchGoogleSheetUrl: e.target.value.trim() };
@@ -1490,7 +1486,7 @@ export default function StudentDispatchView() {
               </button>
             </div>
             <p className="text-2xs text-slate-500">
-              ركاب اليوم المختار المحفوظين: {dispatchRegistrations.length} طالب. لو لسه ما زامنتش، التقسيم هيبقى فاضي لحد ما تجيب ردود فورم الخطوط.
+              ركاب اليوم : {dispatchRegistrations.length} طالب .
             </p>
           </section>
           {/* Line Selection Buttons (Two Lines) */}
@@ -1840,9 +1836,7 @@ export default function StudentDispatchView() {
             </div>
           )}
 
-          <p className="text-2xs text-slate-500">
-            الاشتراك تسجيل مالي بس: مفيش خط ولا ميعاد ركوب هنا. الخط والميعاد مكانهم فورم الخطوط في تبويب تقسيم الخطوط.
-          </p>
+
           {/* The three numbers he reads first, the same three his sheet carries. */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
             <div className="rounded-xl border border-line bg-canvas px-3 py-2">
@@ -2279,19 +2273,13 @@ export default function StudentDispatchView() {
           <section className="bg-white rounded-xl p-5 border border-line space-y-4">
             <div>
               <h2 className="text-sm font-bold text-ink">فورم الاشتراك واستيراد ملف الترم</h2>
-              <p className="mt-1 text-xs text-slate-500">
-                دي الفورم اللي الطالب بيملاها لما يشترك: بياناته وإيصال الدفع وصورته الشخصية اللي بنعمل بيها الكارنيه وصورة بطاقته.
-                ملهاش علاقة بفورم الخطوط اللي في تبويب تقسيم الخطوط، ومفيهاش خط ولا ميعاد ركوب.
-                الاستيراد بيروح ل{selectedTerm ? `${selectedTerm.name} ${selectedTerm.academic_year}` : 'الترم المختار'} بس،
-                وبيتعرض للمراجعة قبل أي حفظ، والمتكرر بيتساب.
-              </p>
+              
             </div>
             <div className="space-y-2">
               <label className="block text-xs font-bold text-slate-700" htmlFor="subscription-form-sheet-url">رابط Google Sheet لردود فورم الاشتراك:</label>
               <input
                 id="subscription-form-sheet-url"
                 type="url"
-                placeholder="https://docs.google.com/spreadsheets/d/.../edit"
                 value={settings.subscriptionFormGoogleSheetUrl}
                 onChange={(e) => {
                   const updated = { ...settings, subscriptionFormGoogleSheetUrl: e.target.value.trim() };
@@ -2399,7 +2387,7 @@ export default function StudentDispatchView() {
                           <td className="py-2 px-3 text-center whitespace-nowrap">
                             <button type="button" className="font-bold px-1 text-brand-700"
                               onClick={() => void handleCreateOrLinkFromForm(row)}>
-                              {row.matched_subscription_id ? 'مربوط باشتراك' : 'إنشاء/ربط اشتراك'}
+                              {row.matched_subscription_id ? 'مربوط باشتراك' : 'ربط اشتراك'}
                             </button>
                             <button type="button" className="font-bold px-1 text-slate-400"
                               onClick={async () => {

@@ -65,7 +65,6 @@ export function UniversityDashboardPanel({ dashboard, termLabel }: { dashboard: 
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 className="text-base font-bold text-ink">لوحة تحكم {termLabel}</h2>
-          <p className="text-xs text-slate-500">الصافي = إجمالي الاشتراكات − المصاريف − سحب الاشتراك.</p>
         </div>
         <span className="text-xs font-bold text-slate-500">{t.registrations} تسجيل · {t.formRegistrations} رد فورم</span>
       </div>
