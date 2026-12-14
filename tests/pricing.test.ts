@@ -95,6 +95,40 @@ test('an empty box never wipes a price on the way in', () => {
 
 
 import { parsePriceDraft, priceDraftCommit } from '../src/utils/priceDraft';
+import { shouldAdoptRemoteFuelSettings } from '../src/utils/fuelSettingsSync';
+
+test('after sign-out purge, cloud prices are adopted even with empty opening date', () => {
+  // Clear-data kept fuel_station_settings, sign-out purged device prices.
+  // The cloud row may have no opening-balance date; it must still win over
+  // factory defaults, or diesel/oil prices look changed after sign-in.
+  assert.equal(
+    shouldAdoptRemoteFuelSettings({
+      hasLocalSettings: false,
+      localOpeningBalanceDate: '',
+      remoteOpeningBalanceDate: '',
+    }),
+    true
+  );
+});
+
+test('a device with its own saved prices is not overwritten by the cloud row', () => {
+  assert.equal(
+    shouldAdoptRemoteFuelSettings({
+      hasLocalSettings: true,
+      localOpeningBalanceDate: '2026-12-01',
+      remoteOpeningBalanceDate: '2026-11-01',
+    }),
+    false
+  );
+  assert.equal(
+    shouldAdoptRemoteFuelSettings({
+      hasLocalSettings: true,
+      localOpeningBalanceDate: '',
+      remoteOpeningBalanceDate: '2026-11-01',
+    }),
+    true
+  );
+});
 
 test('typing a price is a draft: partial text commits nothing', () => {
   // Intermediate states while he types must never reach the save path.

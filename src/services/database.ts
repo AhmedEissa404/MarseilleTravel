@@ -49,6 +49,7 @@ import {
 } from '../types';
 import { arabicUserError, logUserError } from './notify';
 import { MAX_BACKUP_JSON_BYTES } from '../utils/fileGuards';
+import { shouldAdoptRemoteFuelSettings } from '../utils/fuelSettingsSync';
 
 /* =========================================================================
    WRITE OUTCOME
@@ -5339,10 +5340,12 @@ export async function getFuelStationSettings(): Promise<FuelStationSettings> {
   // write can be refused, and then the old number would come back on the next read.
   let fuelPriceSetHere = false;
   let smokePriceSetHere = false;
+  let hasLocalSettings = false;
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       const saved = localStorage.getItem(STORAGE_KEYS.FUEL_STATION_SETTINGS);
       if (saved) {
+        hasLocalSettings = true;
         const parsed = JSON.parse(saved);
         localResult = {
           ...DEFAULT_FUEL_STATION_SETTINGS,
@@ -5354,21 +5357,25 @@ export async function getFuelStationSettings(): Promise<FuelStationSettings> {
       if (unifiedFuel && !isNaN(Number(unifiedFuel))) {
         localResult.fuel_price_per_liter = Number(unifiedFuel);
         fuelPriceSetHere = true;
+        hasLocalSettings = true;
       }
       const unifiedSmoke = localStorage.getItem('marsilia_smoke_per_liter');
       if (unifiedSmoke && !isNaN(Number(unifiedSmoke))) {
         localResult.smoke_price_per_liter = Number(unifiedSmoke);
         smokePriceSetHere = true;
+        hasLocalSettings = true;
       }
       const unifiedOil = localStorage.getItem('marsilia_oil_can_price');
       if (unifiedOil && !isNaN(Number(unifiedOil))) {
         localResult.oil_price_per_jerrican = Number(unifiedOil);
+        hasLocalSettings = true;
       }
       const unifiedSmallOil =
         localStorage.getItem('marsilia_oil_small_can_price') ||
         localStorage.getItem('marsilia_oil_small_price');
       if (unifiedSmallOil && !isNaN(Number(unifiedSmallOil))) {
         localResult.oil_price_small_jerrican = Number(unifiedSmallOil);
+        hasLocalSettings = true;
       }
     }
   } catch (err) {
@@ -5400,8 +5407,14 @@ export async function getFuelStationSettings(): Promise<FuelStationSettings> {
           oil_price_per_jerrican: localResult.oil_price_per_jerrican || Number(data.oil_price_per_jerrican) || 0,
           oil_price_small_jerrican: localResult.oil_price_small_jerrican || Number(data.oil_price_small_jerrican) || 0,
         };
-        // If local has never been saved (empty date), adoption of remote is safe
-        if (!localResult.opening_balance_date && remoteSettings.opening_balance_date) {
+        // A device with nothing saved (prices purged on sign-out) adopts the
+        // cloud row, prices included, even when its opening-balance date is
+        // empty; otherwise factory defaults masquerade as changed prices.
+        if (shouldAdoptRemoteFuelSettings({
+          hasLocalSettings,
+          localOpeningBalanceDate: localResult.opening_balance_date,
+          remoteOpeningBalanceDate: remoteSettings.opening_balance_date,
+        })) {
           try {
             localStorage.setItem(STORAGE_KEYS.FUEL_STATION_SETTINGS, JSON.stringify(remoteSettings));
           } catch {}
