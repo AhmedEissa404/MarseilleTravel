@@ -92,3 +92,25 @@ test('an empty box never wipes a price on the way in', () => {
   assert.equal(saved.oilPriceLargeCan, 1800);
   assert.equal(mergePricing(saved, { oilPriceLargeCan: Number('') }).oilPriceLargeCan, 1800);
 });
+
+
+import { parsePriceDraft, priceDraftCommit } from '../src/utils/priceDraft';
+
+test('typing a price is a draft: partial text commits nothing', () => {
+  // Intermediate states while he types must never reach the save path.
+  assert.equal(parsePriceDraft(''), null);
+  assert.equal(parsePriceDraft('   '), null);
+  assert.equal(parsePriceDraft('0'), null);
+  assert.equal(parsePriceDraft('abc'), null);
+  assert.equal(priceDraftCommit('', 1500), null);
+  assert.equal(priceDraftCommit('1500', 1500), null, 'unchanged price is not re-saved');
+});
+
+test('a finished price draft commits exactly once with the typed value', () => {
+  assert.equal(priceDraftCommit('1800', 1500), 1800);
+  assert.equal(priceDraftCommit('18.', 1500), 18);
+  assert.equal(priceDraftCommit('23.75', 20.5), 23.75);
+  assert.equal(priceDraftCommit('٢٣٫٧٥', 20.5), 23.75, 'Arabic digits and decimal mark');
+  assert.equal(priceDraftCommit('1,200', 1000), 1200);
+  assert.equal(priceDraftCommit('23,75', 20.5), 23.75);
+});

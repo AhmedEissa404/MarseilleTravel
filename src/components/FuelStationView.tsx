@@ -39,6 +39,7 @@ import {
 } from '../utils/arabic';
 import { printOfficialReport } from '../utils/printReport';
 import ConfirmModal from './ConfirmModal';
+import PriceDraftInput from './PriceDraftInput';
 import { Printer, Settings, X } from 'lucide-react';
 
 export default function FuelStationView() {
@@ -1983,12 +1984,10 @@ export default function FuelStationView() {
                   <label className="block text-slate-600 font-semibold mb-1">
                     سعر لتر السولار
                   </label>
-                  <input
-                    type="number" min="0"
-                    step="0.05"
-                    required
-                    value={editFuelPrice}
-                    onChange={(e) => setEditFuelPrice(e.target.value === '' ? '' : Number(e.target.value))}
+                  <PriceDraftInput
+                    value={Number(editFuelPrice) || 0}
+                    onCommit={setEditFuelPrice}
+                    wrapperClassName="w-full"
                     className="w-full px-2.5 py-1.5 border border-line rounded-md bg-canvas font-mono font-bold text-ink outline-none focus:border-slate-300 focus:bg-white text-xs"
                   />
                 </div>
@@ -1996,11 +1995,10 @@ export default function FuelStationView() {
                   <label className="block text-slate-600 font-semibold mb-1">
                     دخان لكل لتر
                   </label>
-                  <input
-                    type="number" min="0"
-                    step="0.05"
-                    value={editSmokePrice}
-                    onChange={(e) => setEditSmokePrice(e.target.value === '' ? '' : Number(e.target.value))}
+                  <PriceDraftInput
+                    value={Number(editSmokePrice) || 0}
+                    onCommit={setEditSmokePrice}
+                    wrapperClassName="w-full"
                     className="w-full px-2.5 py-1.5 border border-line rounded-md bg-canvas font-mono font-bold text-ink outline-none focus:border-slate-300 focus:bg-white text-xs"
                   />
                 </div>
@@ -2011,12 +2009,10 @@ export default function FuelStationView() {
                   <label className="block text-slate-700 font-semibold mb-1">
                     سعر جركن الزيت (كبير)
                   </label>
-                  <input
-                    type="number" min="0"
-                    step="any"
-                    placeholder="0"
-                    value={editOilPrice}
-                    onChange={(e) => setEditOilPrice(e.target.value === '' ? '' : Number(e.target.value))}
+                  <PriceDraftInput
+                    value={Number(editOilPrice) || 0}
+                    onCommit={setEditOilPrice}
+                    wrapperClassName="w-full"
                     className="w-full px-2.5 py-1.5 border border-line rounded-md bg-canvas font-mono text-ink outline-none focus:border-slate-800 focus:bg-white text-xs"
                   />
                 </div>
@@ -2024,12 +2020,10 @@ export default function FuelStationView() {
                   <label className="block text-slate-700 font-semibold mb-1">
                     سعر جركن الزيت (صغير)
                   </label>
-                  <input
-                    type="number" min="0"
-                    step="any"
-                    placeholder="0"
-                    value={editSmallOilPrice}
-                    onChange={(e) => setEditSmallOilPrice(e.target.value === '' ? '' : Number(e.target.value))}
+                  <PriceDraftInput
+                    value={Number(editSmallOilPrice) || 0}
+                    onCommit={setEditSmallOilPrice}
+                    wrapperClassName="w-full"
                     className="w-full px-2.5 py-1.5 border border-line rounded-md bg-canvas font-mono text-ink outline-none focus:border-slate-800 focus:bg-white text-xs"
                   />
                 </div>

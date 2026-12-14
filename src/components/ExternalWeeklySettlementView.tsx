@@ -55,10 +55,11 @@ import {
   saveCurrentWeekToArchive,
   groupSavedWeeksByRange,
   formatDateRangeLabel,
-  deleteWeekFromArchive,
+  deleteWeeksFromArchive,
+  findSavedWeekCopyIds,
   getDeletedWeeksArchive,
-  restoreWeekFromArchive,
-  deleteExternalWeeklySettlementFromSupabase,
+  restoreWeeksFromArchive,
+  deleteExternalWeeklySettlementsFromSupabase,
   DeletedWeekArchiveItem,
   createNewEmptyWeek,
   getMarsiliaCarsFromData,
@@ -843,16 +844,20 @@ export default function ExternalWeeklySettlementView() {
         savedWeeks.find((w) => w.id === id)?.startDate,
         savedWeeks.find((w) => w.id === id)?.endDate
       );
-      const removed = deleteWeekFromArchive(id);
+      // One chip can hide several saved copies of the same week (same dates,
+      // different ids). Delete every copy in this single confirmed action,
+      // locally and in the cloud, instead of one copy per delete.
+      const copyIds = findSavedWeekCopyIds(savedWeeks, id);
+      const removedIds = deleteWeeksFromArchive(copyIds);
       setSavedWeeks(getSavedWeeksArchive());
       setDeletedWeeks(getDeletedWeeksArchive());
-      if (selectedWeekId === id) handleSelectArchivedWeek('current');
-      if (removed) {
+      if (copyIds.includes(selectedWeekId)) handleSelectArchivedWeek('current');
+      if (removedIds.length > 0) {
         setIsDeletingTarget(true);
-        const cloud = await deleteExternalWeeklySettlementFromSupabase(id);
+        const cloud = await deleteExternalWeeklySettlementsFromSupabase(removedIds);
         setIsDeletingTarget(false);
         setNewWeekToast(
-          `اتحذف أسبوع ${label || deleteItemTarget.title} من الأرشيف. ${cloud.message}. تقدر ترجّعه من «الأسابيع المحذوفة».`
+          `اتحذف أسبوع ${label || deleteItemTarget.title} من الأرشيف${removedIds.length > 1 ? ` بكل نسخه (${toArabicDigits(removedIds.length)})` : ''}. ${cloud.message}. تقدر ترجّعه من «الأسابيع المحذوفة».`
         );
         setTimeout(() => setNewWeekToast(null), 6000);
       }
@@ -862,13 +867,17 @@ export default function ExternalWeeklySettlementView() {
   };
 
   const handleRestoreWeek = (weekId: string) => {
-    const target = deletedWeeks.find((w) => w.id === weekId);
-    if (!restoreWeekFromArchive(weekId)) return;
+    // Restore every copy of the week together, matching the batch delete.
+    const copyIds = findSavedWeekCopyIds(deletedWeeks, weekId);
+    const targets = deletedWeeks.filter((w) => copyIds.includes(w.id));
+    if (restoreWeeksFromArchive(copyIds).length === 0) return;
     setSavedWeeks(getSavedWeeksArchive());
     setDeletedWeeks(getDeletedWeeksArchive());
-    if (target?.data) {
-      saveDynamicExternalWeeklyDataToSupabase(target.data, weekId, { force: true }).catch(() => {});
-    }
+    targets.forEach((target) => {
+      if (target.data) {
+        saveDynamicExternalWeeklyDataToSupabase(target.data, target.id, { force: true }).catch(() => {});
+      }
+    });
     setNewWeekToast('الأسبوع رجع للأرشيف.');
     setTimeout(() => setNewWeekToast(null), 4000);
   };
@@ -1070,11 +1079,11 @@ export default function ExternalWeeklySettlementView() {
                   onClick={() => setShowDeletedWeeks((v) => !v)}
                   className="text-[11px] font-bold text-slate-600 hover:text-ink cursor-pointer"
                 >
-                  الأسابيع المحذوفة ({toArabicDigits(deletedWeeks.length)})
+                  الأسابيع المحذوفة ({toArabicDigits(groupSavedWeeksByRange(deletedWeeks).length)})
                 </button>
                 {showDeletedWeeks && (
                   <div className="flex flex-wrap gap-1.5">
-                    {deletedWeeks.map((w) => (
+                    {groupSavedWeeksByRange(deletedWeeks).map((w) => (
                       <button
                         key={w.id}
                         type="button"

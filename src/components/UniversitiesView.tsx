@@ -39,6 +39,7 @@ import { printOfficialReport } from '../utils/printReport';
 import { notifyError, notifyInfo, notifyUndo, arabicSaveError, arabicUserError } from '../services/notify';
 import { getSystemPricing, saveSystemPricing, SystemPricing } from '../services/systemPricing';
 import ConfirmModal from './ConfirmModal';
+import PriceDraftInput from './PriceDraftInput';
 import MarsiliaLogo from './MarsiliaLogo';
 import { X, Printer, Check } from 'lucide-react';
 
@@ -71,6 +72,13 @@ export default function UniversitiesView() {
   const oilPriceSmallCan = pricing.oilPriceSmallCan;
 
   const effectiveFuelPriceWithSmoke = fuelPricePerLiter + smokePricePerLiter;
+
+  // Price boxes hold a local draft while typing (PriceDraftInput); this runs
+  // once when the edit is finished, never per keystroke.
+  const commitPricing = (updates: Partial<SystemPricing>) => {
+    setPricing((prev) => ({ ...prev, ...updates }));
+    void saveSystemPricing(updates);
+  };
 
   // Notice Toast
   const [tableNotice, setTableNotice] = useState<string>('');
@@ -1014,14 +1022,10 @@ export default function UniversitiesView() {
             <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-md border border-line text-xs shadow-card">
               <span className="font-semibold text-slate-600">لتر السولار:</span>
               <div className="flex items-center gap-1">
-                <input
-                  type="number" min="0"
+                <PriceDraftInput
+                  value={fuelPricePerLiter}
                   step="0.05"
-                  value={fuelPricePerLiter || ''}
-                  onChange={(e) => {
-                    const val = Number(e.target.value) || 0;
-                    saveSystemPricing({ fuelPricePerLiter: val });
-                  }}
+                  onCommit={(val) => commitPricing({ fuelPricePerLiter: val })}
                   className="w-16 px-1.5 py-0.5 bg-canvas border border-slate-300 rounded text-center font-mono font-bold text-ink outline-none focus:border-slate-300 focus:bg-white text-xs"
                 />
                 <span className="text-slate-500 text-[11px] font-bold">ج.م</span>
@@ -1032,14 +1036,10 @@ export default function UniversitiesView() {
             <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-md border border-line text-xs shadow-card">
               <span className="font-semibold text-slate-600">دخان:</span>
               <div className="flex items-center gap-1">
-                <input
-                  type="number" min="0"
+                <PriceDraftInput
+                  value={smokePricePerLiter}
                   step="0.05"
-                  value={smokePricePerLiter || ''}
-                  onChange={(e) => {
-                    const val = Number(e.target.value) || 0;
-                    saveSystemPricing({ smokePricePerLiter: val });
-                  }}
+                  onCommit={(val) => commitPricing({ smokePricePerLiter: val })}
                   className="w-14 px-1.5 py-0.5 bg-canvas border border-slate-300 rounded text-center font-mono font-bold text-ink outline-none focus:border-slate-300 focus:bg-white text-xs"
                 />
                 <span className="text-slate-500 text-[11px] font-bold">ج.م/ل</span>
@@ -1058,14 +1058,10 @@ export default function UniversitiesView() {
             <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-md border border-line text-xs shadow-card">
               <span className="font-semibold text-slate-600">جركن كبير:</span>
               <div className="flex items-center gap-1">
-                <input
-                  type="number" min="0"
+                <PriceDraftInput
+                  value={oilPriceLargeCan}
                   step="50"
-                  value={oilPriceLargeCan || ''}
-                  onChange={(e) => {
-                    const val = Number(e.target.value) || 0;
-                    saveSystemPricing({ oilPriceLargeCan: val });
-                  }}
+                  onCommit={(val) => commitPricing({ oilPriceLargeCan: val })}
                   className="w-16 px-1.5 py-0.5 bg-canvas border border-slate-300 rounded text-center font-mono font-bold text-ink outline-none focus:border-slate-300 focus:bg-white text-xs"
                 />
                 <span className="text-slate-500 text-[11px] font-bold">ج.م</span>
@@ -1076,14 +1072,10 @@ export default function UniversitiesView() {
             <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-md border border-line text-xs shadow-card">
               <span className="font-semibold text-slate-600">جركن صغير:</span>
               <div className="flex items-center gap-1">
-                <input
-                  type="number" min="0"
+                <PriceDraftInput
+                  value={oilPriceSmallCan}
                   step="50"
-                  value={oilPriceSmallCan || ''}
-                  onChange={(e) => {
-                    const val = Number(e.target.value) || 0;
-                    saveSystemPricing({ oilPriceSmallCan: val });
-                  }}
+                  onCommit={(val) => commitPricing({ oilPriceSmallCan: val })}
                   className="w-16 px-1.5 py-0.5 bg-canvas border border-slate-300 rounded text-center font-mono font-bold text-ink outline-none focus:border-slate-300 focus:bg-white text-xs"
                 />
                 <span className="text-slate-500 text-[11px] font-bold">ج.م</span>

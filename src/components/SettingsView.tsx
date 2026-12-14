@@ -15,6 +15,7 @@ import {
   SYSTEM_SECTIONS,
 } from '../services/database';
 import AutoBackupCard from './AutoBackupCard';
+import PriceDraftInput from './PriceDraftInput';
 import { getSystemPricing, saveSystemPricing } from '../services/systemPricing';
 import {
   isSupabaseConfigured,
@@ -668,13 +669,10 @@ export default function SettingsView() {
     }
   };
 
-  const handleSaveFuelPrice = (val: string) => {
-    setFuelPrice(val);
-    const numeric = Number(val);
-    // A blank field is not a price: keep the saved one instead of writing zero.
-    if (val.trim() !== '' && Number.isFinite(numeric)) {
-      void saveSystemPricing({ fuelPricePerLiter: numeric });
-    }
+  // Runs once when the price edit is finished (blur/Enter), not per keystroke.
+  const handleSaveFuelPrice = (numeric: number) => {
+    setFuelPrice(String(numeric));
+    void saveSystemPricing({ fuelPricePerLiter: numeric });
     setFuelSavedFeedback(true);
     setTimeout(() => setFuelSavedFeedback(false), 2000);
   };
@@ -2084,12 +2082,11 @@ export default function SettingsView() {
               <span>سعر لتر السولار الافتراضي (جنيه)</span>
             </label>
                         <div className="flex items-center gap-2 max-w-xs">
-              <input
-                type="number"
+              <PriceDraftInput
+                value={Number(fuelPrice) || 0}
                 step="0.5"
-                min="0"
-                value={fuelPrice}
-                onChange={(e) => handleSaveFuelPrice(e.target.value)}
+                onCommit={handleSaveFuelPrice}
+                wrapperClassName="flex-1"
                 className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:border-slate-300/30 focus:border-slate-300 outline-hidden font-bold"
               />
               <span className="text-xs font-bold text-slate-600 shrink-0">ج.م / لتر</span>

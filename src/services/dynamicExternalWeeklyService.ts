@@ -121,6 +121,29 @@ export function groupSavedWeeksByRange(items: SavedWeekArchiveItem[]): SavedWeek
   );
 }
 
+/** Identity of a saved week for duplicate purposes: its exact date range. */
+export function savedWeekRangeKey(item: SavedWeekArchiveItem): string {
+  const { startDate, endDate } = getWeekDateRange(
+    item.data ? { startDate: item.data.startDate || item.startDate, days: item.data.days } : { startDate: item.startDate }
+  );
+  return startDate || endDate ? `${startDate}|${endDate}` : `id:${item.id}`;
+}
+
+/**
+ * Every archive copy of the week the given id belongs to. The same week was
+ * saved repeatedly under different ids, and the list collapses those copies
+ * into one chip — so deleting only the shown id made the next copy appear and
+ * he had to delete the "same" week again and again. A delete must take all
+ * copies of the range in one action.
+ */
+export function findSavedWeekCopyIds(items: SavedWeekArchiveItem[], weekId: string): string[] {
+  const target = items.find((w) => w.id === weekId);
+  if (!target) return weekId ? [weekId] : [];
+  const key = savedWeekRangeKey(target);
+  const ids = items.filter((w) => savedWeekRangeKey(w) === key).map((w) => w.id);
+  return Array.from(new Set(ids));
+}
+
 /**
  * Builds standard 6-day work week (Saturday to Thursday) with explicit dates
  * calculated automatically from a given starting date (or current Saturday).
@@ -864,78 +887,108 @@ export function getDeletedWeekIds(): Set<string> {
 }
 
 /**
- * Deletes a saved week from the archive. The week is moved to the deleted list
- * first, so it can be restored, and the active week can never be deleted here.
+ * Deletes saved weeks from the archive in one batch. Every copy of the week
+ * (same date range, different ids) goes together, so one confirmed delete
+ * removes the week instead of peeling off one duplicate at a time. Deleted
+ * weeks are moved to the deleted list first, so the delete can be undone and
+ * a cloud sync cannot bring any copy back. The active week can never be
+ * deleted here. Returns the ids actually removed.
  */
-export function deleteWeekFromArchive(weekId: string): boolean {
-  if (!weekId || weekId === 'current' || weekId === 'current_week') return false;
+export function deleteWeeksFromArchive(weekIds: string[]): string[] {
+  const ids = Array.from(
+    new Set(weekIds.filter((id) => id && id !== 'current' && id !== 'current_week'))
+  );
+  if (ids.length === 0) return [];
   try {
-    if (typeof localStorage === 'undefined') return false;
+    if (typeof localStorage === 'undefined') return [];
     const existing = getSavedWeeksArchive();
-    const target = existing.find((w) => w.id === weekId);
-    const remaining = existing.filter((w) => w.id !== weekId);
+    const idSet = new Set(ids);
+    const targets = existing.filter((w) => idSet.has(w.id));
+    const remaining = existing.filter((w) => !idSet.has(w.id));
 
-    if (target) {
-      const entry: DeletedWeekArchiveItem = { ...target, deletedAt: new Date().toISOString() };
-      const trash = getDeletedWeeksArchive().filter((w) => w.id !== weekId);
+    if (targets.length > 0) {
+      const deletedAt = new Date().toISOString();
+      const entries: DeletedWeekArchiveItem[] = targets.map((target) => ({ ...target, deletedAt }));
+      const trash = getDeletedWeeksArchive().filter((w) => !idSet.has(w.id));
       localStorage.setItem(
         STORAGE_EXTERNAL_ARCHIVE_TRASH_KEY,
-        JSON.stringify([entry, ...trash].slice(0, 30))
+        JSON.stringify([...entries, ...trash].slice(0, 30))
       );
     }
 
     localStorage.setItem(STORAGE_EXTERNAL_ARCHIVE_KEY, JSON.stringify(remaining));
     window.dispatchEvent(new CustomEvent('marsilia-external-archive-changed'));
-    return true;
+    return ids;
   } catch {
-    return false;
+    return [];
   }
 }
 
-/** Puts a deleted week back in the archive. */
-export function restoreWeekFromArchive(weekId: string): boolean {
-  if (!weekId) return false;
-  try {
-    if (typeof localStorage === 'undefined') return false;
-    const trash = getDeletedWeeksArchive();
-    const target = trash.find((w) => w.id === weekId);
-    if (!target) return false;
+export function deleteWeekFromArchive(weekId: string): boolean {
+  return deleteWeeksFromArchive([weekId]).length > 0;
+}
 
-    const { deletedAt, ...weekItem } = target;
-    const archive = getSavedWeeksArchive().filter((w) => w.id !== weekId);
-    localStorage.setItem(STORAGE_EXTERNAL_ARCHIVE_KEY, JSON.stringify([weekItem, ...archive]));
+/** Puts deleted weeks back in the archive, all copies together. */
+export function restoreWeeksFromArchive(weekIds: string[]): string[] {
+  const ids = Array.from(new Set(weekIds.filter(Boolean)));
+  if (ids.length === 0) return [];
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const idSet = new Set(ids);
+    const trash = getDeletedWeeksArchive();
+    const targets = trash.filter((w) => idSet.has(w.id));
+    if (targets.length === 0) return [];
+
+    const restored = targets.map(({ deletedAt, ...weekItem }) => weekItem);
+    const archive = getSavedWeeksArchive().filter((w) => !idSet.has(w.id));
+    localStorage.setItem(STORAGE_EXTERNAL_ARCHIVE_KEY, JSON.stringify([...restored, ...archive]));
     localStorage.setItem(
       STORAGE_EXTERNAL_ARCHIVE_TRASH_KEY,
-      JSON.stringify(trash.filter((w) => w.id !== weekId))
+      JSON.stringify(trash.filter((w) => !idSet.has(w.id)))
     );
     window.dispatchEvent(new CustomEvent('marsilia-external-archive-changed'));
-    return true;
+    return targets.map((w) => w.id);
   } catch {
-    return false;
+    return [];
   }
+}
+
+export function restoreWeekFromArchive(weekId: string): boolean {
+  return restoreWeeksFromArchive([weekId]).length > 0;
 }
 
 /**
- * Removes the week's row from the cloud as well, so the archive and the cloud
- * agree. A failure here is reported, never hidden: the local delete already
- * happened and the week stays in the deleted list.
+ * Removes the weeks' rows from the cloud in one batch delete, so the archive
+ * and the cloud agree — including every duplicate copy of the same week. A
+ * failure here is reported, never hidden: the local delete already happened
+ * and the weeks stay in the deleted list, which also stops a later sync from
+ * merging any copy back.
  */
-export async function deleteExternalWeeklySettlementFromSupabase(
-  weekId: string
+export async function deleteExternalWeeklySettlementsFromSupabase(
+  weekIds: string[]
 ): Promise<{ success: boolean; message: string }> {
+  const ids = Array.from(new Set(weekIds.filter(Boolean)));
+  if (ids.length === 0) return { success: true, message: 'واتحذف من السحابة كمان' };
   const client = getSupabase();
   if (!isSupabaseConfigured() || !client || isTableMissing('external_weekly_settlements')) {
     return { success: false, message: 'السحابة مش متاحة، فالحذف على الجهاز بس' };
   }
   try {
-    const { error } = await client.from('external_weekly_settlements').delete().eq('id', weekId);
+    const { error } = await client.from('external_weekly_settlements').delete().in('id', ids);
     if (error) {
       return { success: false, message: 'السحابة رفضت الحذف، فالحذف على الجهاز بس' };
     }
+    ids.forEach((id) => weekBaseStamp.delete(id));
     return { success: true, message: 'واتحذف من السحابة كمان' };
   } catch {
     return { success: false, message: 'السحابة مش متاحة، فالحذف على الجهاز بس' };
   }
+}
+
+export async function deleteExternalWeeklySettlementFromSupabase(
+  weekId: string
+): Promise<{ success: boolean; message: string }> {
+  return deleteExternalWeeklySettlementsFromSupabase([weekId]);
 }
 
 /**

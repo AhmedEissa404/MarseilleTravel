@@ -38,6 +38,9 @@ const {
   getDeletedWeeksArchive,
   getDeletedWeekIds,
   deleteWeekFromArchive,
+  deleteWeeksFromArchive,
+  findSavedWeekCopyIds,
+  groupSavedWeeksByRange,
   restoreWeekFromArchive,
   STORAGE_EXTERNAL_ARCHIVE_KEY,
 } = await import('../src/services/dynamicExternalWeeklyService');
@@ -141,4 +144,49 @@ test('the active week can never be deleted from the archive', () => {
   assert.equal(deleteWeekFromArchive('current'), false);
   assert.equal(deleteWeekFromArchive('current_week'), false);
   assert.equal(deleteWeekFromArchive(''), false);
+});
+
+
+test('one delete removes every duplicate copy of the same week', () => {
+  storage.clear();
+  const makeItem = (id: string, savedAt: string, startDate = '2026-12-05', endDate = '2026-12-10') =>
+    ({
+      id,
+      title: 'كشف',
+      period: 'أسبوع',
+      startDate,
+      endDate,
+      savedAt,
+      totalOwners: 1,
+      totalCars: 1,
+      totalDays: 2,
+      grandTotal: 1000,
+      data: { id, title: 'كشف', period: 'أسبوع', startDate, days: [], owners: [] },
+    }) as any;
+  // The same week saved three times under different ids, plus another week.
+  const copies = [
+    makeItem('week_a', '2026-12-10T18:00:00.000Z'),
+    makeItem('week_b', '2026-12-11T18:00:00.000Z'),
+    makeItem('week_c', '2026-12-12T18:00:00.000Z'),
+    makeItem('week_other', '2026-12-12T19:00:00.000Z', '2026-11-28', '2026-12-03'),
+  ];
+  storage.setItem(STORAGE_EXTERNAL_ARCHIVE_KEY, JSON.stringify(copies));
+
+  // The list shows one chip for the duplicated week...
+  assert.equal(groupSavedWeeksByRange(getSavedWeeksArchive()).length, 2);
+  // ...and deleting that chip must take all three copies at once.
+  const copyIds = findSavedWeekCopyIds(getSavedWeeksArchive(), 'week_c');
+  assert.deepEqual(copyIds.sort(), ['week_a', 'week_b', 'week_c']);
+  assert.deepEqual(deleteWeeksFromArchive(copyIds).sort(), ['week_a', 'week_b', 'week_c']);
+
+  assert.deepEqual(getSavedWeeksArchive().map((w) => w.id), ['week_other']);
+  assert.equal(groupSavedWeeksByRange(getSavedWeeksArchive()).length, 1);
+  // Every copy is in the deleted list, so no copy can sync back from the cloud.
+  assert.deepEqual(
+    getDeletedWeeksArchive().map((w) => w.id).sort(),
+    ['week_a', 'week_b', 'week_c']
+  );
+  for (const id of ['week_a', 'week_b', 'week_c']) {
+    assert.ok(getDeletedWeekIds().has(id));
+  }
 });
