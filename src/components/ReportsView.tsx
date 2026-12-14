@@ -1117,13 +1117,14 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
           tables: [
             {
               title: 'جدول تشغيلات السيارة',
+              normalWeight: true,
               columns: [
                 { header: 'م', width: '25px', align: 'center' as const, render: (_: any, i: number) => toArabicDigits(i + 1) },
                 {
                   header: 'اليوم والتاريخ',
                   align: 'right' as const,
                   render: (op: any) =>
-                    `<span style="font-weight: 800; color: #000000;">${getArabicDayName(op.date)}</span> <span style="font-size: 9.5px; font-weight: 600; color: #475569; margin-right: 4px; font-family: monospace;">${toArabicDigits(formatDateArabic(op.date, false))}</span>`,
+                    `<span style="font-weight: 400; color: #000000;">${getArabicDayName(op.date)}</span> <span style="font-size: 9.5px; font-weight: 400; color: #475569; margin-right: 4px; font-family: monospace;">${toArabicDigits(formatDateArabic(op.date, false))}</span>`,
                 },
                 { header: 'السائق', align: 'right' as const, render: (op: any) => driversMap.get(op.driver_id)?.name || '—' },
                 { header: 'المكان', key: 'description', align: 'right' as const },
@@ -1887,30 +1888,30 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 </div>
 
                 <div className="overflow-x-auto">
-                  <table className="w-full text-right text-xs">
-                    <thead className="bg-canvas text-slate-700 font-bold border-b border-line whitespace-nowrap">
+                  <table className="w-full text-right text-xs font-normal">
+                    <thead className="bg-canvas text-slate-700 border-b border-line whitespace-nowrap">
                       <tr>
-                        <th className="py-2.5 px-3 w-10 text-center font-mono">م</th>
-                        <th className="py-2.5 px-3">السيارة</th>
-                        <th className="py-2.5 px-3 text-center">اللوحة</th>
-                        <th className="py-2.5 px-3 text-center">عدد الرحلات</th>
-                        <th className="py-2.5 px-3 font-mono">إجمالي التشغيل</th>
-                        <th className="py-2.5 px-3 font-mono">قبض السائق</th>
-                        <th className="py-2.5 px-3 font-mono">الكارتة</th>
-                        <th className="py-2.5 px-3 font-mono">الصيانة</th>
-                        <th className="py-2.5 px-3 font-mono text-center">السولار (لتر)</th>
-                        <th className="py-2.5 px-3 font-mono text-center">الزيت (جركن)</th>
-                        <th className="py-2.5 px-3 font-mono font-bold bg-slate-100/70 text-ink">صافي التشغيل</th>
-                        <th className="py-2.5 px-3 text-center">عرض</th>
+                        <th className="font-normal py-2.5 px-3 w-10 text-center font-mono">م</th>
+                        <th className="font-normal py-2.5 px-3">السيارة</th>
+                        <th className="font-normal py-2.5 px-3 text-center">اللوحة</th>
+                        <th className="font-normal py-2.5 px-3 text-center">عدد الرحلات</th>
+                        <th className="font-normal py-2.5 px-3 font-mono">إجمالي التشغيل</th>
+                        <th className="font-normal py-2.5 px-3 font-mono">قبض السائق</th>
+                        <th className="font-normal py-2.5 px-3 font-mono">الكارتة</th>
+                        <th className="font-normal py-2.5 px-3 font-mono">الصيانة</th>
+                        <th className="font-normal py-2.5 px-3 font-mono text-center">السولار (لتر)</th>
+                        <th className="font-normal py-2.5 px-3 font-mono text-center">الزيت (جركن)</th>
+                        <th className="font-normal py-2.5 px-3 font-mono bg-slate-100/70 text-ink">صافي التشغيل</th>
+                        <th className="font-normal py-2.5 px-3 text-center">عرض</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 whitespace-nowrap">
                       {vehicleAuditList.map((row, idx) => (
                         <tr key={row.vehicle.id} className="hover:bg-canvas transition">
-                          <td className="py-2.5 px-3 text-center font-mono text-slate-400 font-bold text-2xs">
+                          <td className="py-2.5 px-3 text-center font-mono text-slate-400 text-2xs">
                             {idx + 1}
                           </td>
-                          <td className="py-2.5 px-3 font-bold text-ink">
+                          <td className="py-2.5 px-3 text-ink">
                             {row.vehicle.name}
                           </td>
                           <td className="py-2.5 px-3 text-center font-mono text-slate-600 text-2xs">
@@ -1919,7 +1920,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                           <td className="py-2.5 px-3 text-center font-mono text-slate-700">
                             {row.totalOpsCount} رحلة
                           </td>
-                          <td className="py-2.5 px-3 font-mono font-bold text-ink">
+                          <td className="py-2.5 px-3 font-mono text-ink">
                             {formatCurrency(row.totalRevenue)}
                           </td>
                           <td className="py-2.5 px-3 font-mono text-slate-700">
@@ -1937,14 +1938,14 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                           <td className="py-2.5 px-3 font-mono text-center text-slate-700">
                             {row.oilCans > 0 ? `${row.oilCans}` : '—'}
                           </td>
-                          <td className="py-2.5 px-3 font-mono font-bold bg-slate-100/70 text-slate-800">
+                          <td className="py-2.5 px-3 font-mono bg-slate-100/70 text-slate-800">
                             {formatCurrency(row.finalProfit)}
                           </td>
                           <td className="py-2.5 px-3 text-center">
                             <button
                               type="button"
                               onClick={() => setSelectedVehicleId(row.vehicle.id)}
-                              className="text-2xs text-slate-600 hover:text-ink bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-md cursor-pointer font-bold transition"
+                              className="text-2xs text-slate-600 hover:text-ink bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-md cursor-pointer transition"
                             >
                               عرض
                             </button>
@@ -1952,30 +1953,30 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                         </tr>
                       ))}
                     </tbody>
-                    <tfoot className="bg-slate-100/90 font-bold border-t-2 border-slate-300 text-xs whitespace-nowrap">
+                    <tfoot className="bg-slate-100/90 border-t-2 border-slate-300 text-xs whitespace-nowrap">
                       <tr>
-                        <td colSpan={4} className="py-3 px-3 text-right text-ink font-bold">
+                        <td colSpan={4} className="py-3 px-3 text-right text-ink ">
                           الإجمالي لجميع السيارات:
                         </td>
-                        <td className="py-3 px-3 font-mono font-bold text-ink">
+                        <td className="py-3 px-3 font-mono text-ink">
                           {formatCurrency(vehiclesTabTotals.totalRevenue)}
                         </td>
-                        <td className="py-3 px-3 font-mono font-bold text-ink">
+                        <td className="py-3 px-3 font-mono text-ink">
                           {formatCurrency(vehiclesTabTotals.totalDriverPay)}
                         </td>
-                        <td className="py-3 px-3 font-mono font-bold text-ink">
+                        <td className="py-3 px-3 font-mono text-ink">
                           {formatCurrency(vehiclesTabTotals.totalTolls)}
                         </td>
-                        <td className="py-3 px-3 font-mono font-bold text-ink">
+                        <td className="py-3 px-3 font-mono text-ink">
                           {formatCurrency(vehiclesTabTotals.totalMaintenance)}
                         </td>
-                        <td className="py-3 px-3 font-mono font-bold text-center text-ink">
+                        <td className="py-3 px-3 font-mono text-center text-ink">
                           {formatNumber(vehiclesTabTotals.totalFuelLiters)}
                         </td>
-                        <td className="py-3 px-3 font-mono font-bold text-center text-ink">
+                        <td className="py-3 px-3 font-mono text-center text-ink">
                           {vehiclesTabTotals.totalOilCans}
                         </td>
-                        <td className="py-3 px-3 font-mono font-bold bg-slate-200/80 text-emerald-950">
+                        <td className="py-3 px-3 font-mono bg-slate-200/80 text-emerald-950">
                           {formatCurrency(vehiclesTabTotals.totalNetProfit)}
                         </td>
                         <td></td>
@@ -2116,18 +2117,18 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                   </div>
 
                   <div className="overflow-x-auto rounded-xl border border-line">
-                    <table className="w-full text-right text-xs">
-                      <thead className="bg-canvas text-slate-700 font-bold border-b border-line">
+                    <table className="w-full text-right text-xs font-normal">
+                      <thead className="bg-canvas text-slate-700 border-b border-line">
                         <tr>
-                          <th className="py-2.5 px-3 w-10 text-center font-mono">م</th>
-                          <th className="py-2.5 px-3">اليوم والتاريخ</th>
-                          <th className="py-2.5 px-3">السائق</th>
-                          <th className="py-2.5 px-3">المكان</th>
-                          <th className="py-2.5 px-3 font-mono">سعر التشغيلة</th>
-                          <th className="py-2.5 px-3 font-mono">الكارتة</th>
-                          <th className="py-2.5 px-3 font-mono">قبض السائق</th>
-                          <th className="py-2.5 px-3 font-mono text-center">السولار</th>
-                          <th className="py-2.5 px-3 font-mono text-center">الزيت</th>
+                          <th className="font-normal py-2.5 px-3 w-10 text-center font-mono">م</th>
+                          <th className="font-normal py-2.5 px-3">اليوم والتاريخ</th>
+                          <th className="font-normal py-2.5 px-3">السائق</th>
+                          <th className="font-normal py-2.5 px-3">المكان</th>
+                          <th className="font-normal py-2.5 px-3 font-mono">سعر التشغيلة</th>
+                          <th className="font-normal py-2.5 px-3 font-mono">الكارتة</th>
+                          <th className="font-normal py-2.5 px-3 font-mono">قبض السائق</th>
+                          <th className="font-normal py-2.5 px-3 font-mono text-center">السولار</th>
+                          <th className="font-normal py-2.5 px-3 font-mono text-center">الزيت</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 whitespace-nowrap">
@@ -2154,20 +2155,20 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
                             return (
                               <tr key={op.id} className="hover:bg-canvas transition">
-                                <td className="py-2 px-3 text-center font-mono text-slate-400 font-bold text-2xs">
+                                <td className="py-2 px-3 text-center font-mono text-slate-400 text-2xs">
                                   {toArabicDigits(idx + 1)}
                                 </td>
                                 <td className="py-2 px-3 font-mono whitespace-nowrap">
-                                  <span className="font-bold text-ink">{dayName}</span>
+                                  <span className="text-ink">{dayName}</span>
                                   <span className="text-3xs text-slate-500 font-normal mr-1.5">{toArabicDigits(dateStr)}</span>
                                 </td>
-                                <td className="py-2 px-3 font-bold text-ink whitespace-nowrap">
+                                <td className="py-2 px-3 text-ink whitespace-nowrap">
                                   {d?.name || '—'}
                                 </td>
                                 <td className="py-2 px-3 text-slate-800 max-w-xs truncate">
                                   {op.description || '—'}
                                 </td>
-                                <td className="py-2 px-3 font-mono font-bold text-ink whitespace-nowrap">
+                                <td className="py-2 px-3 font-mono text-ink whitespace-nowrap">
                                   {toArabicDigits(formatCurrency(rev))}
                                 </td>
                                 <td className="py-2 px-3 font-mono text-slate-700 whitespace-nowrap">
@@ -2190,24 +2191,24 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
                       {/* Footer Totals */}
                       {item.operations.length > 0 && (
-                        <tfoot className="bg-slate-100 font-bold border-t-2 border-slate-300 text-ink text-xs whitespace-nowrap">
+                        <tfoot className="bg-slate-100 border-t-2 border-slate-300 text-ink text-xs whitespace-nowrap">
                           <tr>
-                            <td colSpan={4} className="py-2.5 px-3 text-slate-700 font-bold">
+                            <td colSpan={4} className="py-2.5 px-3 text-slate-700 ">
                               الإجمالي:
                             </td>
-                            <td className="py-2.5 px-3 font-mono font-bold text-ink">
+                            <td className="py-2.5 px-3 font-mono text-ink">
                               {toArabicDigits(formatCurrency(item.totalRevenue))}
                             </td>
-                            <td className="py-2.5 px-3 font-mono font-bold text-ink">
+                            <td className="py-2.5 px-3 font-mono text-ink">
                               {item.totalTolls > 0 ? toArabicDigits(formatCurrency(item.totalTolls)) : '—'}
                             </td>
-                            <td className="py-2.5 px-3 font-mono font-bold text-ink">
+                            <td className="py-2.5 px-3 font-mono text-ink">
                               {item.totalDriverPay > 0 ? toArabicDigits(formatCurrency(item.totalDriverPay)) : '—'}
                             </td>
-                            <td className="py-2.5 px-3 font-mono font-bold text-center text-ink">
+                            <td className="py-2.5 px-3 font-mono text-center text-ink">
                               {item.fuelLiters > 0 ? `${toArabicDigits(formatNumber(item.fuelLiters))} لتر` : '—'}
                             </td>
-                            <td className="py-2.5 px-3 font-mono font-bold text-center text-ink">
+                            <td className="py-2.5 px-3 font-mono text-center text-ink">
                               {item.oilCans > 0 ? `${toArabicDigits(item.oilCans)} چركن` : '—'}
                             </td>
                           </tr>
