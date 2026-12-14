@@ -1105,6 +1105,9 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
             {
               label: 'صافي العربية',
               value: toArabicDigits(formatCurrency(item.finalProfit)),
+              subValue: splitVehicleIds[item.vehicle.id]
+                ? `÷ ٢ = ${toArabicDigits(formatCurrency(item.finalProfit / 2))}`
+                : undefined,
               highlight: true,
               fullWidth: true,
             },

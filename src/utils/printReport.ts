@@ -850,24 +850,26 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: #ecfdf5;
-      border: 1.5px solid #a7f3d0;
-      border-radius: 7px;
-      padding: 3px 10px;
+      background: #f4f6f9;
+      border: 1px solid rgba(203, 213, 225, 0.8);
+      border-radius: 12px;
+      padding: 6px 12px;
       font-size: 12px;
+      font-family: monospace;
+      font-weight: 700;
       white-space: nowrap;
     }
 
     .summary-banner-split-badge .badge-label {
       color: #475569;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
     }
 
     .summary-banner-split-badge .badge-val {
-      color: #047857;
-      font-weight: 900;
-      font-size: 14.5px;
+      color: #1e293b;
+      font-weight: 700;
+      font-size: 16px;
     }
 
     /* TABLES */
@@ -1454,7 +1456,7 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
           <div style="text-align: left;">
             <div style="font-size: 16px; font-weight: 900; font-family: monospace; color: #0f172a;">${formatCurrency(opts.profitToSplit)}</div>
             ${opts.isSplit ? `
-            <div style="font-size: 12px; font-weight: 800; color: #059669; margin-top: 2px;">
+            <div style="font-size: 12px; font-weight: 700; color: #1e293b; margin-top: 2px;">
               ÷ 2 = <span style="font-family: monospace;">${formatCurrency(opts.profitToSplit / 2)}</span>
             </div>
             ` : ''}
@@ -1632,20 +1634,20 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
       font-weight: 900;
     }
     .kpi-split-badge {
-      font-size: 9px;
+      font-size: 11px;
       font-family: monospace;
-      font-weight: 800;
-      color: #064e3b;
-      background: #ecfdf5;
-      border: 1px solid #a7f3d0;
+      font-weight: 700;
+      color: #0f172a;
+      background: #f4f6f9;
+      border: 1px solid #cbd5e1;
       border-radius: 4px;
-      padding: 1px 4px;
+      padding: 2px 8px;
       margin-top: 2px;
       display: inline-block;
     }
     .kpi-split-badge span {
-      color: #064e3b;
-      font-weight: 900;
+      color: #0f172a;
+      font-weight: 700;
     }
 
     /* FUEL & OIL BAR - IDENTICAL TO SCREEN */
