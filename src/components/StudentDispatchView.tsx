@@ -1360,18 +1360,9 @@ export default function StudentDispatchView() {
         </div>
       )}
 
-      {/* Sub-tabs: line division sits alone at the far right, set apart by
-          a slim divider; university tabs follow, actions at the far left. */}
+      {/* Sub-tabs: university tabs first, then line division after the
+          subscription form, set apart by a slim divider; actions far left. */}
       <div className="flex items-center border-b border-line bg-white rounded-t-xl px-2 sm:px-4 pt-1 overflow-x-auto">
-        <div className="flex items-center whitespace-nowrap pe-2">
-          <button onClick={() => setActiveMainTab('dispatch')}
-            className={`py-3 px-3 sm:px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
-              activeMainTab === 'dispatch' ? 'border-brand-700 text-ink' : 'border-transparent text-slate-500 hover:text-slate-800'
-            }`}>
-            تقسيم الخطوط
-          </button>
-          <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 rounded-full bg-gradient-to-b from-transparent via-slate-300 to-transparent" />
-        </div>
         <div className="flex items-center gap-1 whitespace-nowrap">
           {([
             ['dashboard', 'لوحة التحكم'],
@@ -1388,6 +1379,15 @@ export default function StudentDispatchView() {
               {label}
             </button>
           ))}
+        </div>
+        <div className="flex items-center whitespace-nowrap ps-2">
+          <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 rounded-full bg-gradient-to-b from-transparent via-slate-300 to-transparent" />
+          <button onClick={() => setActiveMainTab('dispatch')}
+            className={`py-3 px-3 sm:px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
+              activeMainTab === 'dispatch' ? 'border-brand-700 text-ink' : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}>
+            تقسيم الخطوط
+          </button>
         </div>
         <div className="ms-auto hidden sm:flex items-center gap-2 whitespace-nowrap ps-4">
           {activeMainTab === 'all_students' && (
