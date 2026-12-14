@@ -14,6 +14,7 @@ import {
   runPagedQuery,
   getQueuedWriteCount,
   enqueueWrite,
+  getWriteQueueSnapshot,
 } from './supabase';
 import {
   University,
@@ -87,6 +88,7 @@ import { filterBackupSettings } from './deviceData';
 import { toNumber } from '../utils/numbers';
 import { toLocalDateString } from '../utils/dates';
 import { computeWalletLedger, isCreditWalletTx, getWalletBalance } from './walletLedger';
+import { reconcileOperations, pendingOperationIds } from '../utils/operationSync';
 
 // Storage keys for local fallback when Supabase keys are not provided
 export const STORAGE_KEYS = {
@@ -110,10 +112,44 @@ export const STORAGE_KEYS = {
   FUEL_STATION_SETTINGS: 'marsilia_fuel_station_settings',
   DELETED_FUEL_PAYMENTS: 'marsilia_deleted_fuel_payment_ids',
   DELETED_FUEL_OIL: 'marsilia_deleted_fuel_oil_ids',
+  DELETED_OPERATIONS: 'marsilia_deleted_operation_ids',
 };
 
 // In-memory cache to guarantee fast response
 const memoryStore: Record<string, any[]> = {};
+
+// Tombstones for deleted operations: a delete the cloud has not confirmed yet
+// (offline or refused) must not let the row reappear on the next sync.
+export function getDeletedOperationIds(): Set<string> {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem(STORAGE_KEYS.DELETED_OPERATIONS);
+      if (raw) return new Set(JSON.parse(raw));
+    }
+  } catch {}
+  return new Set();
+}
+
+function addDeletedOperationId(id: string): void {
+  try {
+    const ids = getDeletedOperationIds();
+    ids.add(id);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(STORAGE_KEYS.DELETED_OPERATIONS, JSON.stringify([...ids]));
+    }
+  } catch {}
+}
+
+export function removeDeletedOperationId(id: string): void {
+  try {
+    const ids = getDeletedOperationIds();
+    if (!ids.delete(id)) return;
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(STORAGE_KEYS.DELETED_OPERATIONS, JSON.stringify([...ids]));
+    }
+  } catch {}
+}
+
 
 function getLocalRaw<T>(key: string): T[] | null {
   try {
@@ -844,31 +880,26 @@ export function mergeRemoteAndLocal<T extends { id: string }>(
     const remoteDedup = deduplicateOperations(rawRemote);
     const cleanRemote = remoteDedup.clean;
 
-    const unsyncedOps: Operation[] = [];
-    const localRemap: Record<string, string> = { ...remoteDedup.remap };
-
-    for (const locOp of rawLocal) {
-      if (!locOp || !locOp.id || !locOp.date) continue;
-      const matchedRemote = cleanRemote.find((rem) => isOperationEqual(rem, locOp));
-      if (matchedRemote) {
-        if (locOp.id !== matchedRemote.id) {
-          localRemap[locOp.id] = matchedRemote.id;
-        }
-      } else {
-        unsyncedOps.push(locOp);
-      }
-    }
-
-    const merged = [...cleanRemote, ...unsyncedOps];
+    // The cloud is the record: a cache-only operation is kept only when the
+    // write queue proves this device still owes it to the cloud. Anything
+    // else was cleared/deleted in Supabase and must not be resurrected or
+    // re-uploaded (that is how cleared operations kept coming back).
+    const { merged, toUpload } = reconcileOperations(
+      cleanRemote,
+      rawLocal.filter((op) => op && op.id && op.date),
+      getDeletedOperationIds(),
+      pendingOperationIds(getWriteQueueSnapshot().entries),
+      isOperationEqual
+    );
     const finalDedup = deduplicateOperations(merged);
     setLocal(localKey, finalDedup.clean as unknown as T[], false);
 
-    if (unsyncedOps.length > 0) {
+    if (toUpload.length > 0) {
       const client = getActiveClient();
       if (client && isSupabaseConfigured() && !isSupabaseConnectionOffline()) {
         (async () => {
           try {
-            await client.from('operations').upsert(unsyncedOps, { onConflict: 'id' });
+            await client.from('operations').upsert(toUpload, { onConflict: 'id' });
           } catch (err) {
             console.warn('[AutoSync] Operations upload notice:', err);
           }
@@ -1534,7 +1565,8 @@ export async function getOperations(filters?: {
             oil_jerricans: jerricans,
           } as Operation;
         });
-        const cleanRemoteOps = deduplicateOperations(normalizedData).clean;
+        const deletedIds = getDeletedOperationIds();
+        const cleanRemoteOps = deduplicateOperations(normalizedData).clean.filter((op) => !deletedIds.has(op.id));
         if (!filters?.vehicle_id && !filters?.driver_id && !filters?.university_id && !filters?.operation_type && !sDate && !eDate) {
           const merged = mergeRemoteAndLocal<Operation>(cleanRemoteOps, STORAGE_KEYS.OPERATIONS, 'operations');
           const cleanMerged = deduplicateOperations(merged).clean;
@@ -1560,7 +1592,8 @@ export async function getOperations(filters?: {
 
   // Fallback to local storage
   const localList = getLocal<Operation>(STORAGE_KEYS.OPERATIONS, []);
-  const cleanLocal = deduplicateOperations(localList).clean;
+  const deletedLocalIds = getDeletedOperationIds();
+  const cleanLocal = deduplicateOperations(localList).clean.filter((op) => !deletedLocalIds.has(op.id));
   const filtered = cleanLocal
     .filter((op) => {
       if (filters?.vehicle_id && op.vehicle_id !== filters.vehicle_id) return false;
@@ -1635,7 +1668,9 @@ export async function createOperation(
     }
   }
 
-  // Fallback to local save
+  // Fallback to local save. Queue the insert so sync can tell this row apart
+  // from a stale cache copy of a row cleared in the cloud.
+  enqueueWrite({ table: 'operations', op: 'insert', payload: newItem as unknown as Record<string, any> });
   const list = getLocal<Operation>(STORAGE_KEYS.OPERATIONS);
   list.unshift(newItem);
   setLocal(STORAGE_KEYS.OPERATIONS, list, true);
@@ -1708,6 +1743,7 @@ export async function updateOperation(
  * it as done.
  */
 export async function deleteOperation(id: string): Promise<boolean> {
+  addDeletedOperationId(id);
   const list = getLocal<Operation>(STORAGE_KEYS.OPERATIONS);
   const filtered = list.filter((o) => o.id !== id);
   setLocal(STORAGE_KEYS.OPERATIONS, filtered, true);
@@ -1721,10 +1757,14 @@ export async function deleteOperation(id: string): Promise<boolean> {
       confirmed = false;
     } else {
       try {
-        const { success } = await safeSupabaseDelete('operations', id);
+        const { success, error } = await safeSupabaseDelete('operations', id);
         confirmed = success;
+        if (!success) {
+          enqueueWrite({ table: 'operations', op: 'delete', targetId: id, error });
+        }
       } catch (err) {
         if (isNetworkOrFetchError(err)) markSupabaseOffline();
+        enqueueWrite({ table: 'operations', op: 'delete', targetId: id, error: err });
         confirmed = false;
       }
     }
@@ -3322,11 +3362,13 @@ export async function restoreRowById(
   if (!row || !row.id) {
     return { ok: false, message: 'السطر ده مش فيه رقم، مش هينفع أرجّعه بأمان.' };
   }
-  return restoreDeletedRow({
+  const result = await restoreDeletedRow({
     action: 'delete',
     table_name: table,
     before_row: row,
   } as unknown as AuditEntry);
+  if (result.ok && table === 'operations') removeDeletedOperationId(row.id);
+  return result;
 }
 
 export async function deleteWeeklySettlement(id: string): Promise<boolean> {

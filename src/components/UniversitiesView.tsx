@@ -611,8 +611,11 @@ export default function UniversitiesView() {
     setOpToDelete(null);
     setIsDeletingOp(false);
     try {
-      await deleteOperation(targetId);
+      const cloudConfirmed = await deleteOperation(targetId);
       await loadData();
+      if (!cloudConfirmed) {
+        notifyError('اتحذفت التشغيلة من الجهاز، بس السحابة مأكدتش الحذف. هتتمسح منها لوحدها أول ما الاتصال يظبط، ومش هترجع تظهر هنا.');
+      }
       setTableNotice(deletedNotice('تم حذف التشغيلة', writeOutcome(mark)));
       setTimeout(() => setTableNotice(''), 4000);
       if (removedOp) {

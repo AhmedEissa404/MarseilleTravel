@@ -97,6 +97,7 @@ const DEVICE_ONLY: { key: string; label: string; note: string; prefix?: boolean 
   { key: 'marsilia_fleet_primary', label: 'أسطول الخارج الأساسي', note: 'محفوظ على الجهاز فقط' },
   { key: 'marsilia_deleted_fuel_payment_ids', label: 'علامات حذف دفعات البنزينة', note: 'تمنع رجوع المحذوف' },
   { key: 'marsilia_deleted_fuel_oil_ids', label: 'علامات حذف سحب الزيوت', note: 'تمنع رجوع المحذوف' },
+  { key: 'marsilia_deleted_operation_ids', label: 'علامات حذف التشغيلات', note: 'تمنع رجوع المحذوف' },
   { key: 'marsilia_last_backup_date', label: 'تاريخ آخر نسخة احتياطية', note: 'معلومة على الجهاز' },
 ];
 

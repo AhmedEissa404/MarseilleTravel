@@ -1123,8 +1123,19 @@ export async function safeSupabaseDelete(
 
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const res = await activeClient.from(tableName).delete().eq('id', id);
+      const res = await activeClient.from(tableName).delete().eq('id', id).select('id');
       if (!res.error) {
+        // PostgREST reports no error when RLS silently deletes zero rows.
+        // Confirm the row is actually gone before calling the delete done.
+        if (!Array.isArray(res.data) || res.data.length === 0) {
+          const check = await activeClient.from(tableName).select('id').eq('id', id).limit(1);
+          if (!check.error && Array.isArray(check.data) && check.data.length > 0) {
+            return {
+              success: false,
+              error: new Error('السحابة رفضت الحذف، السطر لسه موجود هناك'),
+            };
+          }
+        }
         resetSupabaseOffline();
         return { success: true, error: null };
       }
