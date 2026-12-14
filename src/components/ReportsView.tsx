@@ -1084,13 +1084,6 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               },
             },
             {
-              label: 'الصيانة',
-              value: toArabicDigits(formatCurrency(item.totalMaintenance)),
-              subTitle: `${toArabicDigits(item.maintenance.length)}عملية صيانة`,
-              centered: true,
-              operatorAfter: '−',
-            },
-            {
               label: 'السولار والزيت',
               value: toArabicDigits(formatCurrency(item.fuelOilSmokeTotal)),
               split: {
@@ -1101,6 +1094,13 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 value2: toArabicDigits(formatCurrency(item.oilCost)),
                 sub2: `${toArabicDigits(item.oilCans)} چركن`,
               },
+              operatorAfter: '−',
+            },
+            {
+              label: 'الصيانة',
+              value: toArabicDigits(formatCurrency(item.totalMaintenance)),
+              subTitle: `${toArabicDigits(item.maintenance.length)}عملية صيانة`,
+              centered: true,
             },
             {
               label: 'صافي العربية',
@@ -1819,14 +1819,6 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                   </div>
                 </div>
 
-                {/* الصيانة */}
-                <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-line shadow-card flex flex-col justify-center items-center text-center min-h-[104px] h-full gap-1">
-                  <span className="text-xs font-bold text-slate-600 block whitespace-nowrap">الصيانة</span>
-                  <div className="text-sm sm:text-base xl:text-lg font-bold font-mono text-slate-800 leading-tight min-w-0 [overflow-wrap:anywhere]">
-                    {vehiclesTabTotals.totalMaintenance > 0 ? `-${formatCurrency(vehiclesTabTotals.totalMaintenance)}` : '0 ج.م'}
-                  </div>
-                </div>
-
                 {/* مربع مقسوم نصفين للسولار والزيت مع الخصم قبل الصافي */}
                 <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-line shadow-card flex flex-col min-h-[104px] h-full gap-1 text-center">
                   <span className="text-xs font-bold text-slate-600 block">السولار والزيت</span>
@@ -1842,6 +1834,14 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       <div className="text-xs font-mono font-bold text-slate-800 mt-0.5 leading-tight [overflow-wrap:anywhere]">-{formatCurrency(vehiclesTabTotals.totalOilCost)}</div>
                       <div className="text-3xs text-slate-400 font-medium">{vehiclesTabTotals.totalOilCans} جركن</div>
                     </div>
+                  </div>
+                </div>
+
+                {/* الصيانة */}
+                <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-line shadow-card flex flex-col justify-center items-center text-center min-h-[104px] h-full gap-1">
+                  <span className="text-xs font-bold text-slate-600 block whitespace-nowrap">الصيانة</span>
+                  <div className="text-sm sm:text-base xl:text-lg font-bold font-mono text-slate-800 leading-tight min-w-0 [overflow-wrap:anywhere]">
+                    {vehiclesTabTotals.totalMaintenance > 0 ? `-${formatCurrency(vehiclesTabTotals.totalMaintenance)}` : '0 ج.م'}
                   </div>
                 </div>
 
@@ -2271,7 +2271,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                     </h4>
                   </div>
 
-                  {/* 4 Calm Operational Boxes with Math Operators: [إجمالي التشغيل] − [القبض والكارتة] − [الصيانة] − [السولار والزيت] */}
+                  {/* 4 Calm Operational Boxes with Math Operators: [إجمالي التشغيل] − [القبض والكارتة] − [السولار والزيت] − [الصيانة] */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-2.5">
                     {/* Box 1: إجمالي التشغيل */}
                     <div className="bg-white p-3.5 rounded-xl border border-line min-w-0 h-full min-h-[132px] flex flex-col">
@@ -2314,22 +2314,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm border border-slate-300 shadow-card" title="يطرح منه">−</span>
                     </div>
 
-                    {/* Box 3: الصيانة */}
-                    <div className="bg-white p-3.5 rounded-xl border border-line min-w-0 h-full min-h-[132px] flex flex-col">
-                      <div className="text-slate-500 text-xs font-semibold mb-1">الصيانة</div>
-                      <div className="text-base xl:text-lg font-bold font-mono text-ink leading-tight [overflow-wrap:anywhere]">
-                        {toArabicDigits(formatCurrency(item.totalMaintenance))}
-                      </div>
-                      <div className="mt-auto pt-2 border-t border-slate-100 text-[11px] text-slate-400">
-                        {toArabicDigits(item.maintenance.length)} عملية صيانة
-                      </div>
-                    </div>
-
-                    <div className="hidden xl:flex items-center justify-center px-0.5" aria-hidden="true">
-                      <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm border border-slate-300 shadow-card" title="يطرح منه">−</span>
-                    </div>
-
-                    {/* Box 4: السولار والزيت — الإجمالي فوق، ومقسوم نصفين تحته، والكمية تحت المبلغ */}
+                    {/* Box 3: السولار والزيت — الإجمالي فوق، ومقسوم نصفين تحته، والكمية تحت المبلغ */}
                     <div className="bg-white p-3.5 rounded-xl border border-line min-w-0 h-full min-h-[132px] flex flex-col">
                       <div className="text-slate-500 text-xs font-semibold mb-1">السولار والزيت</div>
                       <div className="text-base xl:text-lg font-bold font-mono text-ink leading-tight [overflow-wrap:anywhere]">
@@ -2354,6 +2339,21 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                             {toArabicDigits(item.oilCans)} چركن
                           </div>
                         </div>
+                      </div>
+                    </div>
+
+                    <div className="hidden xl:flex items-center justify-center px-0.5" aria-hidden="true">
+                      <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm border border-slate-300 shadow-card" title="يطرح منه">−</span>
+                    </div>
+
+                    {/* Box 4: الصيانة */}
+                    <div className="bg-white p-3.5 rounded-xl border border-line min-w-0 h-full min-h-[132px] flex flex-col">
+                      <div className="text-slate-500 text-xs font-semibold mb-1">الصيانة</div>
+                      <div className="text-base xl:text-lg font-bold font-mono text-ink leading-tight [overflow-wrap:anywhere]">
+                        {toArabicDigits(formatCurrency(item.totalMaintenance))}
+                      </div>
+                      <div className="mt-auto pt-2 border-t border-slate-100 text-[11px] text-slate-400">
+                        {toArabicDigits(item.maintenance.length)} عملية صيانة
                       </div>
                     </div>
                   </div>
@@ -3390,14 +3390,6 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               </div>
             </div>
 
-            {/* الصيانة */}
-            <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-line shadow-card flex flex-col justify-center items-center text-center min-h-[104px] h-full gap-1">
-              <span className="text-xs font-bold text-slate-600 block whitespace-nowrap">الصيانة</span>
-              <div className="text-sm sm:text-base xl:text-lg font-bold font-mono text-slate-800 leading-tight min-w-0 [overflow-wrap:anywhere]">
-                {summaryData.totalMaintenance > 0 ? `-${formatCurrency(summaryData.totalMaintenance)}` : '0 ج.م'}
-              </div>
-            </div>
-
             {/* مربع مقسوم نصفين للسولار والزيت مع الخصم قبل الصافي */}
             <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-line shadow-card flex flex-col min-h-[104px] h-full gap-1 text-center">
               <span className="text-xs font-bold text-slate-600 block">السولار والزيت</span>
@@ -3413,6 +3405,14 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                   <div className="text-xs font-mono font-bold text-slate-800 mt-0.5 leading-tight [overflow-wrap:anywhere]">-{formatCurrency(summaryData.totalOilCost)}</div>
                   <div className="text-3xs text-slate-400 font-medium">{summaryData.totalOilCans} جركن</div>
                 </div>
+              </div>
+            </div>
+
+            {/* الصيانة */}
+            <div className="bg-white p-3 sm:p-3.5 rounded-xl border border-line shadow-card flex flex-col justify-center items-center text-center min-h-[104px] h-full gap-1">
+              <span className="text-xs font-bold text-slate-600 block whitespace-nowrap">الصيانة</span>
+              <div className="text-sm sm:text-base xl:text-lg font-bold font-mono text-slate-800 leading-tight min-w-0 [overflow-wrap:anywhere]">
+                {summaryData.totalMaintenance > 0 ? `-${formatCurrency(summaryData.totalMaintenance)}` : '0 ج.م'}
               </div>
             </div>
 

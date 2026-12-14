@@ -1912,11 +1912,6 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
       <div class="kpi-label">الكارتة</div>
       <div class="kpi-val" style="color: #dc2626;">${opts.totalTolls > 0 ? `-${formatCurrency(opts.totalTolls)}` : '0 ج.م'}</div>
     </div>
-    <div class="kpi-card">
-      <div class="kpi-label">الصيانة</div>
-      <div class="kpi-val" style="color: #dc2626;">${opts.totalMaintenance > 0 ? `-${formatCurrency(opts.totalMaintenance)}` : '0 ج.م'}</div>
-    </div>
-
     <!-- مربع مقسوم نصفين للسولار والزيت مع الخصم قبل الصافي -->
     <div class="kpi-card kpi-split-card">
       <div class="kpi-split-half" style="border-left: 1px solid #cbd5e1; padding-left: 4px;">
@@ -1927,6 +1922,11 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
         <div class="kpi-label">الزيت (${opts.totalOilCans} ج)</div>
         <div class="kpi-val" style="color: #dc2626; font-size: 11.5px;">-${formatCurrency(opts.totalOilCost)}</div>
       </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-label">الصيانة</div>
+      <div class="kpi-val" style="color: #dc2626;">${opts.totalMaintenance > 0 ? `-${formatCurrency(opts.totalMaintenance)}` : '0 ج.م'}</div>
     </div>
 
     <!-- مربع الصافي - مميز بإطار أسود وبدون تعبئة داخلية وكتابة خضراء داكنة -->
