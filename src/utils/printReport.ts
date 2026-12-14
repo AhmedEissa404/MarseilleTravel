@@ -65,8 +65,8 @@ export interface TableConfig {
   footerCells?: { colSpan?: number; content: string; align?: 'right' | 'center' | 'left' }[];
   emptyMessage?: string;
   preserveOrder?: boolean;
-  /** Table text at normal (400) weight, headers/body/totals included. */
-  normalWeight?: boolean;
+  /** Bold column headers with normal (400) body and totals text. */
+  normalBodyWeight?: boolean;
   afterTableHtml?: string;
   pageBreakBefore?: boolean;
 }
@@ -311,11 +311,11 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
       let footerRowHtml = '';
       if (tbl.footerCells && tbl.footerCells.length > 0) {
         footerRowHtml = `
-          <tr class="table-total-row" style="background-color: #f1f5f9; font-weight: ${tbl.normalWeight ? 400 : 900}; border-top: 2px solid #94a3b8; page-break-inside: avoid; break-inside: avoid;">
+          <tr class="table-total-row" style="background-color: #f1f5f9; font-weight: ${tbl.normalBodyWeight ? 400 : 900}; border-top: 2px solid #94a3b8; page-break-inside: avoid; break-inside: avoid;">
             ${tbl.footerCells
           .map(
             (cell) => `
-              <td ${cell.colSpan ? `colspan="${Number(cell.colSpan) || 1}"` : ''} style="text-align: ${['right','center','left'].includes(cell.align || '') ? cell.align : 'right'}; font-weight: ${tbl.normalWeight ? 400 : 900}; padding: 6px 6px; border: 1px solid #94a3b8; font-size: 10.5px; color: #000000;">
+              <td ${cell.colSpan ? `colspan="${Number(cell.colSpan) || 1}"` : ''} style="text-align: ${['right','center','left'].includes(cell.align || '') ? cell.align : 'right'}; font-weight: ${tbl.normalBodyWeight ? 400 : 900}; padding: 6px 6px; border: 1px solid #94a3b8; font-size: 10.5px; color: #000000;">
                 ${escapeHtml(cell.content)}
               </td>
             `
@@ -375,7 +375,7 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
       html += `
         <div class="table-container" ${tbl.pageBreakBefore ? 'style="page-break-before: always; break-before: page;"' : ''}>
           ${tableTitle}
-          <table class="report-table${tbl.normalWeight ? ' report-table-normal' : '' }">
+          <table class="report-table${tbl.normalBodyWeight ? ' report-table-normal-body' : '' }">
             ${thead}
             ${tbody}
           </table>
@@ -916,11 +916,16 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
       font-size: 10.5px;
     }
 
-    /* Normal-weight tables (Marseille operations): no bold anywhere. */
-    table.report-table-normal th,
-    table.report-table-normal td,
-    table.report-table-normal tfoot td,
-    table.report-table-normal tbody tr.row-maintenance-crossed td {
+    /* Header-bold / body-normal tables (Marseille operations & maintenance). */
+    table.report-table-normal-body th,
+    table.report-table-normal-body th * {
+      font-weight: 700 !important;
+    }
+    table.report-table-normal-body td,
+    table.report-table-normal-body td *,
+    table.report-table-normal-body tfoot td,
+    table.report-table.report-table-normal-body tr.table-total-row td,
+    table.report-table-normal-body tbody tr.row-maintenance-crossed td {
       font-weight: 400 !important;
     }
 
@@ -1301,27 +1306,27 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
         <span style="color: #000000; font-weight: 400;"> صيانة السيارة (${maintRecords.length} عملية)</span>
         <span style="font-family: monospace; font-weight: 400; color: #000000;">إجمالي الصيانة: ${formatCurrency(opts.totalMaintenance)}</span>
       </div>
-      <table class="report-table">
+      <table class="report-table report-table-normal-body">
         <thead>
           <tr>
-            <th style="width: 30px; text-align: center; color: #000000; font-weight: 400;">م</th>
-            <th style="text-align: center; width: 110px; color: #000000; font-weight: 400;">التاريخ</th>
-            <th style="text-align: right; color: #000000; font-weight: 400;">الصيانة</th>
-            <th style="text-align: left; width: 110px; color: #000000; font-weight: 400;">المبلغ</th>
+            <th style="width: 30px; text-align: center; color: #000000; font-weight: 700;">م</th>
+            <th style="text-align: center; width: 110px; color: #000000; font-weight: 700;">التاريخ</th>
+            <th style="text-align: right; color: #000000; font-weight: 700;">الصيانة</th>
+            <th style="text-align: left; width: 110px; color: #000000; font-weight: 700;">المبلغ</th>
           </tr>
         </thead>
         <tbody>
           ${maintRecords.map((m, idx) => `
             <tr>
-              <td style="text-align: center; font-weight: 800; color: #000000;">${idx + 1}</td>
-              <td style="text-align: center; font-family: monospace; font-weight: 800; color: #000000;">${formatDateArabic(m.date, true)}</td>
-              <td style="text-align: right; font-weight: 700; color: #000000;">${escapeHtml(m.description || '—')}</td>
-              <td style="text-align: left; font-family: monospace; font-weight: 800; color: #000000;">${formatCurrency(m.amount)}</td>
+              <td style="text-align: center; font-weight: 400; color: #000000;">${idx + 1}</td>
+              <td style="text-align: center; font-family: monospace; font-weight: 400; color: #000000;">${formatDateArabic(m.date, true)}</td>
+              <td style="text-align: right; font-weight: 400; color: #000000;">${escapeHtml(m.description || '—')}</td>
+              <td style="text-align: left; font-family: monospace; font-weight: 400; color: #000000;">${formatCurrency(m.amount)}</td>
             </tr>
           `).join('')}
-          <tr class="table-total-row" style="background-color: #f1f5f9; font-weight: 900; border-top: 2px solid #94a3b8; page-break-inside: avoid; break-inside: avoid;">
-            <td colspan="3" style="text-align: right; font-weight: 900; color: #000000;">إجمالي الصيانة:</td>
-            <td style="text-align: left; font-weight: 900; font-family: monospace; color: #000000;">${formatCurrency(opts.totalMaintenance)}</td>
+          <tr class="table-total-row" style="background-color: #f1f5f9; font-weight: 400; border-top: 2px solid #94a3b8; page-break-inside: avoid; break-inside: avoid;">
+            <td colspan="3" style="text-align: right; font-weight: 400; color: #000000;">إجمالي الصيانة:</td>
+            <td style="text-align: left; font-weight: 400; font-family: monospace; color: #000000;">${formatCurrency(opts.totalMaintenance)}</td>
           </tr>
         </tbody>
       </table>
@@ -1333,20 +1338,20 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
       <div class="report-box-header">
         <span style="color: #000000; font-weight: 400;">جدول ملخص ومقارنة تشغيل جميع السيارات (${opts.fleetBreakdown.length} سيارة)</span>
       </div>
-      <table class="report-table report-table-normal">
+      <table class="report-table report-table-normal-body">
         <thead>
           <tr>
-            <th style="width: 25px; text-align: center; color: #000000; font-weight: 400;">م</th>
-            <th style="text-align: right; color: #000000; font-weight: 400;">السيارة</th>
-            <th style="text-align: center; color: #000000; font-weight: 400;">اللوحة</th>
-            <th style="text-align: center; color: #000000; font-weight: 400;">عدد الرحلات</th>
-            <th style="text-align: left; color: #000000; font-weight: 400;">إجمالي التشغيل</th>
-            <th style="text-align: left; color: #000000; font-weight: 400;">قبض السائق</th>
-            <th style="text-align: left; color: #000000; font-weight: 400;">الكارتة</th>
-            <th style="text-align: left; color: #000000; font-weight: 400;">الصيانة</th>
-            <th style="text-align: center; color: #000000; font-weight: 400;">السولار</th>
-            <th style="text-align: center; color: #000000; font-weight: 400;">الزيت</th>
-            <th style="text-align: left; color: #000000; font-weight: 400; background-color: #f1f5f9;">صافي التشغيل</th>
+            <th style="width: 25px; text-align: center; color: #000000; font-weight: 700;">م</th>
+            <th style="text-align: right; color: #000000; font-weight: 700;">السيارة</th>
+            <th style="text-align: center; color: #000000; font-weight: 700;">اللوحة</th>
+            <th style="text-align: center; color: #000000; font-weight: 700;">عدد الرحلات</th>
+            <th style="text-align: left; color: #000000; font-weight: 700;">إجمالي التشغيل</th>
+            <th style="text-align: left; color: #000000; font-weight: 700;">قبض السائق</th>
+            <th style="text-align: left; color: #000000; font-weight: 700;">الكارتة</th>
+            <th style="text-align: left; color: #000000; font-weight: 700;">الصيانة</th>
+            <th style="text-align: center; color: #000000; font-weight: 700;">السولار</th>
+            <th style="text-align: center; color: #000000; font-weight: 700;">الزيت</th>
+            <th style="text-align: left; color: #000000; font-weight: 700; background-color: #f1f5f9;">صافي التشغيل</th>
           </tr>
         </thead>
         <tbody>
@@ -1691,8 +1696,14 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
       font-size: 10px;
       line-height: 1.3;
     }
-    table.report-table-normal th,
-    table.report-table-normal td {
+    table.report-table-normal-body th,
+    table.report-table-normal-body th * {
+      font-weight: 700 !important;
+    }
+    table.report-table-normal-body td,
+    table.report-table-normal-body td *,
+    table.report-table.report-table-normal-body tr.table-total-row td,
+    table.report-table.report-table-normal-body tfoot td {
       font-weight: 400 !important;
     }
     table.report-table tbody tr:nth-child(even) {
@@ -1908,7 +1919,7 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
     <div class="report-box-header">
       <span>${escapeHtml(opts.vehicleName || 'تشغيلات السيارة')} (${opts.operations.length} رحلة)</span>
     </div>
-    <table class="report-table report-table-normal">
+    <table class="report-table report-table-normal-body">
       <thead>
         <tr>
           <th style="width: 25px; text-align: center;">م</th>
