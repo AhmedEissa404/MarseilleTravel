@@ -12,6 +12,11 @@ Do not add numbered SQL files here again — conflicting schema paths were the
 root cause of the access-control risk this replaced. The only thing that
 belongs in this folder is Edge Functions (`functions/`).
 
+For a project that is already live with data, never re-run the full schema:
+later database changes ship as a small, idempotent incremental migration
+that is run alone in a new query after a backup, and the full schema file
+is updated in the same change so a fresh setup still builds everything.
+
 ## Edge Function: invite-user
 
 Sends invitation emails. It verifies the caller's JWT, requires

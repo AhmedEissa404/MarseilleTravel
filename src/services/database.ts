@@ -2157,7 +2157,7 @@ export const STUDENT_LEDGER_OFFLINE_MESSAGE =
   'مش قادر أوصل لقاعدة البيانات. اشتراكات الطلبة بتتحفظ في السحابة بس، فمحتاج نت عشان تفتحها أو تحفظ فيها.';
 
 export const STUDENT_LEDGER_MISSING_TABLE_MESSAGE =
-  'جدول اشتراكات الطلبة مش موجود في قاعدة البيانات. شغّل ملف supabase_schema.sql مرة واحدة الأول.';
+  'جدول اشتراكات الطلبة مش موجود في قاعدة البيانات. متشغّلش ملف السكيما الكامل لو المشروع شغال وفيه بيانات؛ محتاج ملف migration إضافي. كلّم صاحب المنظومة.';
 
 /** The remainder is computed by the database; sending it back is rejected. */
 export function stripComputedSubscriptionFields(
@@ -2967,7 +2967,7 @@ export async function settleDriverWeek(
         return {
           ok: false,
           message:
-            'قاعدة البيانات لسه محتاجة ملف السكيما النهائي supabase_schema.sql. شغّله في Supabase مرة واحدة، وبعدها التصفية هتشتغل.',
+            'دالة التصفية مش موجودة في قاعدة البيانات. متشغّلش ملف السكيما الكامل لو المشروع شغال وفيه بيانات؛ محتاج ملف migration إضافي. كلّم صاحب المنظومة.',
         };
       }
       if (raw.includes('متصفّى قبل كده')) {
@@ -3135,7 +3135,7 @@ export async function getAuditLog(
       ok: false,
       entries: [],
       hasMore: false,
-      message: 'قاعدة البيانات لسه محتاجة ملف إعداد اسمه 04_audit_log.sql. شغّله في Supabase مرة واحدة وبعدها السجل هيبان.',
+      message: 'جدول سجل التدقيق مش موجود في قاعدة البيانات. متشغّلش ملف السكيما الكامل لو المشروع شغال وفيه بيانات؛ محتاج ملف migration إضافي. كلّم صاحب المنظومة.',
     };
   }
 
@@ -3163,7 +3163,7 @@ export async function getAuditLog(
           entries: [],
           hasMore: false,
           message:
-            'قاعدة البيانات لسه محتاجة ملف supabase_schema.sql. شغّله في Supabase مرة واحدة وبعدها السجل هيبان.',
+            'جدول سجل التدقيق مش موجود في قاعدة البيانات. متشغّلش ملف السكيما الكامل لو المشروع شغال وفيه بيانات؛ محتاج ملف migration إضافي. كلّم صاحب المنظومة.',
         };
       }
       if (isNetworkOrFetchError(error)) {

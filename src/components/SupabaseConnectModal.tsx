@@ -364,7 +364,7 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
                         <span>سبب هذا الخطأ: جداول المشروع غير موجودة بعد في Supabase</span>
                       </div>
                       <p className="text-amber-900 leading-relaxed">
-                        مشروع Supabase الخاص بك جديد والجداول لم يتم إنشاؤها بعد. لحل المشكلة: افتح ملف <strong>supabase_schema.sql</strong> من مستودع المشروع، وانسخ محتواه في <strong>Supabase Dashboard &gt; SQL Editor</strong> واضغط <strong>Run</strong> مرة واحدة.
+                        في جداول ناقصة في Supabase. لو المشروع جديد وفاضي تمامًا، افتح ملف <strong>supabase_schema.sql</strong> من مستودع المشروع وشغّله مرة واحدة في <strong>Supabase Dashboard &gt; SQL Editor</strong>. ⚠️ لو المشروع شغال وفيه بيانات، متشغّلش الملف الكامل — ده reset بيمسح البيانات، والحل ملف migration إضافي من صاحب المنظومة.
                       </p>
                       <button
                         type="button"
@@ -402,7 +402,7 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
                 <div><strong>طريقة التشغيل السريعة:</strong></div>
                 <div>1. افتح لوحة تحكم مشروعك في Supabase (supabase.com) واضغط على <strong>SQL Editor</strong> من القائمة الجانبية.</div>
                 <div>2. افتح ملف <strong>supabase_schema.sql</strong> من مستودع المشروع وانسخ محتواه كاملًا.</div>
-                <div>3. الصقه في <strong>New Query</strong> واضغط <strong>Run</strong> مرة واحدة. الملف آمن لإعادة التشغيل، وبيظبط الجداول والصلاحيات (RLS) كلها. مفيش نسخة SQL جوه التطبيق نفسه عشان ما تتفتحش القاعدة بالغلط.</div>
+                <div>3. الصقه في <strong>New Query</strong> واضغط <strong>Run</strong> مرة واحدة عند إعداد مشروع جديد وفاضي بس. ⚠️ الملف بيبدأ بـ reset كامل، وإعادة تشغيله على مشروع شغال بتمسح بياناته؛ أي تعديل بعد كده يكون بملف migration إضافي صغير. مفيش نسخة SQL جوه التطبيق نفسه عشان ما تتفتحش القاعدة بالغلط.</div>
               </div>
 
               <div className="p-3 text-[11px] leading-relaxed text-slate-300 bg-black/60 rounded-xl font-mono border border-slate-800" dir="ltr">

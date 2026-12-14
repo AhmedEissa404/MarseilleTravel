@@ -1207,7 +1207,7 @@ export default function SettingsView() {
                 </button>
               </div>
               <div className="p-3 text-[11px] leading-relaxed text-slate-200 bg-slate-950/80 rounded-xl">
-                فهارس الأداء بقت جزء من ملف <span className="font-mono" dir="ltr">{SUPABASE_SCHEMA_FILE}</span> في مستودع المشروع، وبتتطبق معاه مرة واحدة في Supabase SQL Editor. مفيش كود SQL منفصل يتنسخ من هنا.
+                فهارس الأداء جزء من إعداد أول مرة في ملف <span className="font-mono" dir="ltr">{SUPABASE_SCHEMA_FILE}</span>. ⚠️ متعيدش تشغيل الملف الكامل عشانها — ده reset بيمسح البيانات؛ أي فهرس جديد بعد كده ييجي في ملف migration إضافي. مفيش كود SQL منفصل يتنسخ من هنا.
               </div>
             </div>
           )}
@@ -1275,7 +1275,7 @@ export default function SettingsView() {
               </button>
             </div>
             <div className="p-3 text-[11px] leading-relaxed text-slate-200 bg-slate-950/80 rounded-xl">
-              السكيما كلها في ملف واحد: <span className="font-mono" dir="ltr">{SUPABASE_SCHEMA_FILE}</span> في مستودع المشروع. افتحه وانسخ محتواه في Supabase SQL Editor وشغّله مرة واحدة؛ آمن لإعادة التشغيل. مفيش نسخة SQL جوه التطبيق عشان ما تتفتحش القاعدة بالغلط.
+              السكيما الكاملة في ملف واحد: <span className="font-mono" dir="ltr">{SUPABASE_SCHEMA_FILE}</span> في مستودع المشروع، وبتتشغّل مرة واحدة عند إعداد مشروع جديد وفاضي بس. ⚠️ الملف بيبدأ بـ reset كامل وإعادة تشغيله على مشروع شغال بتمسح بياناته؛ التعديلات بعد كده بملفات migration إضافية صغيرة. مفيش نسخة SQL جوه التطبيق عشان ما تتفتحش القاعدة بالغلط.
             </div>
           </div>
         )}

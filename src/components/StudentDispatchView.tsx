@@ -750,7 +750,7 @@ export default function StudentDispatchView() {
     await loadLedger();
     setIsImporting(false);
     setImportPreview(null);
-    setSyncNotice(`خلص الاستيراد: اتضاف ${added} صف${failed > 0 ? `، وفشل ${failed} — شغّل ملف السكيما الأول لو لسه ما شغلتوش` : ''}.`);
+    setSyncNotice(`خلص الاستيراد: اتضاف ${added} صف${failed > 0 ? `، وفشل ${failed} — متشغّلش ملف السكيما الكامل؛ راجع نتيجة التحقق أو ابعت الخطأ لصاحب المنظومة` : ''}.`);
   };
 
   const dashboard = useMemo(

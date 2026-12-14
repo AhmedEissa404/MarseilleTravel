@@ -947,7 +947,7 @@ export async function safeSupabaseInsert<T = any>(
         console.warn(`[Supabase] Table '${tableName}' does not exist in schema cache. Using local offline storage.`);
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('marsilia_sync_error', {
-            detail: { table: tableName, operation: 'insert', message: 'قاعدة البيانات محتاجة ملف supabase_schema.sql. كلّم صاحب المنظومة.' }
+            detail: { table: tableName, operation: 'insert', message: 'في جدول ناقص في قاعدة البيانات. متشغّلش ملف السكيما الكامل لو المشروع شغال؛ كلّم صاحب المنظومة.' }
           }));
         }
         return { data: null, error: res.error };
@@ -1157,6 +1157,8 @@ export async function safeSupabaseDelete(
  * The database schema lives in exactly one place: supabase_schema.sql at the
  * repository root. It is deliberately NOT embedded in the app, so no copyable
  * SQL in the browser can reopen the database. An admin runs that file once
- * in the Supabase SQL Editor; it is safe to re-run.
+ * at setup on a new, empty project only: it starts with a FULL RESET, so
+ * re-running it on a live project wipes its data. Later changes ship as
+ * small incremental migration files instead.
  */
 export const SUPABASE_SCHEMA_FILE = 'supabase_schema.sql';

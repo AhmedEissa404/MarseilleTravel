@@ -89,3 +89,34 @@ test('university subscriptions schema has terms and owner-only tables', () => {
   assert.match(schema, /student_withdrawals[\s\S]*?remaining_amount numeric\(12,2\) generated always as \(paid_amount - refunded_amount\)/);
   assert.match(schema, /student_subscriptions_import_key_unique/);
 });
+
+test('app never tells anyone the full-reset schema is safe to re-run', () => {
+  // The schema file starts with a FULL RESET (asserted above), so any
+  // in-app wording calling it safe to re-run — or telling a live project
+  // to just run it — could wipe real data. Later changes are incremental
+  // migrations; the UI must say so instead.
+  const uiFiles = [
+    '../src/services/database.ts',
+    '../src/services/supabase.ts',
+    '../src/components/StudentDispatchView.tsx',
+    '../src/components/SupabaseConnectModal.tsx',
+    '../src/components/SettingsView.tsx',
+    '../README.md',
+    '../supabase/README.md',
+  ];
+  for (const f of uiFiles) {
+    const text = readFileSync(new URL(f, import.meta.url), 'utf8');
+    assert.ok(!text.includes('آمن لإعادة التشغيل'), f);
+    assert.ok(!/safe to re-run/i.test(text), f);
+    assert.ok(!text.includes('شغّل ملف السكيما الأول'), f);
+    assert.ok(!/\b\d{2}_[a-z_]+\.sql/.test(text), f); // removed numbered SQL files
+  }
+  const settings = readFileSync(new URL('../src/components/SettingsView.tsx', import.meta.url), 'utf8');
+  assert.match(settings, /إعادة تشغيله على مشروع شغال بتمسح بياناته/);
+  const dispatch = readFileSync(new URL('../src/components/StudentDispatchView.tsx', import.meta.url), 'utf8');
+  assert.match(dispatch, /متشغّلش ملف السكيما الكامل/);
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  assert.match(readme, /migration إضافي/);
+  const supaReadme = readFileSync(new URL('../supabase/README.md', import.meta.url), 'utf8');
+  assert.match(supaReadme, /never re-run the full schema/);
+});
