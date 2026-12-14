@@ -30,21 +30,39 @@ function googleDriveFileId(url: URL): string {
  * URLs from manual uploads) are already displayable and pass through.
  */
 export function displayableStudentPhotoUrl(value: string | null | undefined): string {
+  return studentPhotoUrlCandidates(value)[0] ?? '';
+}
+
+/**
+ * Ordered displayable URLs to try for a student photo. Drive's thumbnail
+ * endpoint sometimes answers with a login/HTML redirect instead of image
+ * bytes (private file, signed-out browser), which renders as a broken-image
+ * icon and does not always fire a reliable error. Trying the other public
+ * Drive image endpoints in turn covers files shared in different ways; the
+ * avatar advances through this list on error or empty load and finally
+ * falls back to initials, so a broken icon is never shown.
+ */
+export function studentPhotoUrlCandidates(value: string | null | undefined): string[] {
   const url = String(value ?? '').trim();
-  if (!url) return '';
-  if (/^(?:data:image\/|blob:)/i.test(url)) return url;
+  if (!url) return [];
+  if (/^(?:data:image\/|blob:)/i.test(url)) return [url];
 
   try {
     const parsed = new URL(url);
     const fileId = googleDriveFileId(parsed);
     if (fileId) {
-      return `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w256`;
+      const id = encodeURIComponent(fileId);
+      return [
+        `https://drive.google.com/thumbnail?id=${id}&sz=w256`,
+        `https://lh3.googleusercontent.com/d/${id}=w256`,
+        `https://drive.google.com/uc?export=view&id=${id}`,
+      ];
     }
   } catch {
-    return url;
+    return [url];
   }
 
-  return url;
+  return [url];
 }
 
 /** Initials used instead of an empty circle when no photo can be shown. */

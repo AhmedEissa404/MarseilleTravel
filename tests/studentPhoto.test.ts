@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   displayableStudentPhotoUrl,
   studentPhotoInitials,
+  studentPhotoUrlCandidates,
 } from '../src/utils/studentPhoto.ts';
 
 const fileId = '1AbC_dEf-1234567890';
@@ -36,6 +37,22 @@ test('already displayable photo URLs pass through unchanged', () => {
   assert.equal(displayableStudentPhotoUrl(''), '');
   assert.equal(displayableStudentPhotoUrl(null), '');
   assert.equal(displayableStudentPhotoUrl(undefined), '');
+});
+
+test('Drive photos get a multi-endpoint fallback chain', () => {
+  assert.deepEqual(
+    studentPhotoUrlCandidates(`https://drive.google.com/file/d/${fileId}/view?usp=sharing`),
+    [
+      thumbnail,
+      `https://lh3.googleusercontent.com/d/${fileId}=w256`,
+      `https://drive.google.com/uc?export=view&id=${fileId}`,
+    ],
+  );
+  assert.deepEqual(studentPhotoUrlCandidates('https://example.com/a.png'), [
+    'https://example.com/a.png',
+  ]);
+  assert.deepEqual(studentPhotoUrlCandidates(''), []);
+  assert.deepEqual(studentPhotoUrlCandidates(null), []);
 });
 
 test('photo fallback initials are never an empty circle', () => {

@@ -78,17 +78,17 @@ import {
 } from '../services/studentDispatchService';
 import type { CollectorSummary, RemainingRow } from '../services/studentDispatchService';
 import { printDriverSheets, PrintableBusSheet } from '../utils/printDriverSheet';
-import { getHishamStatementExpenses } from '../services/statementData';
-import type { DuplicateExpense, ExpenseBreakdownItem, FuelStationAccount } from '../services/statementData';
-import { emptyFuelStationAccount } from '../services/statementData';
-import { buildHishamStatementNumbers, dmy, moneyText as statementMoney } from '../services/hishamStatement';
-import { printHishamStatement } from '../utils/printHishamStatement';
-import type { HishamStatementInput } from '../services/hishamStatement';
 import { formatDateArabic, getTodayString } from '../utils/arabic';
 import { sanitizeSpreadsheetRecords } from '../utils/fileGuards';
 import { UniversityDashboardPanel, WithdrawalsPanel, ExpensesPanel, moneyText as panelMoney } from './UniversityPanels';
 import { arabicUserError } from '../services/notify';
-import { displayableStudentPhotoUrl, studentPhotoInitials } from '../utils/studentPhoto';
+import { studentPhotoInitials, studentPhotoUrlCandidates } from '../utils/studentPhoto';
+
+/** YYYY-MM-DD -> DD/MM/YYYY for the remaining-balances table. */
+function dmy(iso: string): string {
+  const [year, month, day] = String(iso || '').split('-');
+  return year && month && day ? `${day}/${month}/${year}` : String(iso || '');
+}
 
 /** One form for adding and for editing: same fields either way. */
 interface StudentForm {
@@ -154,28 +154,47 @@ function StudentPhotoAvatar({
   photoUrl?: string | null;
   className?: string;
 }) {
-  const src = displayableStudentPhotoUrl(photoUrl);
-  const [failedSrc, setFailedSrc] = useState('');
+  const candidates = useMemo(() => studentPhotoUrlCandidates(photoUrl), [photoUrl]);
+  const [candidateIndex, setCandidateIndex] = useState(0);
+  const [loaded, setLoaded] = useState(false);
 
-  if (src && failedSrc !== src) {
-    return (
-      <img
-        src={src}
-        alt={name ? `الصورة الشخصية لـ ${name}` : 'الصورة الشخصية'}
-        referrerPolicy="no-referrer"
-        onError={() => setFailedSrc(src)}
-        className={`${className} shrink-0 rounded-full border border-line bg-canvas object-cover`}
-      />
-    );
-  }
+  // A new student/photo starts the fallback chain from the beginning.
+  useEffect(() => {
+    setCandidateIndex(0);
+    setLoaded(false);
+  }, [photoUrl]);
+
+  const src = candidates[candidateIndex] ?? '';
+  const advance = () => {
+    setLoaded(false);
+    setCandidateIndex((index) => index + 1);
+  };
 
   return (
     <span
-      aria-label={name ? `لا توجد صورة شخصية متاحة لـ ${name}` : 'لا توجد صورة شخصية متاحة'}
-      title="لا توجد صورة شخصية متاحة"
-      className={`${className} flex shrink-0 items-center justify-center rounded-full border border-line bg-brand-50 text-2xs font-bold text-brand-800`}
+      aria-label={name ? `الصورة الشخصية لـ ${name}` : 'الصورة الشخصية'}
+      title={src && loaded ? undefined : 'لا توجد صورة شخصية متاحة'}
+      className={`${className} relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-brand-50 text-2xs font-bold text-brand-800`}
     >
       {studentPhotoInitials(name)}
+      {src ? (
+        <img
+          key={src}
+          src={src}
+          alt=""
+          referrerPolicy="no-referrer"
+          onError={advance}
+          onLoad={(event) => {
+            // Drive sometimes answers with an HTML/login page that "loads"
+            // as a zero-size image; treat that as a failure and move on.
+            if (event.currentTarget.naturalWidth > 0) setLoaded(true);
+            else advance();
+          }}
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity ${
+            loaded ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      ) : null}
     </span>
   );
 }
@@ -192,7 +211,7 @@ export default function StudentDispatchView() {
   const [selectedSlot, setSelectedSlot] = useState<string>('06:30 ص');
   const [activeMainTab, setActiveMainTab] = useState<
     | 'dashboard' | 'all_students' | 'remaining' | 'withdrawals' | 'expenses'
-    | 'dispatch' | 'sheet_connect' | 'statement'
+    | 'dispatch' | 'sheet_connect'
   >('dashboard');
 
   // Core Data
@@ -244,18 +263,6 @@ export default function StudentDispatchView() {
   // read or write is shown as it is instead of being hidden behind a local copy.
   const [ledgerError, setLedgerError] = useState<string | null>(null);
 
-  // Hisham's statement: the period he picks, read from the ledger and from the
-  // app's own driver expenses, then printed with the page built off his PDF.
-  const [statementFrom, setStatementFrom] = useState<string>(() => {
-    const d = new Date();
-    d.setDate(d.getDate() - 6);
-    return toLocalDateString(d);
-  });
-  const [statementTo, setStatementTo] = useState<string>(() => toLocalDateString(new Date()));
-  const [statementInput, setStatementInput] = useState<HishamStatementInput | null>(null);
-  const [expenseBreakdown, setExpenseBreakdown] = useState<ExpenseBreakdownItem[]>([]);
-  const [statementDuplicates, setStatementDuplicates] = useState<DuplicateExpense[]>([]);
-  const [statementFuelStation, setStatementFuelStation] = useState<FuelStationAccount>(emptyFuelStationAccount());
   const [remainingAsOf, setRemainingAsOf] = useState<string>(getTodayString());
   const [remainingCollector, setRemainingCollector] = useState<string>('');
   const [remainingRows, setRemainingRows] = useState<RemainingRow[]>([]);
@@ -337,8 +344,6 @@ export default function StudentDispatchView() {
     const suffix = scope === 'all' ? 'كل_الطلبة' : (remainingCollector || 'محصل').replace(/\s+/g, '_');
     writeFile(wb, `بواقي_${suffix}_${remainingAsOf}.xlsx`);
   };
-  const [statementError, setStatementError] = useState<string | null>(null);
-  const [isBuildingStatement, setIsBuildingStatement] = useState<boolean>(false);
   const [isLedgerLoading, setIsLedgerLoading] = useState<boolean>(false);
 
   const setField = <K extends keyof StudentForm>(key: K, value: StudentForm[K]) =>
@@ -1181,37 +1186,6 @@ export default function StudentDispatchView() {
     saveStoredBusTrips(selectedDate, updatedBuses);
   };
 
-  // Read the period and hold it ready to print. Nothing is printed until he asks.
-  const handleBuildStatement = async () => {
-    setIsBuildingStatement(true);
-    setStatementError(null);
-    try {
-      const [subs, expenses] = await Promise.all([
-        getStudentSubscriptions({ from: statementFrom, to: statementTo, termId: selectedTermId }),
-        getHishamStatementExpenses(statementFrom, statementTo),
-      ]);
-      setExpenseBreakdown(expenses.breakdown);
-      setStatementDuplicates(expenses.duplicates);
-      setStatementFuelStation(expenses.fuelStation);
-      setStatementInput({
-        startDate: statementFrom,
-        endDate: statementTo,
-        subscriptions: subs,
-        expenseDays: expenses.days,
-      });
-    } catch (err: any) {
-      setStatementInput(null);
-      setExpenseBreakdown([]);
-      setStatementDuplicates([]);
-      setStatementFuelStation(emptyFuelStationAccount());
-      setStatementError(arabicUserError(err, 'مش قادر أقرا الفترة دي. حاول تاني.'));
-    } finally {
-      setIsBuildingStatement(false);
-    }
-  };
-
-  const statementNumbers = statementInput ? buildHishamStatementNumbers(statementInput) : null;
-
   // Export Excel
   const handleExportExcel = async () => {
     const { utils, writeFile } = await import('xlsx');
@@ -1388,7 +1362,6 @@ export default function StudentDispatchView() {
             ['expenses', 'المصاريف'],
             ['dispatch', 'تقسيم الخطوط'],
             ['sheet_connect', 'فورم الاشتراك'],
-            ['statement', 'كشف حساب هشام'],
           ] as const).map(([id, label]) => (
             <button key={id} onClick={() => setActiveMainTab(id)}
               className={`py-3 px-3 sm:px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
@@ -2106,153 +2079,6 @@ export default function StudentDispatchView() {
             })}
           </div>
           <Pager pager={ledgerPager} />
-        </div>
-      )}
-
-      {/* ===================== TAB: HISHAM'S STATEMENT ===================== */}
-      {activeMainTab === 'statement' && (
-        <div className="bg-white rounded-xl p-4 border border-line space-y-3 max-w-3xl">
-          <h2 className="text-sm font-bold text-ink">كشف حساب هشام</h2>
-          
-          <div className="flex flex-wrap items-end gap-2">
-            <div>
-              <label className="block font-bold text-slate-700 mb-1 text-xs">من تاريخ:</label>
-              <input
-                type="date"
-                value={statementFrom}
-                onChange={(e) => {
-                  setStatementFrom(e.target.value);
-                  setStatementInput(null);
-                }}
-                className="px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold text-xs"
-              />
-            </div>
-            <div>
-              <label className="block font-bold text-slate-700 mb-1 text-xs">إلى تاريخ:</label>
-              <input
-                type="date"
-                value={statementTo}
-                onChange={(e) => {
-                  setStatementTo(e.target.value);
-                  setStatementInput(null);
-                }}
-                className="px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold text-xs"
-              />
-            </div>
-            <button
-              onClick={handleBuildStatement}
-              disabled={isBuildingStatement}
-              className="px-3.5 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold disabled:opacity-50"
-            >
-              {isBuildingStatement ? 'جاري القراءة...' : 'اقرأ الفترة'}
-            </button>
-            <button
-              onClick={() => statementInput && printHishamStatement(statementInput)}
-              disabled={!statementInput}
-              className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-ink rounded-xl text-xs font-bold border border-slate-300 disabled:opacity-40"
-            >
-              طباعة الكشف
-            </button>
-          </div>
-
-          {statementError && (
-            <div className="p-3 rounded-xl bg-canvas/70 border border-slate-100 text-xs font-bold text-rose-900">
-              {statementError}
-            </div>
-          )}
-
-          {statementNumbers && (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-              <div className="rounded-xl border border-line bg-canvas px-3 py-2">
-                <div className="text-2xs font-bold text-slate-500">عدد الاشتراكات</div>
-                <div className="text-sm font-bold text-ink">{statementNumbers.subscriptionLines.length}</div>
-              </div>
-              <div className="rounded-xl border border-line bg-white px-3 py-2">
-                <div className="text-2xs font-bold text-slate-500">إجمالي الاشتراكات</div>
-                <div className="text-sm font-bold text-ink">
-                  {statementMoney(statementNumbers.subscriptionsTotal)}
-                </div>
-              </div>
-              <div className="rounded-xl border border-line bg-canvas px-3 py-2">
-                <div className="text-2xs font-bold text-slate-500">إجمالي المصاريف</div>
-                <div className="text-sm font-bold text-ink">
-                  {statementMoney(statementNumbers.expensesTotal)}
-                </div>
-              </div>
-              <div className="rounded-xl border border-slate-300 bg-white px-3 py-2">
-                <div className="text-2xs font-bold text-slate-500">
-                  {statementNumbers.remainingWithHisham >= 0 ? 'الباقي مع هشام' : 'المطلوب لهشام'}
-                </div>
-                <div className="text-sm font-bold text-ink">
-                  {statementMoney(Math.abs(statementNumbers.remainingWithHisham))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {statementNumbers && expenseBreakdown.length > 0 && (
-            <div className="border border-line rounded-xl overflow-hidden">
-              <table className="w-full text-right text-xs">
-                <thead className="bg-slate-100 text-slate-700 font-bold border-b border-line">
-                  <tr>
-                    <th className="py-1.5 px-2">بند المصاريف</th>
-                    <th className="py-1.5 px-2 text-center">عدد السجلات</th>
-                    <th className="py-1.5 px-2 text-center">الإجمالي</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {expenseBreakdown.map((item) => (
-                    <tr key={item.key}>
-                      <td className="py-1.5 px-2 font-bold text-slate-800">{item.label}</td>
-                      <td className="py-1.5 px-2 text-center font-mono text-slate-500">{item.rowsCount}</td>
-                      <td
-                        className={`py-1.5 px-2 text-center font-mono ${
-                          item.total > 0 ? 'text-ink font-bold' : 'text-slate-400'
-                        }`}
-                      >
-                        {statementMoney(item.total)}
-                      </td>
-                    </tr>
-                  ))}
-                  <tr className="bg-canvas">
-                    <td className="py-1.5 px-2 font-bold text-ink">الإجمالي</td>
-                    <td className="py-1.5 px-2 text-center font-mono text-slate-500">
-                      {expenseBreakdown.reduce((sum, item) => sum + item.rowsCount, 0)}
-                    </td>
-                    <td className="py-1.5 px-2 text-center font-mono font-bold text-ink">
-                      {statementMoney(statementNumbers.expensesTotal)}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-              {statementDuplicates.length > 0 ? (
-                <div className="px-2 py-1.5 bg-amber-50/60 border-t border-amber-100 space-y-1">
-                  {statementDuplicates.map((item) => (
-                    <div
-                      key={`${item.date}-${item.amount}-${item.vehicle}`}
-                      className="text-2xs font-bold text-amber-900 leading-relaxed"
-                    >
-                      نفس المبلغ {statementMoney(item.amount)} يوم {dmy(item.date)} للعربية {item.vehicle} مسجل
-                      في: {item.kinds.join(' و')}. بيتحسب مرتين في الإجمالي، شيل واحد منهم لو هو نفس المصروف.
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="px-2 py-1.5 bg-canvas border-t border-line text-2xs font-bold text-slate-500">
-                  مفيش مصروف متكرر بنفس اليوم والمبلغ والعربية بين البنود اللي فوق.
-                </div>
-              )}
-              {statementFuelStation.total > 0 && (
-                <div className="px-2 py-1.5 bg-canvas border-t border-line text-2xs font-bold text-slate-600 leading-relaxed">
-                  حساب البنزينة مع المحطة (للعلم، مش داخل في الإجمالي): مدفوعات للمحطة{' '}
-                  {statementMoney(statementFuelStation.paymentsTotal)} ({statementFuelStation.paymentsCount} حركة) + زيت
-                  مسحوب {statementMoney(statementFuelStation.oilTotal)} ({statementFuelStation.oilCount} حركة) ={' '}
-                  {statementMoney(statementFuelStation.total)}
-                </div>
-              )}
-            </div>
-          )}
-
         </div>
       )}
 
