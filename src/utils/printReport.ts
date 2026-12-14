@@ -41,8 +41,12 @@ export interface SummaryCard {
   split?: {
     label1: string;
     value1: string | number;
+    /** Small muted line under value1 (e.g. quantity). */
+    sub1?: string;
     label2: string;
     value2: string | number;
+    /** Small muted line under value2 (e.g. quantity). */
+    sub2?: string;
   };
   breakdown?: {
     label: string;
@@ -149,11 +153,13 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
                     <div class="summary-split-col">
                       <div class="summary-label">${escapeHtml(c.split.label1)}</div>
                       <div class="summary-value">${escapeHtml(c.split.value1)}</div>
+                      ${c.split.sub1 ? `<div class="summary-split-sub">${escapeHtml(c.split.sub1)}</div>` : ''}
                     </div>
                     <div class="summary-split-line"></div>
                     <div class="summary-split-col">
                       <div class="summary-label">${escapeHtml(c.split.label2)}</div>
                       <div class="summary-value">${escapeHtml(c.split.value2)}</div>
+                      ${c.split.sub2 ? `<div class="summary-split-sub">${escapeHtml(c.split.sub2)}</div>` : ''}
                     </div>
                   </div>
                   ${c.subValue ? `<div class="summary-subvalue">${escapeHtml(c.subValue)}</div>` : ''}
@@ -678,6 +684,15 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
       height: 28px;
       background-color: #cbd5e1;
       margin: 0 4px;
+    }
+
+    .summary-split-sub {
+      margin-top: 1px;
+      font-size: 9.5px;
+      font-weight: 500;
+      color: #64748b;
+      direction: rtl;
+      text-align: center;
     }
 
     .summary-subvalue {

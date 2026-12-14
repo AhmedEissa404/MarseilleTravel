@@ -1094,10 +1094,12 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               label: 'السولار والزيت',
               value: toArabicDigits(formatCurrency(item.fuelOilSmokeTotal)),
               split: {
-                label1: `السولار (${toArabicDigits(formatNumber(item.fuelLiters))} لتر)`,
+                label1: 'السولار',
                 value1: toArabicDigits(formatCurrency(item.fuelAndSmokeTotal)),
-                label2: `الزيت (${toArabicDigits(item.oilCans)} چركن)`,
+                sub1: `${toArabicDigits(formatNumber(item.fuelLiters))} لتر`,
+                label2: 'الزيت',
                 value2: toArabicDigits(formatCurrency(item.oilCost)),
+                sub2: `${toArabicDigits(item.oilCans)} چركن`,
               },
             },
             {
@@ -2354,15 +2356,21 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       </div>
                       <div className="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2 divide-x divide-x-reverse divide-line">
                         <div>
-                          <div className="text-[11px] text-slate-400 font-medium">السولار ({toArabicDigits(formatNumber(item.fuelLiters))} لتر)</div>
+                          <div className="text-[11px] text-slate-400 font-medium">السولار</div>
                           <div className="text-base font-bold font-mono text-ink">
                             {toArabicDigits(formatCurrency(item.fuelAndSmokeTotal))}
                           </div>
+                          <div className="text-[11px] text-slate-400 font-medium">
+                            {toArabicDigits(formatNumber(item.fuelLiters))} لتر
+                          </div>
                         </div>
                         <div className="pr-2">
-                          <div className="text-[11px] text-slate-400 font-medium">الزيت ({toArabicDigits(item.oilCans)} چركن)</div>
+                          <div className="text-[11px] text-slate-400 font-medium">الزيت</div>
                           <div className="text-base font-bold font-mono text-ink">
                             {toArabicDigits(formatCurrency(item.oilCost))}
+                          </div>
+                          <div className="text-[11px] text-slate-400 font-medium">
+                            {toArabicDigits(item.oilCans)} چركن
                           </div>
                         </div>
                       </div>
