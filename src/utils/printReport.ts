@@ -140,7 +140,12 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
             if (c.split) {
               cardHtml = `
                 <div class="summary-card ${c.highlight ? 'summary-card-highlight' : ''}">
-                  <div class="summary-split-container">
+                  ${c.value ? `
+                  <div class="summary-split-total">
+                    <div class="summary-label">${escapeHtml(c.label)}</div>
+                    <div class="summary-value">${escapeHtml(c.value)}</div>
+                  </div>` : ''}
+                  <div class="summary-split-container${c.value ? ' summary-split-container-with-total' : ''}">
                     <div class="summary-split-col">
                       <div class="summary-label">${escapeHtml(c.split.label1)}</div>
                       <div class="summary-value">${escapeHtml(c.split.value1)}</div>
@@ -650,6 +655,17 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
       justify-content: space-around;
       width: 100%;
       height: 100%;
+    }
+
+    .summary-split-total {
+      text-align: center;
+      margin-bottom: 6px;
+      padding-bottom: 5px;
+      border-bottom: 1px dashed #cbd5e1;
+    }
+
+    .summary-split-container-with-total {
+      height: auto;
     }
 
     .summary-split-col {

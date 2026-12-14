@@ -1092,7 +1092,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
             },
             {
               label: 'السولار والزيت',
-              value: '',
+              value: toArabicDigits(formatCurrency(item.fuelOilSmokeTotal)),
               split: {
                 label1: `السولار (${toArabicDigits(formatNumber(item.fuelLiters))} لتر)`,
                 value1: toArabicDigits(formatCurrency(item.fuelAndSmokeTotal)),
@@ -2344,28 +2344,27 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       </span>
                     </div>
 
-                    {/* Box 4: السولار والزيت — مقسوم نصفين زي القبض والكارتة */}
+                    {/* Box 4: السولار والزيت — الإجمالي فوق، ومقسوم نصفين تحته زي القبض والكارتة */}
                     <div className="bg-white p-3.5 rounded-xl border border-line flex-1 min-w-0 flex flex-col justify-between">
                       <div>
                         <div className="text-slate-500 text-xs font-semibold mb-1">السولار والزيت</div>
-                        <div className="grid grid-cols-2 gap-2 divide-x divide-x-reverse divide-line">
-                          <div>
-                            <div className="text-[11px] text-slate-400 font-medium">السولار ({toArabicDigits(formatNumber(item.fuelLiters))} لتر)</div>
-                            <div className="text-base font-bold font-mono text-ink">
-                              {toArabicDigits(formatCurrency(item.fuelAndSmokeTotal))}
-                            </div>
-                          </div>
-                          <div className="pr-2">
-                            <div className="text-[11px] text-slate-400 font-medium">الزيت ({toArabicDigits(item.oilCans)} چركن)</div>
-                            <div className="text-base font-bold font-mono text-ink">
-                              {toArabicDigits(formatCurrency(item.oilCost))}
-                            </div>
-                          </div>
+                        <div className="text-lg font-bold font-mono text-ink">
+                          {toArabicDigits(formatCurrency(item.fuelOilSmokeTotal))}
                         </div>
                       </div>
-                      <div className="mt-2 pt-1 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
-                        <span>الإجمالي :</span>
-                        <span className="font-mono font-bold text-slate-800">{toArabicDigits(formatCurrency(item.fuelOilSmokeTotal))}</span>
+                      <div className="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2 divide-x divide-x-reverse divide-line">
+                        <div>
+                          <div className="text-[11px] text-slate-400 font-medium">السولار ({toArabicDigits(formatNumber(item.fuelLiters))} لتر)</div>
+                          <div className="text-base font-bold font-mono text-ink">
+                            {toArabicDigits(formatCurrency(item.fuelAndSmokeTotal))}
+                          </div>
+                        </div>
+                        <div className="pr-2">
+                          <div className="text-[11px] text-slate-400 font-medium">الزيت ({toArabicDigits(item.oilCans)} چركن)</div>
+                          <div className="text-base font-bold font-mono text-ink">
+                            {toArabicDigits(formatCurrency(item.oilCost))}
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
