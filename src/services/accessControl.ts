@@ -15,7 +15,7 @@ import { arabicUserError, logUserError } from './notify';
  */
 
 /** The owner. Written into the database rule as well, so no table mistake can lock him out. */
-export const OWNER_EMAIL = 'marseilliatravel.a@gmail.com';
+export const OWNER_EMAIL = 'marseillietravel.a@gmail.com';
 
 /** Where the last successful permission read is remembered, so a phone with no signal still opens. */
 export const ACCESS_CACHE_KEY = 'marsilia_access_cache';
