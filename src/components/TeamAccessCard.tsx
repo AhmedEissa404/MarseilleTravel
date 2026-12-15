@@ -3,6 +3,7 @@ import {
   ACCESS_SECTION_GROUPS,
   inviteAppUser,
   isOwnerEmail,
+  OWNER_EMAIL,
   listAppUsers,
   removeAppUser,
   saveAppUser,
@@ -344,7 +345,7 @@ export default function TeamAccessCard() {
         <div className="py-6 text-center text-xs font-bold text-slate-400">جاري التحميل…</div>
       ) : (
         <div className="space-y-2">
-          {ownerRow ? renderRow(ownerRow, true) : renderRow({ ...OWNER_PLACEHOLDER, email: 'marseilletravel.a@gmail.com', role: 'admin' }, true)}
+          {ownerRow ? renderRow(ownerRow, true) : renderRow({ ...OWNER_PLACEHOLDER, email: OWNER_EMAIL, role: 'admin' }, true)}
           {otherRows.length === 0 ? (
             <div className="py-4 text-center text-xs font-semibold text-slate-400">
               لسه مفيش إيميلات تانية.

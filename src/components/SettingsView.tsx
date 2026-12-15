@@ -49,6 +49,7 @@ import {
 } from '../services/localCache';
 import ConfirmModal from './ConfirmModal';
 import TeamAccessCard from './TeamAccessCard';
+import { OWNER_EMAIL } from '../services/accessControl';
 import { arabicUserError } from '../services/notify';
 import { validateBackupJsonFile } from '../utils/fileGuards';
 import { useAccess } from '../context/AccessContext';
@@ -1355,7 +1356,7 @@ export default function SettingsView() {
           <div className="flex items-start sm:items-center gap-2.5 text-ink">
             <span className="font-semibold">حساب المزامنة المعتمد:</span>
             <span className="font-mono font-bold text-slate-800 bg-white px-2 py-0.5 rounded border border-line">
-              marseilletravel.a@gmail.com
+              {OWNER_EMAIL}
             </span>
           </div>
                   </div>

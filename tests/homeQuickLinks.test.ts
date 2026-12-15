@@ -43,10 +43,12 @@ const EXPECTED_NAMES = [
   'السائقين والسيارات',
 ];
 
-test('owner sees all twelve quick links with their names', () => {
+test('owner marseilletravel.a@gmail.com sees all twelve quick links with their names', () => {
+  assert.equal(OWNER_EMAIL, 'marseilletravel.a@gmail.com');
   const links = homeQuickLinksForAccess(
-    canFor(row({ email: OWNER_EMAIL, role: 'admin' }))
+    canFor(row({ email: 'marseilletravel.a@gmail.com', role: 'admin' }))
   );
+  assert.equal(links.length, 12);
   assert.deepEqual(
     links.map((link) => link.title),
     EXPECTED_NAMES
