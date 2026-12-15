@@ -38,7 +38,7 @@ export async function printStudentCards(cards: PrintableStudentCard[]): Promise<
       return `
       <div style="width:85mm;height:54mm;border:1.5px solid #1e3a5f;border-radius:4mm;padding:4mm;display:flex;flex-direction:column;justify-content:space-between;page-break-inside:avoid;background:#ffffff;">
         <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #cbd5e1;padding-bottom:2mm;">
-          <span style="font-size:11px;font-weight:800;color:#1e3a5f;">مارسيليا ترافيل للسياحة والسفر</span>
+          <span style="font-size:11px;font-weight:800;color:#1e3a5f;">مارسيليا ترافيل</span>
           <span style="font-size:9px;font-weight:700;color:#475569;">كارنيه طالب · ${escapeHtml(item.termLabel)}</span>
         </div>
         <div style="display:flex;gap:4mm;align-items:center;flex:1;padding-top:2mm;">

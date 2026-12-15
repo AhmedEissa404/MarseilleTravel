@@ -43,7 +43,7 @@ export default function VerifyCardView({ token }: { token: string }) {
   return (
     <div className="flex min-h-screen w-full flex-col bg-canvas font-sans text-ink antialiased" dir="rtl">
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center px-4 py-10">
-        <p className="text-sm font-bold text-muted">مارسيليا ترافيل للسياحة والسفر</p>
+        <p className="text-sm font-bold text-muted">مارسيليا ترافيل</p>
         <h1 className="mt-1 text-xl font-extrabold">التحقق من كارنيه طالب</h1>
 
         {!result && !error && (

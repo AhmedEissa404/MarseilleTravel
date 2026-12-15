@@ -147,7 +147,7 @@ export function printTripBookingsTable(bookings: TripBooking[], title = 'جدو�
       <body>
         <div class="header">
           <div>
-            <div class="company-title">شركة مارسيليا تراڤيل لخدمات النقل والسياحة</div>
+            <div class="company-title">شركة مارسيليا تراڤيل لخدمات النقل</div>
             <div class="sub-title">${escapeHtml(title)} — تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')}</div>
           </div>
           <div style="text-align: left;">
