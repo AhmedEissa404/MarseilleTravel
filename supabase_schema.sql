@@ -43,7 +43,7 @@
 --     it), listed in the checklist below.
 --   * Auth accounts (auth.users) are NOT touched and survive the reset.
 --
--- Bootstrap / أول مدير: the owner row marseillietravel.a@gmail.com is
+-- Bootstrap / أول مدير: the owner row marseilletravel.a@gmail.com is
 -- seeded below and that email is also hardcoded in is_admin(), so the owner
 -- can never be locked out by a table mistake. If the owner email ever
 -- changes, edit it in is_owner()/is_admin() and the seed insert, then
@@ -1547,7 +1547,7 @@ $$;
 
 create or replace function public.is_owner()
 returns boolean language sql stable set search_path = public as $$
-  select public.current_email() = 'marseillietravel.a@gmail.com'
+  select public.current_email() = 'marseilletravel.a@gmail.com'
 $$;
 
 create or replace function public.is_admin()
@@ -1752,7 +1752,7 @@ begin
     new.email := lower(btrim(new.email));
   end if;
   if tg_op = 'DELETE' then
-    if old.email = 'marseillietravel.a@gmail.com' then
+    if old.email = 'marseilletravel.a@gmail.com' then
       raise exception 'إيميل صاحب المنظومة مش بيتحذف.';
     end if;
     if old.role = 'admin' and old.active then
@@ -1762,7 +1762,7 @@ begin
     end if;
     return old;
   end if;
-  if old.email = 'marseillietravel.a@gmail.com'
+  if old.email = 'marseilletravel.a@gmail.com'
      and (new.email <> old.email or new.role <> 'admin' or not new.active) then
     raise exception 'إيميل صاحب المنظومة ثابت ومش بيتعدل.';
   end if;
@@ -1950,7 +1950,7 @@ values ('term-1-2026-2027', 'الترم الأول', '2026/2027', true, 1)
 on conflict (id) do nothing;
 
 insert into public.app_users (email, role, sections, active)
-values ('marseillietravel.a@gmail.com', 'admin', '{}', true)
+values ('marseilletravel.a@gmail.com', 'admin', '{}', true)
 on conflict (email) do update set role = 'admin', active = true;
 
 -- 6) RLS: policies on the freshly rebuilt tables only. The reset already

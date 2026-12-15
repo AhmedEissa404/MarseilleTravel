@@ -9,14 +9,14 @@ const ctx = {
       if (action === 'insert') return 'إضافة من غير مستخدم مسجّل';
       return 'تعديل من غير مستخدم مسجّل';
     }
-    return email === 'marseillietravel.a@gmail.com' ? 'انت' : `مستخدم (${email})`;
+    return email === 'marseilletravel.a@gmail.com' ? 'انت' : `مستخدم (${email})`;
   },
   driverName: (id?: string | null) => (id === 'd1' ? 'أحمد محمود' : ''),
   vehicleName: (id?: string | null) => (id === 'v1' ? 'أتوبيس 1' : ''),
 };
 
 const update = {
-  id: 1, at: '2026-12-07T15:40:00Z', actor_email: 'marseillietravel.a@gmail.com',
+  id: 1, at: '2026-12-07T15:40:00Z', actor_email: 'marseilletravel.a@gmail.com',
   table_name: 'operations', row_id: 'o1', action: 'update' as const,
   before_row: { id: 'o1', date: '2026-12-05', driver_id: 'd1', vehicle_id: 'v1', driver_amount: 500 },
   after_row: { id: 'o1', date: '2026-12-05', driver_id: 'd1', vehicle_id: 'v1', driver_amount: 650 },
