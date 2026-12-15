@@ -1,1 +1,3 @@
-/*    /index.html   200
+/supervisor /index.html 200
+/supervisor/* /index.html 200
+/verify/* /index.html 200
