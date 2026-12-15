@@ -43,7 +43,7 @@ export const ACCESS_SECTION_GROUPS: { title: string; sections: AccessSectionDef[
       { id: 'universities', label: 'تشغيل مارسيليا' },
       { id: 'trip_booking', label: 'حجز الرحلات' },
       { id: 'external_weekly', label: 'سيارات الخارج' },
-      { id: 'supervisor', label: 'مسح كارنيهات الطلاب (المشرف)' },
+      { id: 'supervisor', label: 'مسح كارنيهات الطلاب' },
     ],
   },
   {

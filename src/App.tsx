@@ -153,6 +153,11 @@ function AppShell() {
     // wherever the click came from: home quick links, sidebar, search, or
     // a stale card rendered before a grant was revoked.
     if (sec !== 'home' && !access.can(sec)) return;
+    // Supervisor scan is its own page with nothing but the scan.
+    if (sec === 'supervisor') {
+      window.location.assign('/supervisor');
+      return;
+    }
     setCurrentSection(sec);
     try {
       localStorage.setItem('marsilia_current_section', sec);
@@ -245,6 +250,7 @@ function AppShell() {
     home: 'الصفحة الرئيسية',
     trip_booking: 'حجز الرحلات',
     student_dispatch: 'اشتراكات الجامعة',
+    supervisor: 'مسح كارنيهات الطلاب',
     universities: 'تشغيل مارسيليا',
     fuel_station: 'حساب البنزينة',
     drivers: 'السائقين والسيارات',
@@ -261,7 +267,8 @@ function AppShell() {
 
   // What is actually drawn. The saved section may belong to someone else's
   // permissions; this makes sure a screen never renders without a grant.
-  const activeSection: NavSection = access.can(currentSection) ? currentSection : 'home';
+  const activeSection: NavSection =
+    currentSection !== 'supervisor' && access.can(currentSection) ? currentSection : 'home';
 
   return (
     <div className="flex min-h-screen w-full bg-canvas font-sans text-ink antialiased" dir="rtl">

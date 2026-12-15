@@ -260,7 +260,7 @@ export default function SupervisorView() {
           <div className="mt-8 rounded-2xl border border-line bg-surface p-5 text-center shadow-card">
             <p className="text-lg font-extrabold text-danger-700">الحساب ده مش مشرف</p>
             <p className="mt-2 text-sm text-muted">
-              الحساب {supervisorEmail} مش واخد صلاحية مسح كارنيهات الطلاب. كلّم صاحب المنظومة يضيف لك صلاحية «مسح كارنيهات الطلاب (المشرف)» من الإعدادات.
+              الحساب {supervisorEmail} مش واخد صلاحية مسح كارنيهات الطلاب. كلّم صاحب المنظومة يضيف لك صلاحية «مسح كارنيهات الطلاب» من الإعدادات.
             </p>
             <Button type="button" variant="secondary" size="lg" onClick={handleSignOut} className="mt-4 w-full">
               تسجيل الخروج

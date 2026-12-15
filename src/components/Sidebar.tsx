@@ -23,6 +23,7 @@ export type NavSection =
   | 'home'
   | 'trip_booking'
   | 'student_dispatch'
+  | 'supervisor'
   | 'reports'
   | 'universities'
   | 'fuel_station'

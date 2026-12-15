@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import { QrCode } from 'lucide-react';
 import type { NavSection } from './Sidebar';
 import {
   MarseilleOperationsIcon,
@@ -24,6 +25,7 @@ const QUICK_LINK_ICONS: Record<HomeQuickLinkId, ComponentType<{ className?: stri
   universities: MarseilleOperationsIcon,
   trip_booking: TripBookingIcon,
   student_dispatch: StudentDispatchIcon,
+  supervisor: QrCode,
   external_weekly: ExternalCarsReportIcon,
   driver_expenses: DriverExpensesIcon,
   weekly_settlements: WeeklySettlementsIcon,
