@@ -249,6 +249,7 @@ export default function StudentDispatchView() {
   const [externalDebts, setExternalDebts] = useState<ExternalDebt[]>([]);
   const [formRegistrations, setFormRegistrations] = useState<FormRegistration[]>([]);
   const [studentCards, setStudentCards] = useState<Map<string, StudentCard>>(new Map());
+  const [cardsUnavailable, setCardsUnavailable] = useState<boolean>(false);
   const [isCardBusy, setIsCardBusy] = useState<boolean>(false);
   const [cardProgress, setCardProgress] = useState<string>('');
   const [printShopDownloadId, setPrintShopDownloadId] = useState<string>('');
@@ -432,8 +433,14 @@ export default function StudentDispatchView() {
         getFormRegistrations(termId).catch(() => [] as FormRegistration[]),
       ]);
       // Cards are optional until the card migration runs: a missing table
-      // leaves the map empty and issuing a card explains the manual step.
-      setStudentCards(await getStudentCards().catch(() => new Map<string, StudentCard>()));
+      // leaves the map empty and the ID checkbox shows it needs setup.
+      try {
+        setStudentCards(await getStudentCards());
+        setCardsUnavailable(false);
+      } catch {
+        setStudentCards(new Map<string, StudentCard>());
+        setCardsUnavailable(true);
+      }
       setRawSubscriptions(rows);
       setRegistrations(rows.map((row) => subscriptionToRegistration(row, settings)));
       setWithdrawals(wRows);
@@ -1393,9 +1400,9 @@ export default function StudentDispatchView() {
 
   const handleRevokeCard = async (st: StudentRegistration) => {
     const ok = await confirmDialog({
-      title: 'إلغاء كارنيه',
+      title: 'إلغاء إصدار ID؟',
       message: `هيتلغي كارنيه ${st.studentName} نهائيًا ومش هيتحقق عند المسح.`,
-      confirmText: 'إلغاء الكارنيه',
+      confirmText: 'إلغاء الإصدار',
     });
     if (!ok) return;
     setIsCardBusy(true);
@@ -1408,6 +1415,44 @@ export default function StudentDispatchView() {
     } finally {
       setIsCardBusy(false);
     }
+  };
+
+  // ID checkbox: checked = ID طلع. Unchecking is guarded by the confirm
+  // dialog in handleRevokeCard, so an accidental click never revokes it;
+  // cancelling keeps the box checked because it is controlled by status.
+  const handleToggleCard = async (st: StudentRegistration, checked: boolean) => {
+    if (isCardBusy || cardsUnavailable) return;
+    if (checked) {
+      await handleIssueCard(st);
+    } else {
+      await handleRevokeCard(st);
+    }
+  };
+
+  const renderIdCheckbox = (st: StudentRegistration) => {
+    const issued = studentCards.get(st.id)?.status === 'active';
+    return (
+      <label
+        className="inline-flex items-center gap-1.5 cursor-pointer select-none"
+        title={cardsUnavailable
+          ? 'ID محتاج إعداد قاعدة البيانات الأول'
+          : issued
+            ? 'ID طلع — إلغاؤه بيحتاج تأكيد'
+            : 'علّم عشان ID يطلع'}
+      >
+        <input
+          type="checkbox"
+          checked={issued}
+          disabled={isCardBusy || cardsUnavailable}
+          onChange={(event) => handleToggleCard(st, event.target.checked)}
+          className="h-4 w-4 accent-emerald-600 cursor-pointer disabled:cursor-not-allowed"
+          aria-label={`ID ${st.studentName}`}
+        />
+        <span className={issued ? 'text-emerald-700 font-bold' : 'text-slate-500'}>
+          {cardsUnavailable ? 'محتاج إعداد' : issued ? 'طلع' : 'لسه'}
+        </span>
+      </label>
+    );
   };
 
   const handlePrintCard = async (st: StudentRegistration) => {
@@ -2339,14 +2384,7 @@ export default function StudentDispatchView() {
                         <td className="py-2 px-3 whitespace-nowrap text-slate-600">{st.paymentMethod || '-'}</td>
                         <td className="py-2 px-3 whitespace-nowrap text-slate-600">{st.sourceChannel || '-'}</td>
                         <td className="py-2 px-3 text-center whitespace-nowrap">
-                          {studentCards.get(st.id)?.status === 'active' ? (
-                            <span className="text-emerald-700 font-bold">ساري</span>
-                          ) : studentCards.get(st.id)?.status === 'revoked' ? (
-                            <span className="text-danger-700 font-bold">ملغي</span>
-                          ) : (
-                            <span className="text-slate-400">لا يوجد</span>
-                          )}
-                          {st.idCardDelivered ? <span className="text-slate-500 px-1" title="تم التسليم">✓</span> : null}
+                          {renderIdCheckbox(st)}
                           {st.receiptUrl ? <a className="font-bold text-brand-700 px-1 text-2xs" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a> : null}
                         </td>
                         <td className="py-2 px-3 text-center whitespace-nowrap">
@@ -2358,33 +2396,15 @@ export default function StudentDispatchView() {
                           >
                             {printShopDownloadId === st.id ? 'جاري التنزيل...' : 'تنزيل للمطبعة'}
                           </button>
-                          <button
-                            onClick={() => handleIssueCard(st)}
-                            disabled={isCardBusy}
-                            className="text-brand-700 hover:text-brand-800 font-bold px-1 disabled:opacity-60"
-                            title={studentCards.get(st.id)?.status === 'active' ? 'إعادة إصدار الكارنيه وإلغاء الحالي' : 'إصدار كارنيه'}
-                          >
-                            {studentCards.get(st.id)?.status === 'active' ? 'إعادة إصدار' : 'إصدار كارنيه'}
-                          </button>
                           {studentCards.get(st.id)?.status === 'active' && (
-                            <>
-                              <button
-                                onClick={() => handlePrintCard(st)}
-                                disabled={isCardBusy}
-                                className="text-slate-600 hover:text-ink font-bold px-1 disabled:opacity-60"
-                                title="طباعة الكارنيه"
-                              >
-                                طباعة
-                              </button>
-                              <button
-                                onClick={() => handleRevokeCard(st)}
-                                disabled={isCardBusy}
-                                className="text-danger-700 hover:text-ink font-bold px-1 disabled:opacity-60"
-                                title="إلغاء الكارنيه"
-                              >
-                                إلغاء
-                              </button>
-                            </>
+                            <button
+                              onClick={() => handlePrintCard(st)}
+                              disabled={isCardBusy}
+                              className="text-slate-600 hover:text-ink font-bold px-1 disabled:opacity-60"
+                              title="طباعة الكارنيه"
+                            >
+                              طباعة
+                            </button>
                           )}
                           <button
                             onClick={() => openEditStudent(st)}
@@ -2477,20 +2497,14 @@ export default function StudentDispatchView() {
                     <span>الموبايل: <span className="font-mono dir-ltr">{st.phone || '-'}</span></span>
                     <span>الدفع: {st.paymentMethod || '-'}</span>
                     <span>المصدر: {st.sourceChannel || '-'}</span>
-                    <span>ID: {studentCards.get(st.id)?.status === 'active' ? 'ساري' : studentCards.get(st.id)?.status === 'revoked' ? 'ملغي' : 'لا يوجد'}{st.idCardDelivered ? ' · تم التسليم' : ''}{st.receiptUrl ? <> · <a className="font-bold text-brand-700" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a></> : null}</span>
+                    <span className="inline-flex items-center gap-2">ID: {renderIdCheckbox(st)}{st.receiptUrl ? <a className="font-bold text-brand-700" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a> : null}</span>
                   </div>
                   <div className="flex flex-wrap items-center justify-end gap-3 pt-0.5">
                     <button onClick={() => handleDownloadPrintShopStudent(st)} disabled={isCardBusy} className="text-brand-700 font-bold px-1 cursor-pointer disabled:opacity-60" title="تنزيل ملف هذا الطالب وحده للمطبعة">
                       {printShopDownloadId === st.id ? 'جاري التنزيل...' : 'تنزيل للمطبعة'}
                     </button>
-                    <button onClick={() => handleIssueCard(st)} disabled={isCardBusy} className="text-brand-700 font-bold px-1 cursor-pointer disabled:opacity-60">
-                      {studentCards.get(st.id)?.status === 'active' ? 'إعادة إصدار' : 'إصدار كارنيه'}
-                    </button>
                     {studentCards.get(st.id)?.status === 'active' && (
-                      <>
-                        <button onClick={() => handlePrintCard(st)} disabled={isCardBusy} className="text-slate-600 font-bold px-1 cursor-pointer disabled:opacity-60">طباعة الكارنيه</button>
-                        <button onClick={() => handleRevokeCard(st)} disabled={isCardBusy} className="text-danger-700 font-bold px-1 cursor-pointer disabled:opacity-60">إلغاء الكارنيه</button>
-                      </>
+                      <button onClick={() => handlePrintCard(st)} disabled={isCardBusy} className="text-slate-600 font-bold px-1 cursor-pointer disabled:opacity-60">طباعة الكارنيه</button>
                     )}
                     <button onClick={() => openEditStudent(st)} className="text-slate-600 hover:text-ink px-1 cursor-pointer inline-flex items-center" title="تعديل" aria-label="تعديل">
                       <Pencil className="w-4 h-4" />
