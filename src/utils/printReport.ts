@@ -86,6 +86,8 @@ export interface PrintReportOptions {
   summaryPosition?: 'top' | 'bottom';
   tables: TableConfig[];
   notes?: string;
+  /** Official sheet without the إعداد/الإدارة signature block at the bottom. */
+  hideSignatures?: boolean;
   pageOrientation?: 'portrait' | 'landscape';
   customCss?: string;
   customContent?: string;
@@ -120,6 +122,7 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
     summaryPosition = 'top',
     tables = [],
     notes,
+    hideSignatures = false,
     additionalSections = [],
     pageOrientation = 'portrait',
     customCss = '',
@@ -1109,6 +1112,7 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
     </div>
   ` : ''}
 
+  ${hideSignatures ? '' : `
   <!-- SIGNATURES -->
    <div class="signatures-section">
     <div class="signature-box">
@@ -1124,7 +1128,7 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
       <div style="height: 32px;"></div>
       <div class="signature-line"></div>
     </div>
-  </div>
+  </div>`}
 
   <div class="report-footer">
       مارسيليا تراڤيل © Marseille Travel  

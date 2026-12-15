@@ -63,6 +63,8 @@ import {
   fetchGoogleSheetRegistrations,
   fetchSubscriptionFormRegistrations,
   mergeDispatchRegistrations,
+  canonicalizeDispatchRiders,
+  dispatchVisibilityTarget,
   subscriptionFromFormRegistration,
   parseUploadedFile,
   cleanPhoneNumber,
@@ -79,6 +81,7 @@ import {
 } from '../services/studentDispatchService';
 import type { CollectorSummary, RemainingRow } from '../services/studentDispatchService';
 import { printDriverSheets, PrintableBusSheet } from '../utils/printDriverSheet';
+import { printOfficialReport } from '../utils/printReport';
 import { formatDateArabic, getTodayString } from '../utils/arabic';
 import { sanitizeSpreadsheetRecords } from '../utils/fileGuards';
 import { UniversityDashboardPanel, WithdrawalsPanel, ExpensesPanel, moneyText as panelMoney } from './UniversityPanels';
@@ -521,7 +524,11 @@ export default function StudentDispatchView() {
   // The buses are a day's work, not money: those stay on this device.
   useEffect(() => {
     setBusTrips(getStoredBusTrips(selectedDate));
-    setDispatchRegistrations(getStoredDispatchData(selectedDate));
+    // Older syncs may have stored «06:30 صباحاً» while the time tabs filter
+    // by «06:30 ص» — canonicalize so stored names are visible again.
+    setDispatchRegistrations(
+      canonicalizeDispatchRiders(getStoredDispatchData(selectedDate), getDispatchSettings())
+    );
     setSyncNotice(null);
   }, [selectedDate]);
 
@@ -649,6 +656,20 @@ export default function StudentDispatchView() {
       const { merged, added, duplicates } = mergeDispatchRegistrations(dispatchRegistrations, res.registrations);
       setDispatchRegistrations(merged);
       saveStoredDispatchData(selectedDate, merged);
+      // Show the synced names: if the open line/time has none of them, jump
+      // to the first synced rider's line/time instead of an empty table.
+      const target = dispatchVisibilityTarget(
+        res.registrations.length > 0 ? res.registrations : merged,
+        selectedLineId,
+        selectedSlot,
+        settings
+      );
+      if (target) {
+        if (target.lineId === 'line-mit-ghamr' || target.lineId === 'line-mit-elamel') {
+          setSelectedLineId(target.lineId);
+        }
+        setSelectedSlot(target.timeSlot);
+      }
       setSyncNotice(
         `فورم الخطوط: اتضاف ${added} راكب لتقسيم خطوط ${selectedDate}` +
         `${duplicates > 0 ? `، و${duplicates} موجود بالفعل` : ''}. دي تسجيلات ركوب بس، ما اتعملش أي اشتراك مالي.`
@@ -1207,6 +1228,66 @@ export default function StudentDispatchView() {
     }));
     setBusTrips(updatedBuses);
     saveStoredBusTrips(selectedDate, updatedBuses);
+  };
+
+  // Official names sheet for تقسيم الخطوط: same company header/print style
+  // as the rest of the project, but NO signature block at the bottom.
+  const handlePrintDispatchNames = async (all: boolean) => {
+    const riders = canonicalizeDispatchRiders(dispatchRegistrations, settings);
+    const columns = [
+      { header: 'م', width: '6%', align: 'center' as const, render: (_row: any, i: number) => String(i + 1) },
+      { header: 'الاسم رباعي', width: '34%', key: 'studentName' },
+      { header: 'رقم الموبايل', width: '20%', align: 'center' as const, key: 'phone' },
+      { header: 'الجامعة', width: '22%', key: 'university' },
+      { header: 'الموقف / مكان الركوب', width: '18%', key: 'station' },
+    ];
+    if (!all) {
+      if (currentSlotStudents.length === 0) {
+        notifyInfo('لا يوجد طلاب في الخط والميعاد ده للطباعة.');
+        return;
+      }
+      await printOfficialReport({
+        title: 'تقسيم الخطوط',
+        hideSignatures: true,
+        metaItems: [
+          { label: 'التاريخ', value: formatDateArabic(selectedDate, true) },
+          { label: 'الخط', value: currentLine.name },
+          { label: 'الموعد', value: selectedSlot },
+          { label: 'عدد الطلاب', value: `${currentSlotStudents.length} طالب` },
+        ],
+        tables: [{ columns, rows: currentSlotStudents, preserveOrder: true, normalBodyWeight: true }],
+      });
+      return;
+    }
+    if (riders.length === 0) {
+      notifyInfo('لا يوجد ركاب في تقسيم الخطوط للطباعة.');
+      return;
+    }
+    const tables = settings.lines.flatMap((line) =>
+      settings.timeSlots
+        .map((slot) => ({
+          line,
+          slot,
+          rows: riders.filter((r) => r.lineId === line.id && r.timeSlot === slot.time),
+        }))
+        .filter((group) => group.rows.length > 0)
+        .map((group) => ({
+          title: `${group.line.name} — ميعاد ${group.slot.label} (${group.rows.length} طالب)`,
+          columns,
+          rows: group.rows,
+          preserveOrder: true,
+          normalBodyWeight: true,
+        }))
+    );
+    await printOfficialReport({
+      title: 'تقسيم الخطوط',
+      hideSignatures: true,
+      metaItems: [
+        { label: 'التاريخ', value: formatDateArabic(selectedDate, true) },
+        { label: 'إجمالي الطلاب', value: `${riders.length} طالب` },
+      ],
+      tables,
+    });
   };
 
   // Export Excel
@@ -1844,9 +1925,23 @@ export default function StudentDispatchView() {
               <h3 className="text-sm font-bold text-ink">
                 {currentLine.name} — ميعاد {selectedSlot}
               </h3>
-              <span className="text-xs font-bold text-slate-600">
-                {currentSlotStudents.length} طالب
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-slate-600">
+                  {currentSlotStudents.length} طالب
+                </span>
+                <button
+                  onClick={() => void handlePrintDispatchNames(false)}
+                  className="min-h-9 px-3 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold"
+                >
+                  طباعة الأسماء
+                </button>
+                <button
+                  onClick={() => void handlePrintDispatchNames(true)}
+                  className="min-h-9 px-3 bg-white hover:bg-canvas text-slate-700 border border-line rounded-xl text-xs font-bold"
+                >
+                  طباعة الكل
+                </button>
+              </div>
             </div>
             {currentSlotStudents.length === 0 ? (
               <p className="px-4 py-8 text-center text-xs text-slate-500">لا يوجد طلاب مسجلين في الخط والميعاد ده.</p>

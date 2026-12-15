@@ -273,22 +273,79 @@ export function findChosenLine(rawChoice: string, lines: DispatchLine[]): Dispat
   return null;
 }
 
+const westernDigits = (value: string) => value
+  .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+  .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)));
+
+/** Minutes since midnight for any written slot shape, or null. */
+function slotMinutes(rawSlot: string): number | null {
+  const match = westernDigits(String(rawSlot || ''))
+    .replace(/[٫.]/g, ':')
+    .match(/(\d{1,2})\s*:\s*(\d{2})/);
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return null;
+  return hours * 60 + minutes;
+}
+
+/**
+ * One canonical slot string whatever the form wrote: «06:30 صباحاً»,
+ * «6:30», «٦:٣٠ ص» and «6.30 AM» all land on the settings slot «06:30 ص»,
+ * so the rider matches the time tab the screen filters by.
+ */
 export function normalizeTimeSlot(rawSlot: string, availableSlots: TimeSlotConfig[]): string {
   if (!rawSlot) return availableSlots[0]?.time || '06:30 ص';
-  const norm = normalizeText(rawSlot);
-
+  const minutes = slotMinutes(rawSlot);
+  if (minutes !== null) {
+    const match = availableSlots.find(
+      (slot) => slotMinutes(slot.time) === minutes || slotMinutes(slot.label) === minutes
+    );
+    if (match) return match.time;
+    if (minutes === 6 * 60 + 30) return '06:30 ص';
+    if (minutes === 7 * 60 + 15) return '07:15 ص';
+    if (minutes === 8 * 60 + 45) return '08:45 ص';
+  }
+  const norm = normalizeText(westernDigits(rawSlot));
   for (const slot of availableSlots) {
-    const slotNorm = normalizeText(slot.time);
-    if (norm.includes(slotNorm) || norm.includes(slot.time.replace(/[^0-9:]/g, ''))) {
+    if (norm.includes(normalizeText(slot.time)) || norm.includes(normalizeText(slot.label))) {
       return slot.time;
     }
   }
-
-  if (norm.includes('6:30') || norm.includes('٠٦:٣٠') || norm.includes('6.30')) return '06:30 ص';
-  if (norm.includes('7:15') || norm.includes('٠٧:١٥') || norm.includes('7.15')) return '07:15 ص';
-  if (norm.includes('8:45') || norm.includes('٠٨:٤٥') || norm.includes('8.45')) return '08:45 ص';
-
   return rawSlot.trim();
+}
+
+/** Stored riders from older syncs may carry a non-canonical slot; fix on read. */
+export function canonicalizeDispatchRiders(
+  riders: StudentRegistration[],
+  settings: StudentDispatchSettings
+): StudentRegistration[] {
+  return riders.map((rider) => ({
+    ...rider,
+    timeSlot: normalizeTimeSlot(rider.timeSlot || '', settings.timeSlots),
+  }));
+}
+
+/**
+ * Where the dispatch screen should look after a sync so the synced names are
+ * actually on screen: keep the current line/time when it has riders, else
+ * jump to the first synced rider's line/time. Null when there are no riders.
+ */
+export function dispatchVisibilityTarget(
+  riders: StudentRegistration[],
+  selectedLineId: string,
+  selectedSlot: string,
+  settings: StudentDispatchSettings
+): { lineId: string; timeSlot: string } | null {
+  const canonical = canonicalizeDispatchRiders(riders, settings);
+  if (canonical.length === 0) return null;
+  const wantedSlot = normalizeTimeSlot(selectedSlot, settings.timeSlots);
+  const visible = canonical.some(
+    (rider) => rider.lineId === selectedLineId && rider.timeSlot === wantedSlot
+  );
+  if (visible) return { lineId: selectedLineId, timeSlot: wantedSlot };
+  const first = canonical.find((rider) => rider.lineId) || canonical[0];
+  return { lineId: first.lineId || selectedLineId, timeSlot: first.timeSlot };
 }
 
 /**
@@ -789,13 +846,19 @@ export function mergeDispatchRegistrations(
   existing: StudentRegistration[],
   incoming: StudentRegistration[]
 ): { merged: StudentRegistration[]; added: number; duplicates: number } {
+  // Canonicalize slots first: a rider stored as «06:30 صباحاً» and the same
+  // rider synced again as «06:30 ص» are one rider, visible under one tab.
+  const canonical = (rows: StudentRegistration[]) => rows.map((row) => ({
+    ...row,
+    timeSlot: normalizeTimeSlot(row.timeSlot || '', DEFAULT_DISPATCH_SETTINGS.timeSlots),
+  }));
   const key = (row: StudentRegistration) =>
     `${normalizeText(row.studentName)}|${cleanPhoneNumber(row.phone || '')}|${row.lineId}|${row.timeSlot}`;
-  const seen = new Set(existing.map(key));
-  const merged = [...existing];
+  const seen = new Set(canonical(existing).map(key));
+  const merged = canonical(existing);
   let added = 0;
   let duplicates = 0;
-  for (const row of incoming) {
+  for (const row of canonical(incoming)) {
     if (seen.has(key(row))) { duplicates += 1; continue; }
     seen.add(key(row));
     merged.push(row);

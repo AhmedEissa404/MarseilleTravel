@@ -14,9 +14,13 @@ import {
   subscriptionFromFormRegistration,
   mergeDispatchRegistrations,
   migrateDispatchSettings,
+  normalizeTimeSlot,
+  canonicalizeDispatchRiders,
+  dispatchVisibilityTarget,
   DEFAULT_DISPATCH_SETTINGS,
 } from '../src/services/studentDispatchService';
 import { stripComputedSubscriptionFields } from '../src/services/database';
+import { buildOfficialPrintHtml } from '../src/utils/printReport';
 
 /** His collector sheet: two count lines, the header on row 4, then the rows. */
 const HIS_SHEET: any[][] = [
@@ -249,6 +253,57 @@ test('فورم الخطوط merge is dispatch-only and the old link migrates to 
   });
   assert.equal(both.dispatchGoogleSheetUrl, 'https://example.com/lines');
   assert.equal(both.subscriptionFormGoogleSheetUrl, 'https://example.com/subscribe');
+});
+
+test('every written slot shape lands on the settings slot the tabs filter by', () => {
+  const slots = DEFAULT_DISPATCH_SETTINGS.timeSlots;
+  for (const raw of ['06:30 صباحاً', '06:30 ص', '6:30', '٦:٣٠ ص', '6.30 AM', '06 : 30']) {
+    assert.equal(normalizeTimeSlot(raw, slots), '06:30 ص', raw);
+  }
+  assert.equal(normalizeTimeSlot('7:15 صباحا', slots), '07:15 ص');
+  assert.equal(normalizeTimeSlot('٨:٤٥', slots), '08:45 ص');
+});
+
+test('a synced rider under another line/time becomes the visible target', () => {
+  const rider = {
+    id: 'r9', timestamp: '', studentName: 'راكب صناعي', phone: '01000000009',
+    university: 'حورس', station: 'أجا', lineId: 'line-mit-elamel', timeSlot: '07:15 صباحاً',
+  } as any;
+  // Screen sits on ميت غمر 06:30: target jumps to the rider's line/time.
+  assert.deepEqual(
+    dispatchVisibilityTarget([rider], 'line-mit-ghamr', '06:30 ص', DEFAULT_DISPATCH_SETTINGS),
+    { lineId: 'line-mit-elamel', timeSlot: '07:15 ص' }
+  );
+  // Already looking at his line/time (written long form): stay put.
+  assert.deepEqual(
+    dispatchVisibilityTarget([rider], 'line-mit-elamel', '07:15 صباحاً', DEFAULT_DISPATCH_SETTINGS),
+    { lineId: 'line-mit-elamel', timeSlot: '07:15 ص' }
+  );
+  assert.equal(dispatchVisibilityTarget([], 'line-mit-ghamr', '06:30 ص', DEFAULT_DISPATCH_SETTINGS), null);
+  // Stored long-form slot canonicalizes, and merge sees it as the same rider.
+  assert.equal(canonicalizeDispatchRiders([rider], DEFAULT_DISPATCH_SETTINGS)[0].timeSlot, '07:15 ص');
+  const merged = mergeDispatchRegistrations([rider], [{ ...rider, id: 'r10', timeSlot: '07:15 ص' }]);
+  assert.equal(merged.added, 0);
+  assert.equal(merged.duplicates, 1);
+  assert.equal(merged.merged[0].timeSlot, '07:15 ص');
+});
+
+test('official names sheet prints without the signature block', () => {
+  const html = buildOfficialPrintHtml({
+    title: 'تقسيم الخطوط',
+    hideSignatures: true,
+    metaItems: [{ label: 'الخط', value: 'خط ميت غمر' }],
+    tables: [{
+      columns: [{ header: 'الاسم رباعي', key: 'studentName' }],
+      rows: [{ studentName: 'راكب صناعي' }],
+      preserveOrder: true,
+    }],
+  });
+  assert.ok(html.includes('راكب صناعي'));
+  assert.ok(!html.includes('<div class="signatures-section">'));
+  assert.ok(!html.includes('الإدارة'));
+  const signed = buildOfficialPrintHtml({ title: 'تقسيم الخطوط', tables: [] });
+  assert.ok(signed.includes('<div class="signatures-section">'), 'other reports keep signatures');
 });
 
 test('the write payload never carries the computed remainder', () => {
