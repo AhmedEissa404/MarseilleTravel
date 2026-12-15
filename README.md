@@ -83,7 +83,19 @@ npm run preview        # معاينة بناء الإنتاج
 
 ## النشر
 
-المشروع مهيأ للنشر على Netlify أو Vercel من نفس المستودع:
+المشروع مهيأ للنشر على Cloudflare Pages أو Netlify أو Vercel من نفس
+المستودع:
+
+- **Cloudflare Pages (المجاني الموصى به):** من لوحة Cloudflare اختر
+  Workers & Pages ← Create ← Pages ← Connect to Git واربط مستودع
+  GitHub، ثم اضبط: Production branch = `main`، Build command =
+  `npm run build`، Build output directory = `dist`. رؤوس الأمان في
+  `public/_headers` وإعادة توجيه SPA في `public/_redirects`، وكل Push
+  على `main` ينشر تلقائياً. اضبط متغيرات البيئة في إعدادات المشروع
+  (Settings ← Environment variables): `VITE_SUPABASE_URL` و
+  `VITE_SUPABASE_ANON_KEY` (المفتاح العام anon/publishable فقط — لا
+  تستخدم `service_role` أو أي مفتاح سري أبداً)، واختيارياً
+  `VITE_GOOGLE_CLIENT_ID`.
 
 - **Netlify:** الإعدادات في `netlify.toml` (أمر البناء `npm run build`،
   مجلد النشر `dist`، إعادة توجيه SPA، ورؤوس أمان/CSP).
@@ -92,7 +104,7 @@ npm run preview        # معاينة بناء الإنتاج
 - **Vercel:** الإعدادات في `vercel.json` (إعادة كتابة SPA ونفس رؤوس
   الأمان).
 
-في الحالتين: اضبط متغيرات البيئة في لوحة المنصة (لا ترفع `.env`
+في كل الحالات: اضبط متغيرات البيئة في لوحة المنصة (لا ترفع `.env`
 للمستودع)، وبعد أول نشر حدّث Site URL وRedirect URLs في Supabase
 و`ALLOWED_ORIGINS` في أسرار Edge Function برابط الموقع النهائي.
 
