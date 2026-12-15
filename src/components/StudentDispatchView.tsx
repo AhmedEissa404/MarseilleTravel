@@ -1,3 +1,4 @@
+import { Pencil, Trash2 } from 'lucide-react';
 import { usePager } from '../services/usePager';
 import Pager from './Pager';
 import { notifyError, notifyInfo } from '../services/notify';
@@ -2289,7 +2290,7 @@ export default function StudentDispatchView() {
                   <th className="py-2 px-3 whitespace-nowrap">طريقة الدفع</th>
                   <th className="py-2 px-3 whitespace-nowrap">المصدر</th>
                   <th className="py-2 px-3 text-center whitespace-nowrap">ID</th>
-                  <th className="py-2 px-3 text-center whitespace-nowrap">تعديل</th>
+                  <th className="py-2 px-3 text-center whitespace-nowrap">إجراءات</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -2387,17 +2388,19 @@ export default function StudentDispatchView() {
                           )}
                           <button
                             onClick={() => openEditStudent(st)}
-                            className="text-slate-500 hover:text-ink font-bold px-1"
+                            className="text-slate-500 hover:text-ink px-1 inline-flex items-center"
                             title="تعديل"
+                            aria-label="تعديل"
                           >
-                            تعديل
+                            <Pencil className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => handleDeleteStudent(st.id)}
-                            className="text-slate-400 hover:text-slate-600 font-bold px-1"
+                            className="text-slate-400 hover:text-slate-600 px-1 inline-flex items-center"
                             title="حذف"
+                            aria-label="حذف"
                           >
-                            ×
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </td>
                       </tr>
@@ -2489,11 +2492,11 @@ export default function StudentDispatchView() {
                         <button onClick={() => handleRevokeCard(st)} disabled={isCardBusy} className="text-danger-700 font-bold px-1 cursor-pointer disabled:opacity-60">إلغاء الكارنيه</button>
                       </>
                     )}
-                    <button onClick={() => openEditStudent(st)} className="text-slate-600 hover:text-ink font-bold px-1 cursor-pointer" title="تعديل">
-                      تعديل
+                    <button onClick={() => openEditStudent(st)} className="text-slate-600 hover:text-ink px-1 cursor-pointer inline-flex items-center" title="تعديل" aria-label="تعديل">
+                      <Pencil className="w-4 h-4" />
                     </button>
-                    <button onClick={() => handleDeleteStudent(st.id)} className="text-slate-500 hover:text-slate-700 font-bold px-1 cursor-pointer" title="حذف">
-                      حذف
+                    <button onClick={() => handleDeleteStudent(st.id)} className="text-slate-500 hover:text-slate-700 px-1 cursor-pointer inline-flex items-center" title="حذف" aria-label="حذف">
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
