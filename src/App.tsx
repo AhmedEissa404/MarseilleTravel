@@ -18,7 +18,8 @@ import GlobalSearch from './components/GlobalSearch';
 import AppFooter from './components/AppFooter';
 import PageErrorBoundary from './components/PageErrorBoundary';
 import VerifyCardView from './components/VerifyCardView';
-import { cardTokenFromPath, isVerifyPath } from './utils/studentCard';
+import SupervisorView from './components/SupervisorView';
+import { cardTokenFromPath, isSupervisorPath, isVerifyPath } from './utils/studentCard';
 
 // Every section is its own chunk: the app used to ship one 2.5 MB file, so opening
 // the home screen meant downloading the reports, the hotels and the settings code
@@ -466,6 +467,11 @@ export default function App() {
   // minimal card fields and logs the scan.
   if (typeof window !== 'undefined' && isVerifyPath(window.location.pathname)) {
     return <VerifyCardView token={cardTokenFromPath(window.location.pathname)} />;
+  }
+  // Supervisor scan page: its own login + permission gate, outside the
+  // main shell, so a supervisor account never opens the operations app.
+  if (typeof window !== 'undefined' && isSupervisorPath(window.location.pathname)) {
+    return <SupervisorView />;
   }
   return (
     <AccessProvider>

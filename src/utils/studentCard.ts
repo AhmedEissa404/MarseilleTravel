@@ -31,6 +31,8 @@ export interface CardVerification {
   photoUrl: string;
   university: string;
   subscriptionType: string;
+  town: string;
+  supervisorEmail: string;
   termName: string;
   termYear: string;
   termActive: boolean;
@@ -98,6 +100,31 @@ export function isVerifyPath(pathname: string): boolean {
   return /^\/verify(\/|$)/.test(String(pathname || ''));
 }
 
+export function isSupervisorPath(pathname: string): boolean {
+  return /^\/supervisor\/?$/.test(String(pathname || ''));
+}
+
+/**
+ * What a supervisor scan/manual entry may contain: a full /verify/:token
+ * URL (the QR), a raw token, or the printed short code MT-0042-K7QX.
+ * Returns the normalized value for the supervisor RPC, or '' if unusable.
+ */
+export function parseScannedCardInput(input: unknown): string {
+  const raw = String(input ?? '').trim();
+  if (!raw) return '';
+  const urlMatch = raw.match(/\/verify\/([^/?#\s]+)/);
+  if (urlMatch) {
+    try {
+      const token = decodeURIComponent(urlMatch[1]).trim();
+      return isValidCardToken(token) ? token : '';
+    } catch { return ''; }
+  }
+  if (isValidCardToken(raw)) return raw;
+  const short = raw.toUpperCase().replace(/\s+/g, '').match(/^MT-(\d{1,10})-([A-Z0-9]{4})$/);
+  if (short) return `MT-${short[1].padStart(4, '0')}-${short[2]}`;
+  return '';
+}
+
 const text = (value: unknown): string => String(value ?? '').trim();
 const bool = (value: unknown): boolean => value === true || value === 'true';
 
@@ -127,6 +154,8 @@ export function mapCardVerification(raw: unknown): CardVerification {
     photoUrl: text(row.photo_url),
     university: text(row.university),
     subscriptionType: text(row.subscription_type),
+    town: text(row.town),
+    supervisorEmail: text(row.supervisor_email),
     termName: text(row.term_name),
     termYear: text(row.term_year),
     termActive: bool(row.term_active),

@@ -761,10 +761,13 @@ create table if not exists public.card_scans (
   token_hash text default '' not null,
   result text default '' not null check (result in ('valid','revoked','invalid','inactive_term')),
   duplicate_warning boolean default false not null,
+  supervisor_email text default '' not null,
   scanned_at timestamptz default now() not null
 );
 create index if not exists idx_card_scans_card_time
   on public.card_scans(card_id, scanned_at desc);
+create index if not exists idx_card_scans_supervisor_time
+  on public.card_scans(supervisor_email, scanned_at desc);
 
 -- Seed the first term before any foreign key below can reference it.
 insert into public.academic_terms (id, name, academic_year, is_active, sort_order)
@@ -1095,6 +1098,7 @@ alter table public.form_registrations add column if not exists status text defau
 alter table public.form_registrations add column if not exists import_key text default '';
 alter table public.form_registrations add column if not exists created_at timestamptz default now();
 alter table public.form_registrations add column if not exists updated_at timestamptz default now();
+alter table public.card_scans add column if not exists supervisor_email text default '';
 alter table public.sync_logs add column if not exists sync_type text default 'google_drive_daily';
 alter table public.sync_logs add column if not exists target_folder text default '';
 alter table public.sync_logs add column if not exists month text default '';
@@ -1481,7 +1485,7 @@ select public._add_constraint('app_users','app_users_role_valid',
 select public._add_constraint('app_users','app_users_email_lower',
   'check (email = lower(btrim(email)) and position(''@'' in email) > 1) not valid');
 select public._add_constraint('app_users','app_users_sections_known',
-  'check (sections <@ array[''universities'',''trip_booking'',''external_weekly'',''driver_expenses'',''weekly_settlements'',''wallet'',''fuel_station'',''drivers'',''maintenance'',''hotels'',''reports'',''settings'']::text[]) not valid');
+  'check (sections <@ array[''universities'',''trip_booking'',''external_weekly'',''driver_expenses'',''weekly_settlements'',''wallet'',''fuel_station'',''drivers'',''maintenance'',''hotels'',''reports'',''settings'',''supervisor'']::text[]) not valid');
 select public._add_constraint('audit_log','audit_log_action_valid',
   'check (action in (''insert'',''update'',''delete'')) not valid');
 
@@ -1711,6 +1715,147 @@ begin
     'previous_scan_at', v_previous,
     'scan_count_today', v_count_today,
     'duplicate_warning', v_duplicate);
+end $$;
+
+create or replace function public.supervisor_verify_student_card(p_input text)
+returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  v_card public.student_cards;
+  v_sub public.student_subscriptions;
+  v_term public.academic_terms;
+  v_photo text := '';
+  v_status text := '';
+  v_result text := 'invalid';
+  v_previous timestamptz;
+  v_count_today integer := 0;
+  v_duplicate boolean := false;
+  v_now timestamptz := now();
+  v_input text := btrim(coalesce(p_input, ''));
+  v_supervisor text := public.current_email();
+begin
+  -- Supervisor page only: owner/admin, or staff granted the supervisor
+  -- section. Re-checked here so the screen gate is never the security.
+  if v_supervisor is null or not public.can('supervisor') then
+    raise exception 'الحساب ده مش واخد صلاحية مسح كارنيهات الطلاب.';
+  end if;
+
+  if v_input ~ '^[A-Za-z0-9_-]{32,128}$' then
+    select * into v_card from public.student_cards where token = v_input;
+  elsif upper(v_input) ~ '^MT-[0-9]{1,10}-[A-Z0-9]{4}$' then
+    select * into v_card from public.student_cards
+     where serial = split_part(upper(v_input), '-', 2)::bigint
+       and upper(left(regexp_replace(token, '[^A-Za-z0-9]', '', 'g'), 4))
+           = split_part(upper(v_input), '-', 3)
+     order by issued_at desc
+     limit 1;
+  end if;
+
+  if v_card.id is null then
+    insert into public.card_scans (token_hash, result, supervisor_email, scanned_at)
+    values (md5(v_input), 'invalid', v_supervisor, v_now);
+    return jsonb_build_object(
+      'found', false, 'valid', false, 'card_status', 'invalid',
+      'supervisor_email', v_supervisor,
+      'scanned_at', v_now, 'scan_count_today', 0, 'duplicate_warning', false);
+  end if;
+
+  select * into v_sub from public.student_subscriptions where id = v_card.subscription_id;
+  select * into v_term from public.academic_terms where id = v_sub.term_id;
+
+  v_photo := coalesce(nullif(btrim(coalesce(v_sub.photo_url, '')), ''), '');
+  if v_photo = '' then
+    select coalesce(f.photo_url, '') into v_photo
+      from public.form_registrations f
+     where f.matched_subscription_id = v_sub.id
+       and btrim(coalesce(f.photo_url, '')) <> ''
+     order by f.created_at desc
+     limit 1;
+    v_photo := coalesce(v_photo, '');
+  end if;
+
+  if coalesce(v_sub.registration_status, '') like '%سحب%'
+     or exists (select 1 from public.student_withdrawals w
+                 where w.subscription_id = v_sub.id) then
+    v_status := 'withdrawn';
+  elsif coalesce(v_sub.paid_amount, 0) >= coalesce(v_sub.amount, 0)
+        and (coalesce(v_sub.amount, 0) > 0 or coalesce(v_sub.paid_amount, 0) > 0) then
+    v_status := 'settled';
+  else
+    v_status := 'remaining';
+  end if;
+
+  select max(scanned_at), count(*) filter (
+           where (scanned_at at time zone 'Africa/Cairo')::date
+               = (v_now at time zone 'Africa/Cairo')::date)
+    into v_previous, v_count_today
+    from public.card_scans
+   where card_id = v_card.id;
+  v_duplicate := v_previous is not null
+                 and v_now - v_previous < interval '12 hours'
+                 and v_now >= v_previous;
+  v_count_today := coalesce(v_count_today, 0) + 1;
+
+  v_result := case
+    when v_card.status <> 'active' then 'revoked'
+    when v_term.id is not null and not coalesce(v_term.is_active, false) then 'inactive_term'
+    else 'valid'
+  end;
+
+  insert into public.card_scans
+    (card_id, subscription_id, token_hash, result, duplicate_warning, supervisor_email, scanned_at)
+  values
+    (v_card.id, v_sub.id, md5(v_input), v_result, v_duplicate, v_supervisor, v_now);
+
+  return jsonb_build_object(
+    'found', true,
+    'valid', v_result = 'valid',
+    'card_status', v_card.status,
+    'student_name', coalesce(v_sub.student_name, ''),
+    'photo_url', v_photo,
+    'university', coalesce(v_sub.university, ''),
+    'subscription_type', coalesce(v_sub.subscription_type, ''),
+    'town', coalesce(v_sub.town, ''),
+    'term_name', coalesce(v_term.name, ''),
+    'term_year', coalesce(v_term.academic_year, ''),
+    'term_active', coalesce(v_term.is_active, false),
+    'subscription_status', v_status,
+    'serial', v_card.serial,
+    'issued_at', v_card.issued_at,
+    'supervisor_email', v_supervisor,
+    'scanned_at', v_now,
+    'previous_scan_at', v_previous,
+    'scan_count_today', v_count_today,
+    'duplicate_warning', v_duplicate);
+end $$;
+
+create or replace function public.supervisor_recent_card_scans()
+returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  v_rows jsonb;
+begin
+  if public.current_email() is null or not public.can('supervisor') then
+    raise exception 'الحساب ده مش واخد صلاحية مسح كارنيهات الطلاب.';
+  end if;
+  select coalesce(jsonb_agg(row_to_json(t) order by t.scanned_at desc), '[]'::jsonb)
+    into v_rows
+    from (
+      select coalesce(s.student_name, '') as student_name,
+             c.result,
+             c.duplicate_warning,
+             c.scanned_at,
+             k.serial
+        from public.card_scans c
+        left join public.student_subscriptions s on s.id = c.subscription_id
+        left join public.student_cards k on k.id = c.card_id
+       where c.supervisor_email = public.current_email()
+         and (c.scanned_at at time zone 'Africa/Cairo')::date
+             = (now() at time zone 'Africa/Cairo')::date
+       order by c.scanned_at desc
+       limit 50
+    ) t;
+  return v_rows;
 end $$;
 
 -- Normalize '' references to NULL on write (app sentinel), so FKs hold.
@@ -2084,7 +2229,8 @@ create policy student_cards_owner on public.student_cards
   for all to authenticated using (public.is_owner()) with check (public.is_owner());
 -- Scans are written only by the security-definer verify RPC; owner reads.
 create policy card_scans_owner_select on public.card_scans
-  for select to authenticated using (public.is_owner());
+  for select to authenticated
+  using (public.is_owner() or supervisor_email = public.current_email());
 
 -- Sync logs: settings section may append, admin reads, nobody edits history.
 create policy sync_logs_select on public.sync_logs
@@ -2152,6 +2298,11 @@ grant execute on function public.revoke_student_card(text) to authenticated;
 -- The one public call: a supervisor scans a card signed out. It returns
 -- name/photo/university/term/status only and logs the scan.
 grant execute on function public.verify_student_card(text) to anon, authenticated;
+-- Supervisor scan page: signed-in supervisors only, never anon.
+revoke execute on function public.supervisor_verify_student_card(text) from public, anon;
+revoke execute on function public.supervisor_recent_card_scans() from public, anon;
+grant execute on function public.supervisor_verify_student_card(text) to authenticated;
+grant execute on function public.supervisor_recent_card_scans() to authenticated;
 
 -- Future objects: no anon/public access by default; authenticated table
 -- access still passes through RLS; future functions are not executable

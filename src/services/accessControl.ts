@@ -43,6 +43,7 @@ export const ACCESS_SECTION_GROUPS: { title: string; sections: AccessSectionDef[
       { id: 'universities', label: 'تشغيل مارسيليا' },
       { id: 'trip_booking', label: 'حجز الرحلات' },
       { id: 'external_weekly', label: 'سيارات الخارج' },
+      { id: 'supervisor', label: 'مسح كارنيهات الطلاب (المشرف)' },
     ],
   },
   {
@@ -121,6 +122,13 @@ export function normalizeEmail(value: string): string {
 
 export function isOwnerEmail(email: string | null | undefined): boolean {
   return normalizeEmail(email || '') === OWNER_EMAIL;
+}
+
+/** Supervisor scan page: owner/admin, or staff granted the supervisor section. */
+export function canAccessSupervisor(row: AppUserRow | null): boolean {
+  if (!row || !row.active) return false;
+  if (isOwnerEmail(row.email) || row.role === 'admin') return true;
+  return (row.sections || []).includes('supervisor');
 }
 
 /** Everybody can open the home screen; everything else is a grant. */

@@ -132,7 +132,7 @@ export default function GlobalSearch({ open, onClose, onNavigate, can }: GlobalS
         [
           { id: 'home', label: sectionLabel('home') },
           ...ACCESS_SECTION_GROUPS.flatMap((group) =>
-            group.sections.map((section) => ({
+            group.sections.filter((section) => section.id !== 'supervisor').map((section) => ({
               id: section.id,
               label: sectionLabel(section.id),
               group: group.title,

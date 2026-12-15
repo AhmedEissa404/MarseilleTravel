@@ -1,0 +1,418 @@
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Camera, CameraOff, LogOut, ScanLine } from 'lucide-react';
+import { getSupabase, isSupabaseConfigured } from '../services/supabase';
+import {
+  canAccessSupervisor,
+  clearAccessCache,
+  loadMyAccess,
+  normalizeEmail,
+} from '../services/accessControl';
+import { purgeDeviceOperationalData } from '../services/deviceData';
+import {
+  getSupervisorRecentScans,
+  supervisorVerifyStudentCard,
+  type SupervisorRecentScan,
+} from '../services/studentCards';
+import {
+  CARD_SUBSCRIPTION_STATUS_LABEL,
+  cardShortCode,
+  parseScannedCardInput,
+  type CardVerification,
+} from '../utils/studentCard';
+import { studentPhotoInitials, studentPhotoUrlCandidates } from '../utils/studentPhoto';
+import { Button, Field, inputClass } from './ui/primitives';
+import AppFooter from './AppFooter';
+
+/**
+ * Supervisor landing page (/supervisor). Unlike the public /verify page,
+ * this one needs a signed-in account granted the supervisor section (or
+ * admin/owner): the supervisor scans the student's QR with the phone
+ * camera — or types the printed short code — and every scan is logged
+ * under his email. The database RPC re-checks the permission, so this
+ * screen's gate is convenience, not security.
+ */
+
+type Phase = 'loading' | 'signedOut' | 'denied' | 'ready' | 'configError';
+
+function arabicAuthError(raw: string): string {
+  const message = (raw || '').toLowerCase();
+  if (message.includes('invalid login credentials')) return 'الإيميل أو كلمة المرور غير صحيحة.';
+  if (message.includes('email not confirmed')) return 'الحساب لسه مش متفعّل. افتح لينك الدعوة اللي وصلك على الإيميل.';
+  if (message.includes('rate limit') || message.includes('too many')) return 'محاولات كتير في وقت قصير. استنى دقيقة وحاول تاني.';
+  if (message.includes('failed to fetch') || message.includes('network')) return 'مفيش اتصال بالنت. اتأكد من الشبكة وحاول تاني.';
+  return 'تعذر تسجيل الدخول. اتأكد من الإيميل وكلمة المرور وحاول تاني.';
+}
+
+export default function SupervisorView() {
+  const [phase, setPhase] = useState<Phase>('loading');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [supervisorEmail, setSupervisorEmail] = useState('');
+  const [error, setError] = useState('');
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  const [manualCode, setManualCode] = useState('');
+  const [isScanning, setIsScanning] = useState(false);
+  const [cameraState, setCameraState] = useState<'off' | 'starting' | 'on' | 'denied' | 'unsupported'>('off');
+  const [result, setResult] = useState<CardVerification | null>(null);
+  const [scanError, setScanError] = useState('');
+  const [recent, setRecent] = useState<SupervisorRecentScan[]>([]);
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const [photoLoaded, setPhotoLoaded] = useState(false);
+
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const scanTimerRef = useRef<number | null>(null);
+  const busyRef = useRef(false);
+
+  const stopCamera = useCallback(() => {
+    if (scanTimerRef.current !== null) {
+      window.clearInterval(scanTimerRef.current);
+      scanTimerRef.current = null;
+    }
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    setCameraState((state) => (state === 'on' || state === 'starting' ? 'off' : state));
+  }, []);
+
+  const refreshRecent = useCallback(async () => {
+    try {
+      setRecent(await getSupervisorRecentScans());
+    } catch {
+      /* the scan itself matters more than the list */
+    }
+  }, []);
+
+  const runScan = useCallback(
+    async (rawInput: string) => {
+      if (busyRef.current) return;
+      const parsed = parseScannedCardInput(rawInput);
+      if (!parsed) {
+        setScanError('الكود ده مش مفهوم. امسح QR الكارنيه أو اكتب الكود القصير زي MT-0042-K7QX.');
+        return;
+      }
+      busyRef.current = true;
+      setIsScanning(true);
+      setScanError('');
+      try {
+        const verification = await supervisorVerifyStudentCard(parsed);
+        setResult(verification);
+        setPhotoIndex(0);
+        setPhotoLoaded(false);
+        stopCamera();
+        void refreshRecent();
+      } catch (err: any) {
+        setScanError(err?.message || 'تعذر التحقق من الكارنيه. اتأكد من النت وحاول تاني.');
+      } finally {
+        busyRef.current = false;
+        setIsScanning(false);
+      }
+    },
+    [refreshRecent, stopCamera]
+  );
+
+  const startCamera = useCallback(async () => {
+    setScanError('');
+    const Detector = (window as any).BarcodeDetector;
+    if (!Detector || !navigator.mediaDevices?.getUserMedia) {
+      setCameraState('unsupported');
+      return;
+    }
+    setCameraState('starting');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' },
+        audio: false,
+      });
+      streamRef.current = stream;
+      const video = videoRef.current;
+      if (!video) return;
+      video.srcObject = stream;
+      await video.play();
+      setCameraState('on');
+      const detector = new Detector({ formats: ['qr_code'] });
+      scanTimerRef.current = window.setInterval(async () => {
+        if (busyRef.current || !videoRef.current) return;
+        try {
+          const codes = await detector.detect(videoRef.current);
+          const value = codes?.[0]?.rawValue;
+          if (value) void runScan(String(value));
+        } catch {
+          /* a frame that fails to decode is normal; keep scanning */
+        }
+      }, 350);
+    } catch {
+      setCameraState('denied');
+    }
+  }, [runScan]);
+
+  useEffect(() => stopCamera, [stopCamera]);
+
+  // Session + permission gate.
+  useEffect(() => {
+    if (!isSupabaseConfigured() || !getSupabase()) {
+      setPhase('configError');
+      return;
+    }
+    const client = getSupabase()!;
+    let alive = true;
+    const resolve = async (sessionEmail: string | null) => {
+      if (!alive) return;
+      if (!sessionEmail) {
+        setSupervisorEmail('');
+        setPhase('signedOut');
+        return;
+      }
+      const access = await loadMyAccess(sessionEmail);
+      if (!alive) return;
+      if (access.ok && canAccessSupervisor(access.row)) {
+        setSupervisorEmail(normalizeEmail(sessionEmail));
+        setPhase('ready');
+        void refreshRecent();
+      } else {
+        setSupervisorEmail(normalizeEmail(sessionEmail));
+        setPhase('denied');
+      }
+    };
+    client.auth
+      .getSession()
+      .then(({ data }) => void resolve(data.session?.user?.email ?? null))
+      .catch(() => void resolve(null));
+    const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
+      setTimeout(() => void resolve(session?.user?.email ?? null), 0);
+    });
+    return () => {
+      alive = false;
+      listener.subscription.unsubscribe();
+    };
+  }, [refreshRecent]);
+
+  const handleSignIn = async (event: FormEvent) => {
+    event.preventDefault();
+    const client = getSupabase();
+    if (!client) return;
+    setIsSigningIn(true);
+    setError('');
+    try {
+      const { error: signInError } = await client.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password,
+      });
+      if (signInError) setError(arabicAuthError(signInError.message));
+    } catch (err: any) {
+      setError(arabicAuthError(err?.message || ''));
+    } finally {
+      setIsSigningIn(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    stopCamera();
+    setResult(null);
+    clearAccessCache();
+    purgeDeviceOperationalData();
+    try {
+      await getSupabase()?.auth.signOut();
+    } catch {
+      /* the local session is gone either way */
+    }
+    setPhase('signedOut');
+    setSupervisorEmail('');
+  };
+
+  const photoCandidates = studentPhotoUrlCandidates(result?.photoUrl);
+  const photoSrc = photoCandidates[photoIndex] ?? '';
+
+  return (
+    <div className="flex min-h-screen w-full flex-col bg-canvas font-sans text-ink antialiased" dir="rtl">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 py-8">
+        <p className="text-center text-sm font-bold text-muted">مارسيليا ترافيل للسياحة والسفر</p>
+        <h1 className="mt-1 text-center text-xl font-extrabold">صفحة المشرف — مسح كارنيهات الطلاب</h1>
+
+        {phase === 'loading' && (
+          <p className="mt-10 text-center text-sm font-bold text-muted" role="status">جاري التحميل…</p>
+        )}
+
+        {phase === 'configError' && (
+          <div className="mt-10 rounded-2xl border border-line bg-surface p-5 text-center shadow-card">
+            <p className="font-extrabold text-danger-700">المنظومة مش مربوطة بقاعدة البيانات على الجهاز ده.</p>
+          </div>
+        )}
+
+        {phase === 'signedOut' && (
+          <form onSubmit={handleSignIn} className="mt-8 space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-card">
+            <p className="text-sm text-muted">سجل دخول بحساب المشرف عشان تمسح كارنيهات الطلاب.</p>
+            {error ? (
+              <div className="rounded-lg border border-danger-700/20 bg-danger-50 px-3.5 py-3 text-sm text-danger-700" role="alert">{error}</div>
+            ) : null}
+            <Field label="الإيميل" htmlFor="supervisor-email">
+              <input id="supervisor-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" inputMode="email" required className={inputClass} dir="ltr" />
+            </Field>
+            <Field label="كلمة المرور" htmlFor="supervisor-password">
+              <input id="supervisor-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required className={inputClass} dir="ltr" />
+            </Field>
+            <Button type="submit" variant="primary" size="lg" disabled={isSigningIn} className="w-full">
+              {isSigningIn ? 'جاري الدخول…' : 'تسجيل الدخول'}
+            </Button>
+          </form>
+        )}
+
+        {phase === 'denied' && (
+          <div className="mt-8 rounded-2xl border border-line bg-surface p-5 text-center shadow-card">
+            <p className="text-lg font-extrabold text-danger-700">الحساب ده مش مشرف</p>
+            <p className="mt-2 text-sm text-muted">
+              الحساب {supervisorEmail} مش واخد صلاحية مسح كارنيهات الطلاب. كلّم صاحب المنظومة يضيف لك صلاحية «مسح كارنيهات الطلاب (المشرف)» من الإعدادات.
+            </p>
+            <Button type="button" variant="secondary" size="lg" onClick={handleSignOut} className="mt-4 w-full">
+              تسجيل الخروج
+            </Button>
+          </div>
+        )}
+
+        {phase === 'ready' && (
+          <>
+            <div className="mt-4 flex items-center justify-between gap-3">
+              <p className="text-xs font-bold text-muted" dir="ltr">{supervisorEmail}</p>
+              <button type="button" onClick={handleSignOut} className="flex min-h-10 items-center gap-1.5 text-sm font-bold text-brand-700">
+                <LogOut className="h-4 w-4" /> خروج
+              </button>
+            </div>
+
+            <section className="mt-2 rounded-2xl border border-line bg-surface p-4 shadow-card">
+              <div className="relative overflow-hidden rounded-xl bg-ink/90">
+                <video ref={videoRef} playsInline muted className={`aspect-[4/3] w-full object-cover ${cameraState === 'on' ? '' : 'hidden'}`} />
+                {cameraState !== 'on' && (
+                  <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 text-center text-white/80">
+                    {cameraState === 'denied' || cameraState === 'unsupported' ? <CameraOff className="h-8 w-8" /> : <Camera className="h-8 w-8" />}
+                    <p className="px-4 text-sm font-bold">
+                      {cameraState === 'starting'
+                        ? 'جاري فتح الكاميرا…'
+                        : cameraState === 'denied'
+                          ? 'الكاميرا مقفولة. اسمح للمتصفح باستخدام الكاميرا، أو اكتب الكود يدويًا تحت.'
+                          : cameraState === 'unsupported'
+                            ? 'المتصفح ده مش بيدعم مسح QR بالكاميرا. اكتب الكود يدويًا تحت.'
+                            : 'اضغط «افتح الكاميرا» ووجّهها على QR الكارنيه.'}
+                    </p>
+                  </div>
+                )}
+              </div>
+              {cameraState === 'on' ? (
+                <Button type="button" variant="secondary" size="lg" onClick={stopCamera} className="mt-3 w-full">اقفل الكاميرا</Button>
+              ) : (
+                <Button type="button" variant="primary" size="lg" onClick={startCamera} disabled={cameraState === 'starting'} className="mt-3 w-full">
+                  <ScanLine className="h-5 w-5" /> افتح الكاميرا وامسح
+                </Button>
+              )}
+
+              <form
+                className="mt-4 flex gap-2"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void runScan(manualCode);
+                }}
+              >
+                <input
+                  value={manualCode}
+                  onChange={(e) => setManualCode(e.target.value)}
+                  placeholder="أو اكتب الكود القصير MT-0000-XXXX"
+                  className={inputClass}
+                  dir="ltr"
+                  aria-label="الكود القصير للكارنيه"
+                />
+                <Button type="submit" variant="secondary" size="lg" disabled={isScanning}>
+                  {isScanning ? 'جاري…' : 'تحقق'}
+                </Button>
+              </form>
+              {scanError ? (
+                <div className="mt-3 rounded-lg border border-danger-700/20 bg-danger-50 px-3.5 py-3 text-sm text-danger-700" role="alert">{scanError}</div>
+              ) : null}
+            </section>
+
+            {result && !result.found && (
+              <div className="mt-4 rounded-2xl border border-line bg-surface p-5 text-center shadow-card">
+                <p className="text-4xl" aria-hidden>✕</p>
+                <p className="mt-2 text-lg font-extrabold text-danger-700">كارنيه غير معروف</p>
+                <p className="mt-2 text-sm text-muted">الكود ده مش مسجل في النظام. الكارنيه ده مش صالح للركوب.</p>
+              </div>
+            )}
+
+            {result && result.found && (
+              <section className="mt-4 overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
+                <div className={`px-5 py-3 text-center text-lg font-extrabold text-white ${result.valid ? 'bg-emerald-600' : 'bg-danger-700'}`}>
+                  {result.valid ? 'كارنيه ساري ✓' : result.cardStatus === 'revoked' ? 'كارنيه ملغي ✕' : 'كارنيه غير ساري للترم الحالي ✕'}
+                </div>
+                <div className="flex flex-col items-center px-5 py-5">
+                  <span className="relative flex h-36 w-36 items-center justify-center overflow-hidden rounded-2xl border border-line bg-brand-50 text-3xl font-extrabold text-brand-800">
+                    {studentPhotoInitials(result.studentName)}
+                    {photoSrc ? (
+                      <img
+                        key={photoSrc}
+                        src={photoSrc}
+                        alt={`الصورة الشخصية لـ ${result.studentName}`}
+                        referrerPolicy="no-referrer"
+                        onError={() => { setPhotoLoaded(false); setPhotoIndex((i) => i + 1); }}
+                        onLoad={(event) => {
+                          if (event.currentTarget.naturalWidth > 0) setPhotoLoaded(true);
+                          else setPhotoIndex((i) => i + 1);
+                        }}
+                        className={`absolute inset-0 h-full w-full object-cover transition-opacity ${photoLoaded ? 'opacity-100' : 'opacity-0'}`}
+                      />
+                    ) : null}
+                  </span>
+                  <p className="mt-4 text-center text-xl font-extrabold leading-snug">{result.studentName}</p>
+                  <p className="mt-1 text-sm font-bold text-muted">
+                    {result.university}
+                    {result.subscriptionType ? ` · ${result.subscriptionType}` : ''}
+                    {result.town ? ` · ${result.town}` : ''}
+                  </p>
+                  <p className="mt-1 text-sm text-muted">
+                    {result.termName}
+                    {result.termYear ? ` · ${result.termYear}` : ''}
+                  </p>
+                  {result.subscriptionStatus && (
+                    <p className={`mt-4 rounded-full px-4 py-1.5 text-sm font-extrabold ${result.subscriptionStatus === 'settled' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+                      {CARD_SUBSCRIPTION_STATUS_LABEL[result.subscriptionStatus]}
+                    </p>
+                  )}
+                  {result.duplicateWarning && (
+                    <div className="mt-4 w-full rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-center text-sm font-bold text-amber-800">
+                      تنبيه: الكارنيه ده اتمسح قبل كده النهارده
+                      {result.scanCountToday > 1 ? ` (${result.scanCountToday} مرات)` : ''}. اتأكد إن اللي واقف قدامك هو صاحب الصورة.
+                    </div>
+                  )}
+                  <p className="mt-5 text-xs font-bold tracking-wider text-muted" dir="ltr">
+                    {result.serial ? `MT-${String(result.serial).padStart(4, '0')}` : cardShortCode({ token: '', serial: result.serial })}
+                  </p>
+                  <p className="mt-2 text-center text-xs text-muted">قارن الصورة والاسم بالطالب اللي قدامك قبل الركوب.</p>
+                  <Button type="button" variant="primary" size="lg" onClick={startCamera} className="mt-4 w-full">
+                    <ScanLine className="h-5 w-5" /> امسح اللي بعده
+                  </Button>
+                </div>
+              </section>
+            )}
+
+            {recent.length > 0 && (
+              <section className="mt-4 rounded-2xl border border-line bg-surface p-4 shadow-card">
+                <h2 className="text-sm font-extrabold">مسحاتك النهارده ({recent.length})</h2>
+                <ul className="mt-2 divide-y divide-line">
+                  {recent.map((scan, index) => (
+                    <li key={`${scan.scannedAt}-${index}`} className="flex items-center justify-between gap-3 py-2 text-sm">
+                      <span className="font-bold">{scan.studentName || 'كارنيه غير معروف'}</span>
+                      <span className={scan.result === 'valid' ? 'font-bold text-emerald-700' : 'font-bold text-danger-700'}>
+                        {scan.result === 'valid' ? 'ساري' : scan.result === 'revoked' ? 'ملغي' : 'غير صالح'}
+                        {scan.duplicateWarning ? ' · مكرر' : ''}
+                      </span>
+                      <span className="text-xs text-muted" dir="ltr">
+                        {scan.scannedAt ? new Date(scan.scannedAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : ''}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </>
+        )}
+      </main>
+      <AppFooter />
+    </div>
+  );
+}

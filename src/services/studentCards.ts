@@ -77,3 +77,40 @@ export async function verifyStudentCard(token: string): Promise<CardVerification
   if (error) throw cardError(error);
   return mapCardVerification(data);
 }
+
+export interface SupervisorRecentScan {
+  studentName: string;
+  result: string;
+  duplicateWarning: boolean;
+  scannedAt: string;
+  serial: number | null;
+}
+
+/**
+ * Supervisor verification (/supervisor, signed in). The RPC re-checks the
+ * supervisor permission in the database, accepts a token or the printed
+ * short code, and logs the scan under the supervisor's email.
+ */
+export async function supervisorVerifyStudentCard(input: string): Promise<CardVerification> {
+  const client = requireClient();
+  const { data, error } = await client.rpc('supervisor_verify_student_card', {
+    p_input: input,
+  });
+  if (error) throw cardError(error);
+  return mapCardVerification(data);
+}
+
+/** This supervisor's scans today (Africa/Cairo), newest first. */
+export async function getSupervisorRecentScans(): Promise<SupervisorRecentScan[]> {
+  const client = requireClient();
+  const { data, error } = await client.rpc('supervisor_recent_card_scans');
+  if (error) throw cardError(error);
+  const rows = Array.isArray(data) ? data : [];
+  return rows.map((row: any) => ({
+    studentName: String(row?.student_name || ''),
+    result: String(row?.result || ''),
+    duplicateWarning: row?.duplicate_warning === true,
+    scannedAt: String(row?.scanned_at || ''),
+    serial: Number(row?.serial) > 0 ? Number(row.serial) : null,
+  }));
+}
