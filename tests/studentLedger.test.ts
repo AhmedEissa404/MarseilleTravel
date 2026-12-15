@@ -264,6 +264,36 @@ test('every written slot shape lands on the settings slot the tabs filter by', (
   assert.equal(normalizeTimeSlot('٨:٤٥', slots), '08:45 ص');
 });
 
+test('Sheets day-fraction slots land on the configured morning slots', () => {
+  const slots = DEFAULT_DISPATCH_SETTINGS.timeSlots;
+  assert.equal(normalizeTimeSlot(0.2708333333333333, slots), '06:30 ص');
+  assert.equal(normalizeTimeSlot('0.2708333333333333', slots), '06:30 ص');
+  assert.equal(normalizeTimeSlot(0.3020833333333333, slots), '07:15 ص');
+  assert.equal(normalizeTimeSlot('0.3020833333333333', slots), '07:15 ص');
+  assert.equal(normalizeTimeSlot(0.36458333333333326, slots), '08:45 ص');
+  assert.equal(normalizeTimeSlot('0.36458333333333326', slots), '08:45 ص');
+  assert.equal(normalizeTimeSlot('٠٫٣٦٤٥٨٣٣٣٣٣٣٣٣٣٣٣', slots), '08:45 ص');
+
+  const parsed = parseStudentRows([
+    ['طابع زمني', 'اختيار الخط', 'الاسم رباعي', 'رقم الموبايل', 'الجامعة', 'الموقف / مكان الركوب', 'الموعد'],
+    ['2026-12-15', 'ميت غمر', 'طالب تجريبي', '01000000008', 'جامعة حورس مصر', 'ميت غمر', 0.36458333333333326],
+  ], DEFAULT_DISPATCH_SETTINGS);
+  assert.equal(parsed.registrations[0].timeSlot, '08:45 ص');
+
+  // A rider already stored with the decimal slot is repaired on load/merge,
+  // so choosing 08:45 manually no longer hides his name.
+  const legacy = { ...parsed.registrations[0], timeSlot: '0.36458333333333326' } as any;
+  assert.equal(canonicalizeDispatchRiders([legacy], DEFAULT_DISPATCH_SETTINGS)[0].timeSlot, '08:45 ص');
+  const merged = mergeDispatchRegistrations([legacy], [parsed.registrations[0]]);
+  assert.equal(merged.added, 0);
+  assert.equal(merged.duplicates, 1);
+  assert.equal(merged.merged[0].timeSlot, '08:45 ص');
+  assert.deepEqual(
+    dispatchVisibilityTarget([legacy], 'line-mit-ghamr', '08:45 ص', DEFAULT_DISPATCH_SETTINGS),
+    { lineId: 'line-mit-ghamr', timeSlot: '08:45 ص' }
+  );
+});
+
 test('a synced rider under another line/time becomes the visible target', () => {
   const rider = {
     id: 'r9', timestamp: '', studentName: 'راكب صناعي', phone: '01000000009',

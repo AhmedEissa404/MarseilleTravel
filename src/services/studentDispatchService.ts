@@ -277,8 +277,29 @@ const westernDigits = (value: string) => value
   .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
   .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)));
 
+/**
+ * Minutes since midnight for an Excel/Sheets time fraction, or null.
+ * Sheets can export a time-only cell as its fraction of a day instead of
+ * text: 08:45 arrives as 0.36458333333333326, not «08:45 صباحاً».
+ */
+function fractionSlotMinutes(rawSlot: string | number): number | null {
+  let fraction: number | null = null;
+  if (typeof rawSlot === 'number') {
+    fraction = rawSlot;
+  } else {
+    const text = westernDigits(String(rawSlot || '')).trim().replace(/[٫,]/g, '.');
+    if (/^(?:0(?:\.\d+)?|\.\d+)$/.test(text)) fraction = Number(text);
+  }
+  if (fraction === null || !Number.isFinite(fraction) || fraction < 0 || fraction >= 1) {
+    return null;
+  }
+  return Math.round(fraction * 24 * 60) % (24 * 60);
+}
+
 /** Minutes since midnight for any written slot shape, or null. */
-function slotMinutes(rawSlot: string): number | null {
+function slotMinutes(rawSlot: string | number): number | null {
+  const fractionMinutes = fractionSlotMinutes(rawSlot);
+  if (fractionMinutes !== null) return fractionMinutes;
   const match = westernDigits(String(rawSlot || ''))
     .replace(/[٫.]/g, ':')
     .match(/(\d{1,2})\s*:\s*(\d{2})/);
@@ -289,30 +310,42 @@ function slotMinutes(rawSlot: string): number | null {
   return hours * 60 + minutes;
 }
 
+function formatSlotMinutes(minutes: number): string {
+  const hours24 = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  const suffix = hours24 < 12 ? 'ص' : 'م';
+  const hours12 = hours24 % 12 || 12;
+  return `${String(hours12).padStart(2, '0')}:${String(mins).padStart(2, '0')} ${suffix}`;
+}
+
 /**
  * One canonical slot string whatever the form wrote: «06:30 صباحاً»,
- * «6:30», «٦:٣٠ ص» and «6.30 AM» all land on the settings slot «06:30 ص»,
- * so the rider matches the time tab the screen filters by.
+ * «6:30», «٦:٣٠ ص», «6.30 AM» and the Sheets day fraction 0.2708333 all
+ * land on the settings slot «06:30 ص», so the rider matches the time tab
+ * the screen filters by.
  */
-export function normalizeTimeSlot(rawSlot: string, availableSlots: TimeSlotConfig[]): string {
-  if (!rawSlot) return availableSlots[0]?.time || '06:30 ص';
+export function normalizeTimeSlot(
+  rawSlot: string | number,
+  availableSlots: TimeSlotConfig[]
+): string {
+  if (rawSlot === '' || rawSlot === null || rawSlot === undefined) {
+    return availableSlots[0]?.time || '06:30 ص';
+  }
   const minutes = slotMinutes(rawSlot);
   if (minutes !== null) {
     const match = availableSlots.find(
       (slot) => slotMinutes(slot.time) === minutes || slotMinutes(slot.label) === minutes
     );
     if (match) return match.time;
-    if (minutes === 6 * 60 + 30) return '06:30 ص';
-    if (minutes === 7 * 60 + 15) return '07:15 ص';
-    if (minutes === 8 * 60 + 45) return '08:45 ص';
+    return formatSlotMinutes(minutes);
   }
-  const norm = normalizeText(westernDigits(rawSlot));
+  const norm = normalizeText(westernDigits(String(rawSlot)));
   for (const slot of availableSlots) {
     if (norm.includes(normalizeText(slot.time)) || norm.includes(normalizeText(slot.label))) {
       return slot.time;
     }
   }
-  return rawSlot.trim();
+  return String(rawSlot).trim();
 }
 
 /** Stored riders from older syncs may carry a non-canonical slot; fix on read. */
@@ -322,7 +355,7 @@ export function canonicalizeDispatchRiders(
 ): StudentRegistration[] {
   return riders.map((rider) => ({
     ...rider,
-    timeSlot: normalizeTimeSlot(rider.timeSlot || '', settings.timeSlots),
+    timeSlot: normalizeTimeSlot(rider.timeSlot ?? '', settings.timeSlots),
   }));
 }
 
@@ -473,7 +506,7 @@ export function parseStudentRows(
     const cleanPhone = cleanPhoneNumber(rawPhone);
     const rawStation = String(row[stationIdx] || '').trim() || 'غير محدد';
     const rawUni = String(row[universityIdx] || '').trim() || 'جامعة غير محددة';
-    const rawSlot = String(row[slotIdx] || '').trim();
+    const rawSlot = row[slotIdx] ?? '';
     const normalizedSlot = normalizeTimeSlot(rawSlot, settings.timeSlots);
     // اختيار الخط wins when answered; station matching is the fallback for
     // sheets without that question.
@@ -850,7 +883,7 @@ export function mergeDispatchRegistrations(
   // rider synced again as «06:30 ص» are one rider, visible under one tab.
   const canonical = (rows: StudentRegistration[]) => rows.map((row) => ({
     ...row,
-    timeSlot: normalizeTimeSlot(row.timeSlot || '', DEFAULT_DISPATCH_SETTINGS.timeSlots),
+    timeSlot: normalizeTimeSlot(row.timeSlot ?? '', DEFAULT_DISPATCH_SETTINGS.timeSlots),
   }));
   const key = (row: StudentRegistration) =>
     `${normalizeText(row.studentName)}|${cleanPhoneNumber(row.phone || '')}|${row.lineId}|${row.timeSlot}`;
