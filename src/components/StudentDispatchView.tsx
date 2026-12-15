@@ -87,6 +87,7 @@ import { buildFormPhotoIndex, resolveSubscriptionPhotoUrl, studentPhotoInitials,
 import { getStudentCards, issueStudentCard, revokeStudentCard } from '../services/studentCards';
 import type { StudentCard } from '../utils/studentCard';
 import { printStudentCards, type PrintableStudentCard } from '../utils/printStudentCards';
+import { buildPrintShopZip, type PrintShopStudent } from '../utils/printShopExport';
 
 /** YYYY-MM-DD -> DD/MM/YYYY for the remaining-balances table. */
 function dmy(iso: string): string {
@@ -234,6 +235,7 @@ export default function StudentDispatchView() {
   const [formRegistrations, setFormRegistrations] = useState<FormRegistration[]>([]);
   const [studentCards, setStudentCards] = useState<Map<string, StudentCard>>(new Map());
   const [isCardBusy, setIsCardBusy] = useState<boolean>(false);
+  const [cardProgress, setCardProgress] = useState<string>('');
   const [termForm, setTermForm] = useState({ name: '', year: '' });
   const [showTermForm, setShowTermForm] = useState(false);
   const [ledgerFilters, setLedgerFilters] = useState({ university: '', type: '', source: '', status: '' });
@@ -1365,6 +1367,70 @@ export default function StudentDispatchView() {
     }
   };
 
+  // Print-shop package: the shop prints the cards, so it gets one ZIP with
+  // the manifest sheet, a QR PNG and the personal photo per shown student.
+  const handleExportPrintShop = async () => {
+    const rows = filteredLedgerRows;
+    if (rows.length === 0) {
+      notifyError('مفيش اشتراكات ظاهرة لتصديرها للمطبعة.');
+      return;
+    }
+    const missing = rows.filter((st) => studentCards.get(st.id)?.status !== 'active');
+    const ok = await confirmDialog({
+      title: 'تصدير للمطبعة',
+      message: missing.length > 0
+        ? `هيتصدر كارنيه جديد لـ ${missing.length} طالب من غير كارنيه ساري، وبعدين يتنزل ملف ZIP فيه بيانات وصور وQR لـ ${rows.length} طالب الظاهرين تبعته للمطبعة.`
+        : `هيتنزل ملف ZIP فيه بيانات وصور وQR لـ ${rows.length} طالب الظاهرين تبعته للمطبعة.`,
+      confirmText: 'تصدير للمطبعة',
+      destructive: false,
+    });
+    if (!ok) return;
+    setIsCardBusy(true);
+    try {
+      const next = new Map(studentCards);
+      let issued = 0;
+      for (const st of missing) {
+        next.set(st.id, await issueStudentCard(st.id));
+        issued += 1;
+        setCardProgress(`جاري إصدار الكارنيهات الناقصة: ${issued} من ${missing.length}`);
+      }
+      setStudentCards(next);
+      const students: PrintShopStudent[] = rows
+        .map((st) => {
+          const card = next.get(st.id);
+          if (!card || card.status !== 'active') return null;
+          const printable = printableCard(st, card);
+          return { ...printable };
+        })
+        .filter((item): item is PrintShopStudent => item !== null);
+      if (students.length === 0) {
+        notifyError('مفيش كارنيهات سارية لتصديرها للمطبعة.');
+        return;
+      }
+      const result = await buildPrintShopZip(students, setCardProgress);
+      const url = URL.createObjectURL(result.blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = result.fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      notifyInfo(
+        `اتنزل ملف المطبعة: ${result.total} طالب، ${issued} كارنيه جديد، ` +
+        `${result.photosDownloaded} صورة شخصية` +
+        (result.missingPhotos.length > 0
+          ? `، و${result.missingPhotos.length} صورة غير متاحة مكتوبة في ملاحظات الملف.`
+          : '.')
+      );
+    } catch (err: any) {
+      notifyError(arabicUserError(err, 'مش قادر أكمل تصدير ملف المطبعة. حاول تاني.'));
+    } finally {
+      setIsCardBusy(false);
+      setCardProgress('');
+    }
+  };
+
   const filteredLedgerRows = useMemo(() => {
     const term = searchTerm.trim();
     return registrations.filter((st) => {
@@ -1938,6 +2004,16 @@ export default function StudentDispatchView() {
                   {`ظاهر ${shownLedgerRows.length} من ${filteredLedgerRows.length}`}
                 </span>
               ) : null}
+              {cardProgress ? (
+                <span className="text-xs text-slate-500 font-bold">{cardProgress}</span>
+              ) : null}
+              <button
+                onClick={handleExportPrintShop}
+                disabled={isCardBusy}
+                className="px-3 py-1.5 bg-white hover:bg-canvas text-ink rounded-xl text-xs font-bold border border-line disabled:opacity-60"
+              >
+                تصدير للمطبعة
+              </button>
               <button
                 onClick={handleIssueAndPrintAllCards}
                 disabled={isCardBusy}

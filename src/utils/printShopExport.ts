@@ -1,0 +1,301 @@
+import QRCode from 'qrcode';
+import { sanitizeSpreadsheetRecords } from './fileGuards';
+import { cardShortCode, cardVerificationUrl, type StudentCard } from './studentCard';
+
+/**
+ * Print-shop package for student ID cards.
+ *
+ * Marseille Travel does not print the cards itself: a print shop receives
+ * each student's photo, name and university and makes the card. This export
+ * gives the shop everything in one ZIP — an Excel manifest, one high
+ * resolution QR PNG per student (encoding the public verification URL), and
+ * the personal photos — with matching file names so nothing gets mixed up.
+ */
+
+export interface PrintShopStudent {
+  card: StudentCard;
+  studentName: string;
+  photoUrl: string;
+  university: string;
+  subscriptionType: string;
+  town: string;
+  termLabel: string;
+}
+
+export interface PrintShopManifestRow {
+  serial: number | '';
+  shortCode: string;
+  studentName: string;
+  university: string;
+  subscriptionType: string;
+  town: string;
+  termLabel: string;
+  photoFileName: string;
+  qrFileName: string;
+  verifyUrl: string;
+  note: string;
+}
+
+export interface PrintShopExportResult {
+  blob: Blob;
+  fileName: string;
+  total: number;
+  photosDownloaded: number;
+  missingPhotos: string[];
+}
+
+/** File-system-safe piece of a name: no separators, controls or trailing dots. */
+export function sanitizeFileNamePart(value: string | null | undefined): string {
+  const cleaned = String(value ?? '')
+    .replace(/[\\/:*?"<>|]/g, ' ')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[. ]+$/, '')
+    .slice(0, 80)
+    .trim();
+  return cleaned || 'طالب';
+}
+
+/** e.g. MT-0042-K7QX - أحمد محمد — unique because the short code leads. */
+export function printShopBaseName(card: Pick<StudentCard, 'token' | 'serial'>, studentName: string): string {
+  return `${cardShortCode(card)} - ${sanitizeFileNamePart(studentName)}`;
+}
+
+const EXTENSION_BY_CONTENT_TYPE: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'image/bmp': 'bmp',
+  'image/avif': 'avif',
+  'image/heic': 'heic',
+  'image/heif': 'heif',
+};
+
+export function photoExtensionForContentType(contentType: string | null | undefined): string {
+  const type = String(contentType ?? '').split(';')[0].trim().toLowerCase();
+  return EXTENSION_BY_CONTENT_TYPE[type] || '';
+}
+
+/** Extension from image magic bytes, for servers that mislabel the type. */
+export function photoExtensionForBytes(bytes: Uint8Array): string {
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'jpg';
+  if (
+    bytes.length >= 8 &&
+    bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47
+  ) return 'png';
+  if (
+    bytes.length >= 12 &&
+    String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' &&
+    String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP'
+  ) return 'webp';
+  if (bytes.length >= 4 && String.fromCharCode(...bytes.slice(0, 4)) === 'GIF8') return 'gif';
+  return '';
+}
+
+const DRIVE_FILE_ID = /^[A-Za-z0-9_-]+$/;
+
+function driveFileId(url: URL): string {
+  const host = url.hostname.toLowerCase();
+  if (host !== 'drive.google.com' && host !== 'docs.google.com' && host !== 'drive.usercontent.google.com') {
+    return '';
+  }
+  const pathMatch = url.pathname.match(/\/(?:file\/)?d\/([^/]+)/);
+  const candidate = pathMatch?.[1] || url.searchParams.get('id') || '';
+  let decoded = candidate;
+  try {
+    decoded = decodeURIComponent(candidate);
+  } catch {
+    // keep the raw candidate; the pattern check below decides
+  }
+  return DRIVE_FILE_ID.test(decoded) ? decoded : '';
+}
+
+/**
+ * URLs to try when downloading the actual photo file for the print shop.
+ * Drive sharing links are HTML pages, so they are converted to large image
+ * endpoints first; the original link stays last for non-Drive photos.
+ */
+export function photoDownloadCandidates(value: string | null | undefined): string[] {
+  const url = String(value ?? '').trim();
+  if (!url) return [];
+  if (/^(?:data:image\/|blob:)/i.test(url)) return [url];
+  try {
+    const fileId = driveFileId(new URL(url));
+    if (fileId) {
+      const id = encodeURIComponent(fileId);
+      return [
+        `https://drive.google.com/thumbnail?id=${id}&sz=w1600`,
+        `https://lh3.googleusercontent.com/d/${id}=w1600`,
+        `https://drive.google.com/uc?export=download&id=${id}`,
+        `https://drive.google.com/uc?export=view&id=${id}`,
+      ];
+    }
+  } catch {
+    return [url];
+  }
+  return [url];
+}
+
+export function buildPrintShopManifestRows(
+  students: PrintShopStudent[],
+  origin: string,
+  photoFileNames: Map<string, string>,
+): PrintShopManifestRow[] {
+  return students.map((student) => {
+    const baseName = printShopBaseName(student.card, student.studentName);
+    const photoFileName = photoFileNames.get(student.card.id) || '';
+    return {
+      serial: student.card.serial ?? '',
+      shortCode: cardShortCode(student.card),
+      studentName: student.studentName,
+      university: student.university,
+      subscriptionType: student.subscriptionType || '',
+      town: student.town || '',
+      termLabel: student.termLabel || '',
+      photoFileName,
+      qrFileName: `${baseName}.png`,
+      verifyUrl: cardVerificationUrl(origin, student.card.token),
+      note: photoFileName ? '' : 'الصورة الشخصية غير متاحة',
+    };
+  });
+}
+
+async function downloadPhoto(photoUrl: string): Promise<{ blob: Blob; extension: string } | null> {
+  for (const candidate of photoDownloadCandidates(photoUrl)) {
+    try {
+      const response = await fetch(candidate, { referrerPolicy: 'no-referrer' });
+      if (!response.ok) continue;
+      const blob = await response.blob();
+      if (blob.size === 0) continue;
+      const header = new Uint8Array(await blob.slice(0, 16).arrayBuffer());
+      const extension =
+        photoExtensionForBytes(header) || photoExtensionForContentType(blob.type);
+      // An HTML login/error page is not a photo, whatever its status was.
+      if (!extension) continue;
+      return { blob, extension };
+    } catch {
+      // CORS, network or a dead link: try the next candidate.
+    }
+  }
+  return null;
+}
+
+async function qrPngBlob(verifyUrl: string): Promise<Blob> {
+  const dataUrl = await QRCode.toDataURL(verifyUrl, {
+    width: 1024,
+    margin: 2,
+    errorCorrectionLevel: 'M',
+  });
+  const response = await fetch(dataUrl);
+  return response.blob();
+}
+
+const PHOTO_CONCURRENCY = 4;
+
+/**
+ * Builds the ZIP: بيانات الكارنيهات.xlsx + qr/ + photos/ + ملاحظات.txt.
+ * Photos that cannot be downloaded are listed in the sheet and the notes
+ * file instead of failing the whole export.
+ */
+export async function buildPrintShopZip(
+  students: PrintShopStudent[],
+  onProgress?: (message: string) => void,
+): Promise<PrintShopExportResult> {
+  if (students.length === 0) {
+    throw new Error('مفيش اشتراكات ظاهرة لتصديرها للمطبعة.');
+  }
+  const origin = window.location.origin;
+  const [{ default: JSZip }, xlsx] = await Promise.all([import('jszip'), import('xlsx')]);
+  const zip = new JSZip();
+  const qrFolder = zip.folder('qr');
+  const photosFolder = zip.folder('photos');
+  if (!qrFolder || !photosFolder) throw new Error('مش قادر أجهز ملف التصدير.');
+
+  const photoFileNames = new Map<string, string>();
+  const missingPhotos: string[] = [];
+  let done = 0;
+  const queue = [...students];
+  const workers = Array.from({ length: Math.min(PHOTO_CONCURRENCY, queue.length) }, async () => {
+    for (;;) {
+      const student = queue.shift();
+      if (!student) return;
+      const baseName = printShopBaseName(student.card, student.studentName);
+      const verifyUrl = cardVerificationUrl(origin, student.card.token);
+      qrFolder.file(`${baseName}.png`, await qrPngBlob(verifyUrl));
+      const photo = student.photoUrl ? await downloadPhoto(student.photoUrl) : null;
+      if (photo) {
+        const fileName = `${baseName}.${photo.extension}`;
+        photosFolder.file(fileName, photo.blob);
+        photoFileNames.set(student.card.id, fileName);
+      } else {
+        missingPhotos.push(`${cardShortCode(student.card)} - ${student.studentName}`);
+      }
+      done += 1;
+      onProgress?.(`جاري تجهيز ملف المطبعة: ${done} من ${students.length}`);
+    }
+  });
+  await Promise.all(workers);
+
+  const rows = buildPrintShopManifestRows(students, origin, photoFileNames);
+  const sheetRows = sanitizeSpreadsheetRecords(
+    rows.map((row) => ({
+      'الرقم التسلسلي': row.serial,
+      'الكود القصير': row.shortCode,
+      'اسم الطالب': row.studentName,
+      'الجامعة': row.university,
+      'النوع': row.subscriptionType,
+      'البلد': row.town,
+      'الترم': row.termLabel,
+      'اسم ملف الصورة الشخصية': row.photoFileName,
+      'اسم ملف QR': row.qrFileName,
+      'رابط التحقق': row.verifyUrl,
+      'ملاحظات': row.note,
+    })),
+  );
+  const sheet = xlsx.utils.json_to_sheet(sheetRows);
+  sheet['!cols'] = [
+    { wch: 14 }, { wch: 18 }, { wch: 32 }, { wch: 20 }, { wch: 12 },
+    { wch: 16 }, { wch: 22 }, { wch: 38 }, { wch: 38 }, { wch: 52 }, { wch: 26 },
+  ];
+  const workbook = xlsx.utils.book_new();
+  xlsx.utils.book_append_sheet(workbook, sheet, 'بيانات الكارنيهات');
+  const sheetBytes = xlsx.write(workbook, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
+  zip.file('بيانات الكارنيهات.xlsx', sheetBytes);
+
+  const notes = [
+    'ملف كارنيهات الطلاب للمطبعة - مارسيليا ترافيل',
+    '',
+    `عدد الطلاب: ${students.length}`,
+    `الصور الشخصية المرفقة: ${photoFileNames.size}`,
+    '',
+    'محتويات الملف:',
+    '- بيانات الكارنيهات.xlsx: اسم الطالب والجامعة والنوع والبلد والترم واسم ملف الصورة واسم ملف QR لكل طالب.',
+    '- qr: صورة QR لكل طالب، واسم الملف يبدأ بالكود القصير ثم اسم الطالب.',
+    '- photos: الصورة الشخصية لكل طالب بنفس اسم ملف الـ QR.',
+    '',
+    'كل كارنيه يطبع عليه الصورة الشخصية والاسم والجامعة وصورة الـ QR والكود القصير.',
+    'الـ QR خاص بكل طالب ولا يتكرر، فلا تستخدم QR طالب مكان طالب آخر.',
+  ];
+  if (missingPhotos.length > 0) {
+    notes.push(
+      '',
+      `طلاب صورهم الشخصية غير متاحة (${missingPhotos.length}) ومحتاجين صورة قبل الطباعة:`,
+      ...missingPhotos.map((name) => `- ${name}`),
+    );
+  }
+  zip.file('ملاحظات.txt', notes.join('\n'));
+
+  onProgress?.('جاري ضغط ملف المطبعة...');
+  const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+  const termPart = sanitizeFileNamePart(students[0]?.termLabel || '');
+  return {
+    blob,
+    fileName: `كارنيهات-المطبعة${termPart && termPart !== 'طالب' ? `-${termPart}` : ''}.zip`,
+    total: students.length,
+    photosDownloaded: photoFileNames.size,
+    missingPhotos,
+  };
+}
