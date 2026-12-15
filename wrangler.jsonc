@@ -1,0 +1,13 @@
+{
+  // Cloudflare Workers static-assets deploy for the Marseille Travel SPA.
+  // Build first (npm run build), then deploy with: npx wrangler deploy
+  "name": "marseilletravel",
+  "compatibility_date": "2026-12-15",
+  "assets": {
+    "directory": "./dist",
+    // Unknown paths (e.g. /supervisor, /verify/:token) serve index.html so
+    // the client-side router can handle them. Do NOT add a public/_redirects
+    // SPA rule: Workers rejects /* -> /index.html as an infinite loop.
+    "not_found_handling": "single-page-application"
+  }
+}
