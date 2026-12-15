@@ -1,1 +1,2 @@
 # SPA fallback handled by wrangler.jsonc not_found_handling
+# Build variables: VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY
