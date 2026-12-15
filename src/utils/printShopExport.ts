@@ -44,6 +44,19 @@ export interface PrintShopExportResult {
   missingPhotos: string[];
 }
 
+export interface PrintShopStudentExportResult extends PrintShopExportResult {
+  total: 1;
+  photoDownloaded: boolean;
+}
+
+export interface PrintShopStudentPackageLayout {
+  zipFileName: string;
+  dataFileName: string;
+  qrFileName: string;
+  photoFileName: string;
+  notesFileName: string;
+}
+
 /** File-system-safe piece of a name: no separators, controls or trailing dots. */
 export function sanitizeFileNamePart(value: string | null | undefined): string {
   const cleaned = String(value ?? '')
@@ -60,6 +73,24 @@ export function sanitizeFileNamePart(value: string | null | undefined): string {
 /** e.g. MT-0042-K7QX - أحمد محمد — unique because the short code leads. */
 export function printShopBaseName(card: Pick<StudentCard, 'token' | 'serial'>, studentName: string): string {
   return `${cardShortCode(card)} - ${sanitizeFileNamePart(studentName)}`;
+}
+
+/**
+ * One student's print-shop package. The QR and photo keep the same base
+ * name in separate folders, so a PNG photo cannot overwrite the QR PNG.
+ */
+export function printShopStudentPackageLayout(
+  student: PrintShopStudent,
+  photoExtension = '',
+): PrintShopStudentPackageLayout {
+  const baseName = printShopBaseName(student.card, student.studentName);
+  return {
+    zipFileName: `${baseName}.zip`,
+    dataFileName: 'بيانات الطالب.xlsx',
+    qrFileName: `qr/${baseName}.png`,
+    photoFileName: photoExtension ? `photos/${baseName}.${photoExtension}` : '',
+    notesFileName: 'ملاحظات.txt',
+  };
 }
 
 const EXTENSION_BY_CONTENT_TYPE: Record<string, string> = {
@@ -193,6 +224,36 @@ async function qrPngBlob(verifyUrl: string): Promise<Blob> {
   return response.blob();
 }
 
+function manifestWorkbookBytes(
+  xlsx: typeof import('xlsx'),
+  rows: PrintShopManifestRow[],
+  sheetName: string,
+): ArrayBuffer {
+  const sheetRows = sanitizeSpreadsheetRecords(
+    rows.map((row) => ({
+      'الرقم التسلسلي': row.serial,
+      'الكود القصير': row.shortCode,
+      'اسم الطالب': row.studentName,
+      'الجامعة': row.university,
+      'النوع': row.subscriptionType,
+      'البلد': row.town,
+      'الترم': row.termLabel,
+      'اسم ملف الصورة الشخصية': row.photoFileName,
+      'اسم ملف QR': row.qrFileName,
+      'رابط التحقق': row.verifyUrl,
+      'ملاحظات': row.note,
+    })),
+  );
+  const sheet = xlsx.utils.json_to_sheet(sheetRows);
+  sheet['!cols'] = [
+    { wch: 14 }, { wch: 18 }, { wch: 32 }, { wch: 20 }, { wch: 12 },
+    { wch: 16 }, { wch: 22 }, { wch: 38 }, { wch: 38 }, { wch: 52 }, { wch: 26 },
+  ];
+  const workbook = xlsx.utils.book_new();
+  xlsx.utils.book_append_sheet(workbook, sheet, sheetName);
+  return xlsx.write(workbook, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
+}
+
 const PHOTO_CONCURRENCY = 4;
 
 /**
@@ -240,30 +301,7 @@ export async function buildPrintShopZip(
   await Promise.all(workers);
 
   const rows = buildPrintShopManifestRows(students, origin, photoFileNames);
-  const sheetRows = sanitizeSpreadsheetRecords(
-    rows.map((row) => ({
-      'الرقم التسلسلي': row.serial,
-      'الكود القصير': row.shortCode,
-      'اسم الطالب': row.studentName,
-      'الجامعة': row.university,
-      'النوع': row.subscriptionType,
-      'البلد': row.town,
-      'الترم': row.termLabel,
-      'اسم ملف الصورة الشخصية': row.photoFileName,
-      'اسم ملف QR': row.qrFileName,
-      'رابط التحقق': row.verifyUrl,
-      'ملاحظات': row.note,
-    })),
-  );
-  const sheet = xlsx.utils.json_to_sheet(sheetRows);
-  sheet['!cols'] = [
-    { wch: 14 }, { wch: 18 }, { wch: 32 }, { wch: 20 }, { wch: 12 },
-    { wch: 16 }, { wch: 22 }, { wch: 38 }, { wch: 38 }, { wch: 52 }, { wch: 26 },
-  ];
-  const workbook = xlsx.utils.book_new();
-  xlsx.utils.book_append_sheet(workbook, sheet, 'بيانات الكارنيهات');
-  const sheetBytes = xlsx.write(workbook, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
-  zip.file('بيانات الكارنيهات.xlsx', sheetBytes);
+  zip.file('بيانات الكارنيهات.xlsx', manifestWorkbookBytes(xlsx, rows, 'بيانات الكارنيهات'));
 
   const notes = [
     'ملف كارنيهات الطلاب للمطبعة - مارسيليا ترافيل',
@@ -297,5 +335,62 @@ export async function buildPrintShopZip(
     total: students.length,
     photosDownloaded: photoFileNames.size,
     missingPhotos,
+  };
+}
+
+/**
+ * Builds one student's print-shop ZIP, named by short code and student
+ * name: بيانات الطالب.xlsx + qr/<base>.png + photos/<base>.<ext>. A notes
+ * file is included only when the personal photo could not be downloaded.
+ */
+export async function buildPrintShopStudentZip(
+  student: PrintShopStudent,
+  onProgress?: (message: string) => void,
+): Promise<PrintShopStudentExportResult> {
+  const origin = window.location.origin;
+  const [{ default: JSZip }, xlsx] = await Promise.all([import('jszip'), import('xlsx')]);
+  const zip = new JSZip();
+
+  onProgress?.(`جاري تجهيز QR وصورة ${student.studentName} للمطبعة...`);
+  const verifyUrl = cardVerificationUrl(origin, student.card.token);
+  const [qrBlob, photo] = await Promise.all([
+    qrPngBlob(verifyUrl),
+    student.photoUrl ? downloadPhoto(student.photoUrl) : Promise.resolve(null),
+  ]);
+  const layout = printShopStudentPackageLayout(student, photo?.extension || '');
+  zip.file(layout.qrFileName, qrBlob);
+  if (photo) zip.file(layout.photoFileName, photo.blob);
+
+  const photoFileNames = new Map<string, string>();
+  if (photo) photoFileNames.set(student.card.id, layout.photoFileName);
+  const [row] = buildPrintShopManifestRows([student], origin, photoFileNames);
+  row.qrFileName = layout.qrFileName;
+  zip.file(layout.dataFileName, manifestWorkbookBytes(xlsx, [row], 'بيانات الطالب'));
+
+  const missingPhotos = photo
+    ? []
+    : [`${cardShortCode(student.card)} - ${student.studentName}`];
+  if (!photo) {
+    zip.file(layout.notesFileName, [
+      'ملف كارنيه طالب للمطبعة - مارسيليا ترافيل',
+      '',
+      `اسم الطالب: ${student.studentName}`,
+      `الجامعة: ${student.university}`,
+      `الكود القصير: ${cardShortCode(student.card)}`,
+      '',
+      'الصورة الشخصية غير متاحة في هذا الملف ومحتاجة تتضاف قبل طباعة الكارنيه.',
+      'صورة الـ QR المرفقة خاصة بهذا الطالب فقط، فلا تستخدمها لطالب آخر.',
+    ].join('\n'));
+  }
+
+  onProgress?.(`جاري ضغط ملف ${student.studentName} للمطبعة...`);
+  const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+  return {
+    blob,
+    fileName: layout.zipFileName,
+    total: 1,
+    photosDownloaded: photo ? 1 : 0,
+    missingPhotos,
+    photoDownloaded: Boolean(photo),
   };
 }

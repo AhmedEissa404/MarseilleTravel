@@ -6,6 +6,7 @@ import {
   photoExtensionForBytes,
   photoExtensionForContentType,
   printShopBaseName,
+  printShopStudentPackageLayout,
   sanitizeFileNamePart,
   type PrintShopStudent,
 } from '../src/utils/printShopExport.ts';
@@ -87,4 +88,20 @@ test('photo extension comes from content type or magic bytes, never HTML', () =>
     photoExtensionForBytes(new TextEncoder().encode('<!DOCTYPE html>')),
     ''
   );
+});
+
+test('single-student package is named by short code and student name', () => {
+  assert.deepEqual(printShopStudentPackageLayout(student(), 'jpg'), {
+    zipFileName: 'MT-0042-K7QX - أحمد محمد.zip',
+    dataFileName: 'بيانات الطالب.xlsx',
+    qrFileName: 'qr/MT-0042-K7QX - أحمد محمد.png',
+    photoFileName: 'photos/MT-0042-K7QX - أحمد محمد.jpg',
+    notesFileName: 'ملاحظات.txt',
+  });
+  // A PNG photo keeps the same base name without replacing the QR PNG.
+  assert.equal(
+    printShopStudentPackageLayout(student(), 'png').photoFileName,
+    'photos/MT-0042-K7QX - أحمد محمد.png'
+  );
+  assert.equal(printShopStudentPackageLayout(student()).photoFileName, '');
 });

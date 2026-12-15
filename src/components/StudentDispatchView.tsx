@@ -87,12 +87,23 @@ import { buildFormPhotoIndex, resolveSubscriptionPhotoUrl, studentPhotoInitials,
 import { getStudentCards, issueStudentCard, revokeStudentCard } from '../services/studentCards';
 import type { StudentCard } from '../utils/studentCard';
 import { printStudentCards, type PrintableStudentCard } from '../utils/printStudentCards';
-import { buildPrintShopZip, type PrintShopStudent } from '../utils/printShopExport';
+import { buildPrintShopStudentZip, buildPrintShopZip, type PrintShopStudent } from '../utils/printShopExport';
 
 /** YYYY-MM-DD -> DD/MM/YYYY for the remaining-balances table. */
 function dmy(iso: string): string {
   const [year, month, day] = String(iso || '').split('-');
   return year && month && day ? `${day}/${month}/${year}` : String(iso || '');
+}
+
+function downloadBlob(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 /** One form for adding and for editing: same fields either way. */
@@ -236,6 +247,7 @@ export default function StudentDispatchView() {
   const [studentCards, setStudentCards] = useState<Map<string, StudentCard>>(new Map());
   const [isCardBusy, setIsCardBusy] = useState<boolean>(false);
   const [cardProgress, setCardProgress] = useState<string>('');
+  const [printShopDownloadId, setPrintShopDownloadId] = useState<string>('');
   const [termForm, setTermForm] = useState({ name: '', year: '' });
   const [showTermForm, setShowTermForm] = useState(false);
   const [ledgerFilters, setLedgerFilters] = useState({ university: '', type: '', source: '', status: '' });
@@ -1408,14 +1420,7 @@ export default function StudentDispatchView() {
         return;
       }
       const result = await buildPrintShopZip(students, setCardProgress);
-      const url = URL.createObjectURL(result.blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = result.fileName;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadBlob(result.blob, result.fileName);
       notifyInfo(
         `اتنزل ملف المطبعة: ${result.total} طالب، ${issued} كارنيه جديد، ` +
         `${result.photosDownloaded} صورة شخصية` +
@@ -1427,6 +1432,42 @@ export default function StudentDispatchView() {
       notifyError(arabicUserError(err, 'مش قادر أكمل تصدير ملف المطبعة. حاول تاني.'));
     } finally {
       setIsCardBusy(false);
+      setCardProgress('');
+    }
+  };
+
+  // One student for the print shop: issue only when there is no active
+  // card, then download that student's own ZIP with data, QR and photo.
+  const handleDownloadPrintShopStudent = async (st: StudentRegistration) => {
+    if (isCardBusy) return;
+    setIsCardBusy(true);
+    setPrintShopDownloadId(st.id);
+    try {
+      let card = studentCards.get(st.id);
+      let issued = false;
+      if (!card || card.status !== 'active') {
+        setCardProgress(`جاري إصدار كارنيه ${st.studentName}...`);
+        card = await issueStudentCard(st.id);
+        issued = true;
+        setStudentCards((prev) => new Map(prev).set(st.id, card as StudentCard));
+      }
+      const result = await buildPrintShopStudentZip(
+        { ...printableCard(st, card) },
+        setCardProgress,
+      );
+      downloadBlob(result.blob, result.fileName);
+      notifyInfo(
+        `اتنزل ملف ${st.studentName} للمطبعة` +
+        (issued ? ' بعد إصدار كارنيه جديد' : '') +
+        (result.photoDownloaded
+          ? '، وفيه البيانات والصورة الشخصية والـ QR.'
+          : '، وفيه البيانات والـ QR، بس الصورة الشخصية غير متاحة ومكتوبة في ملاحظات الملف.')
+      );
+    } catch (err: any) {
+      notifyError(arabicUserError(err, `مش قادر أنزل ملف ${st.studentName} للمطبعة. حاول تاني.`));
+    } finally {
+      setIsCardBusy(false);
+      setPrintShopDownloadId('');
       setCardProgress('');
     }
   };
@@ -2168,6 +2209,14 @@ export default function StudentDispatchView() {
                         </td>
                         <td className="py-2 px-3 text-center whitespace-nowrap">
                           <button
+                            onClick={() => handleDownloadPrintShopStudent(st)}
+                            disabled={isCardBusy}
+                            className="text-brand-700 hover:text-brand-800 font-bold px-1 disabled:opacity-60"
+                            title="تنزيل ملف هذا الطالب وحده للمطبعة"
+                          >
+                            {printShopDownloadId === st.id ? 'جاري التنزيل...' : 'تنزيل للمطبعة'}
+                          </button>
+                          <button
                             onClick={() => handleIssueCard(st)}
                             disabled={isCardBusy}
                             className="text-brand-700 hover:text-brand-800 font-bold px-1 disabled:opacity-60"
@@ -2287,6 +2336,9 @@ export default function StudentDispatchView() {
                     <span>ID: {studentCards.get(st.id)?.status === 'active' ? 'ساري' : studentCards.get(st.id)?.status === 'revoked' ? 'ملغي' : 'لا يوجد'}{st.idCardDelivered ? ' · تم التسليم' : ''}{st.receiptUrl ? <> · <a className="font-bold text-brand-700" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a></> : null}</span>
                   </div>
                   <div className="flex flex-wrap items-center justify-end gap-3 pt-0.5">
+                    <button onClick={() => handleDownloadPrintShopStudent(st)} disabled={isCardBusy} className="text-brand-700 font-bold px-1 cursor-pointer disabled:opacity-60" title="تنزيل ملف هذا الطالب وحده للمطبعة">
+                      {printShopDownloadId === st.id ? 'جاري التنزيل...' : 'تنزيل للمطبعة'}
+                    </button>
                     <button onClick={() => handleIssueCard(st)} disabled={isCardBusy} className="text-brand-700 font-bold px-1 cursor-pointer disabled:opacity-60">
                       {studentCards.get(st.id)?.status === 'active' ? 'إعادة إصدار' : 'إصدار كارنيه'}
                     </button>
