@@ -9,7 +9,6 @@ interface PriceDraftInputProps {
   wrapperClassName?: string;
   step?: string;
   min?: string;
-  placeholder?: string;
   ariaLabel?: string;
   title?: string;
 }
@@ -34,7 +33,6 @@ export default function PriceDraftInput({
   wrapperClassName,
   step,
   min = '0',
-  placeholder,
   ariaLabel,
   title,
 }: PriceDraftInputProps) {
@@ -70,7 +68,6 @@ export default function PriceDraftInput({
         dir="ltr"
         min={min}
         step={step}
-        placeholder={placeholder}
         aria-label={ariaLabel}
         title={title || 'اكتب السعر ثم اضغط Enter أو اخرج من الخانة للحفظ'}
         value={draft ?? (value ? String(value) : '')}

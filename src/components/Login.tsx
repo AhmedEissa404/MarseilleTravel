@@ -129,12 +129,10 @@ export default function Login() {
             />
             <div className="leading-tight">
               <p className="text-lg font-bold text-ink">مارسيليا ترافيل</p>
-              <p className="text-sm text-muted">منظومة التشغيل والحسابات</p>
             </div>
           </div>
 
-          <h1 className="text-xl font-bold text-ink">تسجيل الدخول</h1>
-          <p className="mb-6 mt-1 text-sm text-muted">ادخل بالإيميل وكلمة المرور الخاصة بحسابك.</p>
+          <h1 className="mb-6 text-xl font-bold text-ink">تسجيل الدخول</h1>
 
           {error ? (
             <div className="mb-4 rounded-lg border border-danger-700/20 bg-danger-50 px-3.5 py-3 text-sm text-danger-700" role="alert">
@@ -169,7 +167,6 @@ export default function Login() {
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
                   autoComplete="current-password"
                   required
                   className={`${inputClass} pe-11`}

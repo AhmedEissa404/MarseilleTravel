@@ -307,9 +307,8 @@ export default function MaintenanceView() {
             <div className="w-full sm:w-72">
               <input
                 type="text"
-                value={searchTerm}
+                value={searchTerm} aria-label="بحث"
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="بحث برقم أو اسم السيارة أو السائق..."
                 className="w-full px-3 py-1.5 border border-line rounded-md bg-canvas text-xs outline-none focus:bg-white focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
               />
             </div>
@@ -319,7 +318,7 @@ export default function MaintenanceView() {
           <div className="flex flex-col gap-3">
             {filteredVehicles.length === 0 ? (
               <div className="bg-white rounded-xl border border-line p-12 text-center text-slate-400 text-xs">
-                <span>لا توجد سيارات مسجلة</span>
+                <span>لا توجد سيارات</span>
               </div>
             ) : (
               filteredVehicles.map((v) => {
@@ -476,9 +475,8 @@ export default function MaintenanceView() {
             <div className="w-full sm:w-64">
               <input
                 type="text"
-                value={searchTerm}
+                value={searchTerm} aria-label="بحث"
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="بحث في الصيانة..."
                 className="w-full px-3 py-1 border border-line rounded-md bg-canvas text-xs outline-none focus:bg-white focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
               />
             </div>
@@ -500,7 +498,7 @@ export default function MaintenanceView() {
                   {filteredActiveRecords.length === 0 ? (
                     <tr>
                       <td colSpan={4} className="py-12 text-center text-slate-400">
-                        <span>لا توجد صيانة لهذه السيارة الآن</span>
+                        <span>لا توجد صيانة</span>
                         <div className="mt-3">
                           <button
                             onClick={() => handleOpenAdd(activeVehicle.id)}
@@ -574,7 +572,7 @@ export default function MaintenanceView() {
             <div className="sm:hidden divide-y divide-slate-100">
               {filteredActiveRecords.length === 0 ? (
                 <div className="py-12 text-center text-slate-400 text-xs">
-                  <span>لا توجد صيانة لهذه السيارة الآن</span>
+                  <span>لا توجد صيانة</span>
                   <div className="mt-3">
                     <button
                       onClick={() => handleOpenAdd(activeVehicle.id)}
@@ -682,7 +680,6 @@ export default function MaintenanceView() {
                       required
                       value={newVehicleName}
                       onChange={(e) => setNewVehicleName(e.target.value)}
-                      placeholder="اكتب اسم أو رقم السيارة"
                       className="w-full px-3 py-1.5 border border-line rounded-md text-xs bg-canvas focus:bg-white focus:border-brand-600 focus:ring-1 focus:ring-brand-600 outline-none"
                     />
                                       </div>

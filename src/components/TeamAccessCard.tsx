@@ -310,7 +310,6 @@ export default function TeamAccessCard() {
               value={draft.email}
               disabled={!draft.isNew}
               onChange={(e) => setDraft({ ...draft, email: e.target.value })}
-              placeholder="name@example.com"
               dir="ltr"
               className="w-full px-3 py-2 bg-white border border-line focus:border-line rounded-xl text-sm text-slate-800 outline-none disabled:bg-slate-100 disabled:text-slate-500"
             />

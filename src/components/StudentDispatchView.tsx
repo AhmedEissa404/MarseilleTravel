@@ -193,7 +193,6 @@ function StudentPhotoAvatar({
   return (
     <span
       aria-label={name ? `الصورة الشخصية لـ ${name}` : 'الصورة الشخصية'}
-      title={src && loaded ? undefined : 'لا توجد صورة شخصية متاحة'}
       className={`${className} relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-brand-50 text-2xs font-bold text-brand-800`}
     >
       {studentPhotoInitials(name)}
@@ -495,7 +494,7 @@ export default function StudentDispatchView() {
       setTermForm({ name: '', year: '' });
       setShowTermForm(false);
       await changeTerm(term.id);
-      notifyInfo(`اتضاف ${name} ${year}، وبيانات الترمات القديمة زي ما هي.`);
+      notifyInfo(`اتضاف ${name} ${year}.`);
     } catch (err: any) {
       notifyError(arabicUserError(err, 'مش قادر أضيف الترم. حاول تاني.'));
     }
@@ -680,7 +679,7 @@ export default function StudentDispatchView() {
       }
       setSyncNotice(
         `فورم الخطوط: اتضاف ${added} راكب لتقسيم خطوط ${selectedDate}` +
-        `${duplicates > 0 ? `، و${duplicates} موجود بالفعل` : ''}. دي تسجيلات ركوب بس، ما اتعملش أي اشتراك مالي.`
+        `${duplicates > 0 ? `، و${duplicates} موجود بالفعل` : ''}.`
       );
     } catch {
       setSyncNotice('حدث خطأ أثناء مزامنة فورم الخطوط.');
@@ -755,7 +754,7 @@ export default function StudentDispatchView() {
         status: match ? 'متطابق' : 'اتعمل اشتراك',
       });
       await loadLedger();
-      notifyInfo(match ? 'اتربط الرد بالاشتراك واتنقلت الصور.' : 'اتعمل الاشتراك من فورم الاشتراك بصورته وإيصاله.');
+      notifyInfo(match ? 'اتربط الرد بالاشتراك.' : 'اتعمل الاشتراك من فورم الاشتراك.');
     } catch (err: any) {
       notifyError(arabicUserError(err, 'مش قادر أعمل/أربط الاشتراك من الرد ده.'));
     }
@@ -789,7 +788,7 @@ export default function StudentDispatchView() {
       if (total > 0) {
         setImportPreview(parsed);
         setImportFileName(file.name);
-        setSyncNotice('راجع أعداد الاستيراد تحت، وبعدين أكّد الإضافة للترم المختار.');
+        setSyncNotice('اتقرا الملف.');
       } else {
         const res = await parseUploadedFile(file, settings);
         if (res.success) {
@@ -848,7 +847,7 @@ export default function StudentDispatchView() {
     await loadLedger();
     setIsImporting(false);
     setImportPreview(null);
-    setSyncNotice(`خلص الاستيراد: اتضاف ${added} صف${failed > 0 ? `، وفشل ${failed} — متشغّلش ملف السكيما الكامل؛ راجع نتيجة التحقق أو ابعت الخطأ لصاحب المنظومة` : ''}.`);
+    setSyncNotice(`خلص الاستيراد: اتضاف ${added} صف${failed > 0 ? `، وفشل ${failed}` : ''}.`);
   };
 
   const dashboard = useMemo(
@@ -938,7 +937,7 @@ export default function StudentDispatchView() {
       setPaymentAmount('');
       await loadLedger();
       await loadRemaining(remainingAsOf, remainingCollector);
-      notifyInfo('اتسجلت الدفعة واتخصمت من الباقي.');
+      notifyInfo('اتسجلت الدفعة.');
     } catch (err: any) { notifyError(arabicUserError(err, 'مش قادر أسجل الدفعة.')); }
   };
 
@@ -1390,7 +1389,7 @@ export default function StudentDispatchView() {
     try {
       const card = await issueStudentCard(st.id);
       setStudentCards((prev) => new Map(prev).set(st.id, card));
-      notifyInfo(`اتعمل كارنيه ${st.studentName}. اطبعه من زرار طباعة الكارنيه.`);
+      notifyInfo(`اتعمل كارنيه ${st.studentName}.`);
     } catch (err: any) {
       notifyError(arabicUserError(err, 'مش قادر أصدر الكارنيه. حاول تاني.'));
     } finally {
@@ -1434,11 +1433,6 @@ export default function StudentDispatchView() {
     return (
       <label
         className="inline-flex items-center gap-1.5 cursor-pointer select-none"
-        title={cardsUnavailable
-          ? 'ID محتاج إعداد قاعدة البيانات الأول'
-          : issued
-            ? 'ID طلع — إلغاؤه بيحتاج تأكيد'
-            : 'علّم عشان ID يطلع'}
       >
         <input
           type="checkbox"
@@ -1554,7 +1548,7 @@ export default function StudentDispatchView() {
         `اتنزل ملف المطبعة: ${result.total} طالب، ${issued} كارنيه جديد، ` +
         `${result.photosDownloaded} صورة شخصية` +
         (result.missingPhotos.length > 0
-          ? `، و${result.missingPhotos.length} صورة غير متاحة مكتوبة في ملاحظات الملف.`
+          ? `، و${result.missingPhotos.length} صورة غير متاحة.`
           : '.')
       );
     } catch (err: any) {
@@ -1588,9 +1582,7 @@ export default function StudentDispatchView() {
       notifyInfo(
         `اتنزل ملف ${st.studentName} للمطبعة` +
         (issued ? ' بعد إصدار كارنيه جديد' : '') +
-        (result.photoDownloaded
-          ? '، وفيه البيانات والصورة الشخصية والـ QR.'
-          : '، وفيه البيانات والـ QR، بس الصورة الشخصية غير متاحة ومكتوبة في ملاحظات الملف.')
+        (result.photoDownloaded ? '.' : '، والصورة الشخصية غير متاحة.')
       );
     } catch (err: any) {
       notifyError(arabicUserError(err, `مش قادر أنزل ملف ${st.studentName} للمطبعة. حاول تاني.`));
@@ -1634,10 +1626,6 @@ export default function StudentDispatchView() {
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-bold text-ink sm:text-2xl">اشتراكات الجامعة</h1>
-            <p className="mt-1 text-xs text-slate-500">
-              {selectedTerm ? `${selectedTerm.name} · ${selectedTerm.academic_year}` : 'اختر الترم'}
-              {selectedTerm?.is_active ? ' · الترم الحالي' : ''}
-            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <label className="text-xs font-bold text-slate-600" htmlFor="academic-term">الترم</label>
@@ -1691,19 +1679,16 @@ export default function StudentDispatchView() {
           <div className="flex flex-wrap items-end gap-2 border-t border-line pt-3">
             <div>
               <label className="block text-2xs font-bold text-slate-500 mb-1">اسم الترم</label>
-              <input value={termForm.name} onChange={(e) => setTermForm({ ...termForm, name: e.target.value })}
-                placeholder="الترم الثاني" className="min-h-10 px-3 bg-canvas border border-line rounded-xl text-xs font-bold outline-none" />
+              <input value={termForm.name} onChange={(e) => setTermForm({ ...termForm, name: e.target.value })} className="min-h-10 px-3 bg-canvas border border-line rounded-xl text-xs font-bold outline-none" />
             </div>
             <div>
               <label className="block text-2xs font-bold text-slate-500 mb-1">السنة الدراسية</label>
-              <input value={termForm.year} onChange={(e) => setTermForm({ ...termForm, year: e.target.value })}
-                placeholder="2026/2027" className="min-h-10 px-3 bg-canvas border border-line rounded-xl text-xs font-bold outline-none" dir="ltr" />
+              <input value={termForm.year} onChange={(e) => setTermForm({ ...termForm, year: e.target.value })} className="min-h-10 px-3 bg-canvas border border-line rounded-xl text-xs font-bold outline-none" dir="ltr" />
             </div>
             <button type="button" onClick={() => void handleAddTerm()}
               className="min-h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold">إضافة ترم جديد</button>
             <button type="button" onClick={() => void handleRenameTerm()}
               className="min-h-10 px-4 bg-white hover:bg-canvas text-ink rounded-xl text-xs font-bold border border-line">حفظ كتعديل للترم الحالي</button>
-            <span className="text-2xs text-slate-500">إضافة ترم لا تمس بيانات أي ترم قديم.</span>
           </div>
         )}
       </div>
@@ -1818,10 +1803,7 @@ export default function StudentDispatchView() {
       {activeMainTab === 'dispatch' && (
         <div className="space-y-4">
           <section className="bg-white rounded-xl p-4 border border-line space-y-3">
-            <div>
-              <h2 className="text-sm font-bold text-ink">فورم الخطوط</h2>
-              
-            </div>
+            <h2 className="text-sm font-bold text-ink">فورم الخطوط</h2>
             <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="url"
@@ -2144,7 +2126,6 @@ export default function StudentDispatchView() {
                         <label className="block text-[11px] font-bold text-slate-500 mb-1">الجامعة الموجه لها:</label>
                         <input
                           type="text"
-                          placeholder="مثال: جامعة الدلتا"
                           value={bus.targetUniversities ? bus.targetUniversities.join(' ، ') : ''}
                           onChange={(e) => {
                             const unis = e.target.value.split('،').map((u) => u.trim()).filter(Boolean);
@@ -2192,8 +2173,7 @@ export default function StudentDispatchView() {
             <div className="flex flex-wrap items-center gap-2">
               <input
                 type="text"
-                placeholder="استعلام بالاسم أو الموبايل..."
-                value={searchTerm}
+                value={searchTerm} aria-label="بحث"
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="px-3 py-2 bg-canvas border border-line rounded-xl text-xs font-medium w-72 outline-none"
               />
@@ -2392,7 +2372,6 @@ export default function StudentDispatchView() {
                             onClick={() => handleDownloadPrintShopStudent(st)}
                             disabled={isCardBusy}
                             className="text-brand-700 hover:text-brand-800 font-bold px-1 disabled:opacity-60"
-                            title="تنزيل ملف هذا الطالب وحده للمطبعة"
                           >
                             {printShopDownloadId === st.id ? 'جاري التنزيل...' : 'تنزيل للمطبعة'}
                           </button>
@@ -2500,7 +2479,7 @@ export default function StudentDispatchView() {
                     <span className="inline-flex items-center gap-2">ID: {renderIdCheckbox(st)}{st.receiptUrl ? <a className="font-bold text-brand-700" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a> : null}</span>
                   </div>
                   <div className="flex flex-wrap items-center justify-end gap-3 pt-0.5">
-                    <button onClick={() => handleDownloadPrintShopStudent(st)} disabled={isCardBusy} className="text-brand-700 font-bold px-1 cursor-pointer disabled:opacity-60" title="تنزيل ملف هذا الطالب وحده للمطبعة">
+                    <button onClick={() => handleDownloadPrintShopStudent(st)} disabled={isCardBusy} className="text-brand-700 font-bold px-1 cursor-pointer disabled:opacity-60">
                       {printShopDownloadId === st.id ? 'جاري التنزيل...' : 'تنزيل للمطبعة'}
                     </button>
                     {studentCards.get(st.id)?.status === 'active' && (
@@ -2524,9 +2503,7 @@ export default function StudentDispatchView() {
       {/* ===================== TAB 3: CONNECT GOOGLE SHEET ===================== */}
       {activeMainTab === 'remaining' && (
         <div className="bg-white rounded-xl p-4 border border-line space-y-3">
-          <div>
-            <h3 className="text-sm font-bold text-ink">كشف البواقي</h3>
-                      </div>
+          <h3 className="text-sm font-bold text-ink">كشف البواقي</h3>
 
           <div className="flex flex-wrap items-end gap-3">
             <div>
@@ -2721,10 +2698,7 @@ export default function StudentDispatchView() {
       {activeMainTab === 'sheet_connect' && (
         <div className="space-y-4">
           <section className="bg-white rounded-xl p-5 border border-line space-y-4">
-            <div>
-              <h2 className="text-sm font-bold text-ink">فورم الاشتراك واستيراد ملف الترم</h2>
-              
-            </div>
+            <h2 className="text-sm font-bold text-ink">فورم الاشتراك واستيراد ملف الترم</h2>
             <div className="space-y-2">
               <label className="block text-xs font-bold text-slate-700" htmlFor="subscription-form-sheet-url">رابط Google Sheet لردود فورم الاشتراك:</label>
               <input
@@ -2792,12 +2766,11 @@ export default function StudentDispatchView() {
           <section className="bg-white rounded-xl border border-line overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-line">
               <h3 className="text-sm font-bold text-ink">ردود فورم الاشتراك المحفوظة ({formRegistrations.length})</h3>
-              <input value={formSearch} onChange={(e) => setFormSearch(e.target.value)}
-                placeholder="بحث بالاسم أو الموبايل..."
+              <input value={formSearch} aria-label="بحث بالاسم أو الموبايل" onChange={(e) => setFormSearch(e.target.value)}
                 className="px-3 py-2 bg-canvas border border-line rounded-xl text-xs font-medium w-64 outline-none" />
             </div>
             {formRegistrations.length === 0 ? (
-              <p className="px-4 py-6 text-xs font-bold text-slate-400">مفيش ردود فورم اشتراك محفوظة في الترم ده. استورد ملف الترم أو زامن شيت فورم الاشتراك.</p>
+              <p className="px-4 py-6 text-xs font-bold text-slate-400">مفيش ردود فورم اشتراك محفوظة في الترم ده.</p>
             ) : (
               <div className="overflow-x-auto max-h-[560px] overflow-y-auto">
                 <table className="w-full text-right text-xs">
@@ -2999,9 +2972,6 @@ export default function StudentDispatchView() {
               </button>
             </div>
 
-            <p className="text-2xs text-slate-500">
-              الاشتراك تسجيل مالي بس، مفيش تحديد خط ولا ميعاد ركوب هنا. الخط والميعاد بيتحددوا في فورم الخطوط جوه تقسيم الخطوط.
-            </p>
             <form onSubmit={handleAddStudentSubmit} className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -3009,7 +2979,6 @@ export default function StudentDispatchView() {
                   <input
                     type="text"
                     required
-                    placeholder="الاسم زي ما هو في الكشف"
                     value={studentForm.name}
                     onChange={(e) => setField('name', e.target.value)}
                     className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold"
@@ -3020,7 +2989,6 @@ export default function StudentDispatchView() {
                   <label className="block font-bold text-slate-700 mb-1">رقم الطالب (الكارنيه):</label>
                   <input
                     type="text"
-                    placeholder="رقم الطالب"
                     value={studentForm.number}
                     onChange={(e) => setField('number', e.target.value)}
                     className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-mono"
@@ -3031,7 +2999,6 @@ export default function StudentDispatchView() {
                   <label className="block font-bold text-slate-700 mb-1">رقم الموبايل:</label>
                   <input
                     type="tel"
-                    placeholder="010xxxxxxxx"
                     value={studentForm.phone}
                     onChange={(e) => setField('phone', e.target.value)}
                     className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-mono"
@@ -3044,7 +3011,6 @@ export default function StudentDispatchView() {
                   <input
                     type="text"
                     list="student-universities"
-                    placeholder="مثال: الدلتا"
                     value={studentForm.uni}
                     onChange={(e) => setField('uni', e.target.value)}
                     className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold"
@@ -3074,7 +3040,6 @@ export default function StudentDispatchView() {
                   <label className="block font-bold text-slate-700 mb-1">البلد / مكان الركوب:</label>
                   <input
                     type="text"
-                    placeholder="مثال: ميت غمر / أجا"
                     value={studentForm.station}
                     onChange={(e) => setField('station', e.target.value)}
                     className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold"
@@ -3087,7 +3052,6 @@ export default function StudentDispatchView() {
                     type="number"
                     min="0"
                     step="0.01"
-                    placeholder="0"
                     value={studentForm.price}
                     onChange={(e) => setField('price', e.target.value)}
                     className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-mono font-bold"
@@ -3101,7 +3065,6 @@ export default function StudentDispatchView() {
                     type="number"
                     min="0"
                     step="0.01"
-                    placeholder="0"
                     value={studentForm.paid}
                     onChange={(e) => setField('paid', e.target.value)}
                     className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-mono font-bold"
@@ -3110,7 +3073,7 @@ export default function StudentDispatchView() {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">الباقي (بيتحسب):</label>
+                  <label className="block font-bold text-slate-700 mb-1">الباقي:</label>
                   <div className="w-full px-3 py-1.5 bg-slate-100 border border-line rounded-xl font-mono font-bold text-slate-700">
                     {moneyText(subscriptionRemaining(parseMoney(studentForm.price), parseMoney(studentForm.paid)))}
                   </div>
@@ -3198,7 +3161,7 @@ export default function StudentDispatchView() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">الصورة الشخصية (للكارنيه):</label>
+                  <label className="block font-bold text-slate-700 mb-1">الصورة الشخصية:</label>
                   <div className="flex items-center gap-2">
                     {studentForm.photoUrl ? (
                       <StudentPhotoAvatar name={studentForm.name} photoUrl={studentForm.photoUrl} className="h-11 w-11" />

@@ -76,18 +76,15 @@ export function Card({
 
 export function PageHeader({
   title,
-  subtitle,
   actions,
 }: {
   title: string;
-  subtitle?: string;
   actions?: ReactNode;
 }) {
   return (
     <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         <h1 className="text-xl font-bold leading-snug text-ink sm:text-2xl">{title}</h1>
-        {subtitle ? <p className="mt-1 text-sm text-muted">{subtitle}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
@@ -180,7 +177,7 @@ export function Field({
 }
 
 export const inputClass =
-  'w-full min-h-11 rounded-lg border border-line-strong bg-surface px-3.5 text-sm text-ink placeholder:text-muted transition-colors focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:bg-canvas disabled:text-muted';
+  'w-full min-h-11 rounded-lg border border-line-strong bg-surface px-3.5 text-sm text-ink transition-colors focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:bg-canvas disabled:text-muted';
 
 export function TextInput({ className = '', ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={`${inputClass} ${className}`} {...props} />;

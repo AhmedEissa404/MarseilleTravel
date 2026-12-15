@@ -892,11 +892,10 @@ export default function ExternalWeeklySettlementView() {
         <div className="rounded-xl border border-slate-300 bg-amber-50 p-4 space-y-2 text-amber-900">
           <div className="font-bold text-sm">فيه نسخة أحدث من الكشف ده على السحابة</div>
           <div className="text-xs leading-6">
-            حد تاني حفظ الكشف بعد ما فتحته
             {weekConflict.remoteUpdatedAt
               ? ` (آخر حفظ: ${new Date(weekConflict.remoteUpdatedAt).toLocaleString('ar-EG')})`
               : ''}
-            . اللي عندك اتحفظ على الجهاز بس ولسه ما اترفعش، عشان مايمسحش شغله.
+            
           </div>
           <div className="flex flex-wrap gap-2 pt-1">
             <button
@@ -985,7 +984,7 @@ export default function ExternalWeeklySettlementView() {
                   value={data.startDate || ''}
                   onChange={(e) => handleStartDateChange(e.target.value)}
                   className="bg-transparent text-ink font-bold outline-none cursor-pointer text-xs"
-                  title="تغيير تاريخ بداية الأسبوع (سيتم ضبط الأيام من السبت إلى الخميس تلقائياً)"
+                  title="تغيير تاريخ بداية الأسبوع"
                 />
               </div>
 
@@ -1014,7 +1013,7 @@ export default function ExternalWeeklySettlementView() {
                 type="button"
                 onClick={handleOpenNewWeekModal}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold cursor-pointer transition shadow-card"
-                title="بدء أسبوع عمل جديد مع إمكانية تحديد تاريخ البداية ونقل المقاولين"
+                title="أسبوع جديد"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>بدء أسبوع جديد</span>
@@ -1110,7 +1109,7 @@ export default function ExternalWeeklySettlementView() {
             <div className="flex items-center gap-2">
               <Archive className="w-4 h-4 text-slate-700 shrink-0" />
               <span>
-                أنت تتصفح أسبوعاً محفوظاً في الأرشيف: <strong>{data.period}</strong>. أي تعديلات تحفظ في الأرشيف والسحابة مباشرة.
+                أسبوع محفوظ في الأرشيف: <strong>{data.period}</strong>
               </span>
             </div>
             <button
@@ -1198,7 +1197,7 @@ export default function ExternalWeeklySettlementView() {
                 onClick={handlePrintStatementsReport}
                 disabled={isPrinting}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-ink rounded-xl text-xs font-bold cursor-pointer transition border border-line shadow-card"
-                title="طباعة كشوفات حساب المقاولين الخارجيين مجمعة (كشف حساب)"
+                title="طباعة"
               >
                <Printer className="w-3.5 h-3.5" />
                 <span> حساب العربيات</span>
@@ -1222,7 +1221,7 @@ export default function ExternalWeeklySettlementView() {
                 onClick={handlePrintFullReport}
                 disabled={isPrinting}
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded-xl cursor-pointer transition shadow-card text-xs font-bold"
-                title="طباعة الكشف الأسبوعي للسيارات الخارجية والمصاريف "
+                title="طباعة"
                 aria-label="طباعة تقرير السيارات الخارجية والمصاريف"
               >
                 <Printer className="w-3.5 h-3.5" />
@@ -1250,7 +1249,7 @@ export default function ExternalWeeklySettlementView() {
             <div
               onClick={() => setActiveTab('marsilia_fleet')}
               className="bg-white border border-line rounded-xl p-4 shadow-card flex flex-col justify-between cursor-pointer hover:border-slate-400 hover:bg-canvas transition"
-              title="انقر للانتقال لجدول تشغيل مارسيليا"
+              title="تشغيل مارسيليا"
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-500">تشغيل مارسيليا</span>
@@ -1366,7 +1365,6 @@ export default function ExternalWeeklySettlementView() {
                             <input
                               type="number"
                               value={owner.ratePerDay || ''}
-                              placeholder="0"
                               onChange={(e) => handleUpdateOwnerRate(owner.id, Number(e.target.value))}
                               className="w-20 px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono font-bold text-xs text-ink text-center outline-none focus:border-brand-600 transition"
                               title="تعديل سعر اليوم مباشرة"
@@ -1851,7 +1849,7 @@ export default function ExternalWeeklySettlementView() {
               <AlertCircle className="w-10 h-10 text-slate-400 mx-auto mb-2" />
               <h3 className="text-sm font-bold text-slate-800">لا توجد أسابيع محددة للتجميع</h3>
               <p className="text-xs text-slate-500 font-bold mt-1">
-                يرجى اختيار أسبوع واحد على الأقل من القائمة أعلاه لعرض الحسابات المجمعة
+                اختر أسبوع
               </p>
             </div>
           ) : (
@@ -2287,7 +2285,6 @@ export default function ExternalWeeklySettlementView() {
                           <input
                             type="number"
                             value={owner.ratePerDay || ''}
-                            placeholder="0"
                             onChange={(e) => handleUpdateOwnerRate(owner.id, Number(e.target.value))}
                             className="w-20 px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono font-bold text-xs text-ink text-center outline-none focus:border-brand-600 transition"
                             title="تعديل سعر اليوم للمقاول مباشرة"
@@ -2549,7 +2546,7 @@ export default function ExternalWeeklySettlementView() {
                                   ? 'bg-amber-100 text-amber-900 border border-slate-300 hover:bg-brand-800'
                                   : 'bg-slate-100 text-slate-800 border border-slate-300 hover:bg-slate-200'
                               }`}
-                              title="انقر للتبديل بين مصاريف ومقابلة"
+                              title="مصاريف / مقابلة"
                             >
                               {isMeeting ? 'مقابلة' : 'مصاريف'}
                             </button>
@@ -2572,7 +2569,6 @@ export default function ExternalWeeklySettlementView() {
                                 <input
                                   type="number"
                                   value={amt > 0 ? amt : ''}
-                                  placeholder="-"
                                   onChange={(e) =>
                                     handleUpdateMatrixCell(
                                       item.id,
@@ -2585,7 +2581,7 @@ export default function ExternalWeeklySettlementView() {
                                       ? isMeeting
                                         ? 'text-amber-900 font-bold bg-amber-50'
                                         : 'text-ink font-bold bg-slate-100/90'
-                                      : 'text-slate-300 placeholder:text-slate-300 bg-transparent'
+                                      : 'text-slate-300 bg-transparent'
                                   }`}
                                 />
                               </td>
@@ -3055,7 +3051,6 @@ export default function ExternalWeeklySettlementView() {
                 <label className="block text-xs font-bold text-slate-700 mb-1">ملاحظات</label>
                 <input
                   type="text"
-                  placeholder="ملاحظات اختيارية"
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
                   className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs text-ink outline-none focus:border-brand-600"
@@ -3186,9 +3181,6 @@ export default function ExternalWeeklySettlementView() {
                   className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-bold text-ink outline-none focus:border-brand-600"
                   required
                 />
-                <p className="text-[11px] text-slate-500 font-bold mt-1">
-                  الأيام الستة تتحسب من السبت للخميس.
-                </p>
               </div>
 
               {/* Mode Selection */}
@@ -3208,10 +3200,7 @@ export default function ExternalWeeklySettlementView() {
                     />
                     <div>
                       <div className="text-xs font-bold text-ink">
-                        نقل المقاولين والسيارات الحالية (موصى به)
-                      </div>
-                      <div className="text-[11px] text-slate-500 font-bold mt-0.5">
-                        نفس المقاولين والعربيات بنفس الأسعار، بأيام ومصاريف صفر.
+                        نقل المقاولين والسيارات الحالية
                       </div>
                     </div>
                   </label>
@@ -3228,9 +3217,6 @@ export default function ExternalWeeklySettlementView() {
                     <div>
                       <div className="text-xs font-bold text-ink">
                         أسبوع فارغ تماماً
-                      </div>
-                      <div className="text-[11px] text-slate-500 font-bold mt-0.5">
-                        أسبوع بدون مقاولين، تدخل كل حاجة بنفسك.
                       </div>
                     </div>
                   </label>

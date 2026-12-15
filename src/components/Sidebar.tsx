@@ -178,7 +178,6 @@ export default function Sidebar({
             />
             <span className="min-w-0 leading-tight">
               <span className="block truncate text-[15px] font-bold text-ink">مارسيليا ترافيل</span>
-              <span className="block text-xs text-muted">منظومة التشغيل والحسابات</span>
             </span>
           </button>
           <button

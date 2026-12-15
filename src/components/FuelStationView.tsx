@@ -827,7 +827,7 @@ export default function FuelStationView() {
         <div
           onClick={() => setActiveTab('payments')}
           className="bg-white border border-line rounded-xl p-3 text-right shadow-card hover:border-slate-400 hover:bg-canvas/70 transition-all cursor-pointer group"
-          title="اضغط لعرض سجل المدفوعات"
+          title="سجل المدفوعات"
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-slate-500 font-medium block">
@@ -859,7 +859,7 @@ export default function FuelStationView() {
         <div
           onClick={() => setActiveTab('payments')}
           className="bg-white border border-line rounded-xl p-3 text-right shadow-card hover:border-slate-400 hover:bg-canvas/70 transition-all cursor-pointer group"
-          title="اضغط لعرض سجل المدفوعات"
+          title="سجل المدفوعات"
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-slate-500 font-medium block">
@@ -1013,7 +1013,7 @@ export default function FuelStationView() {
         <div className="bg-white rounded-xl border border-line overflow-hidden shadow-card">
           <div className="p-3 bg-canvas border-b border-line flex items-center justify-between">
             <h2 className="text-xs font-bold text-slate-800">
-              الحساب الإجمالي لكل عربية (السولار والزيت)
+              الحساب الإجمالي لكل عربية
             </h2>
             <span className="text-[11px] text-slate-500 font-mono">
               سعر السولار بالدخان: {effectiveFuelPriceWithSmoke.toFixed(2)} ج.م/لتر (لتر: {effectiveBaseFuelPrice} + دخان: {effectiveSmokePrice})
@@ -1240,7 +1240,7 @@ export default function FuelStationView() {
 
           {dailySolarMatrix.length === 0 ? (
             <div className="p-8 text-center text-xs text-slate-400">
-              لا توجد تفويلات سولار مسجلة في هذه الفترة
+              لا توجد تفويلات
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -1336,7 +1336,7 @@ export default function FuelStationView() {
 
           {dailyOilMatrix.length === 0 ? (
             <div className="p-8 text-center text-xs text-slate-400">
-              لا توجد قيود استهلاك زيت مسجلة في التشغيلات خلال هذه الفترة.
+              لا توجد قيود زيت
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -1436,7 +1436,7 @@ export default function FuelStationView() {
           {payments.length > 0 && filteredPayments.length < payments.length && filteredPayments.length > 0 && (
             <div className="px-3 py-2 bg-amber-50 border-b border-amber-200 flex items-center justify-between text-xs text-amber-900">
               <div className="flex items-center gap-1.5">
-                <span>يتم عرض {filteredPayments.length} من أصل {payments.length} دفعات مسجلة</span>
+                <span>{filteredPayments.length} / {payments.length} دفعات</span>
               </div>
               <button
                 type="button"
@@ -1467,7 +1467,7 @@ export default function FuelStationView() {
                 <tbody className="divide-y divide-slate-100">
                   <tr>
                     <td colSpan={6} className="py-8 text-center text-slate-400 text-xs">
-                      لا توجد أي دفعات مسجلة حتى الآن
+                      لا توجد دفعات
                     </td>
                   </tr>
                 </tbody>
@@ -1475,8 +1475,8 @@ export default function FuelStationView() {
             </div>
           ) : filteredPayments.length === 0 ? (
             <div className="p-8 text-center text-xs text-slate-600 space-y-3">
-              <p className="font-semibold text-slate-700">لا توجد دفعات مسجلة في نطاق التاريخ المحدد.</p>
-              <p className="text-slate-400">توجد {payments.length} دفعات مسجلة خارج هذا النطاق.</p>
+              <p className="font-semibold text-slate-700">لا توجد دفعات</p>
+              
               <button
                 type="button"
                 onClick={() => {
@@ -1493,9 +1493,8 @@ export default function FuelStationView() {
               <div className="p-2.5 border-b border-slate-100 no-print">
                 <input
                   type="text"
-                  value={payQuery}
+                  value={payQuery} aria-label="بحث في الدفعات"
                   onChange={(e) => setPayQuery(e.target.value)}
-                  placeholder="بحث في الدفعات"
                   className="w-full sm:w-64 px-3 py-1 border border-line rounded-md bg-canvas text-xs outline-none focus:bg-white focus:border-slate-400"
                 />
               </div>
@@ -1859,7 +1858,6 @@ export default function FuelStationView() {
                   <input
                     type="number" min="0"
                     step="any"
-                    placeholder="0"
                     value={oilPrice}
                     onChange={(e) => setOilPrice(e.target.value === '' ? '' : Number(e.target.value))}
                     className="w-full px-2.5 py-1.5 border border-line rounded-md bg-canvas font-mono text-ink outline-none focus:border-slate-300 focus:bg-white text-xs"
@@ -1956,7 +1954,6 @@ export default function FuelStationView() {
                     type="number" min="0"
                     step="any"
                     required
-                    placeholder="0"
                     value={editOpeningBalance}
                     onChange={(e) => setEditOpeningBalance(e.target.value === '' ? '' : Number(e.target.value))}
                     className="w-full px-2.5 py-1.5 border border-line rounded-md bg-canvas font-mono font-bold text-ink outline-none focus:border-slate-300 focus:bg-white text-xs"

@@ -392,12 +392,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
         <div className="w-full sm:w-72 relative">
           <input
             type="text"
-            placeholder={
-              activeTab === 'drivers'
-                ? 'بحث...'
-                : 'بحث...'
-            }
-            value={searchTerm}
+            value={searchTerm} aria-label="بحث"
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full px-3 py-1.5 border border-line rounded-md bg-canvas text-xs outline-none focus:bg-white focus:border-line"
           />
@@ -673,7 +668,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                               <span>{assignedDriver.name}</span>
                             </span>
                           ) : (
-                            <span className="text-slate-400 text-xs">غير محدد (متاحة لأي سائق)</span>
+                            <span className="text-slate-400 text-xs">غير محدد</span>
                           )}
                         </td>
                         <td className="py-2.5 px-3.5 text-slate-500">
@@ -729,7 +724,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                     <div className="text-[11px] text-slate-500">
                       السائق:{' '}
                       <span className="text-slate-800 font-medium">
-                        {assignedDriver ? assignedDriver.name : 'غير محدد (متاحة لأي سائق)'}
+                        {assignedDriver ? assignedDriver.name : 'غير محدد'}
                       </span>
                     </div>
                     <div className="text-[11px] text-slate-500">

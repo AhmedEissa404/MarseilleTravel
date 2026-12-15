@@ -57,13 +57,11 @@ export default function HomeQuickView({ onNavigate }: HomeQuickViewProps) {
     <div dir="rtl">
       <PageHeader
         title="الصفحة الرئيسية"
-        subtitle="الشاشات المفتوحة لحسابك، مرتبة حسب شغل اليوم."
       />
       {!hasQuickLinks ? (
         <Card>
           <EmptyState
             title="لا توجد شاشات مفتوحة لهذا الحساب"
-            hint="تواصل مع مسؤول المنظومة لفتح الأقسام التي تحتاجها."
           />
         </Card>
       ) : (

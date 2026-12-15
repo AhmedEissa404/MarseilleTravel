@@ -685,7 +685,7 @@ export default function CompanyDocumentModal({
                     ? 'border-slate-300 ring-2 border-slate-300 bg-amber-50 hover:scale-105'
                     : 'border-slate-300 opacity-60 grayscale hover:opacity-100 hover:grayscale-0'
                 }`}
-                title="العلامة المائية (اضغط للضبط، الشفافية، الحجم، أو رفع صورة)"
+                title="العلامة المائية"
                 aria-label="إعدادات العلامة المائية"
               >
                 <img
@@ -798,7 +798,7 @@ export default function CompanyDocumentModal({
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
                           className="flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl bg-slate-100 hover:bg-canvas hover:text-slate-700 text-slate-700 border border-line text-2xs font-bold transition cursor-pointer"
-                          title="رفع صورة الشعار الأصلية مباشرة من جهازك"
+                          title="رفع صورة"
                         >
                           <Upload className="w-3 h-3 text-slate-700" />
                           <span>رفع صورة من جهازك</span>
@@ -905,7 +905,7 @@ export default function CompanyDocumentModal({
             حجم المستند
             <select
               aria-label="حجم خط المستند"
-              title="حجم الخط الأساسي للمستند كله"
+              title="حجم المستند"
               value={baseFontSize}
               onChange={(e) => setBaseFontSize(Number(e.target.value))}
               className="num h-8 rounded border border-line bg-white px-1 text-xs font-semibold"
@@ -1130,7 +1130,6 @@ export default function CompanyDocumentModal({
               type="text"
               value={recipient}
               onChange={(e) => setRecipient(e.target.value)}
-              placeholder="الجهة أو الشخص (اختياري)"
               className="h-8 min-w-0 flex-1 rounded border border-line bg-canvas px-2 text-xs font-medium text-ink outline-none focus:border-brand-300"
             />
           </label>
@@ -1140,7 +1139,6 @@ export default function CompanyDocumentModal({
               type="text"
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              placeholder="موضوع المستند (اختياري)"
               className="h-8 min-w-0 flex-1 rounded border border-line bg-canvas px-2 text-xs font-medium text-ink outline-none focus:border-brand-300"
             />
           </label>
@@ -1151,7 +1149,6 @@ export default function CompanyDocumentModal({
               value={docDate}
               onChange={(e) => setDocDate(e.target.value)}
               className="h-8 w-36 rounded border border-line bg-canvas px-2 text-xs font-bold text-ink outline-none focus:border-brand-300"
-              title="تاريخ المستند كما يظهر في الطباعة"
             />
           </label>
           <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer">
@@ -1172,7 +1169,6 @@ export default function CompanyDocumentModal({
             />
             إظهار التذييل
           </label>
-          <span className="text-[11px] font-medium text-slate-400">المسودة بتتحفظ تلقائيًا على الجهاز</span>
         </div>
 
         {/* Scrollable Paper Canvas Area */}

@@ -225,8 +225,8 @@ export default function SupervisorView() {
   return (
     <div className="flex min-h-screen w-full flex-col bg-canvas font-sans text-ink antialiased" dir="rtl">
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 py-8">
-        <p className="text-center text-sm font-bold text-muted">مارسيليا ترافيل للسياحة والسفر</p>
-        <h1 className="mt-1 text-center text-xl font-extrabold">صفحة المشرف — مسح كارنيهات الطلاب</h1>
+        <p className="text-center text-xl font-extrabold">مارسيليا ترافيل</p>
+        <p className="mt-1 text-center text-sm font-bold text-muted">لخدمات النقل</p>
 
         {phase === 'loading' && (
           <p className="mt-10 text-center text-sm font-bold text-muted" role="status">جاري التحميل…</p>
@@ -240,7 +240,6 @@ export default function SupervisorView() {
 
         {phase === 'signedOut' && (
           <form onSubmit={handleSignIn} className="mt-8 space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-card">
-            <p className="text-sm text-muted">سجل دخول بحساب المشرف عشان تمسح كارنيهات الطلاب.</p>
             {error ? (
               <div className="rounded-lg border border-danger-700/20 bg-danger-50 px-3.5 py-3 text-sm text-danger-700" role="alert">{error}</div>
             ) : null}
@@ -259,9 +258,7 @@ export default function SupervisorView() {
         {phase === 'denied' && (
           <div className="mt-8 rounded-2xl border border-line bg-surface p-5 text-center shadow-card">
             <p className="text-lg font-extrabold text-danger-700">الحساب ده مش مشرف</p>
-            <p className="mt-2 text-sm text-muted">
-              الحساب {supervisorEmail} مش واخد صلاحية مسح كارنيهات الطلاب. كلّم صاحب المنظومة يضيف لك صلاحية «مسح كارنيهات الطلاب» من الإعدادات.
-            </p>
+            <p className="mt-2 text-sm text-muted" dir="ltr">{supervisorEmail}</p>
             <Button type="button" variant="secondary" size="lg" onClick={handleSignOut} className="mt-4 w-full">
               تسجيل الخروج
             </Button>
@@ -283,15 +280,15 @@ export default function SupervisorView() {
                 {cameraState !== 'on' && (
                   <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 text-center text-white/80">
                     {cameraState === 'denied' || cameraState === 'unsupported' ? <CameraOff className="h-8 w-8" /> : <Camera className="h-8 w-8" />}
-                    <p className="px-4 text-sm font-bold">
-                      {cameraState === 'starting'
-                        ? 'جاري فتح الكاميرا…'
-                        : cameraState === 'denied'
-                          ? 'الكاميرا مقفولة. اسمح للمتصفح باستخدام الكاميرا، أو اكتب الكود يدويًا تحت.'
-                          : cameraState === 'unsupported'
-                            ? 'المتصفح ده مش بيدعم مسح QR بالكاميرا. اكتب الكود يدويًا تحت.'
-                            : 'اضغط «افتح الكاميرا» ووجّهها على QR الكارنيه.'}
-                    </p>
+                    {cameraState !== 'off' && (
+                      <p className="px-4 text-sm font-bold">
+                        {cameraState === 'starting'
+                          ? 'جاري فتح الكاميرا…'
+                          : cameraState === 'denied'
+                            ? 'الكاميرا مقفولة.'
+                            : 'المتصفح ده مش بيدعم مسح QR بالكاميرا.'}
+                      </p>
+                    )}
                   </div>
                 )}
               </div>
@@ -313,7 +310,6 @@ export default function SupervisorView() {
                 <input
                   value={manualCode}
                   onChange={(e) => setManualCode(e.target.value)}
-                  placeholder="أو اكتب الكود القصير MT-0000-XXXX"
                   className={inputClass}
                   dir="ltr"
                   aria-label="الكود القصير للكارنيه"
@@ -331,7 +327,6 @@ export default function SupervisorView() {
               <div className="mt-4 rounded-2xl border border-line bg-surface p-5 text-center shadow-card">
                 <p className="text-4xl" aria-hidden>✕</p>
                 <p className="mt-2 text-lg font-extrabold text-danger-700">كارنيه غير معروف</p>
-                <p className="mt-2 text-sm text-muted">الكود ده مش مسجل في النظام. الكارنيه ده مش صالح للركوب.</p>
               </div>
             )}
 
@@ -376,13 +371,12 @@ export default function SupervisorView() {
                   {result.duplicateWarning && (
                     <div className="mt-4 w-full rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-center text-sm font-bold text-amber-800">
                       تنبيه: الكارنيه ده اتمسح قبل كده النهارده
-                      {result.scanCountToday > 1 ? ` (${result.scanCountToday} مرات)` : ''}. اتأكد إن اللي واقف قدامك هو صاحب الصورة.
+                      {result.scanCountToday > 1 ? ` (${result.scanCountToday} مرات)` : ''}.
                     </div>
                   )}
                   <p className="mt-5 text-xs font-bold tracking-wider text-muted" dir="ltr">
                     {result.serial ? `MT-${String(result.serial).padStart(4, '0')}` : cardShortCode({ token: '', serial: result.serial })}
                   </p>
-                  <p className="mt-2 text-center text-xs text-muted">قارن الصورة والاسم بالطالب اللي قدامك قبل الركوب.</p>
                   <Button type="button" variant="primary" size="lg" onClick={startCamera} className="mt-4 w-full">
                     <ScanLine className="h-5 w-5" /> امسح اللي بعده
                   </Button>

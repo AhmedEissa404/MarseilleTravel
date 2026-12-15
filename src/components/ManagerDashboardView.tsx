@@ -382,12 +382,11 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
     <div dir="rtl">
       <PageHeader
         title="الصفحة الرئيسية"
-        subtitle="الشاشات المفتوحة لحسابك، مرتبة حسب شغل اليوم."
       />
       {loadError ? (
         <Card>
           <ErrorState
-            hint="اتأكد من الاتصال وحاول تاني. البيانات المحفوظة على الجهاز لم تتغير."
+            hint="اتأكد من الاتصال وحاول تاني."
             onRetry={() => setReloadKey((k) => k + 1)}
           />
         </Card>
@@ -477,13 +476,10 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
             {/* VIEW A: LIST OF VEHICLES (كروت بأسماء العربيات مستطيل تحت بعضهم) */}
             {!selectedVehicleId && (
               <div className="space-y-3">
-                <div className="px-1 text-xs font-bold text-muted">
-                  اختر السيارة لعرض التشغيل والصيانة والحسابات:
-                </div>
 
                 {vehicles.length === 0 ? (
                   <Card>
-                    <EmptyState title="لا توجد سيارات مسجلة" hint="أضف السيارات من قسم السائقين والسيارات." />
+                    <EmptyState title="لا توجد سيارات مسجلة" />
                   </Card>
                 ) : (
                   <div className="flex flex-col gap-2.5">
@@ -791,13 +787,10 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
             {/* VIEW A: LIST OF DRIVERS (كروت بأسماء السواقين مستطيل تحت بعضهم) */}
             {!selectedDriverId && (
               <div className="space-y-3">
-                <div className="px-1 text-xs font-bold text-muted">
-                  اختر السائق لعرض حساباته وتشغيلاته:
-                </div>
 
                 {drivers.length === 0 ? (
                   <Card>
-                    <EmptyState title="لا يوجد سائقين مسجلين" hint="أضف السائقين من قسم السائقين والسيارات." />
+                    <EmptyState title="لا يوجد سائقين مسجلين" />
                   </Card>
                 ) : (
                   <div className="flex flex-col gap-2.5">

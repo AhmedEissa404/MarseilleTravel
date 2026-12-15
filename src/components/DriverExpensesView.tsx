@@ -657,8 +657,7 @@ export default function DriverExpensesView() {
           <div className="w-full sm:w-64 relative">
             <input
               type="text"
-              placeholder="بحث..."
-              value={searchTerm}
+              value={searchTerm} aria-label="بحث"
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full px-3 py-1 border border-line rounded-md bg-canvas text-xs outline-none focus:bg-white focus:border-slate-400"
             />
@@ -736,7 +735,7 @@ export default function DriverExpensesView() {
                                 type="button"
                                 onClick={() => handleTogglePaid(item)}
                                 className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-line rounded text-[11px] font-semibold transition cursor-pointer"
-                                title="تسجيل المصروف كخالص وتم سداده للسائق"
+                                title="تسجيل كخالص"
                               >
                                 تسجيل كخالص
                               </button>
@@ -827,7 +826,7 @@ export default function DriverExpensesView() {
                           type="button"
                           onClick={() => handleTogglePaid(item)}
                           className="min-h-10 px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-line rounded text-[11px] font-semibold transition cursor-pointer"
-                          title="تسجيل المصروف كخالص وتم سداده للسائق"
+                          title="تسجيل كخالص"
                         >
                           تسجيل كخالص
                         </button>

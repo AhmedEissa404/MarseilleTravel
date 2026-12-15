@@ -474,8 +474,7 @@ export default function TripBookingView() {
                 <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
-                  placeholder="بحث بخط السير، العميل، السيارة أو السائق..."
-                  value={searchTerm}
+                  value={searchTerm} aria-label="بحث"
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="w-full pl-3 pr-9 py-2 border border-line rounded-xl text-xs sm:text-sm bg-canvas focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-600"
                 />
@@ -489,7 +488,7 @@ export default function TripBookingView() {
               >
                 <option value="all">جميع الحالات</option>
                 <option value="confirmed">مؤكد</option>
-                <option value="pending_deposit">ناقص (عربون جزئي)</option>
+                <option value="pending_deposit">ناقص</option>
                 <option value="completed">منتهي</option>
                 <option value="cancelled">ملغي</option>
               </select>
@@ -565,7 +564,7 @@ export default function TripBookingView() {
                   {filteredBookings.length === 0 ? (
                     <tr>
                       <td colSpan={16} className="py-12 text-center text-slate-400 font-medium">
-                        لا توجد رحلات مسجلة تطابق معايير البحث الحالية. اضغط "تسجيل حجز رحلة جديدة" للبدء.
+                        لا توجد رحلات
                       </td>
                     </tr>
                   ) : (
@@ -688,7 +687,7 @@ export default function TripBookingView() {
             <div className="sm:hidden divide-y divide-slate-100">
               {filteredBookings.length === 0 ? (
                 <div className="py-10 text-center text-slate-400 font-medium text-xs">
-                  لا توجد رحلات مسجلة تطابق معايير البحث الحالية.
+                  لا توجد رحلات
                 </div>
               ) : (
                 bookingPager.items.map((b) => {
@@ -901,7 +900,7 @@ export default function TripBookingView() {
                   {calendarDates.length === 0 ? (
                     <tr>
                       <td colSpan={displayedFleetForSchedule.length + 2} className="py-8 text-center text-slate-400 font-bold">
-                        يرجى تحديد فترة زمنية صحيحة لعرض جدول شغل العربيات.
+                        لا توجد بيانات
                       </td>
                     </tr>
                   ) : (
@@ -1070,7 +1069,7 @@ export default function TripBookingView() {
                                   ? 'bg-slate-100 text-emerald-900 border border-slate-300 hover:bg-slate-100'
                                   : 'bg-amber-100 text-amber-900 border border-slate-300 hover:bg-brand-800'
                               }`}
-                              title="اضغط لتبديل حالة السداد"
+                              title="حالة السداد"
                             >
                               {item.status === 'received' ? 'تم الاستلام' : 'لم يستلم'}
                             </button>
@@ -1141,7 +1140,7 @@ export default function TripBookingView() {
             </div>
           ) : (
             <div className="bg-white border border-line rounded-xl p-12 text-center text-slate-400">
-              يرجى اختيار عميل من القائمة أو تسجيل رحلات بأسماء عملاء لعرض كشف الحساب
+              اختر عميل
             </div>
           )}
         </div>
@@ -1166,7 +1165,7 @@ export default function TripBookingView() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {externalFleet.length === 0 ? (
               <div className="col-span-full bg-white border border-line rounded-xl p-8 text-center text-slate-400 font-medium">
-                لم يتم تسجيل أي سيارات خارجية بعد.
+                لا توجد سيارات خارجية
               </div>
             ) : (
               externalFleet.map((ext) => (

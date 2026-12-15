@@ -113,7 +113,7 @@ test('app never tells anyone the full-reset schema is safe to re-run', () => {
   }
   const settings = readFileSync(new URL('../src/components/SettingsView.tsx', import.meta.url), 'utf8');
   assert.match(settings, /إعادة تشغيله على مشروع شغال بتمسح بياناته/);
-  const dispatch = readFileSync(new URL('../src/components/StudentDispatchView.tsx', import.meta.url), 'utf8');
+  const dispatch = readFileSync(new URL('../src/services/database.ts', import.meta.url), 'utf8');
   assert.match(dispatch, /متشغّلش ملف السكيما الكامل/);
   const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
   assert.match(readme, /migration إضافي/);

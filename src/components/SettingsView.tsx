@@ -66,7 +66,6 @@ import {
   Clock,
   Eye,
   EyeOff,
-  Database,
   Trash2,
   Copy,
   FileCode2,
@@ -308,7 +307,7 @@ export default function SettingsView() {
       const res = await syncCurrentMonthDailyToGoogleDrive(token);
       setDriveArchiveResult(res);
       setDailySyncInfo(getLastDailySyncInfo());
-      setDailySyncFeedback(`تمت مزامنة بيانات اليوم بنجاح في مجلد (${res.folderName}) على Google Drive بدون أي تكرار!`);
+      setDailySyncFeedback(`تمت مزامنة بيانات اليوم بنجاح في مجلد (${res.folderName}) على Google Drive!`);
       await loadDriveFolders(token);
     } catch (err: any) {
       console.error('Daily sync error:', err);
@@ -758,7 +757,7 @@ export default function SettingsView() {
       } else {
         setDedupFeedback({
           success: true,
-          message: 'قاعدة البيانات نظيفة ومثالية، لا توجد أي سيارات أو سائقين مكررين.',
+          message: 'لا توجد سيارات أو سائقين مكررين.',
         });
       }
       refreshCounts();
@@ -846,7 +845,6 @@ export default function SettingsView() {
     <div className="space-y-6 pb-12 select-none" dir="rtl">
       <PageHeader
         title="الإعدادات"
-        subtitle="الحسابات والصلاحيات، قاعدة البيانات، النسخ الاحتياطي، وإعدادات التشغيل."
       />
 
       <Tabs
@@ -899,7 +897,7 @@ export default function SettingsView() {
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 pb-4 border-b border-slate-100">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-base sm:text-lg font-bold text-ink">كاش الجهاز (النسخة المحلية)</h2>
+              <h2 className="text-base sm:text-lg font-bold text-ink">كاش الجهاز</h2>
             </div>
                       </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -924,12 +922,12 @@ export default function SettingsView() {
                   تم مسح {cacheResult.removed.length} نسخة محلية ({(cacheResult.freedBytes / 1024).toFixed(1)} KB).
                 </span>
                 {cacheResult.kept.length > 0 && (
-                  <span> اتساب {cacheResult.kept.length} جدول لأن السحابة مش مأكد إن فيها نفس بياناته.</span>
+                  <span> اتساب {cacheResult.kept.length} جدول.</span>
                 )}
                 {cacheResult.pendingWrites > 0 && (
                   <span>
                     {' '}
-                    في {cacheResult.pendingWrites} عملية مستنية تتبعت للسحابة واتسابت زي ما هي.
+                    في {cacheResult.pendingWrites} عملية مستنية تتبعت للسحابة.
                   </span>
                 )}
               </div>
@@ -950,8 +948,7 @@ export default function SettingsView() {
               <div className="rounded-xl border border-line bg-canvas p-3 text-xs font-semibold text-slate-800 flex items-start gap-1.5">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>
-                  في {cacheReport.pendingWrites} عملية لسه ما وصلتش للسحابة. طابور الإرسال مش هيتمسح خالص،
-                  وهيتعاد إرسالها أول ما النت يرجع.
+                  في {cacheReport.pendingWrites} عملية لسه ما وصلتش للسحابة.
                 </span>
               </div>
             )}
@@ -979,7 +976,7 @@ export default function SettingsView() {
                         <td className="py-2 px-3">
                           {m.clearable ? (
                             <span className="text-slate-800 font-bold">
-                              {m.localRows > 0 ? 'يتمسح (السحابة فيها نسخة)' : 'فاضي'}
+                              {m.localRows > 0 ? 'يتمسح' : 'فاضي'}
                             </span>
                           ) : (
                             <span className="text-slate-700 font-semibold">{m.reason}</span>
@@ -1007,7 +1004,6 @@ export default function SettingsView() {
                   {cacheReport.kept.map((k) => (
                     <li key={k.key} className="flex items-center justify-between gap-2">
                       <span className="font-semibold">{k.label}</span>
-                      <span className="text-slate-500">{k.note}</span>
                     </li>
                   ))}
                 </ul>
@@ -1059,7 +1055,6 @@ export default function SettingsView() {
                 type="url"
                 value={supabaseUrlInput}
                 onChange={(e) => setSupabaseUrlInput(e.target.value)}
-                placeholder="https://your-project-id.supabase.co"
                 dir="ltr"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono bg-white text-ink outline-none focus:border-line focus:ring-2 focus:ring-emerald-500/20 transition"
               />
@@ -1074,7 +1069,6 @@ export default function SettingsView() {
                 type="password"
                 value={supabaseAnonKeyInput}
                 onChange={(e) => setSupabaseAnonKeyInput(e.target.value)}
-                placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..."
                 dir="ltr"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono bg-white text-ink outline-none focus:border-line focus:ring-2 focus:ring-emerald-500/20 transition"
               />
@@ -1153,7 +1147,6 @@ export default function SettingsView() {
                 onClick={handleRunDeduplication}
                 disabled={isDeduplicating}
                 className="px-3.5 py-2 text-xs font-bold text-slate-800 bg-white hover:bg-canvas border border-slate-300 rounded-xl transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
-                title="فحص وإزالة أي أسماء سيارات أو سائقين مكررة محلياً وفي Supabase"
               >
                 <RefreshCw className={`w-3.5 h-3.5 text-slate-700 ${isDeduplicating ? 'animate-spin' : ''}`} />
                 <span>{isDeduplicating ? 'جارِ تنظيف التكرارات...' : 'تنظيف وحذف التكرارات المزدوجة'}</span>
@@ -1173,10 +1166,9 @@ export default function SettingsView() {
                 type="button"
                 onClick={() => setShowIndexesSql(!showIndexesSql)}
                 className="px-3.5 py-2 text-xs font-bold text-slate-800 hover:text-emerald-950 bg-canvas hover:bg-slate-100 border border-slate-300 rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-card"
-                title="فهارس تسريع الاستعلامات والبحث بدون التأثير على أي بيانات موجودة"
               >
                 <FileCode2 className="w-3.5 h-3.5 text-slate-600" />
-                <span>{showIndexesSql ? 'إخفاء تعليمات السكيما' : 'فهارس الأداء ضمن ملف السكيما'}</span>
+                <span>{showIndexesSql ? 'إخفاء ملف السكيما' : 'فهارس الأداء ضمن ملف السكيما'}</span>
               </button>
 
               <button
@@ -1185,7 +1177,7 @@ export default function SettingsView() {
                 className="px-3.5 py-2 text-xs font-bold text-slate-700 hover:text-ink bg-canvas hover:bg-slate-100 border border-line rounded-xl transition cursor-pointer flex items-center gap-1.5"
               >
                 <FileCode2 className="w-3.5 h-3.5 text-slate-500" />
-                <span>{showSqlSchema ? 'إخفاء تعليمات السكيما' : 'تعليمات تهيئة الجداول (ملف السكيما)'}</span>
+                <span>{showSqlSchema ? 'إخفاء ملف السكيما' : 'ملف السكيما'}</span>
               </button>
             </div>
           </div>
@@ -1206,7 +1198,7 @@ export default function SettingsView() {
                 </button>
               </div>
               <div className="p-3 text-[11px] leading-relaxed text-slate-200 bg-slate-950/80 rounded-xl">
-                فهارس الأداء جزء من إعداد أول مرة في ملف <span className="font-mono" dir="ltr">{SUPABASE_SCHEMA_FILE}</span>. ⚠️ متعيدش تشغيل الملف الكامل عشانها — ده reset بيمسح البيانات؛ أي فهرس جديد بعد كده ييجي في ملف migration إضافي. مفيش كود SQL منفصل يتنسخ من هنا.
+                <span className="font-mono" dir="ltr">{SUPABASE_SCHEMA_FILE}</span> — ⚠️ متعيدش تشغيل الملف الكامل، ده reset بيمسح البيانات.
               </div>
             </div>
           )}
@@ -1274,7 +1266,7 @@ export default function SettingsView() {
               </button>
             </div>
             <div className="p-3 text-[11px] leading-relaxed text-slate-200 bg-slate-950/80 rounded-xl">
-              السكيما الكاملة في ملف واحد: <span className="font-mono" dir="ltr">{SUPABASE_SCHEMA_FILE}</span> في مستودع المشروع، وبتتشغّل مرة واحدة عند إعداد مشروع جديد وفاضي بس. ⚠️ الملف بيبدأ بـ reset كامل وإعادة تشغيله على مشروع شغال بتمسح بياناته؛ التعديلات بعد كده بملفات migration إضافية صغيرة. مفيش نسخة SQL جوه التطبيق عشان ما تتفتحش القاعدة بالغلط.
+              <span className="font-mono" dir="ltr">{SUPABASE_SCHEMA_FILE}</span> — ⚠️ إعادة تشغيله على مشروع شغال بتمسح بياناته.
             </div>
           </div>
         )}
@@ -1289,9 +1281,6 @@ export default function SettingsView() {
             <div>
               <h2 className="text-base sm:text-lg font-bold text-ink flex items-center gap-2">
                 الأرشفة الشهرية في Google Drive
-                <span className="text-2xs px-2 py-0.5 rounded-md bg-canvas text-slate-500 font-semibold border border-line">
-                  Google Drive Backup
-                </span>
               </h2>
             </div>
                       </div>
@@ -1396,7 +1385,6 @@ export default function SettingsView() {
                 <input
                   type="text"
                   dir="ltr"
-                  placeholder="Client ID (مثال: xxxxx.apps.googleusercontent.com)"
                   value={customClientId}
                   onChange={(e) => setCustomClientId(e.target.value)}
                   className="flex-1 px-3 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-mono text-slate-800 outline-none focus:border-slate-300"
@@ -1418,10 +1406,7 @@ export default function SettingsView() {
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-ink">
-                المزامنة اليومية التلقائية (كل 24 ساعة بدون تكرار)
-              </span>
-              <span className="text-2xs px-2 py-0.5 rounded-full bg-canvas text-slate-500 font-bold border border-line">
-                تحديث مباشر للملفات
+                المزامنة اليومية التلقائية
               </span>
             </div>
                         <div className="flex items-center gap-3 pt-1 text-2xs text-slate-500 font-medium">
@@ -1436,7 +1421,7 @@ export default function SettingsView() {
                 </span>
               ) : (
                 <span className="font-bold text-slate-700 bg-slate-100/70 px-2 py-0.5 rounded flex items-center gap-1">
-                  <span>لم تتم مزامنة اليوم بعد (اضغط الزر للمزامنة الآن)</span>
+                  <span>لم تتم مزامنة اليوم بعد</span>
                 </span>
               )}
             </div>
@@ -1640,9 +1625,6 @@ export default function SettingsView() {
           <div>
             <h2 className="text-base sm:text-lg font-bold text-ink flex items-center gap-2">
               النسخ الاحتياطي وتصدير البيانات
-              <span className="text-2xs px-2 py-0.5 rounded-md bg-canvas text-slate-500 font-semibold border border-line">
-                JSON Backup
-              </span>
             </h2>
                       </div>
 
@@ -1777,12 +1759,6 @@ export default function SettingsView() {
         {/* Section Selection Cards Grid */}
         <div className="mt-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2.5">
-            <div>
-              <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <Database className="w-3.5 h-3.5 text-slate-500" />
-                <span>اختر السكشن المراد تنزيله (تنزيل سكشن فردي باسمه، أو كامل المنظومة):</span>
-              </span>
-                          </div>
             <span className="text-2xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-line shrink-0 self-start sm:self-auto">
               المحدد حالياً: <strong className="text-ink">{selectedExportSection === 'all' ? 'كامل المنظومة' : SYSTEM_SECTIONS.find((s) => s.id === selectedExportSection)?.name}</strong>
             </span>
@@ -1805,9 +1781,6 @@ export default function SettingsView() {
                 )}
               </div>
               <div className="flex items-center justify-between mt-2 pt-1 border-t border-current/10">
-                <span className={`text-[11px] ${selectedExportSection === 'all' ? 'text-slate-300' : 'text-slate-500'}`}>
-                  كافة الجداول
-                </span>
                 <span className="font-mono font-bold text-xs">
                   {activeBackupData.totalRecords} سجل
                 </span>
@@ -1870,9 +1843,6 @@ export default function SettingsView() {
                     )}
                   </div>
                   <div className="flex items-center justify-between mt-2 pt-1 border-t border-current/10">
-                    <span className={`text-[11px] truncate max-w-[120px] ${isSelected ? 'text-slate-300' : 'text-slate-500'}`}>
-                      {sec.description}
-                    </span>
                     <span className="font-mono font-bold text-xs shrink-0 mr-1">
                       {secCount} سجل
                     </span>
@@ -2099,12 +2069,6 @@ export default function SettingsView() {
             </div>
           </div>
 
-          {/* Storage & Privacy Note */}
-          <div className="p-4 rounded-xl bg-canvas border border-line/70">
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-xs font-bold text-slate-800">أمان وخصوصية البيانات</span>
-            </div>
-                      </div>
         </div>
       </div>
       </>)}
@@ -2117,13 +2081,7 @@ export default function SettingsView() {
             <div>
               <h2 className="text-base font-bold text-rose-950 flex items-center gap-2">
                 مسح وتصفير البيانات القديمة بالكامل
-                <span className="text-2xs px-2 py-0.5 rounded-md bg-canvas text-slate-500 font-bold border border-line">
-                  إعادة ضبط المصنع
-                </span>
               </h2>
-              <p className="text-xs text-slate-800 mt-1 leading-relaxed">
-                مسح كل السجلات القديمة المخزنة على هذا الموقع (المشاوير، السائقين، السيارات، المحفظة، الصيانة، الفنادق، البنزينة) للبدء بمشروعك الجديد على بياض تماماً.
-              </p>
             </div>
           </div>
 
@@ -2191,11 +2149,11 @@ export default function SettingsView() {
             : '') +
           `هيتم مسح النسخة المحلية من ${
             cacheReport ? cacheReport.mirrored.filter((m) => m.clearable && m.localRows > 0).length : 0
-          } جدول بعد التأكد إن السحابة فيها نفس البيانات أو أكثر، وتوفير حوالي ${
+          } جدول (حوالي ${
             cacheReport ? (cacheReport.clearableBytes / 1024).toFixed(1) : '0'
-          } KB. مفيش أي حاجة هتتمسح من Supabase، والأسعار وتشغيل الطلاب وحجز الرحلات والعلامة المائية هتفضل زي ما هي، وطابور الإرسال (${
+          } KB). مفيش حاجة هتتمسح من Supabase، وطابور الإرسال (${
             cacheReport?.pendingWrites ?? 0
-          } عملية) مش هيتمسح. تحب نكمل؟`
+          } عملية) مش هيتمسح.`
         }
         confirmText={isClearingCache ? 'جارِ التفريغ…' : 'نعم، فرّغ الكاش المحلي'}
         cancelText="إلغاء"
@@ -2243,13 +2201,13 @@ export default function SettingsView() {
                   />
                   <div className="flex-1">
                     <span className="font-bold text-ink block text-xs">
-                      مسح بيانات سكشن معين فقط (الموصى به — دون مساس بباقي الموقع)
+                      مسح بيانات سكشن معين فقط
                     </span>
                     
                     {wipeMode === 'section' && (
                       <div className="mt-3 pt-2.5 border-t border-line space-y-2.5 animate-in fade-in">
                         <label className="block text-2xs font-bold text-slate-700">
-                          اختر السكشن المراد تفريغ ومسح بياناته:
+                          السكشن:
                         </label>
                         <select
                           value={selectedWipeSection}
@@ -2258,7 +2216,7 @@ export default function SettingsView() {
                         >
                           {SYSTEM_SECTIONS.map((sec) => (
                             <option key={sec.id} value={sec.id}>
-                              {sec.name} — ({sec.description})
+                              {sec.name}
                             </option>
                           ))}
                         </select>
@@ -2312,21 +2270,11 @@ export default function SettingsView() {
                 </label>
               </div>
 
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-medium leading-relaxed space-y-1.5">
-                {pendingWritesCount > 0 ? (
-                  <p className="font-bold">
-                    تنبيه: في {pendingWritesCount} عملية لسه ما وصلتش للسحابة (طابور الإرسال). المسح هنا
-                    هيمسحها، وهي مش محفوظة في مكان تاني.
-                  </p>
-                ) : (
-                  <p>طابور الإرسال فاضي، يعني كل اللي على الجهاز وصل للسحابة بالفعل.</p>
-                )}
-                <p>
-                  لو عايز تفريغ النسخة المحلية بس من غير أي مساس بالبيانات نفسها، استخدم «مراجعة وتفريغ
-                  الكاش» في قسم كاش الجهاز فوق: بيمسح النسخ اللي السحابة فيها نفس البيانات بس، وبيسيب
-                  طابور الإرسال زي ما هو.
-                </p>
-              </div>
+              {pendingWritesCount > 0 && (
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold leading-relaxed">
+                  تنبيه: في {pendingWritesCount} عملية لسه ما وصلتش للسحابة. المسح هيمسحها، وهي مش محفوظة في مكان تاني.
+                </div>
+              )}
             </div>
 
             <div className="flex items-center justify-end gap-3 pt-2">

@@ -237,9 +237,8 @@ export default function GlobalSearch({ open, onClose, onNavigate, can }: GlobalS
               activeItem ? `global-search-option-${activeItem.id}` : undefined
             }
             aria-label="ابحث عن شاشة أو سائق أو سيارة أو جامعة"
-            placeholder="ابحث عن شاشة، سائق، سيارة، جامعة…"
             autoComplete="off"
-            className="min-h-14 w-full bg-transparent text-[15px] text-ink placeholder:text-muted focus:outline-none"
+            className="min-h-14 w-full bg-transparent text-[15px] text-ink focus:outline-none"
           />
           <button
             type="button"
@@ -260,7 +259,7 @@ export default function GlobalSearch({ open, onClose, onNavigate, can }: GlobalS
             <p className="px-3 py-8 text-center text-sm text-muted" role="status">
               {loadState === 'error'
                 ? 'تعذر تحميل بيانات البحث. اتأكد من الاتصال وحاول تاني.'
-                : 'لا نتائج مطابقة. جرّب كلمة أقصر أو جزءًا من رقم اللوحة.'}
+: 'لا نتائج مطابقة.'}
             </p>
           ) : (
             <div role="listbox" id="global-search-listbox" aria-label="نتائج البحث">
@@ -293,11 +292,6 @@ export default function GlobalSearch({ open, onClose, onNavigate, can }: GlobalS
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-semibold">{item.title}</span>
-                          {item.subtitle ? (
-                            <span className="block truncate text-xs text-muted">
-                              {item.subtitle}
-                            </span>
-                          ) : null}
                         </span>
                       </button>
                     );
@@ -308,11 +302,6 @@ export default function GlobalSearch({ open, onClose, onNavigate, can }: GlobalS
           )}
         </div>
 
-        <div className="hidden items-center gap-4 border-t border-line px-4 py-2.5 text-xs text-muted sm:flex">
-          <span>↑↓ للتنقل</span>
-          <span>Enter للفتح</span>
-          <span>Esc للإغلاق</span>
-        </div>
       </div>
     </div>
   );

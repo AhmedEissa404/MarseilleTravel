@@ -63,9 +63,6 @@ export default function VerifyCardView({ token }: { token: string }) {
           <div className="mt-10 w-full rounded-2xl border border-line bg-surface p-5 text-center shadow-card">
             <p className="text-4xl" aria-hidden>✕</p>
             <p className="mt-2 text-lg font-extrabold text-danger-700">كارنيه غير معروف</p>
-            <p className="mt-2 text-sm text-muted">
-              الرمز ده مش مسجل في النظام. الكارنيه ده مش صالح للركوب.
-            </p>
           </div>
         )}
 
@@ -135,15 +132,11 @@ export default function VerifyCardView({ token }: { token: string }) {
                 <div className="mt-4 w-full rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-center text-sm font-bold text-amber-800">
                   تنبيه: الكارنيه ده اتمسح قبل كده النهارده
                   {result.scanCountToday > 1 ? ` (${result.scanCountToday} مرات)` : ''}.
-                  اتأكد إن اللي واقف قدامك هو صاحب الصورة.
                 </div>
               )}
 
               <p className="mt-5 text-xs font-bold tracking-wider text-muted" dir="ltr">
                 {cardShortCode({ token, serial: result.serial })}
-              </p>
-              <p className="mt-2 text-center text-xs text-muted">
-                قارن الصورة والاسم بالطالب اللي قدامك قبل الركوب.
               </p>
             </div>
           </div>

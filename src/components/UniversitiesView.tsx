@@ -971,8 +971,7 @@ export default function UniversitiesView() {
           <div className="w-full sm:w-64">
             <input
               type="text"
-              placeholder="بحث بالسائق، السيارة..."
-              value={searchTerm}
+              value={searchTerm} aria-label="بحث"
               onChange={(e) => {
                 setSearchTerm(e.target.value);
                 setCurrentPage(1);
@@ -999,14 +998,11 @@ export default function UniversitiesView() {
             <button
               onClick={handleStartInlineAdd}
               className="w-7 h-7 flex items-center justify-center rounded-md bg-brand-700 hover:bg-brand-800 active:bg-slate-950 text-white text-base font-bold leading-none transition cursor-pointer shadow-card"
-              title="تسجيل تشغيلة جديدة (اختصار: Enter)"
+              title="إضافة تشغيلة"
               aria-label="إضافة تشغيلة"
             >
               +
             </button>
-            <span className="text-[11px] text-slate-500 font-mono bg-white px-1.5 py-0.5 rounded border border-line hidden sm:inline-block shadow-card" title="اضغط Enter في أي وقت لإضافة تشغيلة بنفس بيانات السطر السابق">
-              Enter ↵
-            </span>
           </div>
 
             {!showPricing && (
@@ -1226,7 +1222,6 @@ export default function UniversitiesView() {
                     <div className="flex flex-col items-center gap-1">
                       <input
                         type="text"
-                        placeholder="جركن"
                         value={inlineOilLiters}
                         onChange={(e) => setInlineOilLiters(e.target.value)}
                         onKeyDown={(e) => {
@@ -1348,7 +1343,7 @@ export default function UniversitiesView() {
               {paginatedOperations.length === 0 && !isInlineAdding ? (
                 <tr>
                   <td colSpan={12} className="py-12 text-center text-slate-400 text-xs">
-                   لا توجد تشغيلات مطابقة للبحث أو الفترة المحددة
+                   لا توجد تشغيلات
                   </td>
                 </tr>
               ) : (
@@ -1518,7 +1513,6 @@ export default function UniversitiesView() {
                             <div className="flex flex-col items-center gap-1">
                               <input
                                 type="text"
-                                placeholder="جركن"
                                 value={editOilLiters}
                                 onChange={(e) => setEditOilLiters(e.target.value)}
                                 onKeyDown={(e) => {
@@ -1983,7 +1977,7 @@ export default function UniversitiesView() {
                 <option value="25">25 صف</option>
                 <option value="50">50 صف</option>
                 <option value="100">100 صف</option>
-                <option value="all">عرض الكل (بدون صفحات)</option>
+                <option value="all">عرض الكل</option>
               </select>
             </div>
 

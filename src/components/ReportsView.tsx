@@ -1802,7 +1802,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
           {/* Vehicle Reports Display */}
           {displayedVehicleAuditList.length === 0 ? (
             <div className="bg-white p-12 rounded-xl border border-line text-center text-slate-400 text-sm">
-             لا توجد بيانات متاحة
+             لا توجد بيانات
             </div>
           ) : selectedVehicleId === 'all' ? (
             <div className="space-y-5">
@@ -2063,7 +2063,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                         key={`legend-${d.id}`}
                         onClick={() => setSelectedVehicleId(d.id)}
                         className="flex items-center justify-between p-2.5 rounded-xl border border-slate-100 hover:border-slate-300 hover:bg-canvas transition cursor-pointer"
-                        title="اضغط لعرض تفاصيل السيارة"
+                        title="تفاصيل السيارة"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span
@@ -2152,7 +2152,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                         {item.operations.length === 0 ? (
                           <tr>
                             <td colSpan={9} className="py-6 text-center text-slate-400 text-xs">
-                             لا توجد تشغيلات مسجلة لهذه السيارة 
+                             لا توجد تشغيلات
                             </td>
                           </tr>
                         ) : (
@@ -2440,7 +2440,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
         <div className="space-y-6">
           {displayedDriverAuditList.length === 0 ? (
             <div className="bg-white p-8 rounded-xl border border-line text-center text-slate-400 text-xs">
-              لا توجد حسابات أو تشغيلات مسجلة لهذا السائق في الفترة المحددة
+              لا توجد بيانات
             </div>
           ) : (
             displayedDriverAuditList.map((item) => (
@@ -2619,7 +2619,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                   {/* Reimbursed Expenses */}
                   <div className="p-4">
                     <h5 className="font-bold text-slate-700 text-xs mb-2">
-                      مصاريف السائق المستردة (من جيبه):
+                      مصاريف السائق المستردة:
                     </h5>
                     {item.expenses.length === 0 ? (
                       <div className="text-2xs text-slate-400">لا توجد مصاريف مدفوعة من السائق</div>
@@ -2790,7 +2790,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       {item.maintenance.length === 0 ? (
                         <tr>
                           <td colSpan={5} className="py-8 text-center text-slate-400">
-                            لا توجد صيانات مسجلة لهذه السيارة في هذه الفترة
+                            لا توجد صيانة
                           </td>
                         </tr>
                       ) : (
@@ -3047,7 +3047,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                   {displayedHotelFuel.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="py-8 text-center text-slate-400 font-medium">
-                        لا توجد سجلات تفويل بنزينة لهذا الفندق في هذه الفترة
+                        لا توجد تفويلات
                       </td>
                     </tr>
                   ) : (
@@ -3122,7 +3122,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                   {displayedHotelExpenses.length === 0 ? (
                     <tr>
                       <td colSpan={8} className="py-8 text-center text-slate-400 font-medium">
-                        لا توجد مصاريف أو طلبات صيانة لهذا الفندق في هذه الفترة
+                        لا توجد مصاريف
                       </td>
                     </tr>
                   ) : (
@@ -3652,7 +3652,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                         key={item.id}
                         onClick={() => setSummaryVehicleId(item.id)}
                         className="p-2.5 rounded-xl border border-line bg-canvas/70 hover:bg-white hover:border-slate-400 hover:shadow-card transition-all cursor-pointer flex items-center justify-between gap-2 group"
-                        title="اضغط لعرض تقرير هذه السيارة"
+                        title="تقرير السيارة"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span
@@ -3720,7 +3720,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       {summaryData.operations.length === 0 ? (
                         <tr>
                           <td colSpan={9} className="py-8 text-center text-slate-400 text-xs">
-                       مفيش تشغيلات في الفترة دي
+                       لا توجد تشغيلات
                           </td>
                         </tr>
                       ) : (

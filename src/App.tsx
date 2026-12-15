@@ -289,8 +289,8 @@ function AppShell() {
         <button
           type="button"
           onClick={() => setIsSidebarOpen(true)}
-          aria-label="فتح القائمة الجانبية (مسطرة)"
-          title="فتح القائمة الجانبية (مسطرة)"
+          aria-label="فتح القائمة الجانبية"
+          title="فتح القائمة الجانبية"
           className="no-print fixed right-0 top-1/2 z-40 hidden h-16 w-5 -translate-y-1/2 items-center justify-center rounded-l-lg border border-r-0 border-line bg-surface text-muted shadow-card transition-colors hover:text-ink lg:flex"
         >
           <ChevronLeft className="h-4 w-4" aria-hidden />

@@ -529,8 +529,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
         <div className="w-full sm:w-64 relative">
           <input
             type="text"
-            placeholder="بحث ..."
-            value={searchTerm}
+            value={searchTerm} aria-label="بحث"
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full px-3 py-1 border border-line rounded-md bg-canvas text-xs outline-none focus:bg-white focus:border-slate-300"
           />
@@ -828,13 +827,12 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
                   <label className="block text-xs font-semibold text-slate-700">
                     مصاريف الخدمة (ج.م)
                   </label>
-                  <span className="text-[11px] text-slate-400 font-normal">اختياري</span>
+                  
                 </div>
                 <input
                   type="number"
                   min="0"
                   step="any"
-                  placeholder="0"
                   value={serviceFee}
                   onChange={(e) => setServiceFee(e.target.value === '' ? '' : Number(e.target.value))}
                   className="w-full px-3 py-1.5 border border-line rounded-md text-sm font-mono bg-canvas focus:bg-white focus:border-slate-300 outline-none"

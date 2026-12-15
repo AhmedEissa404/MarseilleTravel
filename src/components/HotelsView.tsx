@@ -1355,7 +1355,6 @@ export default function HotelsView() {
                 type="number"
                 min="0"
                 step="100"
-                placeholder="0"
                 value={hotelMonthlySalary}
                 onChange={(e) =>
                   handleMainMonthlyChange(
@@ -1390,9 +1389,8 @@ export default function HotelsView() {
             <div className="relative flex-1">
               <input
                 type="text"
-                value={searchWorker}
+                value={searchWorker} aria-label="بحث"
                 onChange={(e) => setSearchWorker(e.target.value)}
-                placeholder="بحث"
                 className="w-full pr-3 pl-3 py-1.5 bg-canvas hover:bg-white focus:bg-white border border-line rounded-xl text-xs sm:text-sm font-medium focus:border-slate-400 transition outline-hidden"
               />
               {searchWorker && (
@@ -1556,7 +1554,7 @@ export default function HotelsView() {
                                 type="button"
                                 onClick={() => openPayoutModal(rec)}
                                 className="text-right group cursor-pointer"
-                                title="اضغط لتعديل تاريخ أو تفاصيل القبض"
+                                title="تعديل القبض"
                               >
                                 <div className="font-bold text-ink group-hover:underline font-mono text-xs">
                                   {formatArabicDate(rec.payout_date || rec.end_date)}
@@ -1579,7 +1577,7 @@ export default function HotelsView() {
                                 type="button"
                                 onClick={() => openPayoutModal(rec)}
                                 className="text-xs text-slate-500 hover:text-ink font-medium cursor-pointer hover:underline"
-                                title="اضغط لتحديد تاريخ قبض مخصص"
+                                title="تاريخ القبض"
                               >
                                 مستمر حتى اليوم
                               </button>
@@ -1639,8 +1637,8 @@ export default function HotelsView() {
                                   }`}
                                 title={
                                   isPaid
-                                    ? 'تم التعليم أنه قبض - اضغط لإلغاء علامة الصح'
-                                    : 'اضغط للتعليم بعلامة صح أن الشخص قبض'
+                                    ? 'قبض'
+                                    : 'تعليم قبض'
                                 }
                               >
                                 <input
@@ -1665,7 +1663,7 @@ export default function HotelsView() {
                                   type="button"
                                   onClick={() => openVacationModal(rec)}
                                   className="px-2.5 py-0.5 rounded text-slate-600 hover:text-ink transition cursor-pointer"
-                                  title="تسجيل نزول إجازة وإيقاف عداد الأيام"
+                                  title="نزول إجازة"
                                 >
                                   إجازة
                                 </button>
@@ -1887,7 +1885,7 @@ export default function HotelsView() {
           {/* Table */}
           {filteredAdvances.length === 0 ? (
             <div className="p-12 text-center text-slate-500 text-xs font-medium">
-              لا توجد سلف مسجلة لسائقي هذا الفندق حالياً.
+              لا توجد سلف
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -2339,7 +2337,6 @@ export default function HotelsView() {
                   value={workWorkerName}
                   onChange={(e) => setWorkWorkerName(e.target.value)}
                   list="hotel-work-drivers-list"
-                  placeholder="اختر أو اكتب اسم سائق الفندق"
                   className="w-full px-3.5 py-2.5 bg-canvas border border-line rounded-xl text-sm font-normal text-ink focus:bg-white focus:ring-2 focus:ring-slate-200 focus:border-slate-300 transition outline-hidden"
                   required
                   autoFocus
@@ -2573,7 +2570,7 @@ export default function HotelsView() {
                     disabled={isSavingPayout}
                     className="w-full py-2 px-3 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-slate-300 rounded-xl text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5"
                   >
-                    <span>إلغاء القبض وإرجاعه إلى (لسة لم يقبض)</span>
+                    <span>إلغاء القبض</span>
                   </button>
                 )}
 
@@ -2628,7 +2625,7 @@ export default function HotelsView() {
 
               <div>
                 <label className="block text-xs font-normal text-slate-700 mb-1.5">
-                  تاريخ نزول الإجازة (آخر يوم شغل):
+                  تاريخ نزول الإجازة:
                 </label>
                 <input
                   type="date"
@@ -2723,9 +2720,6 @@ export default function HotelsView() {
                   />
                   <div className="text-xs">
                     <span className="font-normal block">بداية فترة شغل جديدة</span>
-                    <span className="text-slate-500 text-[11px]">
-                      يبدأ عداد أيام جديد من تاريخ الرجوع (مع إغلاق حالة الإجازة السابقة)
-                    </span>
                   </div>
                 </label>
 
@@ -2744,9 +2738,6 @@ export default function HotelsView() {
                   />
                   <div className="text-xs">
                     <span className="font-normal block">استكمال نفس الفترة الحالية</span>
-                    <span className="text-slate-500 text-[11px]">
-                      إلغاء الإجازة واستمرار الحساب على نفس السجل الحالي
-                    </span>
                   </div>
                 </label>
               </div>
@@ -2903,7 +2894,6 @@ export default function HotelsView() {
                     type="number"
                     min="0"
                     step="1"
-                    placeholder="0"
                     value={fuelSmokeAmount}
                     onChange={(e) => {
                       const s = e.target.value === '' ? '' : Number(e.target.value);
@@ -3043,7 +3033,6 @@ export default function HotelsView() {
                     value={expenseDriverName}
                     onChange={(e) => setExpenseDriverName(e.target.value)}
                     list="hotel-drivers-expense-list"
-                    placeholder="اسم السائق بالفندق"
                     className="w-full px-3 py-2 bg-canvas border border-line rounded-xl text-xs font-normal focus:bg-white focus:ring-2 focus:ring-slate-200 outline-hidden"
                   />
                   <datalist id="hotel-drivers-expense-list">
@@ -3064,7 +3053,6 @@ export default function HotelsView() {
                     step="1"
                     value={expenseAmount}
                     onChange={(e) => setExpenseAmount(e.target.value === '' ? '' : Number(e.target.value))}
-                    placeholder="0"
                     className="w-full px-3 py-2 bg-canvas border border-line rounded-xl text-xs font-normal text-ink font-mono focus:bg-white focus:border-slate-400 outline-hidden"
                     required
                   />
@@ -3152,7 +3140,6 @@ export default function HotelsView() {
                   value={advanceWorkerName}
                   onChange={(e) => setAdvanceWorkerName(e.target.value)}
                   list="hotel-advance-workers-list"
-                  placeholder="اختر أو اكتب اسم سائق الفندق"
                   className="w-full px-3.5 py-2.5 bg-canvas border border-line rounded-xl text-sm font-semibold text-ink focus:bg-white focus:border-slate-400 outline-hidden"
                   required
                   autoFocus
@@ -3188,7 +3175,6 @@ export default function HotelsView() {
                     type="number"
                     min="1"
                     step="10"
-                    placeholder="0"
                     value={advanceAmount}
                     onChange={(e) => setAdvanceAmount(e.target.value === '' ? '' : Number(e.target.value))}
                     className="w-full px-3 py-2 bg-canvas border border-line rounded-xl text-sm font-mono font-bold text-ink focus:bg-white focus:border-slate-400 outline-hidden"

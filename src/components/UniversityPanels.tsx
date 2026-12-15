@@ -77,7 +77,7 @@ export function UniversityDashboardPanel({ dashboard, termLabel }: { dashboard: 
         <Kpi label="عدد الطلاب" value={String(t.students)} hint={`${t.settledStudents} سددوا بالكامل`} />
         <Kpi label="الكارنيهات" value={`${t.idCardsDelivered} / ${t.students}`} hint={`لسه ${t.idCardsPending} ما استلموش`} />
         <Kpi label="حالات سحب الاشتراك" value={String(t.withdrawalsCount)} hint={`المتبقي معانا ${moneyText(t.withdrawalRemaining)}`} />
-        <Kpi label="ديون خارجية" value={moneyText(t.externalDebts)} hint="للحفظ والمتابعة، بره الصافي" />
+        <Kpi label="ديون خارجية" value={moneyText(t.externalDebts)} />
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
@@ -233,7 +233,7 @@ export function ExpensesPanel(props: {
           <div><label className={labelClass}>البيان</label><input className={inputClass} value={expenseForm.description} onChange={(e) => setExpenseForm({ ...expenseForm, description: e.target.value })} /></div>
           <div><label className={labelClass}>المبلغ</label><input className={inputClass} type="number" min="0" step="0.01" dir="ltr" value={expenseForm.amount} onChange={(e) => setExpenseForm({ ...expenseForm, amount: e.target.value })} /></div>
           <div><label className={labelClass}>التاريخ</label><input className={inputClass} type="date" value={expenseForm.date} onChange={(e) => setExpenseForm({ ...expenseForm, date: e.target.value })} /></div>
-          <div><label className={labelClass}>الأسبوع</label><input className={inputClass} placeholder="السبت ... الى الخميس ..." value={expenseForm.week} onChange={(e) => setExpenseForm({ ...expenseForm, week: e.target.value })} /></div>
+          <div><label className={labelClass}>الأسبوع</label><input className={inputClass} value={expenseForm.week} onChange={(e) => setExpenseForm({ ...expenseForm, week: e.target.value })} /></div>
           <div><label className={labelClass}>مين دفع / استلم</label><input className={inputClass} value={expenseForm.paidBy} onChange={(e) => setExpenseForm({ ...expenseForm, paidBy: e.target.value })} /></div>
           <div className="sm:col-span-2"><label className={labelClass}>ملاحظات</label><input className={inputClass} value={expenseForm.notes} onChange={(e) => setExpenseForm({ ...expenseForm, notes: e.target.value })} /></div>
         </div>
@@ -283,7 +283,7 @@ export function ExpensesPanel(props: {
 
       <section className="bg-white rounded-xl border border-line p-4 space-y-3">
         <div className="flex flex-wrap justify-between gap-2">
-          <h3 className="text-sm font-bold text-ink">ديون خارجية <span className="text-slate-400 font-medium">(للحفظ فقط، بره صافي الترم)</span></h3>
+          <h3 className="text-sm font-bold text-ink">ديون خارجية</h3>
           <span className="text-xs tabular-nums">غير المسدد <strong>{moneyText(debts.filter((d) => !d.is_settled).reduce((s, d) => s + (Number(d.amount) || 0), 0))}</strong></span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">

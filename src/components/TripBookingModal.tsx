@@ -300,8 +300,6 @@ export default function TripBookingModal({
               <h2 className="text-lg font-bold tracking-tight">
                 {initialBooking ? 'تعديل بيانات حجز الرحلة' : 'تسجيل حجز رحلة جديدة'}
               </h2>
-              <p className="text-xs text-slate-400">
-              </p>
             </div>
           </div>
           <button
@@ -371,7 +369,6 @@ export default function TripBookingModal({
                 </label>
                 <input
                   type="text"
-                  placeholder="مثال: العين السخنة (مبيت)"
                   value={route}
                   onChange={(e) => setRoute(e.target.value)}
                   required
@@ -382,7 +379,7 @@ export default function TripBookingModal({
 
             {/* Quick Suggestions for Route */}
             <div className="flex flex-wrap items-center gap-1.5 pt-1">
-              <span className="text-[11px] font-semibold text-slate-500">اقتراحات سريعة:</span>
+              
               {routeSuggestions.map((sug) => (
                 <button
                   type="button"
@@ -409,7 +406,6 @@ export default function TripBookingModal({
                 </label>
                 <input
                   type="text"
-                  placeholder="مثال: عبده نزيه / سامح الروماني / أسامة"
                   value={clientName}
                   onChange={(e) => setClientName(e.target.value)}
                   className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-600"
@@ -422,7 +418,6 @@ export default function TripBookingModal({
                 </label>
                 <input
                   type="tel"
-                  placeholder="0100..."
                   value={clientPhone}
                   onChange={(e) => setClientPhone(e.target.value)}
                   className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-600"
@@ -438,8 +433,8 @@ export default function TripBookingModal({
                   onChange={(e) => setClientSettlementStatus(e.target.value as ClientSettlementStatus)}
                   className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-600"
                 >
-                  <option value="not_received">لم يستلم (متبقي عليه)</option>
-                  <option value="received">تم الاستلام (سدد بالكامل)</option>
+                  <option value="not_received">لم يستلم</option>
+                  <option value="received">تم الاستلام</option>
                 </select>
               </div>
             </div>
@@ -449,7 +444,7 @@ export default function TripBookingModal({
           <div className="bg-canvas border border-line rounded-xl p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
-                <span>تخصيص السيارات والسائقين (أسطول مارسيليا وسائقين خارجيين)</span>
+                <span>تخصيص السيارات والسائقين</span>
               </h3>
               <div className="flex items-center gap-2">
                 <button
@@ -486,7 +481,6 @@ export default function TripBookingModal({
                   type="number"
                   min="0"
                   step="100"
-                  placeholder="مثال: 9000"
                   value={vehicleRate || ''}
                   onChange={(e) => handleVehicleRateChange(parseFloat(e.target.value) || 0)}
                   className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white font-bold focus:outline-none focus:ring-2 focus:ring-brand-600"
@@ -567,7 +561,6 @@ export default function TripBookingModal({
                       type="number"
                       min="0"
                       value={assigned.vehicleRate || ''}
-                      placeholder={vehicleRate ? String(vehicleRate) : '0'}
                       onChange={(e) =>
                         updateAssignedVehicle(idx, { vehicleRate: parseFloat(e.target.value) || 0 })
                       }
@@ -577,13 +570,12 @@ export default function TripBookingModal({
 
                   <div className="sm:col-span-3">
                     <label className="block text-[11px] font-semibold text-slate-500 mb-0.5">
-                      عهدة السائق (مصاريف طريق)
+                      عهدة السائق
                     </label>
                     <input
                       type="number"
                       min="0"
                       value={assigned.driverAdvance || ''}
-                      placeholder="0"
                       onChange={(e) =>
                         updateAssignedVehicle(idx, { driverAdvance: parseFloat(e.target.value) || 0 })
                       }
@@ -611,7 +603,6 @@ export default function TripBookingModal({
                   min="0"
                   value={depositAmount || ''}
                   onChange={(e) => setDepositAmount(parseFloat(e.target.value) || 0)}
-                  placeholder="0"
                   className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-600"
                 />
               </div>
@@ -622,7 +613,6 @@ export default function TripBookingModal({
                 </label>
                 <input
                   type="text"
-                  placeholder="مثال: أحمد / انستا باي - أيمن"
                   value={depositReceiver}
                   onChange={(e) => setDepositReceiver(e.target.value)}
                   className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-600"
@@ -648,7 +638,7 @@ export default function TripBookingModal({
                   className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white font-bold focus:outline-none focus:ring-2 focus:ring-brand-600"
                 >
                   <option value="confirmed">مؤكد</option>
-                  <option value="pending_deposit">ناقص (عربون جزئي)</option>
+                  <option value="pending_deposit">ناقص</option>
                   <option value="completed">منتهي</option>
                   <option value="cancelled">ملغي</option>
                 </select>
@@ -659,13 +649,12 @@ export default function TripBookingModal({
           {/* Section 5: Notes */}
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">
-              ملاحظات وتفاصيل إضافية (مبيت، الكارتة على الزبون، إلخ)
+              ملاحظات
             </label>
             <textarea
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="مثال: مبيت - الرجوع السبت 31 أكتوبر، الكارتة والباركنج على الزبون، الحجز طرف أسامة..."
               className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-600"
             />
           </div>
@@ -723,7 +712,6 @@ export default function TripBookingModal({
                 <input
                   type="text"
                   required
-                  placeholder="مثال: عماد حسني"
                   value={extDriverName}
                   onChange={(e) => setExtDriverName(e.target.value)}
                   className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white"
@@ -736,7 +724,6 @@ export default function TripBookingModal({
                 </label>
                 <input
                   type="tel"
-                  placeholder="010..."
                   value={extDriverPhone}
                   onChange={(e) => setExtDriverPhone(e.target.value)}
                   className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white"
@@ -751,7 +738,6 @@ export default function TripBookingModal({
                   <input
                     type="text"
                     required
-                    placeholder="مثال: تويوتا هايس"
                     value={extVehicleName}
                     onChange={(e) => setExtVehicleName(e.target.value)}
                     className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white"
@@ -763,7 +749,6 @@ export default function TripBookingModal({
                   </label>
                   <input
                     type="text"
-                    placeholder="مثال: د ج 8412"
                     value={extPlateNumber}
                     onChange={(e) => setExtPlateNumber(e.target.value)}
                     className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white"
@@ -777,7 +762,6 @@ export default function TripBookingModal({
                 </label>
                 <input
                   type="text"
-                  placeholder="مثال: عربية 14 راكب مكيفة"
                   value={extNotes}
                   onChange={(e) => setExtNotes(e.target.value)}
                   className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white"

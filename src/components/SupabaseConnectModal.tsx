@@ -8,7 +8,7 @@ import {
   SUPABASE_SCHEMA_FILE,
   SupabaseTestResult,
 } from '../services/supabase';
-import { syncAllLocalDataToSupabase, getLocalDataCounts } from '../services/database';
+import { syncAllLocalDataToSupabase } from '../services/database';
 import { useAccess } from '../context/AccessContext';
 import {
   Database,
@@ -41,7 +41,6 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
   const [syncFeedback, setSyncFeedback] = useState<{ success: boolean; message: string; details?: string[] } | null>(null);
   const [showSqlDrawer, setShowSqlDrawer] = useState(false);
   const [copiedSql, setCopiedSql] = useState(false);
-  const [dataCounts, setDataCounts] = useState(() => getLocalDataCounts());
 
   useEffect(() => {
     if (isOpen) {
@@ -51,7 +50,6 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
       setKeyInput(cfg.anonKey);
       setTestResult(null);
       setSyncFeedback(null);
-      setDataCounts(getLocalDataCounts());
     }
   }, [isOpen]);
 
@@ -108,7 +106,7 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
       if (res.success) {
         setSyncFeedback({
           success: true,
-          message: `تم رفع ومزامنة ${res.totalSynced} سجلاً بنجاح إلى قاعدة بيانات Supabase! الآن بياناتك آمنة وسحابية.`,
+          message: `تم رفع ومزامنة ${res.totalSynced} سجلاً بنجاح إلى قاعدة بيانات Supabase!`,
         });
       } else {
         setSyncFeedback({
@@ -178,9 +176,7 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
             )}
             <div className="space-y-1">
               <div className="font-bold">
-                {isConfigured
-                  ? 'تم تفعيل ربط Supabase — البيانات تُحفظ سحابياً في مشروعك.'
-                  : 'تنبيه: قاعدة بيانات Supabase غير متصلة حالياً! البيانات تُحفظ مؤقتاً في متصفحك فقط.'}
+                {isConfigured ? 'متصل بـ Supabase' : 'غير متصل بـ Supabase'}
               </div>
             </div>
           </div>
@@ -196,7 +192,6 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
                 type="url"
                 value={urlInput}
                 onChange={(e) => setUrlInput(e.target.value)}
-                placeholder="https://your-project-id.supabase.co"
                 dir="ltr"
                 className="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-line outline-hidden transition"
                 required
@@ -212,7 +207,6 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
                 type="password"
                 value={keyInput}
                 onChange={(e) => setKeyInput(e.target.value)}
-                placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..."
                 dir="ltr"
                 className="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-line outline-hidden transition"
                 required
@@ -256,7 +250,7 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
                 className="text-xs text-slate-700 hover:text-ink font-bold flex items-center gap-1 cursor-pointer py-1"
               >
                 <FileCode2 className="w-3.5 h-3.5" />
-                <span>{showSqlDrawer ? 'إخفاء تعليمات السكيما' : 'تعليمات تهيئة الجداول (ملف السكيما)'}</span>
+                <span>{showSqlDrawer ? 'إخفاء ملف السكيما' : 'ملف السكيما'}</span>
               </button>
             </div>
           </form>
@@ -305,9 +299,6 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
                 <h3 className="text-xs font-bold text-ink flex items-center gap-1.5">
                   <span>مزامنة ورفع البيانات الحالية إلى Supabase</span>
                 </h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  لديك حالياً <strong className="font-mono text-ink">{dataCounts.total}</strong> سجل محلياً.
-                </p>
               </div>
 
               <button
@@ -361,10 +352,10 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
                     <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-950 text-2xs space-y-1.5 animate-in fade-in">
                       <div className="font-bold flex items-center gap-1 text-slate-700">
                         <AlertCircle className="w-3.5 h-3.5" />
-                        <span>سبب هذا الخطأ: جداول المشروع غير موجودة بعد في Supabase</span>
+                        <span>جداول ناقصة في Supabase</span>
                       </div>
                       <p className="text-amber-900 leading-relaxed">
-                        في جداول ناقصة في Supabase. لو المشروع جديد وفاضي تمامًا، افتح ملف <strong>supabase_schema.sql</strong> من مستودع المشروع وشغّله مرة واحدة في <strong>Supabase Dashboard &gt; SQL Editor</strong>. ⚠️ لو المشروع شغال وفيه بيانات، متشغّلش الملف الكامل — ده reset بيمسح البيانات، والحل ملف migration إضافي من صاحب المنظومة.
+                        ⚠️ متشغّلش ملف <strong>supabase_schema.sql</strong> الكامل على مشروع شغال — بيمسح البيانات.
                       </p>
                       <button
                         type="button"
@@ -386,7 +377,7 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
             <div className="p-4 rounded-xl bg-slate-950 text-slate-200 border border-slate-800 space-y-2 animate-in fade-in">
               <div className="flex items-center justify-between pb-2 border-b border-slate-800 text-xs">
                 <span className="font-bold text-slate-300">
-                  تهيئة الجداول وسياسات الأمان: ملف واحد في مستودع المشروع
+                  ملف السكيما
                 </span>
                 <button
                   type="button"
@@ -398,11 +389,8 @@ export default function SupabaseConnectModal({ isOpen, onClose }: SupabaseConnec
                 </button>
               </div>
 
-              <div className="text-[11px] text-slate-400 space-y-1 bg-brand-800/80 p-2.5 rounded-xl border border-slate-800/80">
-                <div><strong>طريقة التشغيل السريعة:</strong></div>
-                <div>1. افتح لوحة تحكم مشروعك في Supabase (supabase.com) واضغط على <strong>SQL Editor</strong> من القائمة الجانبية.</div>
-                <div>2. افتح ملف <strong>supabase_schema.sql</strong> من مستودع المشروع وانسخ محتواه كاملًا.</div>
-                <div>3. الصقه في <strong>New Query</strong> واضغط <strong>Run</strong> مرة واحدة عند إعداد مشروع جديد وفاضي بس. ⚠️ الملف بيبدأ بـ reset كامل، وإعادة تشغيله على مشروع شغال بتمسح بياناته؛ أي تعديل بعد كده يكون بملف migration إضافي صغير. مفيش نسخة SQL جوه التطبيق نفسه عشان ما تتفتحش القاعدة بالغلط.</div>
+              <div className="text-[11px] text-slate-400 bg-brand-800/80 p-2.5 rounded-xl border border-slate-800/80">
+                ⚠️ إعادة تشغيل الملف على مشروع شغال بتمسح بياناته.
               </div>
 
               <div className="p-3 text-[11px] leading-relaxed text-slate-300 bg-black/60 rounded-xl font-mono border border-slate-800" dir="ltr">

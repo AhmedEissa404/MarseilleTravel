@@ -952,7 +952,6 @@ export default function WeeklySettlementView({
                       : netDueThursday > 0
                         ? `المطلوب دفعه للسواق ${formatCurrency(netDueThursday)}.`
                         : 'مفيش مبلغ مستحق في الأسبوع ده.'}
-                    {' '}الاعتماد بيقفل عمليات الأسبوع، بيعلّم مصاريفه مدفوعة، وبيعمل سجل الأسبوع في خطوة واحدة.
                   </p>
                 )}
                 {settleMessage && (
@@ -968,7 +967,7 @@ export default function WeeklySettlementView({
 
               {!existingSettlement && !access.isAdmin && (
                 <span className="text-[11px] font-bold text-slate-500 shrink-0">
-                  اعتماد التصفية على حساب المدير بس.
+                  للمدير فقط
                 </span>
               )}
 
@@ -1051,7 +1050,7 @@ export default function WeeklySettlementView({
             <div className="bg-white rounded-xl border border-line overflow-hidden shadow-card">
               <div className="p-3 bg-canvas border-b border-line flex justify-between items-center text-xs">
                 <h3 className="font-bold text-slate-800">
-                  الجامعة والمشاوير (من السبت الي الخميس)
+                  الجامعة والمشاوير
                 </h3>
                 <span className="font-mono font-bold text-slate-700">
                   الإجمالي: {formatCurrency(totalUniversityWithTolls + totalTripsWithTolls)}
@@ -1286,7 +1285,7 @@ export default function WeeklySettlementView({
           <div className="bg-white rounded-xl border border-line overflow-hidden shadow-card">
             <div className="p-4 bg-canvas border-b border-line">
               <h3 className="font-bold text-sm text-ink">
-                كشف حسابات السائقين الإجمالي (خاص بالإدارة)
+                كشف حسابات السائقين الإجمالي
               </h3>
               <p className="text-[11px] text-slate-500 mt-0.5">
                 الفترة من {formatArabicDate(startDate)} إلى {formatArabicDate(endDate)}
