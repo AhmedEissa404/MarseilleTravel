@@ -1218,14 +1218,16 @@ export default function StudentDispatchView() {
         notifyInfo('لا يوجد ركاب في تقسيم الخطوط لتصديرهم.');
         return;
       }
+      // Same order and labels as فورم الخطوط: line, name, phone, university,
+      // station, time.
       const data = dispatchRegistrations.map((r, i) => ({
         'م': i + 1,
-        'الاسم': r.studentName,
-        'الموبايل': r.phone,
-        'الخط': r.lineId === 'line-mit-ghamr' ? 'خط ميت غمر' : r.lineId === 'line-mit-elamel' ? 'خط ميت العامل' : '',
-        'مكان الركوب': r.station,
-        'الميعاد': r.timeSlot,
+        'اختيار الخط': r.lineId === 'line-mit-ghamr' ? 'ميت غمر' : r.lineId === 'line-mit-elamel' ? 'ميت العامل' : '',
+        'الاسم رباعي': r.studentName,
+        'رقم الموبايل': r.phone,
         'الجامعة': r.university,
+        'الموقف / مكان الركوب': r.station,
+        'الموعد': r.timeSlot,
       }));
       const ws = utils.json_to_sheet(sanitizeSpreadsheetRecords(data));
       const wb = utils.book_new();

@@ -251,6 +251,28 @@ export function findMatchingLine(stationName: string, lines: DispatchLine[]): Di
   return mitGhamrLine;
 }
 
+/**
+ * فورم الخطوط asks اختيار الخط first (ميت غمر / ميت العامل). When the student
+ * answered it, that choice is the line — even if the station they picked sits
+ * on the other line, the station is kept as written. Returns null when the
+ * answer is absent or unrecognized so old sheets fall back to station matching.
+ */
+export function findChosenLine(rawChoice: string, lines: DispatchLine[]): DispatchLine | null {
+  const norm = normalizeText(rawChoice).replace(/^خط\s+/, '');
+  if (!norm) return null;
+
+  const byId = (id: string) => lines.find((l) => l.id === id) || null;
+  if (norm.includes('ميت العامل')) return byId('line-mit-elamel');
+  if (norm.includes('ميت غمر')) return byId('line-mit-ghamr');
+
+  // A renamed line in settings still matches by its own name, with or without خط.
+  for (const line of lines) {
+    const lineName = normalizeText(line.name).replace(/^خط\s+/, '');
+    if (lineName && (norm === lineName || norm.includes(lineName))) return line;
+  }
+  return null;
+}
+
 export function normalizeTimeSlot(rawSlot: string, availableSlots: TimeSlotConfig[]): string {
   if (!rawSlot) return availableSlots[0]?.time || '06:30 ص';
   const norm = normalizeText(rawSlot);
@@ -372,6 +394,9 @@ export function parseStudentRows(
   const universityCol = findColumn(header, ['جامع', 'university', 'كليه']);
   const stationCol = findColumn(header, ['بلد', 'محط', 'مكان', 'ركوب', 'نزول', 'station', 'pickup', 'town']);
   const timeSlotCol = findColumn(header, ['ميعاد', 'موعد', 'فتره', 'slot']);
+  // فورم الخطوط first question. 'اختيار' alone is enough; a bare 'خط' would
+  // also match unrelated headers, so it is not a hint.
+  const lineChoiceCol = findColumn(header, ['اختيار الخط', 'اختيار', 'line choice', 'choose line']);
 
   const nameIdx = nameCol === -1 ? 1 : nameCol;
   const phoneIdx = phoneCol === -1 ? 2 : phoneCol;
@@ -393,7 +418,12 @@ export function parseStudentRows(
     const rawUni = String(row[universityIdx] || '').trim() || 'جامعة غير محددة';
     const rawSlot = String(row[slotIdx] || '').trim();
     const normalizedSlot = normalizeTimeSlot(rawSlot, settings.timeSlots);
-    const matchedLine = findMatchingLine(rawStation, settings.lines);
+    // اختيار الخط wins when answered; station matching is the fallback for
+    // sheets without that question.
+    const chosenLine = lineChoiceCol !== -1
+      ? findChosenLine(String(row[lineChoiceCol] || ''), settings.lines)
+      : null;
+    const matchedLine = chosenLine || findMatchingLine(rawStation, settings.lines);
     const rawDate = timestampCol !== -1 ? row[timestampCol] : '';
 
     const record: StudentRegistration = {

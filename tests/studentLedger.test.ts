@@ -84,6 +84,47 @@ test('a form export with the header on row 1 still reads', () => {
   assert.equal(parsed.registrations[0].timeSlot, '07:15 ص');
 });
 
+test('فورم الخطوط exact shape: اختيار الخط first, then name/phone/university/station/الموعد', () => {
+  const parsed = parseStudentRows(
+    [
+      ['الطابع الزمني', 'اختيار الخط', 'الاسم رباعي', 'رقم الموبايل', 'الجامعة', 'الموقف / مكان الركوب', 'الموعد'],
+      ['2026-12-15 06:00', 'ميت غمر', 'طالب صناعي أول', '01000000001', 'جامعة الدلتا للعلوم والتكنولوجيا', 'بنها', '06:30 صباحاً'],
+      ['2026-12-15 06:01', 'خط ميت العامل', 'طالب صناعي ثاني', '01000000002', 'جامعة حورس مصر', 'أجا', '07:15 صباحاً'],
+    ],
+    DEFAULT_DISPATCH_SETTINGS
+  );
+
+  assert.equal(parsed.headerRowIndex, 0);
+  assert.equal(parsed.registrations.length, 2);
+  const [first, second] = parsed.registrations;
+  assert.equal(first.lineId, 'line-mit-ghamr');
+  assert.equal(first.studentName, 'طالب صناعي أول');
+  assert.equal(first.phone, '01000000001');
+  assert.equal(first.university, 'جامعة الدلتا للعلوم والتكنولوجيا');
+  assert.equal(first.station, 'بنها');
+  assert.equal(first.timeSlot, '06:30 ص');
+  assert.equal(second.lineId, 'line-mit-elamel', 'خط prefix tolerated');
+  assert.equal(second.station, 'أجا');
+  assert.equal(second.timeSlot, '07:15 ص');
+});
+
+test('اختيار الخط wins over the station on mismatch, station kept as written', () => {
+  const parsed = parseStudentRows(
+    [
+      ['الطابع الزمني', 'اختيار الخط', 'الاسم رباعي', 'رقم الموبايل', 'الجامعة', 'الموقف / مكان الركوب', 'الموعد'],
+      // Chose Mit Ghamr line but a Mit El Amel station (أجا): the choice wins.
+      ['2026-12-15 06:00', 'ميت غمر', 'طالب صناعي', '01000000003', 'جامعة حورس مصر', 'أجا', '08:45 صباحاً'],
+      // Invalid choice falls back to station matching.
+      ['2026-12-15 06:02', 'مش عارف', 'طالب صناعي آخر', '01000000004', 'جامعة حورس مصر', 'السنبلاوين', '08:45 صباحاً'],
+    ],
+    DEFAULT_DISPATCH_SETTINGS
+  );
+
+  assert.equal(parsed.registrations[0].lineId, 'line-mit-ghamr');
+  assert.equal(parsed.registrations[0].station, 'أجا');
+  assert.equal(parsed.registrations[1].lineId, 'line-mit-elamel', 'fallback to station');
+});
+
 test('the remainder is price minus paid, and it never comes from the sheet', () => {
   assert.equal(subscriptionRemaining(4000, 2500), 1500);
   assert.equal(subscriptionRemaining(4000, 4000), 0);
