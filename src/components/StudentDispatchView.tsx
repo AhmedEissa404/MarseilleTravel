@@ -84,6 +84,9 @@ import { sanitizeSpreadsheetRecords } from '../utils/fileGuards';
 import { UniversityDashboardPanel, WithdrawalsPanel, ExpensesPanel, moneyText as panelMoney } from './UniversityPanels';
 import { arabicUserError } from '../services/notify';
 import { buildFormPhotoIndex, resolveSubscriptionPhotoUrl, studentPhotoInitials, studentPhotoUrlCandidates } from '../utils/studentPhoto';
+import { getStudentCards, issueStudentCard, revokeStudentCard } from '../services/studentCards';
+import type { StudentCard } from '../utils/studentCard';
+import { printStudentCards, type PrintableStudentCard } from '../utils/printStudentCards';
 
 /** YYYY-MM-DD -> DD/MM/YYYY for the remaining-balances table. */
 function dmy(iso: string): string {
@@ -229,6 +232,8 @@ export default function StudentDispatchView() {
   const [uniExpenses, setUniExpenses] = useState<UniversityExpense[]>([]);
   const [externalDebts, setExternalDebts] = useState<ExternalDebt[]>([]);
   const [formRegistrations, setFormRegistrations] = useState<FormRegistration[]>([]);
+  const [studentCards, setStudentCards] = useState<Map<string, StudentCard>>(new Map());
+  const [isCardBusy, setIsCardBusy] = useState<boolean>(false);
   const [termForm, setTermForm] = useState({ name: '', year: '' });
   const [showTermForm, setShowTermForm] = useState(false);
   const [ledgerFilters, setLedgerFilters] = useState({ university: '', type: '', source: '', status: '' });
@@ -408,6 +413,9 @@ export default function StudentDispatchView() {
         getExternalDebts(termId).catch(() => [] as ExternalDebt[]),
         getFormRegistrations(termId).catch(() => [] as FormRegistration[]),
       ]);
+      // Cards are optional until the card migration runs: a missing table
+      // leaves the map empty and issuing a card explains the manual step.
+      setStudentCards(await getStudentCards().catch(() => new Map<string, StudentCard>()));
       setRawSubscriptions(rows);
       setRegistrations(rows.map((row) => subscriptionToRegistration(row, settings)));
       setWithdrawals(wRows);
@@ -1248,6 +1256,115 @@ export default function StudentDispatchView() {
   const formPhotoIndex = useMemo(() => buildFormPhotoIndex(formRegistrations), [formRegistrations]);
   const subscriptionPhotoUrl = (st: StudentRegistration) => resolveSubscriptionPhotoUrl(st, formPhotoIndex);
 
+
+  // ID cards: unguessable QR token per subscription. Reissuing revokes the
+  // old token atomically, so a copied old card stops verifying.
+  const printableCard = (st: StudentRegistration, card: StudentCard): PrintableStudentCard => ({
+    card,
+    studentName: st.studentName,
+    photoUrl: subscriptionPhotoUrl(st),
+    university: st.university,
+    subscriptionType: st.subscriptionType || '',
+    town: st.station === 'غير محدد' ? '' : st.station,
+    termLabel: selectedTerm
+      ? `${selectedTerm.name} ${selectedTerm.academic_year}`.trim()
+      : '',
+  });
+
+  const handleIssueCard = async (st: StudentRegistration) => {
+    const existing = studentCards.get(st.id);
+    if (existing?.status === 'active') {
+      const ok = await confirmDialog({
+        title: 'إعادة إصدار كارنيه',
+        message: `هيتعمل كارنيه جديد لـ ${st.studentName} والكارنيه الحالي هيتلغي نهائيًا وأي نسخة منه مش هتتحقق.`,
+        confirmText: 'إعادة إصدار',
+      });
+      if (!ok) return;
+    }
+    setIsCardBusy(true);
+    try {
+      const card = await issueStudentCard(st.id);
+      setStudentCards((prev) => new Map(prev).set(st.id, card));
+      notifyInfo(`اتعمل كارنيه ${st.studentName}. اطبعه من زرار طباعة الكارنيه.`);
+    } catch (err: any) {
+      notifyError(arabicUserError(err, 'مش قادر أصدر الكارنيه. حاول تاني.'));
+    } finally {
+      setIsCardBusy(false);
+    }
+  };
+
+  const handleRevokeCard = async (st: StudentRegistration) => {
+    const ok = await confirmDialog({
+      title: 'إلغاء كارنيه',
+      message: `هيتلغي كارنيه ${st.studentName} نهائيًا ومش هيتحقق عند المسح.`,
+      confirmText: 'إلغاء الكارنيه',
+    });
+    if (!ok) return;
+    setIsCardBusy(true);
+    try {
+      await revokeStudentCard(st.id);
+      setStudentCards(await getStudentCards().catch(() => studentCards));
+      notifyInfo(`اتلغى كارنيه ${st.studentName}.`);
+    } catch (err: any) {
+      notifyError(arabicUserError(err, 'مش قادر ألغي الكارنيه. حاول تاني.'));
+    } finally {
+      setIsCardBusy(false);
+    }
+  };
+
+  const handlePrintCard = async (st: StudentRegistration) => {
+    const card = studentCards.get(st.id);
+    if (!card || card.status !== 'active') {
+      notifyError('اصدر كارنيه ساري الأول قبل الطباعة.');
+      return;
+    }
+    try {
+      await printStudentCards([printableCard(st, card)]);
+    } catch (err: any) {
+      notifyError(arabicUserError(err, 'مش قادر أطبع الكارنيه. حاول تاني.'));
+    }
+  };
+
+  // Issue missing cards for the shown rows (active ones keep their token),
+  // then print the whole sheet.
+  const handleIssueAndPrintAllCards = async () => {
+    const rows = filteredLedgerRows;
+    if (rows.length === 0) {
+      notifyError('مفيش اشتراكات ظاهرة لعمل كارنيهات لها.');
+      return;
+    }
+    const missing = rows.filter((st) => studentCards.get(st.id)?.status !== 'active');
+    const ok = await confirmDialog({
+      title: 'كارنيهات الكل',
+      message: missing.length > 0
+        ? `هيتصدر كارنيه جديد لـ ${missing.length} طالب من غير كارنيه ساري، وبعدين تتطبع كارنيهات ${rows.length} طالب الظاهرين.`
+        : `هتتطبع كارنيهات ${rows.length} طالب الظاهرين.`,
+      confirmText: 'إصدار وطباعة',
+      destructive: false,
+    });
+    if (!ok) return;
+    setIsCardBusy(true);
+    try {
+      const next = new Map(studentCards);
+      for (const st of missing) {
+        next.set(st.id, await issueStudentCard(st.id));
+      }
+      setStudentCards(next);
+      const printable = rows
+        .map((st) => {
+          const card = next.get(st.id);
+          return card && card.status === 'active' ? printableCard(st, card) : null;
+        })
+        .filter((item): item is PrintableStudentCard => item !== null);
+      await printStudentCards(printable);
+      notifyInfo(`اتعملت واتطبعت ${printable.length} كارنيه.`);
+    } catch (err: any) {
+      notifyError(arabicUserError(err, 'مش قادر أكمل إصدار الكارنيهات. حاول تاني.'));
+    } finally {
+      setIsCardBusy(false);
+    }
+  };
+
   const filteredLedgerRows = useMemo(() => {
     const term = searchTerm.trim();
     return registrations.filter((st) => {
@@ -1822,6 +1939,13 @@ export default function StudentDispatchView() {
                 </span>
               ) : null}
               <button
+                onClick={handleIssueAndPrintAllCards}
+                disabled={isCardBusy}
+                className="px-3 py-1.5 bg-white hover:bg-canvas text-ink rounded-xl text-xs font-bold border border-line disabled:opacity-60"
+              >
+                إصدار وطباعة الكارنيهات
+              </button>
+              <button
                 onClick={openAddStudent}
                 className="px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold"
               >
@@ -1956,14 +2080,45 @@ export default function StudentDispatchView() {
                         <td className="py-2 px-3 whitespace-nowrap text-slate-600">{st.paymentMethod || '-'}</td>
                         <td className="py-2 px-3 whitespace-nowrap text-slate-600">{st.sourceChannel || '-'}</td>
                         <td className="py-2 px-3 text-center whitespace-nowrap">
-                          {st.idCardDelivered ? (
-                            <span className="text-slate-600 font-bold">✓</span>
+                          {studentCards.get(st.id)?.status === 'active' ? (
+                            <span className="text-emerald-700 font-bold">ساري</span>
+                          ) : studentCards.get(st.id)?.status === 'revoked' ? (
+                            <span className="text-danger-700 font-bold">ملغي</span>
                           ) : (
-                            <span className="text-slate-300">-</span>
+                            <span className="text-slate-400">لا يوجد</span>
                           )}
+                          {st.idCardDelivered ? <span className="text-slate-500 px-1" title="تم التسليم">✓</span> : null}
                           {st.receiptUrl ? <a className="font-bold text-brand-700 px-1 text-2xs" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a> : null}
                         </td>
                         <td className="py-2 px-3 text-center whitespace-nowrap">
+                          <button
+                            onClick={() => handleIssueCard(st)}
+                            disabled={isCardBusy}
+                            className="text-brand-700 hover:text-brand-800 font-bold px-1 disabled:opacity-60"
+                            title={studentCards.get(st.id)?.status === 'active' ? 'إعادة إصدار الكارنيه وإلغاء الحالي' : 'إصدار كارنيه'}
+                          >
+                            {studentCards.get(st.id)?.status === 'active' ? 'إعادة إصدار' : 'إصدار كارنيه'}
+                          </button>
+                          {studentCards.get(st.id)?.status === 'active' && (
+                            <>
+                              <button
+                                onClick={() => handlePrintCard(st)}
+                                disabled={isCardBusy}
+                                className="text-slate-600 hover:text-ink font-bold px-1 disabled:opacity-60"
+                                title="طباعة الكارنيه"
+                              >
+                                طباعة
+                              </button>
+                              <button
+                                onClick={() => handleRevokeCard(st)}
+                                disabled={isCardBusy}
+                                className="text-danger-700 hover:text-ink font-bold px-1 disabled:opacity-60"
+                                title="إلغاء الكارنيه"
+                              >
+                                إلغاء
+                              </button>
+                            </>
+                          )}
                           <button
                             onClick={() => openEditStudent(st)}
                             className="text-slate-500 hover:text-ink font-bold px-1"
@@ -2053,9 +2208,18 @@ export default function StudentDispatchView() {
                     <span>الموبايل: <span className="font-mono dir-ltr">{st.phone || '-'}</span></span>
                     <span>الدفع: {st.paymentMethod || '-'}</span>
                     <span>المصدر: {st.sourceChannel || '-'}</span>
-                    <span>ID: {st.idCardDelivered ? 'تم التسليم' : 'لم يُسلّم'}{st.receiptUrl ? <> · <a className="font-bold text-brand-700" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a></> : null}</span>
+                    <span>ID: {studentCards.get(st.id)?.status === 'active' ? 'ساري' : studentCards.get(st.id)?.status === 'revoked' ? 'ملغي' : 'لا يوجد'}{st.idCardDelivered ? ' · تم التسليم' : ''}{st.receiptUrl ? <> · <a className="font-bold text-brand-700" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a></> : null}</span>
                   </div>
-                  <div className="flex items-center justify-end gap-3 pt-0.5">
+                  <div className="flex flex-wrap items-center justify-end gap-3 pt-0.5">
+                    <button onClick={() => handleIssueCard(st)} disabled={isCardBusy} className="text-brand-700 font-bold px-1 cursor-pointer disabled:opacity-60">
+                      {studentCards.get(st.id)?.status === 'active' ? 'إعادة إصدار' : 'إصدار كارنيه'}
+                    </button>
+                    {studentCards.get(st.id)?.status === 'active' && (
+                      <>
+                        <button onClick={() => handlePrintCard(st)} disabled={isCardBusy} className="text-slate-600 font-bold px-1 cursor-pointer disabled:opacity-60">طباعة الكارنيه</button>
+                        <button onClick={() => handleRevokeCard(st)} disabled={isCardBusy} className="text-danger-700 font-bold px-1 cursor-pointer disabled:opacity-60">إلغاء الكارنيه</button>
+                      </>
+                    )}
                     <button onClick={() => openEditStudent(st)} className="text-slate-600 hover:text-ink font-bold px-1 cursor-pointer" title="تعديل">
                       تعديل
                     </button>

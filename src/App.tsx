@@ -17,6 +17,8 @@ import { Settings, PenLine, Menu, Search, LogOut, ChevronLeft } from 'lucide-rea
 import GlobalSearch from './components/GlobalSearch';
 import AppFooter from './components/AppFooter';
 import PageErrorBoundary from './components/PageErrorBoundary';
+import VerifyCardView from './components/VerifyCardView';
+import { cardTokenFromPath, isVerifyPath } from './utils/studentCard';
 
 // Every section is its own chunk: the app used to ship one 2.5 MB file, so opening
 // the home screen meant downloading the reports, the hotels and the settings code
@@ -458,6 +460,13 @@ function AppShell() {
 }
 
 export default function App() {
+  // Public ID-card verification: a supervisor scanning a student's QR must
+  // land on the verification page signed out, so this path bypasses the
+  // whole auth gate. It can only call the verify RPC, which returns the
+  // minimal card fields and logs the scan.
+  if (typeof window !== 'undefined' && isVerifyPath(window.location.pathname)) {
+    return <VerifyCardView token={cardTokenFromPath(window.location.pathname)} />;
+  }
   return (
     <AccessProvider>
       <AppShell />
