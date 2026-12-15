@@ -1550,10 +1550,12 @@ export default function StudentDispatchView() {
                   <input type="date" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)}
                     className="bg-transparent px-2 py-0.5 text-xs font-bold text-slate-700 outline-none cursor-pointer" />
                 </div>
+                {/* توزيع الباصات متوقف مؤقتًا بطلب أحمد: الشاشة بتعرض عدد الطلاب وقائمتهم لكل خط وميعاد بس، والفريق بيقسم الباصات بنفسه. الكود متساب زي ما هو عشان يرجع لو احتجناه.
                 <button onClick={handlePrintAllBuses}
                   className="min-h-10 px-3.5 bg-slate-100 hover:bg-slate-200 text-ink rounded-xl text-xs font-bold border border-slate-300">
                   طباعة أوراق اليوم
                 </button>
+                */}
               </>
             )}
           </div>
@@ -1624,7 +1626,7 @@ export default function StudentDispatchView() {
           )}
           {activeMainTab === 'dispatch' && (
             <button onClick={async () => {
-                if (await confirmDialog({ title: 'تصفير اليوم', message: 'هتتمسح باصات اليوم ده بس، الاشتراكات زي ما هي.', confirmText: 'تصفير' })) {
+                if (await confirmDialog({ title: 'تصفير اليوم', message: 'هيتمسح ركاب اليوم ده من تقسيم الخطوط بس، الاشتراكات زي ما هي.', confirmText: 'تصفير' })) {
                   clearStoredDispatchData(selectedDate);
                   setBusTrips([]);
                   setDispatchRegistrations([]);
@@ -1836,7 +1838,48 @@ export default function StudentDispatchView() {
             </div>
           </div>
 
-          {/* Assigned vs Unassigned Tracker */}
+          {/* قائمة طلاب الخط والميعاد المختارين: العدد والقائمة بس، من غير توزيع باصات. */}
+          <section className="bg-white rounded-xl border border-line overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-line">
+              <h3 className="text-sm font-bold text-ink">
+                {currentLine.name} — ميعاد {selectedSlot}
+              </h3>
+              <span className="text-xs font-bold text-slate-600">
+                {currentSlotStudents.length} طالب
+              </span>
+            </div>
+            {currentSlotStudents.length === 0 ? (
+              <p className="px-4 py-8 text-center text-xs text-slate-500">لا يوجد طلاب مسجلين في الخط والميعاد ده.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-right text-xs">
+                  <thead className="bg-canvas text-slate-600">
+                    <tr>
+                      <th className="py-2 px-3 whitespace-nowrap">م</th>
+                      <th className="py-2 px-3 whitespace-nowrap">الاسم رباعي</th>
+                      <th className="py-2 px-3 whitespace-nowrap">رقم الموبايل</th>
+                      <th className="py-2 px-3 whitespace-nowrap">الجامعة</th>
+                      <th className="py-2 px-3 whitespace-nowrap">الموقف / مكان الركوب</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {currentSlotStudents.map((st, i) => (
+                      <tr key={st.id} className="hover:bg-canvas">
+                        <td className="py-2 px-3 font-mono text-slate-500">{i + 1}</td>
+                        <td className="py-2 px-3 font-bold text-ink whitespace-nowrap">{st.studentName}</td>
+                        <td className="py-2 px-3 font-mono whitespace-nowrap" dir="ltr">{st.phone || '—'}</td>
+                        <td className="py-2 px-3 whitespace-nowrap">{st.university || '—'}</td>
+                        <td className="py-2 px-3 whitespace-nowrap">{st.station || '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          {/* توزيع الباصات متوقف مؤقتًا بطلب أحمد (2026-12-15): مفيش تحديد باصات في الشاشة، الفريق بيقسم الباصات بنفسه. الكود اللي جوه التعليق ده متساب زي ما هو ومش محذوف عشان يرجع لو احتجناه.
+          Assigned vs Unassigned Tracker
           <div className="bg-white rounded-xl p-3 border border-line flex items-center justify-between text-xs font-bold">
             <div className="flex items-center gap-4">
               <span>
@@ -1859,7 +1902,7 @@ export default function StudentDispatchView() {
             </button>
           </div>
 
-          {/* Assigned Buses List */}
+          Assigned Buses List
           <div className="space-y-3">
             {currentBuses.length === 0 ? (
               <div className="bg-white rounded-xl p-8 text-center border border-line text-xs text-slate-500">
@@ -1875,7 +1918,7 @@ export default function StudentDispatchView() {
                     key={bus.id}
                     className="bg-white rounded-xl p-4 border border-line space-y-3"
                   >
-                    {/* Bus Header */}
+                    Bus Header
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
                       <div className="flex items-center gap-2">
                         <input
@@ -1913,7 +1956,7 @@ export default function StudentDispatchView() {
                       </div>
                     </div>
 
-                    {/* Bus Details Selectors */}
+                    Bus Details Selectors
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                       <div>
                         <label className="block text-[11px] font-bold text-slate-500 mb-1">السائق:</label>
@@ -1971,7 +2014,7 @@ export default function StudentDispatchView() {
                       </div>
                     </div>
 
-                    {/* Preview of Students on this Bus */}
+                    Preview of Students on this Bus
                     {busStudents.length > 0 && (
                       <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-1 text-[11px]">
                         {busStudents.map((st) => (
@@ -1997,6 +2040,7 @@ export default function StudentDispatchView() {
               })
             )}
           </div>
+          */}
         </div>
       )}
 
@@ -2721,7 +2765,8 @@ export default function StudentDispatchView() {
         </div>
       )}
 
-      {/* ===================== MODAL: ASSIGN STUDENTS TO BUS ===================== */}
+      {/* توزيع الباصات متوقف مؤقتًا بطلب أحمد: مودال تخصيص ركاب الباص متعلم عليه كتعليق ومتساب زي ما هو عشان يرجع لو احتجناه.
+      MODAL: ASSIGN STUDENTS TO BUS
       {assignModalBus && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-2xs flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-2xl w-full max-h-[85vh] flex flex-col border border-slate-300 shadow-sm">
@@ -2746,7 +2791,7 @@ export default function StudentDispatchView() {
               </button>
             </div>
 
-            {/* Quick add by university */}
+            Quick add by university
             <div className="p-3 bg-canvas border-b border-line flex flex-wrap items-center gap-1.5 text-xs">
               <span className="font-bold text-slate-500">إضافة سريعة لطلاب جامعة:</span>
               {universityBreakdown.map((u) => (
@@ -2760,7 +2805,7 @@ export default function StudentDispatchView() {
               ))}
             </div>
 
-            {/* Students Checklist */}
+            Students Checklist
             <div className="p-4 overflow-y-auto space-y-1 flex-1 text-xs">
               {currentSlotStudents.map((st) => {
                 const isChecked = assignModalBus.studentIds.includes(st.id);
@@ -2820,6 +2865,8 @@ export default function StudentDispatchView() {
           </div>
         </div>
       )}
+
+      */}
 
       {/* ===================== MODAL: ADD / EDIT A SUBSCRIPTION ===================== */}
       {isAddStudentOpen && (
