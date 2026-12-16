@@ -163,3 +163,48 @@ test('public verify_student_card does not log invalid or non-valid scans', () =>
   assert.match(sup, /insert into public\.card_scans \(token_hash, result, supervisor_email, scanned_at\)/);
   assert.match(sup, /public\.can\('supervisor'\)/);
 });
+
+
+test('supervisor self-registration: pending until owner approves, scan log admin-only', () => {
+  assert.match(schema, /approval_status text default 'approved' not null/);
+  assert.match(schema, /app_users_pending_inactive[\s\S]*?approval_status = ''approved'' or active = false/);
+  // Helpers never count a pending/rejected row as active/admin/granted.
+  for (const fn of ['is_admin', 'is_active_user', 'can']) {
+    const start = schema.indexOf(`create or replace function public.${fn}(`);
+    assert.ok(start > 0, fn);
+    assert.ok(schema.slice(start, start + 900).includes("approval_status = 'approved'"), fn);
+  }
+  const request = schema.slice(
+    schema.indexOf('create or replace function public.request_supervisor_access'),
+    schema.indexOf('create or replace function public.decide_supervisor_request')
+  );
+  assert.match(request, /security definer/);
+  assert.match(request, /'staff', array\['supervisor'\], false, 'pending'/);
+  assert.ok(!/approval_status = 'approved', active = true/.test(request));
+  const decide = schema.slice(
+    schema.indexOf('create or replace function public.decide_supervisor_request'),
+    schema.indexOf('create or replace function public.supervisor_scan_log')
+  );
+  assert.match(decide, /if not public\.is_owner\(\) then/);
+  assert.match(decide, /approval_status = 'approved', active = true/);
+  assert.match(decide, /sections = array\['supervisor'\]/);
+  assert.match(decide, /approval_status = 'rejected', active = false/);
+  // Direct-table path: a non-owner admin cannot decide a pending request.
+  assert.match(schema, /old\.approval_status = 'pending'[\s\S]*?not public\.is_owner\(\)/);
+  const log = schema.slice(
+    schema.indexOf('create or replace function public.supervisor_scan_log'),
+    schema.indexOf('-- Normalize')
+  );
+  assert.match(log, /if not public\.is_admin\(\) then/);
+  assert.match(log, /Africa\/Cairo/);
+  assert.match(log, /supervisor_name/);
+  assert.match(log, /student_name/);
+  assert.match(log, /duplicate_warning/);
+  for (const fn of ['request_supervisor_access(text)', 'decide_supervisor_request(text, boolean)', 'supervisor_scan_log(date)']) {
+    assert.ok(schema.includes(`grant execute on function public.${fn} to authenticated;`), fn);
+    assert.ok(!new RegExp(`grant execute on function public\\.${fn.replace(/[()]/g, '\\$&')}[^;]*\\banon\\b`).test(schema), fn);
+  }
+  // Auth checklist: sign-up + confirm email + {{ .Token }} code template.
+  assert.match(schema, /Allow new users to sign up" ON/);
+  assert.match(schema, /\{\{ \.Token \}\}/);
+});

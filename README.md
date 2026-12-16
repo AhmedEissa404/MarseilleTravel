@@ -63,8 +63,12 @@ npm run preview        # معاينة بناء الإنتاج
    query جديدة بعد نسخة احتياطية.
    حسابات الدخول في Auth لا تتمسح، وإيميل المالك المعروف في الكود يظل
    مديراً مضموناً بعد التشغيل.
-2. **Auth → Providers → Email:** اقفل التسجيل الذاتي
-   (Allow new users to sign up = OFF)؛ الدخول بالدعوات فقط.
+2. **Auth → Providers → Email:** فعّل التسجيل الذاتي وتأكيد الإيميل
+   (Allow new users to sign up = ON، وConfirm email = ON) عشان المشرفين
+   يسجّلوا من `/supervisor`، وفي **Auth → Email Templates → Confirm
+   signup** حط كود التفعيل `{{ .Token }}` في نص الرسالة. الحساب المؤكد
+   بيبقى بانتظار موافقة صاحب المنظومة من الإعدادات ومبيفتحش أي شاشة
+   قبل الموافقة.
 3. **Auth → URL Configuration:** خلّي Site URL هو رابط الموقع الحقيقي،
    وRedirect URLs تحتوي رابط الموقع فقط ولا شيء غيره.
 4. **Auth → Policies:** كلمة مرور 10 حروف على الأقل، فعّل حماية كلمات

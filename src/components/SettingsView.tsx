@@ -49,6 +49,7 @@ import {
 } from '../services/localCache';
 import ConfirmModal from './ConfirmModal';
 import TeamAccessCard from './TeamAccessCard';
+import SupervisorScanLogCard from './SupervisorScanLogCard';
 import { OWNER_EMAIL } from '../services/accessControl';
 import { arabicUserError } from '../services/notify';
 import { validateBackupJsonFile } from '../utils/fileGuards';
@@ -865,7 +866,12 @@ export default function SettingsView() {
       />
 
       {/* Who may sign in, and which screens each email opens */}
-      {settingsTab === 'accounts' && isAdmin && <TeamAccessCard />}
+      {settingsTab === 'accounts' && isAdmin && (
+        <div className="space-y-4">
+          <TeamAccessCard />
+          <SupervisorScanLogCard />
+        </div>
+      )}
 
         {/* Quick Storage Status Strip */}
       {settingsTab === 'data' && isAdmin && (<>

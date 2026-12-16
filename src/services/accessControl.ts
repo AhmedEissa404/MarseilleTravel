@@ -104,11 +104,14 @@ export function sectionLabel(id: string): string {
 
 export type AppUserRole = 'admin' | 'staff';
 
+export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
+
 export interface AppUserRow {
   email: string;
   role: AppUserRole;
   sections: string[];
   active: boolean;
+  approval_status?: ApprovalStatus;
   user_id: string | null;
   display_name: string | null;
   note: string | null;
@@ -126,7 +129,7 @@ export function isOwnerEmail(email: string | null | undefined): boolean {
 
 /** Supervisor scan page: owner/admin, or staff granted the supervisor section. */
 export function canAccessSupervisor(row: AppUserRow | null): boolean {
-  if (!row || !row.active) return false;
+  if (!row || !row.active || row.approval_status === 'pending' || row.approval_status === 'rejected') return false;
   if (isOwnerEmail(row.email) || row.role === 'admin') return true;
   return (row.sections || []).includes('supervisor');
 }
@@ -135,6 +138,9 @@ export function canAccessSupervisor(row: AppUserRow | null): boolean {
 export function sectionsForAccess(row: AppUserRow | null): Set<string> {
   if (!row) return new Set(['home']);
 
+  if (row.approval_status === 'pending' || row.approval_status === 'rejected' || !row.active) {
+    return new Set(['home']);
+  }
   const granted = new Set<string>(['home', ...(row.sections || [])]);
   if (row.role === 'admin') {
     ALL_SECTION_IDS.forEach((id) => granted.add(id));
@@ -204,7 +210,12 @@ export function clearAccessCache(): void {
 
 export type LoadAccessResult =
   | { ok: true; row: AppUserRow; source: 'cloud' | 'device' }
-  | { ok: false; reason: 'no-row' | 'inactive' | 'offline' | 'error'; message: string };
+  | {
+      ok: false;
+      reason: 'no-row' | 'inactive' | 'pending' | 'rejected' | 'offline' | 'error';
+      message: string;
+      row?: AppUserRow;
+    };
 
 function rowFromCache(entry: AccessCacheEntry): AppUserRow {
   return {
@@ -241,7 +252,7 @@ export async function loadMyAccess(email: string): Promise<LoadAccessResult> {
   try {
     const { data, error } = await client
       .from('app_users')
-      .select('email, role, sections, active, user_id, display_name, note, created_at, last_seen_at')
+      .select('email, role, sections, active, approval_status, user_id, display_name, note, created_at, last_seen_at')
       .eq('email', target)
       .maybeSingle();
 
@@ -259,8 +270,14 @@ export async function loadMyAccess(email: string): Promise<LoadAccessResult> {
       // The owner always opens everything, whatever the row says.
       row = { ...row, role: 'admin', active: true };
     }
+    if (row.approval_status === 'pending') {
+      return { ok: false, reason: 'pending', message: 'حسابك بانتظار موافقة صاحب المنظومة.', row };
+    }
+    if (row.approval_status === 'rejected') {
+      return { ok: false, reason: 'rejected', message: 'طلب إنشاء الحساب اترفض. تواصل مع صاحب المنظومة.', row };
+    }
     if (!row.active) {
-      return { ok: false, reason: 'inactive', message: 'هذا الحساب موقوف. تواصل مع مسؤول المنظومة.' };
+      return { ok: false, reason: 'inactive', message: 'هذا الحساب موقوف. تواصل مع مسؤول المنظومة.', row };
     }
     writeAccessCache(target, row.role, row.sections || []);
     return { ok: true, row, source: 'cloud' };
@@ -335,7 +352,7 @@ export async function listAppUsers(): Promise<PeopleResult> {
   try {
     const { data, error } = await client
       .from('app_users')
-      .select('email, role, sections, active, user_id, display_name, note, created_at, last_seen_at')
+      .select('email, role, sections, active, approval_status, user_id, display_name, note, created_at, last_seen_at')
       .order('created_at', { ascending: true });
     if (error) {
       logUserError('access.list', error);
@@ -369,6 +386,7 @@ export async function saveAppUser(input: {
     email,
     sections: input.sections,
     active: input.active !== false,
+    approval_status: 'approved',
   };
   if (input.displayName !== undefined) payload.display_name = input.displayName;
 
@@ -406,6 +424,57 @@ export async function removeAppUser(email: string): Promise<{ ok: boolean; messa
   } catch (err: any) {
     logUserError('access.remove', err);
     return { ok: false, message: arabicUserError(err, 'تعذر حذف الإيميل. حاول تاني.') };
+  }
+}
+
+export type SupervisorRequestStatus = ApprovalStatus;
+
+/**
+ * Self-registration from /supervisor: after the email code is verified, the
+ * signed-in account asks for supervisor access. The database RPC can only
+ * create the caller's own pending row; the owner approves it in Settings.
+ */
+export async function requestSupervisorAccess(
+  displayName: string
+): Promise<{ ok: boolean; status: SupervisorRequestStatus | null; message: string }> {
+  const client = getSupabase();
+  if (!client) return { ok: false, status: null, message: 'المنظومة غير مربوطة بقاعدة البيانات.' };
+  try {
+    const { data, error } = await client.rpc('request_supervisor_access', {
+      p_display_name: displayName.trim(),
+    });
+    if (error) {
+      logUserError('access.request-supervisor', error);
+      return { ok: false, status: null, message: arabicUserError(error, 'تعذر إرسال طلب إنشاء الحساب. حاول تاني.') };
+    }
+    const status = data === 'pending' || data === 'approved' || data === 'rejected' ? data : null;
+    return { ok: status !== null, status, message: status ? '' : 'تعذر إرسال طلب إنشاء الحساب. حاول تاني.' };
+  } catch (err: any) {
+    logUserError('access.request-supervisor', err);
+    return { ok: false, status: null, message: arabicUserError(err, 'تعذر إرسال طلب إنشاء الحساب. حاول تاني.') };
+  }
+}
+
+/** Owner-only decision on a pending supervisor request (Settings). */
+export async function decideSupervisorRequest(
+  email: string,
+  approve: boolean
+): Promise<{ ok: boolean; message: string }> {
+  const client = getSupabase();
+  if (!client) return { ok: false, message: 'المنظومة غير مربوطة بقاعدة البيانات.' };
+  try {
+    const { error } = await client.rpc('decide_supervisor_request', {
+      p_email: normalizeEmail(email),
+      p_approve: approve,
+    });
+    if (error) {
+      logUserError('access.decide-supervisor', error);
+      return { ok: false, message: arabicUserError(error, 'تعذر تنفيذ القرار. حاول تاني.') };
+    }
+    return { ok: true, message: approve ? 'تمت الموافقة.' : 'تم الرفض.' };
+  } catch (err: any) {
+    logUserError('access.decide-supervisor', err);
+    return { ok: false, message: arabicUserError(err, 'تعذر تنفيذ القرار. حاول تاني.') };
   }
 }
 

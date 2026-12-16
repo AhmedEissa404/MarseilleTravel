@@ -157,6 +157,11 @@ test('supervisor permission: owner/admin/granted staff only', async () => {
   assert.equal(canAccessSupervisor(row({ sections: ['supervisor'] })), true);
   assert.equal(canAccessSupervisor(row({ sections: ['drivers'] })), false);
   assert.equal(canAccessSupervisor(row({ sections: ['supervisor'], active: false })), false);
+  // Self-registered supervisors stay locked out until the owner approves.
+  assert.equal(canAccessSupervisor(row({ sections: ['supervisor'], approval_status: 'pending' })), false);
+  assert.equal(canAccessSupervisor(row({ sections: ['supervisor'], approval_status: 'rejected' })), false);
+  assert.equal(canAccessSupervisor(row({ role: 'admin', approval_status: 'pending' })), false);
+  assert.equal(canAccessSupervisor(row({ sections: ['supervisor'], approval_status: 'approved' })), true);
   assert.equal(canAccessSupervisor(null), false);
 });
 

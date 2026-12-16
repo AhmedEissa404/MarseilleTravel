@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ACCESS_SECTION_GROUPS,
+  decideSupervisorRequest,
   inviteAppUser,
   isOwnerEmail,
   OWNER_EMAIL,
@@ -12,6 +13,7 @@ import {
 } from '../services/accessControl';
 import { Check, Mail, Plus, Power, Trash2, X, UserCheck } from 'lucide-react';
 import ConfirmModal from './ConfirmModal';
+import { useAccess } from '../context/AccessContext';
 
 /**
  * «الإيميل + الشاشات اللي تفتح».
@@ -37,6 +39,8 @@ const OWNER_PLACEHOLDER: AppUserRow = {
 };
 
 function statusOf(row: AppUserRow): { label: string; tone: string } {
+  if (row.approval_status === 'pending') return { label: 'بانتظار الموافقة', tone: 'bg-amber-50 text-slate-700 border-amber-200' };
+  if (row.approval_status === 'rejected') return { label: 'مرفوض', tone: 'bg-canvas text-slate-800 border-line' };
   if (!row.active) return { label: 'موقوف', tone: 'bg-canvas text-slate-800 border-line' };
   if (!row.user_id) return { label: 'لسه ما دخلش', tone: 'bg-amber-50 text-slate-700 border-amber-200' };
   return { label: 'مفعّل', tone: 'bg-canvas text-slate-800 border-line' };
@@ -87,6 +91,8 @@ function SectionPicker({
 }
 
 export default function TeamAccessCard() {
+  const access = useAccess();
+  const isOwner = isOwnerEmail(access.email);
   const [rows, setRows] = useState<AppUserRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -95,6 +101,7 @@ export default function TeamAccessCard() {
   const [notice, setNotice] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
   const [busyEmail, setBusyEmail] = useState('');
   const [pendingDelete, setPendingDelete] = useState<AppUserRow | null>(null);
+  const [pendingReject, setPendingReject] = useState<AppUserRow | null>(null);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -109,7 +116,14 @@ export default function TeamAccessCard() {
   }, [load]);
 
   const ownerRow = useMemo(() => rows.find((row) => isOwnerEmail(row.email)) || null, [rows]);
-  const otherRows = useMemo(() => rows.filter((row) => !isOwnerEmail(row.email)), [rows]);
+  const pendingRows = useMemo(
+    () => rows.filter((row) => row.approval_status === 'pending'),
+    [rows]
+  );
+  const otherRows = useMemo(
+    () => rows.filter((row) => !isOwnerEmail(row.email) && row.approval_status !== 'pending'),
+    [rows]
+  );
 
   const flash = (tone: 'ok' | 'bad', text: string) => {
     setNotice({ tone, text });
@@ -171,6 +185,15 @@ export default function TeamAccessCard() {
     await load();
   };
 
+  const handleDecide = async (row: AppUserRow, approve: boolean) => {
+    setBusyEmail(row.email);
+    const result = await decideSupervisorRequest(row.email, approve);
+    setBusyEmail('');
+    setPendingReject(null);
+    flash(result.ok ? 'ok' : 'bad', result.message);
+    if (result.ok) await load();
+  };
+
   const handleDelete = async (row: AppUserRow) => {
     setBusyEmail(row.email);
     const result = await removeAppUser(row.email);
@@ -194,6 +217,9 @@ export default function TeamAccessCard() {
       >
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex items-center gap-2 flex-wrap">
+            {row.display_name ? (
+              <span className="text-sm font-bold text-ink truncate">{row.display_name}</span>
+            ) : null}
             <span className="text-sm font-bold text-ink truncate" dir="ltr">
               {row.email}
             </span>
@@ -343,6 +369,56 @@ export default function TeamAccessCard() {
         </div>
       )}
 
+      {!isLoading && pendingRows.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="text-xs font-extrabold text-ink">طلبات المشرفين ({pendingRows.length})</h3>
+          {pendingRows.map((row) => (
+            <div
+              key={row.email}
+              className="flex flex-col sm:flex-row sm:items-center gap-3 px-3.5 py-3 rounded-xl border border-amber-200 bg-amber-50/60"
+            >
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  {row.display_name ? (
+                    <span className="text-sm font-bold text-ink truncate">{row.display_name}</span>
+                  ) : null}
+                  <span className="text-sm font-bold text-ink truncate" dir="ltr">{row.email}</span>
+                  <span className="text-[11px] font-bold px-1.5 py-0.5 rounded border bg-amber-50 text-slate-700 border-amber-200">
+                    بانتظار الموافقة
+                  </span>
+                </div>
+                {row.created_at ? (
+                  <div className="text-[11px] font-semibold text-slate-500">
+                    {new Date(row.created_at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' })}
+                  </div>
+                ) : null}
+              </div>
+              {isOwner ? (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    onClick={() => handleDecide(row, true)}
+                    disabled={busyEmail === row.email}
+                    className="px-3 py-1.5 text-[11px] font-bold rounded-xl bg-brand-800 text-white hover:bg-slate-800 transition cursor-pointer disabled:opacity-50 flex items-center gap-1"
+                  >
+                    <UserCheck className="w-3.5 h-3.5" />
+                    <span>موافقة</span>
+                  </button>
+                  <button
+                    onClick={() => setPendingReject(row)}
+                    disabled={busyEmail === row.email}
+                    className="px-3 py-1.5 text-[11px] font-bold rounded-xl border border-line bg-white text-slate-700 hover:bg-canvas transition cursor-pointer disabled:opacity-50"
+                  >
+                    رفض
+                  </button>
+                </div>
+              ) : (
+                <span className="text-[11px] font-bold text-slate-500 shrink-0">بانتظار صاحب المنظومة</span>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
       {isLoading ? (
         <div className="py-6 text-center text-xs font-bold text-slate-400">جاري التحميل…</div>
       ) : (
@@ -358,6 +434,18 @@ export default function TeamAccessCard() {
         </div>
       )}
 
+      <ConfirmModal
+        isOpen={pendingReject !== null}
+        title="رفض الطلب؟"
+        object={pendingReject?.email}
+        confirmText="رفض"
+        cancelText="إلغاء"
+        isDeleting={pendingReject !== null && busyEmail === pendingReject.email}
+        onConfirm={() => {
+          if (pendingReject) void handleDecide(pendingReject, false);
+        }}
+        onCancel={() => setPendingReject(null)}
+      />
       <ConfirmModal
         isOpen={pendingDelete !== null}
         title="حذف الإيميل؟"

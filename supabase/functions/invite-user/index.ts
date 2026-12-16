@@ -27,7 +27,7 @@ const MAX_BODY_BYTES = 8192;
 const KNOWN_SECTIONS = new Set([
   'universities', 'trip_booking', 'external_weekly', 'driver_expenses',
   'weekly_settlements', 'wallet', 'fuel_station', 'drivers', 'maintenance',
-  'hotels', 'reports', 'settings',
+  'hotels', 'reports', 'settings', 'supervisor',
 ]);
 
 function envList(name: string): string[] {

@@ -161,3 +161,30 @@ export async function getSupervisorRecentScans(): Promise<SupervisorRecentScan[]
     serial: Number(row?.serial) > 0 ? Number(row.serial) : null,
   }));
 }
+
+export interface SupervisorScanLogEntry {
+  supervisorEmail: string;
+  supervisorName: string;
+  studentName: string;
+  result: string;
+  duplicateWarning: boolean;
+  scannedAt: string;
+  serial: number | null;
+}
+
+/** Owner/admin: every supervisor's scans on one Cairo day (YYYY-MM-DD). */
+export async function getSupervisorScanLog(date: string): Promise<SupervisorScanLogEntry[]> {
+  const client = requireClient();
+  const { data, error } = await client.rpc('supervisor_scan_log', { p_date: date });
+  if (error) throw cardError(error);
+  const rows = Array.isArray(data) ? data : [];
+  return rows.map((row: any) => ({
+    supervisorEmail: String(row?.supervisor_email || ''),
+    supervisorName: String(row?.supervisor_name || ''),
+    studentName: String(row?.student_name || ''),
+    result: String(row?.result || ''),
+    duplicateWarning: row?.duplicate_warning === true,
+    scannedAt: String(row?.scanned_at || ''),
+    serial: Number(row?.serial) > 0 ? Number(row.serial) : null,
+  }));
+}

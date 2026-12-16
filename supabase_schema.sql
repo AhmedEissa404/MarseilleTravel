@@ -53,8 +53,14 @@
 -- can run this file.
 --
 -- Manual dashboard checklist (SQL cannot do these) / خطوات يدوية في اللوحة:
---   [ ] Authentication -> Providers -> Email: disable self sign-up
---       ("Allow new users to sign up" OFF). Invites only.
+--   [ ] Authentication -> Providers -> Email: enable email sign-up
+--       ("Allow new users to sign up" ON) and "Confirm email" ON, so
+--       supervisors can self-register from /supervisor. A confirmed
+--       account still has NO access until the owner approves it in
+--       Settings (approval_status='pending' in app_users).
+--   [ ] Authentication -> Email Templates -> Confirm signup: include the
+--       6-digit code {{ .Token }} in the template body; /supervisor asks
+--       for that code (verifyOtp), not only the confirmation link.
 --   [ ] Authentication -> URL Configuration: Site URL = the real site,
 --       Redirect URLs = only the real site origin(s), nothing else.
 --   [ ] Authentication -> Policies: minimum password length >= 10,
@@ -790,6 +796,8 @@ create table if not exists public.app_users (
   role text default 'staff' not null,
   sections text[] default '{}'::text[] not null,
   active boolean default true not null,
+  approval_status text default 'approved' not null
+    check (approval_status in ('pending','approved','rejected')),
   user_id uuid,
   display_name text,
   note text,
@@ -1112,6 +1120,7 @@ alter table public.sync_logs add column if not exists created_at timestamptz def
 alter table public.app_users add column if not exists role text default 'staff';
 alter table public.app_users add column if not exists sections text[] default '{}'::text[];
 alter table public.app_users add column if not exists active boolean default true;
+alter table public.app_users add column if not exists approval_status text default 'approved';
 alter table public.app_users add column if not exists user_id uuid;
 alter table public.app_users add column if not exists display_name text;
 alter table public.app_users add column if not exists note text;
@@ -1243,6 +1252,10 @@ update public.app_users set sections = '{}'::text[] where sections is null;
 alter table public.app_users alter column sections set default '{}'::text[], alter column sections set not null;
 update public.app_users set active = true where active is null;
 alter table public.app_users alter column active set default true, alter column active set not null;
+update public.app_users set approval_status = 'approved'
+ where approval_status is null or approval_status not in ('pending','approved','rejected');
+alter table public.app_users alter column approval_status set default 'approved',
+  alter column approval_status set not null;
 update public.app_users set created_at = now() where created_at is null;
 alter table public.app_users alter column created_at set default now(), alter column created_at set not null;
 update public.audit_log set at = now() where at is null;
@@ -1485,6 +1498,10 @@ select public._add_constraint('trip_bookings','trip_bookings_range_valid',
   'check (trip_end_date >= trip_start_date) not valid');
 select public._add_constraint('app_users','app_users_role_valid',
   'check (role in (''admin'',''staff''))');
+select public._add_constraint('app_users','app_users_approval_status_valid',
+  'check (approval_status in (''pending'',''approved'',''rejected''))');
+select public._add_constraint('app_users','app_users_pending_inactive',
+  'check (approval_status = ''approved'' or active = false)');
 select public._add_constraint('app_users','app_users_email_lower',
   'check (email = lower(btrim(email)) and position(''@'' in email) > 1) not valid');
 select public._add_constraint('app_users','app_users_sections_known',
@@ -1561,14 +1578,16 @@ create or replace function public.is_admin()
 returns boolean language sql stable security definer set search_path = public as $$
   select public.is_owner() or exists (
     select 1 from public.app_users u
-     where u.email = public.current_email() and u.active and u.role = 'admin')
+     where u.email = public.current_email() and u.active
+       and u.approval_status = 'approved' and u.role = 'admin')
 $$;
 
 create or replace function public.is_active_user()
 returns boolean language sql stable security definer set search_path = public as $$
   select public.is_owner() or exists (
     select 1 from public.app_users u
-     where u.email = public.current_email() and u.active)
+     where u.email = public.current_email() and u.active
+       and u.approval_status = 'approved')
 $$;
 
 create or replace function public.can(p_section text)
@@ -1580,6 +1599,7 @@ returns boolean language sql stable security definer set search_path = public as
     else exists (
       select 1 from public.app_users u
        where u.email = public.current_email() and u.active
+         and u.approval_status = 'approved'
          and p_section = any (u.sections))
   end
 $$;
@@ -1587,7 +1607,7 @@ $$;
 create or replace function public.touch_last_seen()
 returns void language sql security definer set search_path = public as $$
   update public.app_users set last_seen_at = now()
-   where email = public.current_email()
+   where email = public.current_email() and active and approval_status = 'approved'
 $$;
 
 create or replace function public.issue_student_card(p_subscription_id text, p_token text)
@@ -1899,6 +1919,107 @@ begin
   return v_rows;
 end $$;
 
+-- Supervisor self-registration (/supervisor): a confirmed Auth account asks
+-- for access. It can only ever create its OWN pending row (staff, supervisor
+-- section, inactive); approval is the owner's alone (below). An existing
+-- approved/admin/owner row is returned untouched, a rejected row stays
+-- rejected, and re-asking while pending is a no-op.
+create or replace function public.request_supervisor_access(p_display_name text default '')
+returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  v_email text := public.current_email();
+  v_row public.app_users;
+  v_name text := left(btrim(coalesce(p_display_name, '')), 120);
+begin
+  if v_email is null then
+    raise exception 'لازم تسجل دخول الأول.';
+  end if;
+  if public.is_owner() then
+    return 'approved';
+  end if;
+  select * into v_row from public.app_users where email = v_email;
+  if found then
+    if v_row.approval_status = 'pending' and v_name <> ''
+       and coalesce(btrim(v_row.display_name), '') = '' then
+      update public.app_users set display_name = v_name where email = v_email;
+    end if;
+    return v_row.approval_status;
+  end if;
+  insert into public.app_users
+    (email, role, sections, active, approval_status, display_name)
+  values
+    (v_email, 'staff', array['supervisor'], false, 'pending', nullif(v_name, ''));
+  return 'pending';
+end $$;
+
+-- Owner-only approval of a pending supervisor request. Approving activates
+-- the account with the supervisor section only; rejecting keeps it inactive
+-- with no sections. Non-owner admins cannot approve (protect_app_users
+-- below also blocks the direct-table path).
+create or replace function public.decide_supervisor_request(p_email text, p_approve boolean)
+returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  v_email text := lower(btrim(coalesce(p_email, '')));
+  v_row public.app_users;
+begin
+  if not public.is_owner() then
+    raise exception 'الموافقة على طلبات المشرفين لصاحب المنظومة بس.';
+  end if;
+  select * into v_row from public.app_users where email = v_email for update;
+  if not found or v_row.approval_status <> 'pending' then
+    raise exception 'الطلب ده مش موجود أو اتحسم خلاص.';
+  end if;
+  if p_approve then
+    update public.app_users
+       set approval_status = 'approved', active = true, role = 'staff',
+           sections = array['supervisor']
+     where email = v_email;
+    return 'approved';
+  end if;
+  update public.app_users
+     set approval_status = 'rejected', active = false, role = 'staff',
+         sections = '{}'::text[]
+   where email = v_email;
+  return 'rejected';
+end $$;
+
+-- Owner/admin scan log for one Cairo day: every supervisor's scans with the
+-- student name. Supervisors themselves only ever see their own recent scans
+-- (supervisor_recent_card_scans above).
+create or replace function public.supervisor_scan_log(p_date date default null)
+returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  v_date date := coalesce(p_date, (now() at time zone 'Africa/Cairo')::date);
+  v_rows jsonb;
+begin
+  if not public.is_admin() then
+    raise exception 'سجل مسح المشرفين للإدارة بس.';
+  end if;
+  select coalesce(jsonb_agg(row_to_json(t) order by t.scanned_at desc), '[]'::jsonb)
+    into v_rows
+    from (
+      select c.supervisor_email,
+             coalesce(u.display_name, '') as supervisor_name,
+             coalesce(s.student_name, '') as student_name,
+             c.result,
+             c.duplicate_warning,
+             c.scanned_at,
+             k.serial
+        from public.card_scans c
+        left join public.student_subscriptions s on s.id = c.subscription_id
+        left join public.student_cards k on k.id = c.card_id
+        left join public.app_users u on u.email = c.supervisor_email
+       where c.supervisor_email <> ''
+         and (c.scanned_at at time zone 'Africa/Cairo')::date = v_date
+       order by c.scanned_at desc
+       limit 1000
+    ) t;
+  return v_rows;
+end $$;
+
 -- Normalize '' references to NULL on write (app sentinel), so FKs hold.
 create or replace function public.normalize_empty_refs()
 returns trigger language plpgsql set search_path = public as $$
@@ -1941,20 +2062,32 @@ begin
     if old.email = 'marseilletravel.a@gmail.com' then
       raise exception 'إيميل صاحب المنظومة مش بيتحذف.';
     end if;
-    if old.role = 'admin' and old.active then
+    if old.role = 'admin' and old.active and old.approval_status = 'approved' then
       select count(*) into others from public.app_users
-       where role = 'admin' and active and email <> old.email;
+       where role = 'admin' and active and approval_status = 'approved'
+         and email <> old.email;
       if others = 0 then raise exception 'لا يمكن حذف حساب المدير الوحيد'; end if;
     end if;
     return old;
   end if;
   if old.email = 'marseilletravel.a@gmail.com'
-     and (new.email <> old.email or new.role <> 'admin' or not new.active) then
+     and (new.email <> old.email or new.role <> 'admin' or not new.active
+          or new.approval_status <> 'approved') then
     raise exception 'إيميل صاحب المنظومة ثابت ومش بيتعدل.';
   end if;
-  if old.role = 'admin' and old.active and (new.role <> 'admin' or not new.active) then
+  -- A pending supervisor request is decided by the owner alone: a non-owner
+  -- admin writing app_users directly cannot approve/reject/activate it.
+  -- (current_email() is null for SQL-Editor/service work, which is trusted.)
+  if old.approval_status = 'pending'
+     and (new.approval_status <> 'pending' or new.active)
+     and public.current_email() is not null and not public.is_owner() then
+    raise exception 'الموافقة على طلبات المشرفين لصاحب المنظومة بس.';
+  end if;
+  if old.role = 'admin' and old.active and old.approval_status = 'approved'
+     and (new.role <> 'admin' or not new.active or new.approval_status <> 'approved') then
     select count(*) into others from public.app_users
-     where role = 'admin' and active and email <> old.email;
+     where role = 'admin' and active and approval_status = 'approved'
+       and email <> old.email;
     if others = 0 then raise exception 'لا يمكن إلغاء صلاحية المدير الوحيد'; end if;
   end if;
   return new;
@@ -2135,9 +2268,10 @@ insert into public.academic_terms (id, name, academic_year, is_active, sort_orde
 values ('term-1-2026-2027', 'الترم الأول', '2026/2027', true, 1)
 on conflict (id) do nothing;
 
-insert into public.app_users (email, role, sections, active)
-values ('marseilletravel.a@gmail.com', 'admin', '{}', true)
-on conflict (email) do update set role = 'admin', active = true;
+insert into public.app_users (email, role, sections, active, approval_status)
+values ('marseilletravel.a@gmail.com', 'admin', '{}', true, 'approved')
+on conflict (email) do update
+  set role = 'admin', active = true, approval_status = 'approved';
 
 -- 6) RLS: policies on the freshly rebuilt tables only. The reset already
 -- dropped every old table and policy; this loop is a belt-and-braces
@@ -2348,6 +2482,12 @@ revoke execute on function public.supervisor_verify_student_card(text) from publ
 revoke execute on function public.supervisor_recent_card_scans() from public, anon;
 grant execute on function public.supervisor_verify_student_card(text) to authenticated;
 grant execute on function public.supervisor_recent_card_scans() to authenticated;
+revoke execute on function public.request_supervisor_access(text) from public, anon;
+revoke execute on function public.decide_supervisor_request(text, boolean) from public, anon;
+revoke execute on function public.supervisor_scan_log(date) from public, anon;
+grant execute on function public.request_supervisor_access(text) to authenticated;
+grant execute on function public.decide_supervisor_request(text, boolean) to authenticated;
+grant execute on function public.supervisor_scan_log(date) to authenticated;
 
 -- Future objects: no anon/public access by default; authenticated table
 -- access still passes through RLS; future functions are not executable

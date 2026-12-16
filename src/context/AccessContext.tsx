@@ -187,7 +187,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      if (result.reason === 'inactive' || result.reason === 'no-row') {
+      if (result.reason === 'inactive' || result.reason === 'no-row' || result.reason === 'pending' || result.reason === 'rejected') {
         // This account may not open the system: leave no operational data
         // behind for it. A network failure ('offline'/'error') does not
         // purge, so a flaky connection cannot wipe a working device.
