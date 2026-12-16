@@ -6,7 +6,7 @@ import { marsiliaLogo } from '../assets/images';
 export function FullScreenLoading() {
   return (
     <div className="min-h-screen w-full flex flex-col items-center justify-center gap-3 bg-canvas" dir="rtl">
-      <img src={marsiliaLogo} alt="مارسيليا تراڤيل" className="w-16 h-16 rounded-full object-cover shadow-sm" />
+      <img src={marsiliaLogo} alt="مارسيليا تراڤيل" className="w-24 h-24 rounded-full object-cover shadow-sm" />
       <div className="flex items-center gap-2 text-sm font-bold text-muted">
         <span className="w-4 h-4 rounded-full border-2 border-line-strong border-t-brand-700 animate-spin" />
         <span>جاري التحقق من الحساب…</span>
