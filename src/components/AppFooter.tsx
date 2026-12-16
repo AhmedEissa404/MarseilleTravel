@@ -4,7 +4,10 @@
 export default function AppFooter() {
   return (
     <footer className="no-print border-t border-line bg-surface px-4 py-4" dir="ltr">
-      <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-[13px] text-muted">
+      <p
+        className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-[13px] text-muted"
+        style={{ fontFamily: "'Anonymous Pro', monospace" }}
+      >
         <span>
           © {new Date().getFullYear()} Marseille Travel. All Rights Reserved.
         </span>
