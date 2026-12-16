@@ -1,7 +1,7 @@
 import { findSameOperation } from '../services/duplicates';
 import { confirmDialog } from '../services/dialog';
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { toLocalDateString } from '../utils/dates';
+import { toLocalDateString, toLocalMonthString, monthDateRange } from '../utils/dates';
 import {
   Vehicle,
   Driver,
@@ -33,7 +33,6 @@ import {
   getWeekThursdayDate,
   isDateThursday,
   parseOilJerricans,
-  normalizeArabicText,
 } from '../utils/arabic';
 import { printOfficialReport } from '../utils/printReport';
 import { notifyError, notifyInfo, notifyUndo, arabicSaveError, arabicUserError } from '../services/notify';
@@ -54,10 +53,12 @@ export default function UniversitiesView() {
   // they cannot be forgotten: the chip only exists while one of them exists.
   const [showUnassignedOnly, setShowUnassignedOnly] = useState(false);
   const [allRowsLimit, setAllRowsLimit] = useState(200);
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [activeDatePreset, setActiveDatePreset] = useState<'all' | 'current_month' | 'current_week' | 'last_30_days'>('all');
+  // Default view is the current month; any other month can be picked below.
+  const currentMonth = toLocalMonthString();
+  const [selectedMonth, setSelectedMonth] = useState(currentMonth);
+  const [startDate, setStartDate] = useState(() => monthDateRange(currentMonth)?.startDate ?? '');
+  const [endDate, setEndDate] = useState(() => monthDateRange(currentMonth)?.endDate ?? '');
+  const [activeDatePreset, setActiveDatePreset] = useState<'month' | 'current_week' | 'custom'>('month');
 
   // Pagination State
   const [pageSize, setPageSize] = useState<'25' | '50' | '100' | 'all'>('50');
@@ -195,32 +196,22 @@ export default function UniversitiesView() {
     );
   };
 
-  // Lookup maps so the search box and the table rows do not scan the whole vehicle
-  // and driver lists for every row on every keystroke.
+  // Lookup maps so the table rows do not scan the whole vehicle
+  // and driver lists for every row.
   const vehiclesById = useMemo(() => new Map(vehicles.map((v) => [v.id, v])), [vehicles]);
   const driversById = useMemo(() => new Map(drivers.map((d) => [d.id, d])), [drivers]);
 
   const filteredOperations = useMemo(() => {
-    const term = searchTerm ? searchTerm.toLowerCase() : '';
     const result = operations.filter((op) => {
       if (op.operation_type !== 'university') return false;
       if (showUnassignedOnly && op.driver_id) return false;
       if (filterVehicleId !== 'all' && op.vehicle_id && op.vehicle_id !== filterVehicleId) return false;
       if (startDate && op.date < startDate) return false;
       if (endDate && op.date > endDate) return false;
-      if (term) {
-        const descMatch = (op.description || '').toLowerCase().includes(term);
-        const notesMatch = (op.notes || '').toLowerCase().includes(term);
-        const vehicle = op.vehicle_id ? vehiclesById.get(op.vehicle_id) : undefined;
-        const vehicleMatch = !!vehicle && `${vehicle.name} ${vehicle.plate_number}`.toLowerCase().includes(term);
-        const driver = op.driver_id ? driversById.get(op.driver_id) : undefined;
-        const driverMatch = !!driver && driver.name.toLowerCase().includes(term);
-        return descMatch || notesMatch || vehicleMatch || driverMatch;
-      }
       return true;
     });
     return result.sort((a, b) => a.date.localeCompare(b.date));
-  }, [operations, showUnassignedOnly, filterVehicleId, startDate, endDate, searchTerm, vehiclesById, driversById]);
+  }, [operations, showUnassignedOnly, filterVehicleId, startDate, endDate]);
 
   // One pass for the totals footer instead of six separate passes over the same rows.
   const totals = useMemo(() => {
@@ -249,54 +240,47 @@ export default function UniversitiesView() {
   const operationCounts = useMemo(() => {
     const perVehicle = new Map<string, number>();
     let unassigned = 0;
+    let total = 0;
     for (const op of operations) {
+      if (op.operation_type !== 'university') continue;
+      if (startDate && op.date < startDate) continue;
+      if (endDate && op.date > endDate) continue;
+      total += 1;
       if (op.vehicle_id) perVehicle.set(op.vehicle_id, (perVehicle.get(op.vehicle_id) || 0) + 1);
-      if (op.operation_type === 'university' && !op.driver_id) unassigned += 1;
+      if (!op.driver_id) unassigned += 1;
     }
-    return { perVehicle, unassigned };
-  }, [operations]);
+    return { perVehicle, unassigned, total };
+  }, [operations, startDate, endDate]);
 
-  const applyDatePreset = (preset: 'all' | 'current_month' | 'current_week' | 'last_30_days') => {
-    setActiveDatePreset(preset);
+  const applyMonth = (month: string) => {
+    const range = monthDateRange(month);
+    if (!range) return;
+    setSelectedMonth(month);
+    setStartDate(range.startDate);
+    setEndDate(range.endDate);
+    setActiveDatePreset('month');
     setCurrentPage(1);
+  };
+
+  const applyCurrentWeek = () => {
     const now = new Date();
-    if (preset === 'all') {
-      setStartDate('');
-      setEndDate('');
-      return;
-    }
-    if (preset === 'current_month') {
-      const year = now.getFullYear();
-      const month = String(now.getMonth() + 1).padStart(2, '0');
-      const lastDay = new Date(year, now.getMonth() + 1, 0).getDate();
-      setStartDate(`${year}-${month}-01`);
-      setEndDate(`${year}-${month}-${String(lastDay).padStart(2, '0')}`);
-      return;
-    }
-    if (preset === 'current_week') {
-      const day = now.getDay();
-      const diffToSat = (day + 1) % 7;
-      const startSat = new Date(now);
-      startSat.setDate(now.getDate() - diffToSat);
-      const endFri = new Date(startSat);
-      endFri.setDate(startSat.getDate() + 6);
-      setStartDate(toLocalDateString(startSat));
-      setEndDate(toLocalDateString(endFri));
-      return;
-    }
-    if (preset === 'last_30_days') {
-      const past = new Date(now);
-      past.setDate(now.getDate() - 30);
-      setStartDate(toLocalDateString(past));
-      setEndDate(toLocalDateString(now));
-      return;
-    }
+    const day = now.getDay();
+    const diffToSat = (day + 1) % 7;
+    const startSat = new Date(now);
+    startSat.setDate(now.getDate() - diffToSat);
+    const endFri = new Date(startSat);
+    endFri.setDate(startSat.getDate() + 6);
+    setSelectedMonth('');
+    setStartDate(toLocalDateString(startSat));
+    setEndDate(toLocalDateString(endFri));
+    setActiveDatePreset('current_week');
+    setCurrentPage(1);
   };
 
   // Every time the filter changes, start the long list from the top again.
   useEffect(() => {
     setAllRowsLimit(200);
-  }, [operations, showUnassignedOnly, filterVehicleId, startDate, endDate, searchTerm, pageSize]);
+  }, [operations, showUnassignedOnly, filterVehicleId, startDate, endDate, pageSize]);
 
   // Pagination calculation
   const totalPages = pageSize === 'all' ? 1 : Math.max(1, Math.ceil(filteredOperations.length / Number(pageSize)));
@@ -824,7 +808,7 @@ export default function UniversitiesView() {
             >
               <span>جميع السيارات</span>
               <span className={`text-[11px] px-1.5 py-0.2 rounded font-mono ${filterVehicleId === 'all' ? 'bg-slate-800 text-slate-200' : 'bg-slate-200 text-slate-600'}`}>
-                {operations.length}
+                {operationCounts.total}
               </span>
             </button>
             {(() => {
@@ -877,27 +861,15 @@ export default function UniversitiesView() {
           </div>
         </div>
 
-        {/* Date Filter and Search */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs">
+        {/* Date Filter */}
+        <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-slate-100 text-xs">
           <div className="flex flex-wrap items-center gap-2">
-            {/* Quick Presets */}
             <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-xl border border-line">
               <button
                 type="button"
-                onClick={() => applyDatePreset('all')}
+                onClick={() => applyMonth(currentMonth)}
                 className={`px-2.5 py-1 rounded-md font-bold text-2xs transition cursor-pointer ${
-                  activeDatePreset === 'all' && !startDate && !endDate
-                    ? 'bg-brand-800 text-white shadow-card'
-                    : 'text-slate-600 hover:text-ink'
-                }`}
-              >
-                الكل
-              </button>
-              <button
-                type="button"
-                onClick={() => applyDatePreset('current_month')}
-                className={`px-2.5 py-1 rounded-md font-bold text-2xs transition cursor-pointer ${
-                  activeDatePreset === 'current_month'
+                  activeDatePreset === 'month' && selectedMonth === currentMonth
                     ? 'bg-brand-800 text-white shadow-card'
                     : 'text-slate-600 hover:text-ink'
                 }`}
@@ -906,7 +878,7 @@ export default function UniversitiesView() {
               </button>
               <button
                 type="button"
-                onClick={() => applyDatePreset('current_week')}
+                onClick={applyCurrentWeek}
                 className={`px-2.5 py-1 rounded-md font-bold text-2xs transition cursor-pointer ${
                   activeDatePreset === 'current_week'
                     ? 'bg-brand-800 text-white shadow-card'
@@ -915,18 +887,16 @@ export default function UniversitiesView() {
               >
                 الأسبوع الحالي
               </button>
-              <button
-                type="button"
-                onClick={() => applyDatePreset('last_30_days')}
-                className={`px-2.5 py-1 rounded-md font-bold text-2xs transition cursor-pointer ${
-                  activeDatePreset === 'last_30_days'
-                    ? 'bg-brand-800 text-white shadow-card'
-                    : 'text-slate-600 hover:text-ink'
-                }`}
-              >
-                آخر 30 يوم
-              </button>
             </div>
+
+            <span className="text-slate-500 font-medium">الشهر:</span>
+            <input
+              type="month"
+              value={selectedMonth}
+              aria-label="الشهر"
+              onChange={(e) => applyMonth(e.target.value)}
+              className="px-2.5 py-1 border border-line rounded-md bg-canvas outline-none focus:border-slate-300 focus:bg-white text-xs font-mono"
+            />
 
             <div className="h-4 w-px bg-slate-200 hidden sm:block mx-1" />
 
@@ -936,7 +906,8 @@ export default function UniversitiesView() {
               value={startDate}
               onChange={(e) => {
                 setStartDate(e.target.value);
-                setActiveDatePreset('all');
+                setSelectedMonth('');
+                setActiveDatePreset('custom');
                 setCurrentPage(1);
               }}
               className="px-2.5 py-1 border border-line rounded-md bg-canvas outline-none focus:border-slate-300 focus:bg-white text-xs font-mono"
@@ -947,37 +918,20 @@ export default function UniversitiesView() {
               value={endDate}
               onChange={(e) => {
                 setEndDate(e.target.value);
-                setActiveDatePreset('all');
+                setSelectedMonth('');
+                setActiveDatePreset('custom');
                 setCurrentPage(1);
               }}
               className="px-2.5 py-1 border border-line rounded-md bg-canvas outline-none focus:border-slate-300 focus:bg-white text-xs font-mono"
             />
-            {(startDate || endDate || searchTerm) && (
+            {!(activeDatePreset === 'month' && selectedMonth === currentMonth) && (
               <button
-                onClick={() => {
-                  setStartDate('');
-                  setEndDate('');
-                  setSearchTerm('');
-                  setActiveDatePreset('all');
-                  setCurrentPage(1);
-                }}
+                onClick={() => applyMonth(currentMonth)}
                 className="text-xs text-slate-600 font-bold hover:underline px-2 cursor-pointer"
               >
                 إعادة الضبط
               </button>
             )}
-          </div>
-
-          <div className="w-full sm:w-64">
-            <input
-              type="text"
-              value={searchTerm} aria-label="بحث"
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="w-full px-3 py-1 border border-line rounded-md bg-canvas text-xs outline-none focus:border-slate-300 focus:bg-white"
-            />
           </div>
         </div>
       </div>
