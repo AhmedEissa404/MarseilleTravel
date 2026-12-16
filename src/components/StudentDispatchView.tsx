@@ -942,6 +942,7 @@ export default function StudentDispatchView() {
       await updateStudentSubscription(row.id, {
         paid_amount: Math.round(((Number(row.paid_amount) || 0) + amount) * 100) / 100,
         later_paid_amount: Math.round(((Number(row.later_paid_amount) || 0) + amount) * 100) / 100,
+        last_payment_date: toLocalDateString(new Date()),
       });
       setPaymentRow(null);
       setPaymentAmount('');

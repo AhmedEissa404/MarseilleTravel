@@ -140,6 +140,8 @@ export interface StudentSubscription {
   paid_amount?: number;
   /** الجزء المدفوع بعد التسجيل (العمود المخفي في شيتات التحصيل). */
   later_paid_amount?: number;
+  /** تاريخ آخر دفعة؛ null للقديم فيُستخدم تاريخ الاشتراك. */
+  last_payment_date?: string | null;
   /** الشيت/القناة التي جاء منها التسجيل، مثل بريد الدلتا أو هشام. */
   source_channel?: string;
   receipt_url?: string;

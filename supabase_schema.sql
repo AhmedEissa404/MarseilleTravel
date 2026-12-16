@@ -655,6 +655,8 @@ create table if not exists public.student_subscriptions (
   amount numeric(12,2) default 0 not null,
   paid_amount numeric(12,2) default 0 not null,
   later_paid_amount numeric(12,2) default 0 not null,
+  -- تاريخ آخر دفعة (تسجيل البواقي يحدّثه؛ القديم يرجع لتاريخ الاشتراك).
+  last_payment_date date,
   payment_method text default '',
   collected_by text default '',
   source_channel text default '',
@@ -1040,6 +1042,7 @@ alter table public.academic_terms add column if not exists created_at timestampt
 alter table public.academic_terms add column if not exists updated_at timestamptz default now();
 alter table public.student_subscriptions add column if not exists term_id text default 'term-1-2026-2027';
 alter table public.student_subscriptions add column if not exists later_paid_amount numeric(12,2) default 0;
+alter table public.student_subscriptions add column if not exists last_payment_date date;
 alter table public.student_subscriptions add column if not exists source_channel text default '';
 alter table public.student_subscriptions add column if not exists receipt_url text default '';
 alter table public.student_subscriptions add column if not exists photo_url text default '';
@@ -1746,6 +1749,8 @@ declare
   v_now timestamptz := now();
   v_input text := btrim(coalesce(p_input, ''));
   v_supervisor text := public.current_email();
+  v_phone text := '';
+  v_payment_date date;
 begin
   -- Supervisor page only: owner/admin, or staff granted the supervisor
   -- section. Re-checked here so the screen gate is never the security.
@@ -1798,6 +1803,26 @@ begin
     v_status := 'remaining';
   end if;
 
+  -- Supervisor-only fields: mobile + latest payment date. Duplicate
+  -- ledger rows are one student, so phone falls back to a sibling row
+  -- and the payment date is the latest across his rows.
+  v_phone := coalesce(nullif(btrim(coalesce(v_sub.phone, '')), ''), '');
+  if v_phone = '' then
+    select coalesce(nullif(btrim(coalesce(s.phone, '')), ''), '') into v_phone
+      from public.student_subscriptions s
+     where btrim(s.student_name) = btrim(v_sub.student_name)
+       and coalesce(s.term_id, '') = coalesce(v_sub.term_id, '')
+       and btrim(coalesce(s.phone, '')) <> ''
+     order by s.date desc
+     limit 1;
+    v_phone := coalesce(v_phone, '');
+  end if;
+  select max(coalesce(s.last_payment_date, s.date)) into v_payment_date
+    from public.student_subscriptions s
+   where btrim(s.student_name) = btrim(v_sub.student_name)
+     and coalesce(s.term_id, '') = coalesce(v_sub.term_id, '');
+  v_payment_date := coalesce(v_payment_date, v_sub.date);
+
   select max(scanned_at), count(*) filter (
            where (scanned_at at time zone 'Africa/Cairo')::date
                = (v_now at time zone 'Africa/Cairo')::date)
@@ -1829,6 +1854,9 @@ begin
     'university', coalesce(v_sub.university, ''),
     'subscription_type', coalesce(v_sub.subscription_type, ''),
     'town', coalesce(v_sub.town, ''),
+    'phone', v_phone,
+    'payment_date', v_payment_date,
+    'id_issued', v_card.status = 'active',
     'term_name', coalesce(v_term.name, ''),
     'term_year', coalesce(v_term.academic_year, ''),
     'term_active', coalesce(v_term.is_active, false),

@@ -32,6 +32,10 @@ export interface CardVerification {
   university: string;
   subscriptionType: string;
   town: string;
+  /** Supervisor RPC only; the public /verify result never carries these. */
+  phone: string;
+  paymentDate: string;
+  idIssued: boolean;
   supervisorEmail: string;
   termName: string;
   termYear: string;
@@ -155,6 +159,9 @@ export function mapCardVerification(raw: unknown): CardVerification {
     university: text(row.university),
     subscriptionType: text(row.subscription_type),
     town: text(row.town),
+    phone: text(row.phone),
+    paymentDate: text(row.payment_date).slice(0, 10),
+    idIssued: bool(row.id_issued),
     supervisorEmail: text(row.supervisor_email),
     termName: text(row.term_name),
     termYear: text(row.term_year),

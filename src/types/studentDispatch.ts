@@ -27,6 +27,8 @@ export interface StudentRegistration {
   registrationStatus?: string;
   alertNote?: string;
   laterPaid?: number;
+  /** YYYY-MM-DD, تاريخ آخر دفعة. */
+  lastPaymentDate?: string;
   importKey?: string;
   idCardDelivered?: boolean;
   /** YYYY-MM-DD, the day of the subscription. */

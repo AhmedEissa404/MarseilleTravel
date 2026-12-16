@@ -60,6 +60,9 @@ test('verify result mapping: valid, revoked and invalid', () => {
     term_year: '2026/2027',
     term_active: true,
     subscription_status: 'settled',
+    phone: '01000000001',
+    payment_date: '2026-12-01',
+    id_issued: true,
     serial: 7,
     scan_count_today: 1,
     duplicate_warning: false,
@@ -68,6 +71,9 @@ test('verify result mapping: valid, revoked and invalid', () => {
   assert.equal(valid.cardStatus, 'active');
   assert.equal(valid.subscriptionStatus, 'settled');
   assert.equal(valid.serial, 7);
+  assert.equal(valid.phone, '01000000001');
+  assert.equal(valid.paymentDate, '2026-12-01');
+  assert.equal(valid.idIssued, true);
 
   const revoked = mapCardVerification({
     found: true,
@@ -82,6 +88,8 @@ test('verify result mapping: valid, revoked and invalid', () => {
   assert.equal(revoked.cardStatus, 'revoked');
   assert.equal(revoked.duplicateWarning, true);
   assert.equal(revoked.scanCountToday, 3);
+  assert.equal(revoked.idIssued, false);
+  assert.equal(revoked.phone, '');
 
   const invalid = mapCardVerification({ found: false, valid: false, card_status: 'invalid' });
   assert.equal(invalid.found, false);
@@ -119,7 +127,7 @@ test('schema: card tables owner-only, verify RPC is the only anon grant', () => 
   const rpc = schema.slice(schema.indexOf('create or replace function public.verify_student_card'));
   const returned = rpc.slice(rpc.indexOf("'found', true"));
   const rpcBody = returned.slice(0, returned.indexOf('$$;'));
-  for (const leaked of ['phone', 'paid_amount', 'receipt_url', "'amount'"]) {
+  for (const leaked of ['phone', 'paid_amount', 'receipt_url', "'amount'", 'payment_date', 'id_issued']) {
     assert.ok(!rpcBody.includes(leaked), leaked);
   }
 });
@@ -161,6 +169,15 @@ test('schema: supervisor RPC authenticated only, scans carry supervisor email', 
   assert.ok(!/grant execute on function public\.supervisor_verify_student_card[^;]*\banon\b/.test(schema));
   assert.ok(!/grant execute on function public\.supervisor_recent_card_scans[^;]*\banon\b/.test(schema));
   assert.match(schema, /''supervisor''\]/);
+  // Supervisor result carries mobile, latest payment date and ID-issued
+  // state from the active card; the column behind the payment date exists.
+  assert.match(schema, /last_payment_date date/);
+  const supervisorRpc = schema.slice(schema.indexOf('create or replace function public.supervisor_verify_student_card'));
+  const supervisorBody = supervisorRpc.slice(0, supervisorRpc.indexOf('$$;'));
+  assert.match(supervisorBody, /'phone', v_phone/);
+  assert.match(supervisorBody, /'payment_date', v_payment_date/);
+  assert.match(supervisorBody, /'id_issued', v_card\.status = 'active'/);
+  assert.match(supervisorBody, /max\(coalesce\(s\.last_payment_date, s\.date\)\)/);
 });
 
 test('duplicate rows share one active card; checkbox truth is the card', async () => {

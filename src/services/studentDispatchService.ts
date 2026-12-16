@@ -691,6 +691,7 @@ export function mergeEditedRegistration(
   return {
     ...next,
     laterPaid: next.laterPaid ?? existing.laterPaid,
+    lastPaymentDate: next.lastPaymentDate ?? existing.lastPaymentDate,
     importKey: next.importKey ?? existing.importKey,
     alertNote: next.alertNote ?? existing.alertNote,
   };
@@ -857,6 +858,7 @@ export function subscriptionToRegistration(
     registrationStatus: row.registration_status || '',
     alertNote: row.alert_note || '',
     laterPaid: Number(row.later_paid_amount) || 0,
+    lastPaymentDate: row.last_payment_date || '',
     importKey: row.import_key || '',
     idCardDelivered: Boolean(row.id_card_delivered),
     notes: row.notes || '',
@@ -886,6 +888,7 @@ export function registrationToSubscription(reg: StudentRegistration): StudentSub
     registration_status: reg.registrationStatus || '',
     alert_note: reg.alertNote || '',
     later_paid_amount: Number(reg.laterPaid) || 0,
+    last_payment_date: reg.lastPaymentDate || (Number(reg.paid) > 0 ? reg.date || null : null),
     import_key: reg.importKey || '',
     id_card_delivered: Boolean(reg.idCardDelivered),
     date: reg.date || new Date().toISOString().slice(0, 10),

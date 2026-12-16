@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Camera, CameraOff, LogOut, ScanLine } from 'lucide-react';
+import { BadgeCheck, BadgeX, CalendarDays, Camera, CameraOff, GraduationCap, LogOut, MapPin, Phone, ScanLine } from 'lucide-react';
 import { getSupabase, isSupabaseConfigured } from '../services/supabase';
 import {
   canAccessSupervisor,
@@ -42,6 +42,13 @@ function arabicAuthError(raw: string): string {
   if (message.includes('rate limit') || message.includes('too many')) return 'محاولات كتير في وقت قصير. استنى دقيقة وحاول تاني.';
   if (message.includes('failed to fetch') || message.includes('network')) return 'مفيش اتصال بالنت. اتأكد من الشبكة وحاول تاني.';
   return 'تعذر تسجيل الدخول. اتأكد من الإيميل وكلمة المرور وحاول تاني.';
+}
+
+function formatPaymentDate(value: string): string {
+  const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return '—';
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return date.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 export default function SupervisorView() {
@@ -337,12 +344,12 @@ export default function SupervisorView() {
             )}
 
             {result && result.found && (
-              <section className="mt-4 overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
-                <div className={`px-5 py-3 text-center text-lg font-extrabold text-white ${result.valid ? 'bg-emerald-600' : 'bg-danger-700'}`}>
+              <section className="mt-4 overflow-hidden rounded-3xl border border-line bg-surface shadow-card">
+                <div className={`px-5 py-3.5 text-center text-lg font-extrabold tracking-wide text-white ${result.valid ? 'bg-emerald-600' : 'bg-danger-700'}`}>
                   {result.valid ? 'كارنيه ساري ✓' : result.cardStatus === 'revoked' ? 'كارنيه ملغي ✕' : 'كارنيه غير ساري للترم الحالي ✕'}
                 </div>
-                <div className="flex flex-col items-center px-5 py-5">
-                  <span className="relative flex h-36 w-36 items-center justify-center overflow-hidden rounded-2xl border border-line bg-brand-50 text-3xl font-extrabold text-brand-800">
+                <div className="flex flex-col items-center px-5 pb-5 pt-6">
+                  <span className="relative flex h-40 w-40 items-center justify-center overflow-hidden rounded-full border-4 border-brand-50 bg-brand-50 text-4xl font-extrabold text-brand-800 shadow-card ring-1 ring-line">
                     {studentPhotoInitials(result.studentName)}
                     {photoSrc ? (
                       <img
@@ -359,16 +366,44 @@ export default function SupervisorView() {
                       />
                     ) : null}
                   </span>
-                  <p className="mt-4 text-center text-xl font-extrabold leading-snug">{result.studentName}</p>
-                  <p className="mt-1 text-sm font-bold text-muted">
-                    {result.university}
-                    {result.subscriptionType ? ` · ${result.subscriptionType}` : ''}
-                    {result.town ? ` · ${result.town}` : ''}
+                  <p className="mt-4 text-center text-2xl font-extrabold leading-snug">{result.studentName}</p>
+
+                  <p className={`mt-3 flex items-center gap-2 rounded-full px-5 py-2 text-base font-extrabold ${result.idIssued ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' : 'bg-danger-50 text-danger-700 ring-1 ring-danger-700/20'}`}>
+                    {result.idIssued ? <BadgeCheck className="h-5 w-5" /> : <BadgeX className="h-5 w-5" />}
+                    {result.idIssued ? 'تم إصدار ID' : 'لم يتم إصدار ID'}
                   </p>
-                  <p className="mt-1 text-sm text-muted">
-                    {result.termName}
-                    {result.termYear ? ` · ${result.termYear}` : ''}
-                  </p>
+
+                  <dl className="mt-5 w-full divide-y divide-line rounded-2xl border border-line bg-canvas/60 px-4">
+                    <div className="flex items-center justify-between gap-3 py-3">
+                      <dt className="flex items-center gap-2 text-sm font-bold text-muted">
+                        <GraduationCap className="h-4.5 w-4.5 text-brand-700" /> الجامعة
+                      </dt>
+                      <dd className="text-left text-base font-extrabold">{result.university || '—'}</dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 py-3">
+                      <dt className="flex items-center gap-2 text-sm font-bold text-muted">
+                        <MapPin className="h-4.5 w-4.5 text-brand-700" /> البلد
+                      </dt>
+                      <dd className="text-left text-base font-extrabold">{result.town || '—'}</dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 py-3">
+                      <dt className="flex items-center gap-2 text-sm font-bold text-muted">
+                        <Phone className="h-4.5 w-4.5 text-brand-700" /> رقم الموبايل
+                      </dt>
+                      <dd className="text-left text-base font-extrabold">
+                        {result.phone ? (
+                          <a href={`tel:${result.phone}`} dir="ltr" className="tracking-wide text-brand-700">{result.phone}</a>
+                        ) : '—'}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 py-3">
+                      <dt className="flex items-center gap-2 text-sm font-bold text-muted">
+                        <CalendarDays className="h-4.5 w-4.5 text-brand-700" /> تاريخ الدفع
+                      </dt>
+                      <dd className="text-left text-base font-extrabold">{formatPaymentDate(result.paymentDate)}</dd>
+                    </div>
+                  </dl>
+
                   {result.subscriptionStatus && (
                     <p className={`mt-4 rounded-full px-4 py-1.5 text-sm font-extrabold ${result.subscriptionStatus === 'settled' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
                       {CARD_SUBSCRIPTION_STATUS_LABEL[result.subscriptionStatus]}
