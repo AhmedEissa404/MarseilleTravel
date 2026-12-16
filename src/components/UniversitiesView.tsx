@@ -1,7 +1,7 @@
 import { findSameOperation } from '../services/duplicates';
 import { confirmDialog } from '../services/dialog';
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { toLocalDateString, toLocalMonthString, monthDateRange } from '../utils/dates';
+import { toLocalMonthString, monthDateRange } from '../utils/dates';
 import {
   Vehicle,
   Driver,
@@ -58,7 +58,6 @@ export default function UniversitiesView() {
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
   const [startDate, setStartDate] = useState(() => monthDateRange(currentMonth)?.startDate ?? '');
   const [endDate, setEndDate] = useState(() => monthDateRange(currentMonth)?.endDate ?? '');
-  const [activeDatePreset, setActiveDatePreset] = useState<'month' | 'current_week' | 'custom'>('month');
 
   // Pagination State
   const [pageSize, setPageSize] = useState<'25' | '50' | '100' | 'all'>('50');
@@ -258,22 +257,6 @@ export default function UniversitiesView() {
     setSelectedMonth(month);
     setStartDate(range.startDate);
     setEndDate(range.endDate);
-    setActiveDatePreset('month');
-    setCurrentPage(1);
-  };
-
-  const applyCurrentWeek = () => {
-    const now = new Date();
-    const day = now.getDay();
-    const diffToSat = (day + 1) % 7;
-    const startSat = new Date(now);
-    startSat.setDate(now.getDate() - diffToSat);
-    const endFri = new Date(startSat);
-    endFri.setDate(startSat.getDate() + 6);
-    setSelectedMonth('');
-    setStartDate(toLocalDateString(startSat));
-    setEndDate(toLocalDateString(endFri));
-    setActiveDatePreset('current_week');
     setCurrentPage(1);
   };
 
@@ -864,31 +847,6 @@ export default function UniversitiesView() {
         {/* Date Filter */}
         <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-slate-100 text-xs">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-xl border border-line">
-              <button
-                type="button"
-                onClick={() => applyMonth(currentMonth)}
-                className={`px-2.5 py-1 rounded-md font-bold text-2xs transition cursor-pointer ${
-                  activeDatePreset === 'month' && selectedMonth === currentMonth
-                    ? 'bg-brand-800 text-white shadow-card'
-                    : 'text-slate-600 hover:text-ink'
-                }`}
-              >
-                الشهر الحالي
-              </button>
-              <button
-                type="button"
-                onClick={applyCurrentWeek}
-                className={`px-2.5 py-1 rounded-md font-bold text-2xs transition cursor-pointer ${
-                  activeDatePreset === 'current_week'
-                    ? 'bg-brand-800 text-white shadow-card'
-                    : 'text-slate-600 hover:text-ink'
-                }`}
-              >
-                الأسبوع الحالي
-              </button>
-            </div>
-
             <span className="text-slate-500 font-medium">الشهر:</span>
             <input
               type="month"
@@ -907,7 +865,6 @@ export default function UniversitiesView() {
               onChange={(e) => {
                 setStartDate(e.target.value);
                 setSelectedMonth('');
-                setActiveDatePreset('custom');
                 setCurrentPage(1);
               }}
               className="px-2.5 py-1 border border-line rounded-md bg-canvas outline-none focus:border-slate-300 focus:bg-white text-xs font-mono"
@@ -919,12 +876,11 @@ export default function UniversitiesView() {
               onChange={(e) => {
                 setEndDate(e.target.value);
                 setSelectedMonth('');
-                setActiveDatePreset('custom');
                 setCurrentPage(1);
               }}
               className="px-2.5 py-1 border border-line rounded-md bg-canvas outline-none focus:border-slate-300 focus:bg-white text-xs font-mono"
             />
-            {!(activeDatePreset === 'month' && selectedMonth === currentMonth) && (
+            {selectedMonth !== currentMonth && (
               <button
                 onClick={() => applyMonth(currentMonth)}
                 className="text-xs text-slate-600 font-bold hover:underline px-2 cursor-pointer"

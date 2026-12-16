@@ -22,6 +22,5 @@ test('تشغيل مارسيليا defaults to the current month with a month pic
   assert.match(source, /useState\(currentMonth\)/);
   assert.match(source, /type="month"/);
   assert.match(source, /applyMonth\(currentMonth\)/);
-  assert.doesNotMatch(source, /آخر 30 يوم|last_30_days|searchTerm/);
-  assert.match(source, /الأسبوع الحالي/);
+  assert.doesNotMatch(source, /آخر 30 يوم|last_30_days|searchTerm|الأسبوع الحالي|الشهر الحالي|activeDatePreset|applyCurrentWeek/);
 });
