@@ -37,7 +37,6 @@ import {
   ARABIC_MONTH_NAMES,
   getMonthDateRange,
   formatOwedAmount,
-  parseOilJerricans,
   toArabicDigits,
   isActualOperation,
   isFuelOnlyDay,
@@ -47,6 +46,14 @@ import { exportElementToPdf } from '../utils/pdfExport';
 import { printOfficialReport, printExactSummaryReport } from '../utils/printReport';
 import { getSystemPricing, saveSystemPricing } from '../services/systemPricing';
 import { canDivideByThree, nextSplitDivisor, type SplitDivisor } from '../utils/vehicleSplit';
+import {
+  fuelOilTotals,
+  operationFuelOil,
+  parseOilQuantity,
+  type FuelOilPricing,
+} from '../utils/fuelOilCalc';
+import { isDriverExpenseDue, sumDueDriverExpenses } from '../utils/driverExpenseStatus';
+import { isCreditWalletTx, walletTotals } from '../services/walletLedger';
 import MarsiliaLogo from './MarsiliaLogo';
 import PriceDraftInput from './PriceDraftInput';
 import PageErrorBoundary from './PageErrorBoundary';
@@ -141,6 +148,14 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
   const fuelPricePerLiter = pricing.fuelPricePerLiter;
   const smokePricePerLiter = pricing.smokePricePerLiter;
   const oilPriceSmallCan = pricing.oilPriceSmallCan;
+  // One pricing bundle for the shared diesel/smoke/oil calculation, so the
+  // vehicle tab and the summary can never price the same operation apart.
+  const fuelOilPricing: FuelOilPricing = {
+    fuelPricePerLiter,
+    smokePricePerLiter,
+    oilPriceLargeCan: oilPricePerCan,
+    oilPriceSmallCan,
+  };
 
   const handleFuelPriceChange = (val: number) => {
     const num = isNaN(val) ? 0 : val;
@@ -474,39 +489,21 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
       const totalNetOps = totalRevenue - totalDriverPayWithTolls;
       const totalMaintenance = vehMaint.reduce((sum, m) => sum + (Number(m.amount) || 0), 0);
-      const vehDriverExp = filteredExpenses.filter((e) => e.vehicle_id === veh.id);
-      const totalDriverExpenses = vehDriverExp.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+      const vehDriverExp = filteredExpenses.filter(
+        (e) => e.vehicle_id === veh.id && isDriverExpenseDue(e)
+      );
+      const totalDriverExpenses = sumDueDriverExpenses(vehDriverExp);
 
-      // حسابات السولار والدخان والزيت لكل سيارة
-      let totalFuelLiters = 0;
-      let fuelFillsCount = 0;
-      let totalFuelCost = 0;
-      let totalOilCans = 0;
-      let totalOilCost = 0;
-
-      vehOps.forEach((op) => {
-        const liters = Number(op.fuel_liters) || 0;
-        if (liters > 0) {
-          totalFuelLiters += liters;
-          fuelFillsCount += 1;
-          const opFuelPrice = Number(op.fuel_price_per_liter) || fuelPricePerLiter;
-          totalFuelCost += liters * opFuelPrice;
-        }
-
-        if (op.oil_liters !== undefined && op.oil_liters !== null && op.oil_liters !== '') {
-          const parsed = parseFloat(String(op.oil_liters).replace(/[^\d.]/g, ''));
-          if (!isNaN(parsed) && parsed > 0) {
-            totalOilCans += parsed;
-            const isSmall = op.oil_size === 'small' || String(op.oil_liters || '').includes('صغير');
-            const unitPrice = isSmall ? oilPriceSmallCan : oilPricePerCan;
-            totalOilCost += parsed * unitPrice;
-          }
-        }
-      });
-
-      const totalSmokeTips = totalFuelLiters * smokePricePerLiter;
-      const totalFuelAndSmoke = totalFuelCost + totalSmokeTips;
-      const totalFuelOilSmoke = totalFuelCost + totalOilCost + totalSmokeTips;
+      // حسابات السولار والدخان والزيت لكل سيارة — نفس حساب الملخص بالضبط
+      const fuelOil = fuelOilTotals(vehOps, fuelOilPricing);
+      const totalFuelLiters = fuelOil.fuelLiters;
+      const fuelFillsCount = fuelOil.fuelFillsCount;
+      const totalFuelCost = fuelOil.fuelCost;
+      const totalOilCans = fuelOil.oilCans;
+      const totalOilCost = fuelOil.oilCost;
+      const totalSmokeTips = fuelOil.smokeCost;
+      const totalFuelAndSmoke = fuelOil.fuelWithSmokeCost;
+      const totalFuelOilSmoke = fuelOil.totalCost;
 
 
       const finalProfit = totalRevenue - (totalDriverPay + totalTolls + totalMaintenance + totalFuelOilSmoke);
@@ -539,7 +536,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
         maintenance: vehMaint,
       };
     });
-  }, [vehicles, filteredOps, filteredMaintenance, filteredExpenses, driversMap, fuelPricePerLiter, smokePricePerLiter, oilPricePerCan, oilPriceSmallCan]);
+  }, [vehicles, filteredOps, filteredMaintenance, filteredExpenses, driversMap, fuelPricePerLiter, smokePricePerLiter, oilPricePerCan, oilPriceSmallCan]); // fuelOilPricing is derived from these four prices
 
   // Filter vehicle audit list by dropdown/selection
   const displayedVehicleAuditList = useMemo(() => {
@@ -556,7 +553,9 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
     const totalTolls = vehicleAuditList.reduce((sum, item) => sum + item.totalTolls, 0);
     const totalMaintenance = vehicleAuditList.reduce((sum, item) => sum + item.totalMaintenance, 0);
     const totalFuelLiters = vehicleAuditList.reduce((sum, item) => sum + item.fuelLiters, 0);
-    const totalFuelCost = vehicleAuditList.reduce((sum, item) => sum + item.fuelCost, 0);
+    // The solar box carries the full diesel price, smoke included, matching
+    // the summary tab and the net-profit arithmetic below it.
+    const totalFuelCost = vehicleAuditList.reduce((sum, item) => sum + item.fuelAndSmokeTotal, 0);
     const totalOilCans = vehicleAuditList.reduce((sum, item) => sum + item.oilCans, 0);
     const totalOilCost = vehicleAuditList.reduce((sum, item) => sum + item.oilCost, 0);
     const totalNetProfit = vehicleAuditList.reduce((sum, item) => sum + item.finalProfit, 0);
@@ -735,35 +734,28 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
     let totalRevenue = 0;
     let totalDriverPay = 0;
     let totalTolls = 0;
-    let totalFuelLiters = 0;
-    let totalFuelCost = 0;
-    let totalOilCans = 0;
-    let totalOilCost = 0;
+    // Same shared calculation as the vehicle tab; the summary's fuel cost
+    // is the full price, smoke included.
+    const fuelOil = fuelOilTotals(targetOps, fuelOilPricing);
+    const totalFuelLiters = fuelOil.fuelLiters;
+    const totalFuelCost = fuelOil.fuelWithSmokeCost;
+    const totalOilCans = fuelOil.oilCans;
+    const totalOilCost = fuelOil.oilCost;
 
     const processedOps = targetOps.map((op) => {
       const revenue = Number(op.operation_amount) || 0;
       const driverPay = Number(op.driver_amount) || 0;
       const toll = Number(op.toll_amount) || 0;
-      const liters = Number(op.fuel_liters) || 0;
-      const opBaseFuelPrice = Number(op.fuel_price_per_liter) || fuelPricePerLiter;
-      const opSmoke = op.fuel_smoke_per_liter !== undefined && op.fuel_smoke_per_liter !== null
-        ? Number(op.fuel_smoke_per_liter)
-        : smokePricePerLiter;
-      const opFuelPrice = opBaseFuelPrice + (Number(opSmoke) || 0);
-      const fuelCost = liters * opFuelPrice;
-
-      const oilCans = parseOilJerricans(op.oil_liters);
-      const isSmall = op.oil_size === 'small' || String(op.oil_liters || '').includes('صغير');
-      const unitOilPrice = isSmall ? oilPriceSmallCan : oilPricePerCan;
-      const oilCost = oilCans * unitOilPrice;
+      const calc = operationFuelOil(op, fuelOilPricing);
+      const liters = calc.liters;
+      const opFuelPrice = calc.fullFuelPrice;
+      const fuelCost = calc.fuelWithSmokeCost;
+      const oilCans = calc.oilCans;
+      const oilCost = calc.oilCost;
 
       totalRevenue += revenue;
       totalDriverPay += driverPay;
       totalTolls += toll;
-      totalFuelLiters += liters;
-      totalFuelCost += fuelCost;
-      totalOilCans += oilCans;
-      totalOilCost += oilCost;
 
       return {
         ...op,
@@ -794,27 +786,11 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
       const dPay = vOps.reduce((s, o) => s + (Number(o.driver_amount) || 0), 0);
       const toll = vOps.reduce((s, o) => s + (Number(o.toll_amount) || 0), 0);
       const maint = vMaint.reduce((s, m) => s + (Number(m.amount) || 0), 0);
-      const fuelL = vOps.reduce((s, o) => s + (Number(o.fuel_liters) || 0), 0);
-      const vFuelCost = vOps.reduce((s, o) => {
-        const liters = Number(o.fuel_liters) || 0;
-        const p = Number(o.fuel_price_per_liter) || fuelPricePerLiter;
-        const smoke = o.fuel_smoke_per_liter !== undefined && o.fuel_smoke_per_liter !== null
-          ? Number(o.fuel_smoke_per_liter)
-          : smokePricePerLiter;
-        const fullPrice = p + (Number(smoke) || 0);
-        return s + (liters * fullPrice);
-      }, 0);
-      let vOilC = 0;
-      let vOilCost = 0;
-      vOps.forEach((o) => {
-        const cans = parseOilJerricans(o.oil_liters);
-        if (cans > 0) {
-          const isSmall = o.oil_size === 'small' || String(o.oil_liters || '').includes('صغير');
-          const unitPrice = isSmall ? oilPriceSmallCan : oilPricePerCan;
-          vOilC += cans;
-          vOilCost += cans * unitPrice;
-        }
-      });
+      const vFuelOil = fuelOilTotals(vOps, fuelOilPricing);
+      const fuelL = vFuelOil.fuelLiters;
+      const vFuelCost = vFuelOil.fuelWithSmokeCost;
+      const vOilC = vFuelOil.oilCans;
+      const vOilCost = vFuelOil.oilCost;
       const net = rev - (dPay + toll + maint + vFuelCost + vOilCost);
 
       return {
@@ -892,7 +868,9 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
       const dOps = filteredOps
         .filter((o) => o.driver_id === driver.id)
         .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-      const dExpenses = filteredExpenses.filter((e) => e.driver_id === driver.id);
+      const dExpenses = filteredExpenses.filter(
+        (e) => e.driver_id === driver.id && isDriverExpenseDue(e)
+      );
       const dPayments = filteredPayments.filter((p) => p.driver_id === driver.id);
 
       // Vehicles this driver drove
@@ -913,7 +891,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
       const totalDriverPay = dOps.reduce((sum, o) => sum + (Number(o.driver_amount) || 0), 0);
       const totalTolls = dOps.reduce((sum, o) => sum + (Number(o.toll_amount) || 0), 0);
       const totalDriverPayWithTolls = totalDriverPay + totalTolls;
-      const totalReimbursedExpenses = dExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+      const totalReimbursedExpenses = sumDueDriverExpenses(dExpenses);
 
       const totalEntitled = totalDriverPayWithTolls + totalReimbursedExpenses;
       const totalAdvancesPaid = dPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
@@ -1149,11 +1127,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                   header: 'الزيت',
                   align: 'center' as const,
                   render: (op: any) => {
-                    let cans = 0;
-                    if (op.oil_liters !== undefined && op.oil_liters !== null && op.oil_liters !== '') {
-                      const parsed = parseFloat(String(op.oil_liters).replace(/[^\d.]/g, ''));
-                      if (!isNaN(parsed) && parsed > 0) cans = parsed;
-                    }
+                    const cans = parseOilQuantity(op.oil_liters);
                     return cans > 0 ? `${toArabicDigits(cans)} چركن` : '—';
                   },
                 },
@@ -1381,14 +1355,9 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
           });
         }
       } else if (activeTab === 'wallet') {
-        const totalIn = filteredWallet
-          .filter((w) => w.type === 'إضافة' || w.type === 'in')
-          .reduce((s, w) => s + (Number(w.amount) || 0) - (Number(w.service_fee) || 0), 0);
-        const totalOut = filteredWallet
-          .filter((w) => w.type === 'خصم' || w.type === 'out')
-          .reduce((s, w) => s + (Number(w.amount) || 0) + (Number(w.service_fee) || 0), 0);
-        const totalFees = filteredWallet
-          .reduce((s, w) => s + (Number(w.service_fee) || 0), 0);
+        // Legacy credit labels (استلام/إيداع/قبض/اضافة…) count as money in,
+        // by the same direction rule as the wallet screen and its balance.
+        const { totalIn, totalOut, totalFees } = walletTotals(filteredWallet);
         await printOfficialReport({
           title: 'محفظة فودافون كاش - احمد',
           period: periodLabel,
@@ -1405,13 +1374,13 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               columns: [
                 { header: 'م', width: '25px', align: 'center', render: (_, i) => String(i + 1) },
                 { header: 'التاريخ', align: 'center', render: (w) => formatDateArabic(w.date, true) },
-                { header: 'النوع', align: 'center', render: (w) => (w.type === 'إضافة' || w.type === 'in' ? 'إستلام' : 'تحويل') },
+                { header: 'النوع', align: 'center', render: (w) => (isCreditWalletTx(w) ? 'إستلام' : 'تحويل') },
                 { header: 'السبب', key: 'description', align: 'right' },
                 {
                   header: 'المبلغ',
                   align: 'left',
                   render: (w) =>
-                    `${w.type === 'إضافة' || w.type === 'in' ? '+' : '-'}${formatCurrency(w.amount)}`,
+                    `${isCreditWalletTx(w) ? '+' : '-'}${formatCurrency(w.amount)}`,
                 },
                 {
                   header: 'مصاريف الخدمة',
@@ -1439,7 +1408,10 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
   };
 
   const handlePrintSummary = async () => {
-    const effectiveTotalFuelPrice = Number((fuelPricePerLiter + smokePricePerLiter).toFixed(2));
+    const effectiveTotalFuelPrice =
+      summaryData.totalFuelLiters > 0
+        ? summaryData.totalFuelCost / summaryData.totalFuelLiters
+        : fuelPricePerLiter + smokePricePerLiter;
     await printExactSummaryReport({
       isAll: summaryData.isAll,
       vehicleName: summaryData.vehicle?.name,
@@ -2164,11 +2136,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                             const toll = Number(op.toll_amount) || 0;
                             const rev = Number(op.operation_amount) || 0;
 
-                            let oilCans = 0;
-                            if (op.oil_liters !== undefined && op.oil_liters !== null && op.oil_liters !== '') {
-                              const parsed = parseFloat(String(op.oil_liters).replace(/[^\d.]/g, ''));
-                              if (!isNaN(parsed) && parsed > 0) oilCans = parsed;
-                            }
+                            const oilCans = parseOilQuantity(op.oil_liters);
 
                             return (
                               <tr key={op.id} className="hover:bg-canvas transition">
@@ -3189,7 +3157,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredWallet.map((tx) => {
-                  const isDeposit = tx.type === 'إضافة' || tx.type === 'in';
+                  const isDeposit = isCreditWalletTx(tx);
                   return (
                     <tr key={tx.id} className="hover:bg-canvas/70 transition">
                       <td className="py-3 px-4 font-mono text-slate-600">{tx.date}</td>

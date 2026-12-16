@@ -162,3 +162,23 @@ test('schema: supervisor RPC authenticated only, scans carry supervisor email', 
   assert.ok(!/grant execute on function public\.supervisor_recent_card_scans[^;]*\banon\b/.test(schema));
   assert.match(schema, /''supervisor''\]/);
 });
+
+test('duplicate rows share one active card; checkbox truth is the card', async () => {
+  const { activeCardForStudent, isStudentCardIssued, studentIdentityKey } =
+    await import('../src/utils/studentCard.ts');
+  const rows = [
+    { id: 'a', studentName: 'طالب تجريبي', phone: '01000000001', idCardDelivered: false },
+    { id: 'b', studentName: 'طالب تجريبي', phone: '', idCardDelivered: false },
+    { id: 'c', studentName: 'طالب آخر', phone: '01000000002', idCardDelivered: true },
+  ];
+  const cards = new Map<string, any>([
+    ['b', { id: 'card-1', subscription_id: 'b', token: 'x'.repeat(40), status: 'active' }],
+    ['c', { id: 'card-2', subscription_id: 'c', token: 'y'.repeat(40), status: 'revoked' }],
+  ]);
+  assert.equal(studentIdentityKey(rows[0]), studentIdentityKey(rows[1]));
+  assert.equal(activeCardForStudent(rows[0], rows, cards)?.id, 'card-1', 'sibling row holds the card');
+  assert.equal(isStudentCardIssued(rows[0], rows, cards, true), true, 'stale flag does not uncheck him');
+  assert.equal(isStudentCardIssued(rows[1], rows, cards, true), true);
+  assert.equal(isStudentCardIssued(rows[2], rows, cards, true), false, 'revoked card beats a stale flag');
+  assert.equal(isStudentCardIssued(rows[2], rows, cards, false), true, 'flag is the fallback only');
+});

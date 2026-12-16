@@ -40,6 +40,7 @@ import type { NavSection } from './Sidebar';
 import { useAccess } from '../context/AccessContext';
 import { isOwnerEmail } from '../services/accessControl';
 import { effectiveSubscriptionAmounts } from '../utils/subscriptionAmounts';
+import { isDriverExpenseDue, sumDueDriverExpenses } from '../utils/driverExpenseStatus';
 import {
   buildDashboardAlerts,
   HIGH_COST_MAINTENANCE_THRESHOLD,
@@ -319,16 +320,17 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
       .filter((p) => p.driver_id === driver.id)
       .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
 
+    // Only expenses still due: paid/approved ones were already reimbursed
+    // and rejected ones are owed to nobody.
     const drvExps = monthExpenses
-      .filter((e) => e.driver_id === driver.id)
+      .filter((e) => e.driver_id === driver.id && isDriverExpenseDue(e))
       .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
 
     // Driver earnings from operations
     const totalOpsDriverPay = drvOps.reduce((sum, o) => sum + (Number(o.driver_amount) || 0), 0);
     const totalOpsTolls = drvOps.reduce((sum, o) => sum + (Number(o.toll_amount) || 0), 0);
 
-    // Driver approved expenses (owed to driver)
-    const totalExpensesOwed = drvExps.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+    const totalExpensesOwed = sumDueDriverExpenses(drvExps);
 
     // Payments / advances already given to the driver
     const totalPaymentsReceived = drvPmts.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);

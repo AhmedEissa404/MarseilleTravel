@@ -186,3 +186,85 @@ export function isDuplicateScan(
   const diff = now.getTime() - previous;
   return diff >= 0 && diff < 12 * 60 * 60 * 1000;
 }
+
+/**
+ * One student identity everywhere (dashboard, totals, collector summary,
+ * remaining report, ID cards): cleaned name first — the workbook identifies
+ * a student by name across collector sheets and phone is not filled on
+ * every row — then phone, then student number, then the row id.
+ */
+export interface StudentIdentityFields {
+  studentName?: string | null;
+  student_name?: string | null;
+  name?: string | null;
+  phone?: string | null;
+  studentNumber?: string | null;
+  student_number?: string | null;
+  id?: string | null;
+  idCardDelivered?: boolean | null;
+  id_card_delivered?: boolean | null;
+}
+
+export function normalizeStudentIdentityName(value: unknown): string {
+  return String(value ?? '')
+    .trim()
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, '')
+    .toLowerCase();
+}
+
+export function studentIdentityKey(row: StudentIdentityFields): string {
+  const name = normalizeStudentIdentityName(row.studentName ?? row.student_name ?? row.name ?? '');
+  if (name) return `name:${name}`;
+  let phone = String(row.phone ?? '').replace(/\D/g, '');
+  if (phone.startsWith('20') && phone.length === 12) phone = `0${phone.slice(2)}`;
+  if (phone) return `p:${phone}`;
+  const number = String(row.studentNumber ?? row.student_number ?? '').trim();
+  if (number) return `n:${number}`;
+  return `id:${String(row.id ?? '')}`;
+}
+
+/** Every ledger row that is the same student as `row` (including itself). */
+export function duplicateStudentRows<T extends StudentIdentityFields>(row: T, rows: T[]): T[] {
+  const key = studentIdentityKey(row);
+  return rows.filter((candidate) => studentIdentityKey(candidate) === key);
+}
+
+/**
+ * The student's one active card, whichever duplicate row it was issued on.
+ * Duplicate rows of one student must never each get their own active card.
+ */
+export function activeCardForStudent<T extends StudentIdentityFields>(
+  row: T,
+  rows: T[],
+  cardsBySubscriptionId: Map<string, StudentCard>
+): StudentCard | undefined {
+  const own = row.id ? cardsBySubscriptionId.get(row.id) : undefined;
+  if (own?.status === 'active') return own;
+  for (const sibling of duplicateStudentRows(row, rows)) {
+    if (!sibling.id || sibling.id === row.id) continue;
+    const card = cardsBySubscriptionId.get(sibling.id);
+    if (card?.status === 'active') return card;
+  }
+  return undefined;
+}
+
+/**
+ * Single source of truth for «ID طلع»: the active card in student_cards when
+ * the card tables are reachable; the mirrored id_card_delivered flag only
+ * as a fallback while they are not. Checkbox, dashboard counts, Excel and
+ * the edit form all read through here so they cannot disagree.
+ */
+export function isStudentCardIssued<T extends StudentIdentityFields>(
+  row: T,
+  rows: T[],
+  cardsBySubscriptionId: Map<string, StudentCard>,
+  cardsAvailable: boolean
+): boolean {
+  if (cardsAvailable) return !!activeCardForStudent(row, rows, cardsBySubscriptionId);
+  return duplicateStudentRows(row, rows).some(
+    (sibling) => !!(sibling.idCardDelivered ?? sibling.id_card_delivered)
+  );
+}

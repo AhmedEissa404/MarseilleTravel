@@ -392,3 +392,83 @@ test('the collector lines add up to the same money as the rows', () => {
     rows.reduce((sum, row) => sum + (row.paid || 0), 0)
   );
 });
+
+test('remaining payment refuses zero, negative and more than the balance', async () => {
+  const { remainingPaymentError } = await import('../src/services/studentDispatchService');
+  assert.equal(remainingPaymentError(0, 1000), 'اكتب مبلغ دفعة أكبر من صفر.');
+  assert.equal(remainingPaymentError(-500, 1000), 'اكتب مبلغ دفعة أكبر من صفر.');
+  assert.equal(remainingPaymentError(1001, 1000), 'الدفعة أكبر من الباقي.');
+  assert.equal(remainingPaymentError(1000, 1000), '', 'paying the whole balance settles him');
+  assert.equal(remainingPaymentError(1, 0), 'مفيش باقي على الطالب ده.');
+});
+
+test('editing a student preserves later_paid_amount and import_key', async () => {
+  const { mergeEditedRegistration } = await import('../src/services/studentDispatchService');
+  const existing = {
+    id: 'row-9', studentName: 'طالب', laterPaid: 1500, importKey: 'sheet|9|طالب', alertNote: 'تنبيه',
+  } as any;
+  const edited = { id: 'row-9', studentName: 'طالب معدل', price: 4000, paid: 4000 } as any;
+  const merged = mergeEditedRegistration(edited, existing);
+  assert.equal(merged.laterPaid, 1500);
+  assert.equal(merged.importKey, 'sheet|9|طالب');
+  const payload = registrationToSubscription(merged);
+  assert.equal(payload.later_paid_amount, 1500);
+  assert.equal(payload.import_key, 'sheet|9|طالب');
+});
+
+const LINES_HEADER = ['الطابع الزمني', 'اختيار الخط', 'الاسم رباعي', 'رقم الموبايل', 'الجامعة', 'الموقف / مكان الركوب', 'الموعد'];
+
+test('فورم الخطوط: same mobile and slot, different names, both riders stay', () => {
+  const parsed = parseStudentRows([
+    LINES_HEADER,
+    ['2026-12-15', 'ميت غمر', 'طالب أول', '01000000001', 'الدلتا', 'بنها', '06:30 صباحاً'],
+    ['2026-12-15', 'ميت غمر', 'طالب ثانٍ', '01000000001', 'الدلتا', 'بنها', '06:30 صباحاً'],
+  ], DEFAULT_DISPATCH_SETTINGS);
+  assert.equal(parsed.registrations.length, 2);
+  assert.equal(parsed.duplicateCount, 0);
+});
+
+test('فورم الخطوط: empty slot is skipped, never parked on 06:30; PM is not AM', () => {
+  const parsed = parseStudentRows([
+    LINES_HEADER,
+    ['2026-12-15', 'ميت غمر', 'طالب بلا موعد', '01000000002', 'الدلتا', 'بنها', ''],
+    ['2026-12-15', 'ميت غمر', 'طالب مسائي', '01000000003', 'الدلتا', 'بنها', '08:45 م'],
+    ['2026-12-15', 'ميت غمر', 'طالب صباحي', '01000000004', 'الدلتا', 'بنها', '08:45 ص'],
+  ], DEFAULT_DISPATCH_SETTINGS);
+  assert.equal(parsed.skippedCount, 1);
+  assert.equal(parsed.registrations.length, 2);
+  assert.equal(parsed.registrations[0].timeSlot, '08:45 م');
+  assert.equal(parsed.registrations[1].timeSlot, '08:45 ص');
+  assert.equal(normalizeTimeSlot('', DEFAULT_DISPATCH_SETTINGS.timeSlots), '');
+  assert.equal(normalizeTimeSlot('08:45 مساءً', DEFAULT_DISPATCH_SETTINGS.timeSlots), '08:45 م');
+  assert.equal(normalizeTimeSlot('12:30 م', DEFAULT_DISPATCH_SETTINGS.timeSlots), '12:30 م');
+});
+
+test('فورم الخطوط: empty station defaults to no line unless اختيار الخط was answered', () => {
+  const parsed = parseStudentRows([
+    LINES_HEADER,
+    ['2026-12-15', '', 'طالب بلا موقف', '01000000005', 'الدلتا', '', '07:15 صباحاً'],
+    ['2026-12-15', 'ميت العامل', 'طالب اختار خطه', '01000000006', 'الدلتا', '', '07:15 صباحاً'],
+  ], DEFAULT_DISPATCH_SETTINGS);
+  assert.equal(parsed.registrations[0].lineId, '', 'no wrong line invented');
+  assert.equal(parsed.registrations[0].station, 'غير محدد');
+  assert.equal(parsed.registrations[1].lineId, 'line-mit-elamel', 'اختيار الخط still wins');
+});
+
+test('فورم الخطوط sync: station change updates, sheet deletion removes, ids stay', async () => {
+  const { syncDispatchRegistrations } = await import('../src/services/studentDispatchService');
+  const rider = (over: any) => ({
+    id: 'r1', timestamp: '', studentName: 'راكب صناعي', phone: '01000000007',
+    university: 'الدلتا', station: 'بنها', lineId: 'line-mit-ghamr', timeSlot: '06:30 ص',
+    sourceChannel: 'فورم الخطوط', ...over,
+  });
+  const other = rider({ id: 'r2', studentName: 'راكب آخر', phone: '01000000008' });
+
+  const moved = syncDispatchRegistrations([rider({}), other], [rider({ id: 'new-id', station: 'ميت غمر' })]);
+  assert.equal(moved.merged.length, 1, 'the deleted rider leaves the day');
+  assert.equal(moved.removed, 1);
+  assert.equal(moved.updated, 1, 'station change is an update, not a duplicate');
+  assert.equal(moved.added, 0);
+  assert.equal(moved.merged[0].station, 'ميت غمر');
+  assert.equal(moved.merged[0].id, 'r1', 'stable id for bus assignments');
+});

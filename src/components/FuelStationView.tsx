@@ -35,9 +35,16 @@ import {
   getTodayString,
   getArabicDayName,
   getMonthDateRange,
-  parseOilJerricans,
 } from '../utils/arabic';
 import { printOfficialReport } from '../utils/printReport';
+import {
+  computeFuelStationBalance,
+  manualOilEntryCost,
+  operationFuelOil,
+  parseOilQuantity,
+  type FuelOilPricing,
+  type StationConsumptionEntry,
+} from '../utils/fuelOilCalc';
 import ConfirmModal from './ConfirmModal';
 import PriceDraftInput from './PriceDraftInput';
 import { Printer, Settings, X } from 'lucide-react';
@@ -168,7 +175,7 @@ export default function FuelStationView() {
     if (endDate && op.date > endDate) return false;
     if (selectedVehicleFilter !== 'all' && op.vehicle_id !== selectedVehicleFilter) return false;
     const hasFuel = (Number(op.fuel_liters) || 0) > 0;
-    const hasOil = parseOilJerricans(op.oil_liters) > 0;
+    const hasOil = parseOilQuantity(op.oil_liters) > 0;
     return hasFuel || hasOil;
   });
 
@@ -201,9 +208,12 @@ export default function FuelStationView() {
   });
 
   const effectiveBaseFuelPrice = Number(settings.fuel_price_per_liter) || 20.5;
-  const effectiveSmokePrice = settings.smoke_price_per_liter !== undefined
-    ? Number(settings.smoke_price_per_liter)
-    : getSystemPricing().smokePricePerLiter;
+  // A missing smoke price falls back to the system price; an explicit 0
+  // means no smoke charge and stays 0.
+  const effectiveSmokePrice =
+    settings.smoke_price_per_liter === undefined || settings.smoke_price_per_liter === null
+      ? getSystemPricing().smokePricePerLiter
+      : Number(settings.smoke_price_per_liter) || 0;
   const effectiveFuelPriceWithSmoke = effectiveBaseFuelPrice + effectiveSmokePrice;
 
   const effectiveOilPrice = useMemo(() => {
@@ -222,6 +232,14 @@ export default function FuelStationView() {
     return withPrice ? Number(withPrice.price_per_jerrican) : (effectiveOilPrice > 0 ? Math.round(effectiveOilPrice * 0.7) : 1000);
   }, [settings.oil_price_small_jerrican, oilEntries, effectiveOilPrice]);
 
+  // One pricing bundle for the shared diesel/smoke/oil calculation.
+  const fuelOilPricing: FuelOilPricing = {
+    fuelPricePerLiter: effectiveBaseFuelPrice,
+    smokePricePerLiter: effectiveSmokePrice,
+    oilPriceLargeCan: effectiveOilPrice,
+    oilPriceSmallCan: effectiveSmallOilPrice,
+  };
+
   // Initialize for all vehicles or filtered vehicle
   const targetVehicles = useMemo(() => {
     return selectedVehicleFilter === 'all'
@@ -229,21 +247,23 @@ export default function FuelStationView() {
       : vehicles.filter((v) => v.id === selectedVehicleFilter);
   }, [vehicles, selectedVehicleFilter]);
 
-  const vehicleStatsList = useMemo(() => {
-    const map: Record<
-      string,
-      {
-        vehicle: Vehicle;
-        solarLiters: number;
-        solarAmount: number;
-        smokeAmount: number;
-        oilJerricans: number;
-        oilAmount: number;
-        totalAmount: number;
-      }
-    > = {};
+  type VehicleFuelStat = {
+    vehicle: Vehicle;
+    solarLiters: number;
+    solarAmount: number;
+    smokeAmount: number;
+    oilJerricans: number;
+    oilAmount: number;
+    totalAmount: number;
+  };
 
-    targetVehicles.forEach((v) => {
+  const buildVehicleStats = (
+    listVehicles: Vehicle[],
+    ops: Operation[],
+    manualOil: FuelStationOilEntry[]
+  ): VehicleFuelStat[] => {
+    const map: Record<string, VehicleFuelStat> = {};
+    listVehicles.forEach((v) => {
       map[v.id] = {
         vehicle: v,
         solarLiters: 0,
@@ -255,62 +275,118 @@ export default function FuelStationView() {
       };
     });
 
-    // Accumulate Solar and Oil from University Operations (Live Link from التشغيل)
-    filteredOperations.forEach((op) => {
-      if (map[op.vehicle_id]) {
-        const liters = Number(op.fuel_liters) || 0;
-        const basePrice = Number(op.fuel_price_per_liter) || effectiveBaseFuelPrice;
-        const smokePerL = op.fuel_smoke_per_liter !== undefined ? Number(op.fuel_smoke_per_liter) : effectiveSmokePrice;
-        const pricePerL = basePrice + smokePerL;
-        const solarVal = liters * pricePerL;
-        const smokeVal = liters * smokePerL;
-
-        const opOil = parseOilJerricans(op.oil_liters);
-        const isSmall = op.oil_size === 'small' || String(op.oil_liters || '').includes('صغير');
-        const unitOilPrice = isSmall ? effectiveSmallOilPrice : effectiveOilPrice;
-        const oilVal = opOil * unitOilPrice;
-
-        map[op.vehicle_id].solarLiters += liters;
-        map[op.vehicle_id].solarAmount += solarVal;
-        map[op.vehicle_id].smokeAmount += smokeVal;
-        map[op.vehicle_id].oilJerricans += opOil;
-        map[op.vehicle_id].oilAmount += oilVal;
-        map[op.vehicle_id].totalAmount += (solarVal + oilVal);
-      }
+    ops.forEach((op) => {
+      const row = map[op.vehicle_id];
+      if (!row) return;
+      const calc = operationFuelOil(op, fuelOilPricing);
+      row.solarLiters += calc.liters;
+      row.solarAmount += calc.fuelWithSmokeCost;
+      row.smokeAmount += calc.smokeCost;
+      row.oilJerricans += calc.oilCans;
+      row.oilAmount += calc.oilCost;
+      row.totalAmount += calc.totalCost;
     });
 
-    // Accumulate Manual Oil Entries
-    filteredOilEntries.forEach((oil) => {
-      if (map[oil.vehicle_id]) {
-        const jerricans = Number(oil.jerricans_count) || 0;
-        const isSmall = oil.oil_size === 'small' || String(oil.notes || '').includes('صغير');
-        const unitPrice = Number(oil.price_per_jerrican) || (isSmall ? effectiveSmallOilPrice : effectiveOilPrice);
-        const val = Number(oil.total_price) || (jerricans * unitPrice);
-
-        map[oil.vehicle_id].oilJerricans += jerricans;
-        map[oil.vehicle_id].oilAmount += val;
-        map[oil.vehicle_id].totalAmount += val;
-      }
+    manualOil.forEach((oil) => {
+      const row = map[oil.vehicle_id];
+      if (!row) return;
+      const val = manualOilEntryCost(oil, fuelOilPricing);
+      row.oilJerricans += parseOilQuantity(oil.jerricans_count);
+      row.oilAmount += val;
+      row.totalAmount += val;
     });
 
-    return Object.values(map).sort((a, b) =>
-      b.totalAmount - a.totalAmount || a.vehicle.name.localeCompare(b.vehicle.name)
+    return Object.values(map).sort(
+      (a, b) => b.totalAmount - a.totalAmount || a.vehicle.name.localeCompare(b.vehicle.name)
     );
-  }, [targetVehicles, filteredOperations, filteredOilEntries, effectiveBaseFuelPrice, effectiveSmokePrice, effectiveOilPrice, effectiveSmallOilPrice]);
+  };
+
+  // Breakdown for the selected vehicle/date filters (tables and matrices).
+  const vehicleStatsList = useMemo(
+    () => buildVehicleStats(targetVehicles, filteredOperations, filteredOilEntries),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [targetVehicles, filteredOperations, filteredOilEntries, effectiveBaseFuelPrice, effectiveSmokePrice, effectiveOilPrice, effectiveSmallOilPrice]
+  );
+
+  // Whole-station breakdown for the selected period, whatever vehicle the
+  // tables are filtered to: the station account and its printout.
+  const stationPeriodOperations = operations.filter((op) => {
+    if (settings.opening_balance_date && op.date < settings.opening_balance_date) return false;
+    if (startDate && op.date < startDate) return false;
+    if (endDate && op.date > endDate) return false;
+    return (Number(op.fuel_liters) || 0) > 0 || parseOilQuantity(op.oil_liters) > 0;
+  });
+  const stationPeriodOilEntries = oilEntries.filter((o) => {
+    if (settings.opening_balance_date && o.date < settings.opening_balance_date) return false;
+    if (startDate && o.date < startDate) return false;
+    if (endDate && o.date > endDate) return false;
+    return true;
+  });
+  const stationVehicleStatsList = buildVehicleStats(
+    vehicles,
+    stationPeriodOperations,
+    stationPeriodOilEntries
+  );
 
   // Overall Totals
   const totalSolarLitersAll = vehicleStatsList.reduce((sum, v) => sum + v.solarLiters, 0);
   const totalSolarCostAll = vehicleStatsList.reduce((sum, v) => sum + v.solarAmount, 0);
-  const totalSmokeCostAll = vehicleStatsList.reduce((sum, v) => sum + v.smokeAmount, 0);
   const totalOilJerricansAll = vehicleStatsList.reduce((sum, v) => sum + v.oilJerricans, 0);
   const totalOilCostAll = vehicleStatsList.reduce((sum, v) => sum + v.oilAmount, 0);
   const totalVehiclesExpense = totalSolarCostAll + totalOilCostAll;
 
-  // Payments & Balance Totals (matching Excel formula)
+  // Payments list total (the payments tab shows every payment in the date
+  // filter, including any from before the opening-balance date).
   const totalPaymentsAll = filteredPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
   const openingBal = Number(settings.opening_balance) || 0;
-  // المتبقي علينا للبنزينة = الرصيد السابق + إجمالي السولار + إجمالي الزيت - إجمالي المدفوع
-  const remainingDueToStation = (openingBal + totalSolarCostAll + totalOilCostAll) - totalPaymentsAll;
+
+  // Station balance over one scope and period: carried opening + period
+  // consumption − period payments. Opening and payments carry no vehicle,
+  // so the consumption here is the whole station's — filtering the tables
+  // to one vehicle must not shrink what is owed to the station, and a
+  // month filter first carries the earlier movement into the opening.
+  const stationConsumption: StationConsumptionEntry[] = [
+    ...operations.map((op) => {
+      const calc = operationFuelOil(op, fuelOilPricing);
+      return {
+        date: op.date,
+        solarLiters: calc.liters,
+        solarAmount: calc.fuelWithSmokeCost,
+        smokeAmount: calc.smokeCost,
+        oilJerricans: calc.oilCans,
+        oilAmount: calc.oilCost,
+      };
+    }),
+    ...oilEntries.map((oil) => ({
+      date: oil.date,
+      oilJerricans: parseOilQuantity(oil.jerricans_count),
+      oilAmount: manualOilEntryCost(oil, fuelOilPricing),
+    })),
+  ];
+  const stationBalance = computeFuelStationBalance({
+    openingBalance: openingBal,
+    openingBalanceDate: settings.opening_balance_date,
+    startDate,
+    endDate,
+    consumption: stationConsumption,
+    payments,
+  });
+  const remainingDueToStation = stationBalance.remainingDue;
+  // Date the carried opening is settled up to, for its card/print label.
+  const carriedOpeningDate =
+    startDate && (!settings.opening_balance_date || startDate > settings.opening_balance_date)
+      ? (() => {
+          const d = new Date(`${startDate}T12:00:00`);
+          d.setDate(d.getDate() - 1);
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        })()
+      : settings.opening_balance_date;
+  const stationPeriodPayments = payments.filter((pay) => {
+    if (settings.opening_balance_date && pay.date < settings.opening_balance_date) return false;
+    if (startDate && pay.date < startDate) return false;
+    if (endDate && pay.date > endDate) return false;
+    return true;
+  });
 
   // Last payment
   const sortedPayments = [...payments].sort((a, b) => b.date.localeCompare(a.date));
@@ -342,26 +418,29 @@ export default function FuelStationView() {
         dayTotalLiters += sumLiters;
       });
 
-      const dayCost = dayTotalLiters * effectiveFuelPriceWithSmoke;
+      // Priced per operation, like the summary — not at today's list price.
+      const dayCost = dayOps
+        .filter((op) => targetVehicles.some((v) => v.id === op.vehicle_id))
+        .reduce((acc, op) => acc + operationFuelOil(op, fuelOilPricing).fuelWithSmokeCost, 0);
 
       return {
         date: d,
         vehicleLiters,
         totalLiters: dayTotalLiters,
-        pricePerLiter: effectiveFuelPriceWithSmoke,
+        pricePerLiter: dayTotalLiters > 0 ? dayCost / dayTotalLiters : effectiveFuelPriceWithSmoke,
         basePricePerLiter: effectiveBaseFuelPrice,
         smokePricePerLiter: effectiveSmokePrice,
         totalCost: dayCost,
       };
     });
-  }, [filteredOperations, targetVehicles, effectiveFuelPriceWithSmoke, effectiveBaseFuelPrice, effectiveSmokePrice]);
+  }, [filteredOperations, targetVehicles, effectiveFuelPriceWithSmoke, effectiveBaseFuelPrice, effectiveSmokePrice, effectiveOilPrice, effectiveSmallOilPrice]); // fuelOilPricing is derived from the effective prices
 
   // ---------------------------------------------------------------------------
   // DAILY OIL MATRIX (صفحة 3 من الإكسل: جراكن الزيت اليومية)
   // ---------------------------------------------------------------------------
   const dailyOilMatrix = useMemo(() => {
     const opOilDates = filteredOperations
-      .filter((op) => parseOilJerricans(op.oil_liters) > 0)
+      .filter((op) => parseOilQuantity(op.oil_liters) > 0)
       .map((op) => op.date);
     const manualOilDates = filteredOilEntries.map((o) => o.date);
     const distinctOilDates = Array.from(
@@ -370,7 +449,7 @@ export default function FuelStationView() {
 
     return distinctOilDates.map((d) => {
       const dayOps = filteredOperations.filter(
-        (op) => op.date === d && parseOilJerricans(op.oil_liters) > 0
+        (op) => op.date === d && parseOilQuantity(op.oil_liters) > 0
       );
       const dayOils = filteredOilEntries.filter((o) => o.date === d);
       let dayTotalJerricans = 0;
@@ -379,18 +458,16 @@ export default function FuelStationView() {
 
       targetVehicles.forEach((v) => {
         const vOps = dayOps.filter((op) => op.vehicle_id === v.id);
-        const vOpsJerricans = vOps.reduce((acc, curr) => acc + parseOilJerricans(curr.oil_liters), 0);
+        const vOpsJerricans = vOps.reduce((acc, curr) => acc + parseOilQuantity(curr.oil_liters), 0);
 
         const vOils = dayOils.filter((o) => o.vehicle_id === v.id);
-        const vOilsJerricans = vOils.reduce((acc, curr) => acc + (Number(curr.jerricans_count) || 0), 0);
-        const vOilsCost = vOils.reduce((acc, curr) => acc + (Number(curr.total_price) || 0), 0);
+        const vOilsJerricans = vOils.reduce((acc, curr) => acc + parseOilQuantity(curr.jerricans_count), 0);
+        const vOilsCost = vOils.reduce((acc, curr) => acc + manualOilEntryCost(curr, fuelOilPricing), 0);
 
-        const vOpsCost = vOps.reduce((acc, curr) => {
-          const cans = parseOilJerricans(curr.oil_liters);
-          const isSmall = curr.oil_size === 'small' || String(curr.oil_liters || '').includes('صغير');
-          const unitPrice = isSmall ? effectiveSmallOilPrice : effectiveOilPrice;
-          return acc + (cans * unitPrice);
-        }, 0);
+        const vOpsCost = vOps.reduce(
+          (acc, curr) => acc + operationFuelOil(curr, fuelOilPricing).oilCost,
+          0
+        );
 
         const totalVehicleJerricans = vOpsJerricans + vOilsJerricans;
         const totalVehicleCost = vOilsCost + vOpsCost;
@@ -407,7 +484,7 @@ export default function FuelStationView() {
         totalCost: dayTotalCost,
       };
     });
-  }, [filteredOperations, filteredOilEntries, targetVehicles, effectiveOilPrice, effectiveSmallOilPrice]);
+  }, [filteredOperations, filteredOilEntries, targetVehicles, effectiveBaseFuelPrice, effectiveSmokePrice, effectiveOilPrice, effectiveSmallOilPrice]); // fuelOilPricing is derived from the effective prices
 
   // ---------------------------------------------------------------------------
   // HANDLERS
@@ -659,20 +736,20 @@ export default function FuelStationView() {
           { label: 'سعر لتر السولار', value: `${effectiveBaseFuelPrice} ج.م` },
           { label: 'دخان لكل لتر', value: `${effectiveSmokePrice} ج.م` },
           { label: 'سعر اللتر بالدخان', value: `${effectiveFuelPriceWithSmoke.toFixed(2)} ج.م/لتر` },
-          { label: 'الحساب السابق', value: `${formatCurrency(openingBal)} (لغاية ${formatArabicDate(settings.opening_balance_date)})` },
+          { label: 'الحساب السابق', value: `${formatCurrency(stationBalance.carriedOpening)} (لغاية ${formatArabicDate(carriedOpeningDate)})` },
           ...(lastPayment
             ? [{ label: 'آخر دفعة مسددة', value: `${formatCurrency(lastPayment.amount)} بتاريخ ${formatArabicDate(lastPayment.date)}` }]
             : []),
         ],
         summaryCards: [
-          { label: '1. الحساب السابق / رصيد قديم', value: formatCurrency(openingBal) },
+          { label: '1. الحساب السابق / رصيد قديم', value: formatCurrency(stationBalance.carriedOpening) },
           {
             label: '2. إجمالي السولار بالدخان (+)',
-            value: formatCurrency(totalSolarCostAll),
-            subValue: `${formatNumber(totalSolarLitersAll)} لتر (لتر: ${effectiveBaseFuelPrice} + دخان: ${effectiveSmokePrice})`,
+            value: formatCurrency(stationBalance.periodSolarCost),
+            subValue: `${formatNumber(stationBalance.periodSolarLiters)} لتر`,
           },
-          { label: '3. إجمالي الزيت (+)', value: formatCurrency(totalOilCostAll), subValue: `${formatNumber(totalOilJerricansAll)} جركن` },
-          { label: '4. إجمالي المدفوع للبنزينة (−)', value: formatCurrency(totalPaymentsAll) },
+          { label: '3. إجمالي الزيت (+)', value: formatCurrency(stationBalance.periodOilCost), subValue: `${formatNumber(stationBalance.periodOilJerricans)} جركن` },
+          { label: '4. إجمالي المدفوع للبنزينة (−)', value: formatCurrency(stationBalance.periodPayments) },
           { label: 'المتبقي علينا للبنزينة', value: formatCurrency(remainingDueToStation), highlight: true },
         ],
         tables: [
@@ -691,25 +768,25 @@ export default function FuelStationView() {
                 header: '%',
                 align: 'center',
                 render: (row) => {
-                  if (totalVehiclesExpense <= 0) return '0%';
-                  const pct = Math.round((row.totalAmount / totalVehiclesExpense) * 100);
+                  if (stationBalance.periodConsumption <= 0) return '0%';
+                  const pct = Math.round((row.totalAmount / stationBalance.periodConsumption) * 100);
                   return `${pct}%`;
                 },
               },
             ],
-            rows: vehicleStatsList,
+            rows: stationVehicleStatsList,
             footerCells: [
               { colSpan: 2, content: 'الإجمالي:', align: 'right' },
-              { content: `${formatNumber(totalSolarLitersAll)} لتر`, align: 'center' },
-              { content: formatCurrency(totalSolarCostAll), align: 'left' },
-              { content: `${formatNumber(totalOilJerricansAll)} جركن`, align: 'center' },
-              { content: formatCurrency(totalOilCostAll), align: 'left' },
-              { content: formatCurrency(totalVehiclesExpense), align: 'left' },
+              { content: `${formatNumber(stationBalance.periodSolarLiters)} لتر`, align: 'center' },
+              { content: formatCurrency(stationBalance.periodSolarCost), align: 'left' },
+              { content: `${formatNumber(stationBalance.periodOilJerricans)} جركن`, align: 'center' },
+              { content: formatCurrency(stationBalance.periodOilCost), align: 'left' },
+              { content: formatCurrency(stationBalance.periodConsumption), align: 'left' },
               { content: '100%', align: 'center' },
             ],
           },
           // Table 2: سجل المدفوعات المسددة
-          ...(filteredPayments.length > 0
+          ...(stationPeriodPayments.length > 0
             ? [
                 {
                   title: 'سجل الدفعات',
@@ -720,10 +797,10 @@ export default function FuelStationView() {
                     { header: 'طريقة الدفع', align: 'right' as const, key: 'payment_method' },
                     { header: ' ملاحظات', align: 'right' as const, render: (p: any) => p.details || p.notes || '—' },
                   ],
-                  rows: [...filteredPayments].sort((a, b) => a.date.localeCompare(b.date)),
+                  rows: [...stationPeriodPayments].sort((a, b) => a.date.localeCompare(b.date)),
                   footerCells: [
                     { colSpan: 2, content: 'إجمالي المدفوع:', align: 'right' as const },
-                    { content: formatCurrency(totalPaymentsAll), align: 'left' as const },
+                    { content: formatCurrency(stationBalance.periodPayments), align: 'left' as const },
                     { content: '', align: 'center' as const },
                     { content: '', align: 'center' as const },
                   ],
@@ -785,10 +862,10 @@ export default function FuelStationView() {
         {/* 1. الحساب السابق */}
         <div className="bg-white border border-line rounded-xl p-3 text-right shadow-card">
           <span className="text-[11px] text-slate-500 font-medium block">
-            الحساب السابق (لغاية {settings.opening_balance_date ? formatArabicDate(settings.opening_balance_date) : 'البداية'})
+            الحساب السابق (لغاية {carriedOpeningDate ? formatArabicDate(carriedOpeningDate) : 'البداية'})
           </span>
           <span className="text-base sm:text-lg font-bold font-mono text-ink mt-1 block">
-            {formatCurrency(openingBal)}
+            {formatCurrency(stationBalance.carriedOpening)}
           </span>
         </div>
 
@@ -798,14 +875,14 @@ export default function FuelStationView() {
             إجمالي السولار (بالدخان)
           </span>
           <span className="text-base sm:text-lg font-bold font-mono text-ink mt-1 block">
-            {formatCurrency(totalSolarCostAll)}
+            {formatCurrency(stationBalance.periodSolarCost)}
           </span>
           <span className="text-[11px] text-slate-500 font-mono block">
-            {formatNumber(totalSolarLitersAll)} لتر ({effectiveFuelPriceWithSmoke.toFixed(2)} ج.م/لتر)
+            {formatNumber(stationBalance.periodSolarLiters)} لتر ({(stationBalance.periodSolarLiters > 0 ? stationBalance.periodSolarCost / stationBalance.periodSolarLiters : effectiveFuelPriceWithSmoke).toFixed(2)} ج.م/لتر)
           </span>
-          {effectiveSmokePrice > 0 && (
+          {stationBalance.periodSmokeCost > 0 && (
             <span className="text-[11px] text-slate-700 font-medium block">
-              دخان: {formatCurrency(totalSmokeCostAll)} ({effectiveSmokePrice} ج.م/ل)
+              دخان: {formatCurrency(stationBalance.periodSmokeCost)} ({effectiveSmokePrice} ج.م/ل)
             </span>
           )}
         </div>
@@ -816,10 +893,10 @@ export default function FuelStationView() {
             إجمالي الزيت
           </span>
           <span className="text-base sm:text-lg font-bold font-mono text-ink mt-1 block">
-            {formatCurrency(totalOilCostAll)}
+            {formatCurrency(stationBalance.periodOilCost)}
           </span>
           <span className="text-[11px] text-slate-400 font-mono block">
-            {formatNumber(totalOilJerricansAll)} جركن
+            {formatNumber(stationBalance.periodOilJerricans)} جركن
           </span>
         </div>
 
@@ -838,10 +915,10 @@ export default function FuelStationView() {
             </span> */}
           </div>
           <span className="text-base sm:text-lg font-bold font-mono text-ink mt-1 block">
-            {formatCurrency(totalPaymentsAll)}
+            {formatCurrency(stationBalance.periodPayments)}
           </span>
           <span className="text-[11px] text-slate-400 block">
-            {filteredPayments.length} دفعات مسددة
+            {stationBalance.periodPaymentCount} دفعات مسددة
           </span>
         </div>
 
@@ -1389,10 +1466,10 @@ export default function FuelStationView() {
                     {targetVehicles.map((v) => {
                       const totalManual = filteredOilEntries
                         .filter((o) => o.vehicle_id === v.id)
-                        .reduce((acc, curr) => acc + (Number(curr.jerricans_count) || 0), 0);
+                        .reduce((acc, curr) => acc + parseOilQuantity(curr.jerricans_count), 0);
                       const totalOps = filteredOperations
                         .filter((op) => op.vehicle_id === v.id)
-                        .reduce((acc, curr) => acc + parseOilJerricans(curr.oil_liters), 0);
+                        .reduce((acc, curr) => acc + parseOilQuantity(curr.oil_liters), 0);
                       const totalJ = totalManual + totalOps;
                       return (
                         <td key={v.id} className="py-2.5 px-3 text-center font-mono">

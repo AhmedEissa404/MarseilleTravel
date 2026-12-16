@@ -7,20 +7,69 @@
 import { WalletTransaction } from '../types';
 
 /**
- * True when the row brings money in. Everything else takes money out, including the
- * legacy Arabic labels the older rows were saved with.
+ * The one direction rule for a wallet row, used by the wallet screen (list,
+ * filters, edit form, print) and by reports (screen and print totals), so a
+ * legacy row can never read as money in on one screen and money out — or
+ * vanish from the totals — on another.
+ *
+ * Credit labels: the current `in` plus every legacy Arabic label older rows
+ * were saved with (إضافة/اضافة, استلام/إستلام, إيداع/ايداع, قبض), with hamza
+ * and ة/ه spelling differences folded away. Everything else — `out`, سحب,
+ * خصم, تحويل, an empty or unknown label — takes money out.
  */
-export function isCreditWalletTx(t: { type?: string }): boolean {
-  const val = (t.type || '').trim().toLowerCase();
-  return (
-    val === 'in' ||
-    val === 'إضافة' ||
-    val === 'اضافة' ||
-    val === 'استلام' ||
-    val === 'إيداع' ||
-    val === 'ايداع' ||
-    val === 'قبض'
-  );
+const CREDIT_WALLET_TYPES = new Set([
+  'in',
+  'credit',
+  'deposit',
+  'received',
+  'اضافه',
+  'استلام',
+  'ايداع',
+  'قبض',
+]);
+
+function normalizeWalletType(type: string | null | undefined): string {
+  return String(type ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/[ً-ٰٟ]/g, '')
+    .replace(/\s+/g, ' ');
+}
+
+/** `'in'` when the row brings money in, `'out'` when it takes money out. */
+export function walletTxDirection(t: { type?: string | null }): 'in' | 'out' {
+  return CREDIT_WALLET_TYPES.has(normalizeWalletType(t?.type)) ? 'in' : 'out';
+}
+
+/** True when the row brings money in. */
+export function isCreditWalletTx(t: { type?: string | null }): boolean {
+  return walletTxDirection(t) === 'in';
+}
+
+export interface WalletTotals {
+  /** Money in, net of service fees. */
+  totalIn: number;
+  /** Money out, including service fees. */
+  totalOut: number;
+  totalFees: number;
+}
+
+/** Print/screen totals over a set of rows, by the same direction rule. */
+export function walletTotals(
+  list: readonly { type?: string | null; amount?: unknown; service_fee?: unknown }[]
+): WalletTotals {
+  const totals: WalletTotals = { totalIn: 0, totalOut: 0, totalFees: 0 };
+  for (const tx of list ?? []) {
+    const amount = Number(tx.amount) || 0;
+    const fee = Number(tx.service_fee) || 0;
+    totals.totalFees += fee;
+    if (isCreditWalletTx(tx)) totals.totalIn += amount - fee;
+    else totals.totalOut += amount + fee;
+  }
+  return totals;
 }
 
 /** The signed effect of one row on the wallet: money in is positive, money out negative. */

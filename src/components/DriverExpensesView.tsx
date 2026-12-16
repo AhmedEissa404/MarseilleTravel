@@ -2,6 +2,12 @@ import { usePager } from '../services/usePager';
 import Pager from './Pager';
 import { useState, useEffect } from 'react';
 import { toNumber } from '../utils/numbers';
+import {
+  isDriverExpenseDue,
+  isDriverExpenseRejected,
+  isDriverExpenseSettled,
+  sumDueDriverExpenses,
+} from '../utils/driverExpenseStatus';
 import { DriverExpense, DriverPayment, Driver, Vehicle } from '../types';
 import {
   getDriverExpenses,
@@ -208,7 +214,7 @@ export default function DriverExpensesView() {
     setVehicleId(item.vehicle_id);
     setDescription(item.description || item.category || '');
     setAmount(item.amount);
-    const paidState = item.is_paid === true || item.status === 'paid' || item.status === 'approved';
+    const paidState = isDriverExpenseSettled(item);
     setIsPaid(paidState);
     setReceiptUrl(item.receipt_url || '');
     setFormError('');
@@ -216,7 +222,7 @@ export default function DriverExpensesView() {
   };
 
   const handleTogglePaid = async (item: DriverExpense) => {
-    const currentPaid = item.is_paid === true || item.status === 'paid' || item.status === 'approved';
+    const currentPaid = isDriverExpenseSettled(item);
     const nextPaid = !currentPaid;
     await updateDriverExpense(item.id, {
       is_paid: nextPaid,
@@ -302,7 +308,11 @@ export default function DriverExpensesView() {
       category: description.trim(),
       description: description.trim(),
       amount: Number(amount),
-      status: (isPaid ? 'paid' : 'unpaid') as 'paid' | 'unpaid',
+      // Editing a rejected expense must not quietly resurrect it as due.
+      status: (isPaid ? 'paid' : isDriverExpenseRejected(editingExpense) ? 'rejected' : 'unpaid') as
+        | 'paid'
+        | 'unpaid'
+        | 'rejected',
       is_paid: isPaid,
       receipt_url: receiptUrl,
       notes: '',
@@ -325,11 +335,9 @@ export default function DriverExpensesView() {
     }
   };
 
-  const checkIsPaid = (item: DriverExpense) => {
-    return item.is_paid === true || item.status === 'paid' || item.status === 'approved';
-  };
+  const checkIsPaid = (item: DriverExpense) => isDriverExpenseSettled(item);
 
-  const unpaidCount = expenses.filter((e) => !checkIsPaid(e)).length;
+  const unpaidCount = expenses.filter(isDriverExpenseDue).length;
   const paidCount = expenses.filter((e) => checkIsPaid(e)).length;
 
   const filteredExpenses = expenses.filter((item) => {
@@ -338,9 +346,8 @@ export default function DriverExpensesView() {
     if (startDate && item.date < startDate) return false;
     if (endDate && item.date > endDate) return false;
 
-    const paid = checkIsPaid(item);
-    if (filterPaymentStatus === 'unpaid' && paid) return false;
-    if (filterPaymentStatus === 'paid' && !paid) return false;
+    if (filterPaymentStatus === 'unpaid' && !isDriverExpenseDue(item)) return false;
+    if (filterPaymentStatus === 'paid' && !checkIsPaid(item)) return false;
 
     if (searchTerm) {
       const q = searchTerm.toLowerCase();
@@ -371,13 +378,13 @@ export default function DriverExpensesView() {
   });
   const paymentPager = usePager(filteredPayments);
 
-  const totalExpenseAmount = filteredExpenses.reduce((sum, item) => sum + toNumber(item.amount), 0);
-  const totalUnpaidAmount = filteredExpenses
-    .filter((item) => !checkIsPaid(item))
-    .reduce((sum, item) => sum + toNumber(item.amount), 0);
+  const totalUnpaidAmount = sumDueDriverExpenses(filteredExpenses);
   const totalPaidAmount = filteredExpenses
     .filter((item) => checkIsPaid(item))
     .reduce((sum, item) => sum + toNumber(item.amount), 0);
+  // Rejected expenses count in neither total, so the grand total is the sum
+  // of the two — never a third, larger figure.
+  const totalExpenseAmount = totalUnpaidAmount + totalPaidAmount;
   const totalAdvancesAmount = filteredPayments.reduce((sum, item) => sum + toNumber(item.amount), 0);
 
   // PDF Export
@@ -443,7 +450,8 @@ export default function DriverExpensesView() {
                     {
                       header: 'حالة السداد',
                       align: 'center' as const,
-                      render: (item: any) => (checkIsPaid(item) ? 'خالص' : 'غير خالص'),
+                      render: (item: any) =>
+                        isDriverExpenseRejected(item) ? 'مرفوض' : checkIsPaid(item) ? 'خالص' : 'غير خالص',
                     },
                   ],
                   rows: sortedForPrint,
@@ -717,7 +725,11 @@ export default function DriverExpensesView() {
                         </td>
 
                         <td className="py-2.5 px-3.5 text-center whitespace-nowrap">
-                          {isItemPaid ? (
+                          {isDriverExpenseRejected(item) ? (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[11px] font-semibold bg-white text-slate-600 border border-line">
+                              مرفوض
+                            </span>
+                          ) : isItemPaid ? (
                             <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-800 border border-line">
                               خالص
                             </span>
@@ -803,7 +815,11 @@ export default function DriverExpensesView() {
                       <span className="font-bold text-ink text-xs">
                         {item.description || item.category || 'مصاريف تشغيل'}
                       </span>
-                      {isItemPaid ? (
+                      {isDriverExpenseRejected(item) ? (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[11px] font-semibold bg-white text-slate-600 border border-line shrink-0">
+                          مرفوض
+                        </span>
+                      ) : isItemPaid ? (
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-800 border border-line shrink-0">
                           خالص
                         </span>

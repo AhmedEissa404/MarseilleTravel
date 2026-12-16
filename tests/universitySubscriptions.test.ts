@@ -121,3 +121,45 @@ test('workbook import maps ledger, withdrawals, expenses, debts and form sheets'
   assert.equal(again.fresh.length, 0);
   assert.equal(again.duplicates, 1);
 });
+
+test('per-student totals agree: table, dashboard and collector summary', async () => {
+  const { summarizeLedgerTotals, summarizeByCollector, subscriptionToRegistration, DEFAULT_DISPATCH_SETTINGS } =
+    await import('../src/services/studentDispatchService.ts');
+  const subs = [
+    sub({ id: 'a', student_name: 'طالب تجريبي', amount: 4000, paid_amount: 3000, collected_by: 'هشام', source_channel: 'هشام' }),
+    sub({ id: 'b', student_name: 'طالب تجريبي', amount: 0, paid_amount: 1000, collected_by: 'بسنت', source_channel: 'بسنت' }),
+    sub({ id: 'c', student_name: 'طالب آخر', amount: 5000, paid_amount: 2000, collected_by: 'هشام', source_channel: 'هشام' }),
+  ];
+  const dashboard = buildUniversityDashboard({ subscriptions: subs, withdrawals: [], expenses: [] });
+  const registrations = subs.map((row) => subscriptionToRegistration(row, DEFAULT_DISPATCH_SETTINGS));
+  const totals = summarizeLedgerTotals(registrations);
+  const collectors = summarizeByCollector(registrations);
+
+  // Settled student: effective price = paid (4000), remaining 0 everywhere.
+  assert.equal(dashboard.totals.price, 9000);
+  assert.equal(dashboard.totals.remaining, 3000);
+  assert.equal(dashboard.totals.owingStudents, 1);
+  assert.deepEqual(totals, { price: 9000, paid: 6000, remaining: 3000, owing: 1 });
+  assert.equal(collectors.reduce((sum, row) => sum + row.price, 0), totals.price);
+  assert.equal(collectors.reduce((sum, row) => sum + row.paid, 0), totals.paid);
+  assert.equal(collectors.reduce((sum, row) => sum + row.remaining, 0), totals.remaining);
+  assert.equal(collectors.find((row) => row.name === 'بسنت')?.remaining, 0);
+});
+
+test('dashboard ID counts read active cards, not the mirrored flag', () => {
+  const subs = [
+    // Flag says delivered, but no active card: not counted.
+    sub({ id: 'a', student_name: 'طالب أول', id_card_delivered: true }),
+    // Active card on the duplicate row, flag stale: counted once.
+    sub({ id: 'b', student_name: 'طالب ثانٍ', id_card_delivered: false }),
+    sub({ id: 'c', student_name: 'طالب ثانٍ', amount: 0, paid_amount: 0, id_card_delivered: false }),
+  ];
+  const withCards = buildUniversityDashboard({
+    subscriptions: subs, withdrawals: [], expenses: [], activeCardSubscriptionIds: ['c'],
+  });
+  assert.equal(withCards.totals.idCardsDelivered, 1);
+  assert.equal(withCards.totals.idCardsPending, 1);
+  // Without card data the flag remains the fallback.
+  const fallback = buildUniversityDashboard({ subscriptions: subs, withdrawals: [], expenses: [] });
+  assert.equal(fallback.totals.idCardsDelivered, 1);
+});

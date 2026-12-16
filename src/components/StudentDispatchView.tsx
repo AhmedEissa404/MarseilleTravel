@@ -63,7 +63,7 @@ import {
   saveStoredDispatchData,
   fetchGoogleSheetRegistrations,
   fetchSubscriptionFormRegistrations,
-  mergeDispatchRegistrations,
+  syncDispatchRegistrations,
   canonicalizeDispatchRiders,
   dispatchVisibilityTarget,
   subscriptionFromFormRegistration,
@@ -77,6 +77,9 @@ import {
   subscriptionStatus,
   SUBSCRIPTION_STATUS_LABEL,
   summarizeByCollector,
+  summarizeLedgerTotals,
+  remainingPaymentError,
+  mergeEditedRegistration,
   subscriptionToRegistration,
   buildRemainingReport,
 } from '../services/studentDispatchService';
@@ -89,7 +92,13 @@ import { UniversityDashboardPanel, WithdrawalsPanel, ExpensesPanel, moneyText as
 import { arabicUserError } from '../services/notify';
 import { buildFormPhotoIndex, resolveSubscriptionPhotoUrl, studentPhotoInitials, studentPhotoUrlCandidates } from '../utils/studentPhoto';
 import { getStudentCards, issueStudentCard, revokeStudentCard } from '../services/studentCards';
-import type { StudentCard } from '../utils/studentCard';
+import {
+  activeCardForStudent,
+  duplicateStudentRows,
+  isStudentCardIssued,
+  studentIdentityKey,
+  type StudentCard,
+} from '../utils/studentCard';
 import { printStudentCards, type PrintableStudentCard } from '../utils/printStudentCards';
 import { buildPrintShopStudentZip, buildPrintShopZip, type PrintShopStudent } from '../utils/printShopExport';
 
@@ -264,6 +273,8 @@ export default function StudentDispatchView() {
   const [formSearch, setFormSearch] = useState('');
   const [paymentRow, setPaymentRow] = useState<RemainingRow | null>(null);
   const [paymentAmount, setPaymentAmount] = useState('');
+  const [isPaymentBusy, setIsPaymentBusy] = useState<boolean>(false);
+  const paymentBusyRef = useRef<boolean>(false);
   const [busTrips, setBusTrips] = useState<BusTripAssignment[]>(() =>
     getStoredBusTrips(getTomorrowString())
   );
@@ -371,28 +382,9 @@ export default function StudentDispatchView() {
   const setField = <K extends keyof StudentForm>(key: K, value: StudentForm[K]) =>
     setStudentForm((prev) => ({ ...prev, [key]: value }));
 
-  // The three numbers at the top of the ledger, computed from the rows on screen.
-  const ledgerTotals = useMemo(() => {
-    let price = 0;
-    let paid = 0;
-    let remaining = 0;
-    let owing = 0;
-    for (const row of registrations) {
-      // Settled rows count at price = paid, so totals reconcile and an
-      // overpayment never offsets another student's remaining balance.
-      const amounts = effectiveSubscriptionAmounts(row.price, row.paid);
-      price += amounts.price;
-      paid += amounts.paid;
-      remaining += amounts.remaining;
-      if (amounts.remaining > 0) owing += 1;
-    }
-    return {
-      price: Math.round(price * 100) / 100,
-      paid: Math.round(paid * 100) / 100,
-      remaining: Math.round(remaining * 100) / 100,
-      owing,
-    };
-  }, [registrations]);
+  // The three numbers at the top of the ledger, grouped per student
+  // exactly like the dashboard so the two can never disagree.
+  const ledgerTotals = useMemo(() => summarizeLedgerTotals(registrations), [registrations]);
 
   // One line per collector, like the header strip on each of his sheets.
   const collectorRows = useMemo(() => summarizeByCollector(registrations), [registrations]);
@@ -660,7 +652,12 @@ export default function StudentDispatchView() {
         setSyncNotice(res.message);
         return;
       }
-      const { merged, added, duplicates } = mergeDispatchRegistrations(dispatchRegistrations, res.registrations);
+      if (res.registrations.length === 0) {
+        // An empty sheet must not wipe the day's riders.
+        setSyncNotice('مفيش ركاب في شيت فورم الخطوط.');
+        return;
+      }
+      const { merged, added, updated, removed } = syncDispatchRegistrations(dispatchRegistrations, res.registrations);
       setDispatchRegistrations(merged);
       saveStoredDispatchData(selectedDate, merged);
       // Show the synced names: if the open line/time has none of them, jump
@@ -678,8 +675,11 @@ export default function StudentDispatchView() {
         setSelectedSlot(target.timeSlot);
       }
       setSyncNotice(
-        `فورم الخطوط: اتضاف ${added} راكب لتقسيم خطوط ${selectedDate}` +
-        `${duplicates > 0 ? `، و${duplicates} موجود بالفعل` : ''}.`
+        `فورم الخطوط: ${merged.length} راكب في تقسيم خطوط ${selectedDate}` +
+        `${added > 0 ? `، اتضاف ${added}` : ''}` +
+        `${updated > 0 ? `، اتعدل ${updated}` : ''}` +
+        `${removed > 0 ? `، اتحذف ${removed}` : ''}` +
+        `${res.skippedCount > 0 ? `، و${res.skippedCount} من غير موعد اتسابوا` : ''}.`
       );
     } catch {
       setSyncNotice('حدث خطأ أثناء مزامنة فورم الخطوط.');
@@ -857,8 +857,15 @@ export default function StudentDispatchView() {
       expenses: uniExpenses,
       externalDebts,
       formRegistrations,
+      // ID counts read the active cards, same as the checkbox; the flag is
+      // only a fallback while the card tables are unreachable.
+      activeCardSubscriptionIds: cardsUnavailable
+        ? undefined
+        : [...studentCards.values()]
+            .filter((card) => card.status === 'active')
+            .map((card) => card.subscription_id),
     }),
-    [rawSubscriptions, withdrawals, uniExpenses, externalDebts, formRegistrations]
+    [rawSubscriptions, withdrawals, uniExpenses, externalDebts, formRegistrations, studentCards, cardsUnavailable]
   );
 
   const saveWithdrawal = async () => {
@@ -923,11 +930,14 @@ export default function StudentDispatchView() {
   };
 
   const recordRemainingPayment = async () => {
-    if (!paymentRow) return;
+    if (!paymentRow || paymentBusyRef.current) return;
     const amount = parseMoney(paymentAmount);
-    if (!amount) return notifyError('اكتب مبلغ الدفعة.');
+    const refusal = remainingPaymentError(amount, paymentRow.remaining);
+    if (refusal) return notifyError(refusal);
     const row = rawSubscriptions.find((r) => r.id === paymentRow.id);
     if (!row) return;
+    paymentBusyRef.current = true;
+    setIsPaymentBusy(true);
     try {
       await updateStudentSubscription(row.id, {
         paid_amount: Math.round(((Number(row.paid_amount) || 0) + amount) * 100) / 100,
@@ -938,7 +948,12 @@ export default function StudentDispatchView() {
       await loadLedger();
       await loadRemaining(remainingAsOf, remainingCollector);
       notifyInfo('اتسجلت الدفعة.');
-    } catch (err: any) { notifyError(arabicUserError(err, 'مش قادر أسجل الدفعة.')); }
+    } catch (err: any) {
+      notifyError(arabicUserError(err, 'مش قادر أسجل الدفعة.'));
+    } finally {
+      paymentBusyRef.current = false;
+      setIsPaymentBusy(false);
+    }
   };
 
   // Add a new Bus to the current line and time slot
@@ -1132,7 +1147,7 @@ export default function StudentDispatchView() {
       paid: st.paid === undefined ? '' : String(st.paid),
       method: st.paymentMethod || '',
       receiver: st.collectedBy || '',
-      card: Boolean(st.idCardDelivered),
+      card: isStudentCardIssued(st, registrations, studentCards, !cardsUnavailable),
       date: st.date || toLocalDateString(new Date()),
       notes: st.notes || '',
       source: st.sourceChannel || 'يدوي',
@@ -1180,11 +1195,35 @@ export default function StudentDispatchView() {
 
     setIsLedgerLoading(true);
     try {
-      const payload = registrationToSubscription(registration);
+      // Editing preserves later_paid_amount/import_key the form does not carry.
+      const existing = editingId ? registrations.find((row) => row.id === editingId) : undefined;
+      const payload = registrationToSubscription(mergeEditedRegistration(registration, existing));
+      const issuedBefore = existing
+        ? isStudentCardIssued(existing, registrations, studentCards, !cardsUnavailable)
+        : false;
+      let savedId = editingId || '';
       if (editingId) {
         await updateStudentSubscription(editingId, payload);
       } else {
-        await addStudentSubscription(payload);
+        const created = await addStudentSubscription(payload);
+        savedId = created.id;
+      }
+      // The form's card checkbox and student_cards stay one truth: toggling
+      // it here issues/revokes the student's one active card.
+      if (!cardsUnavailable && studentForm.card !== issuedBefore && savedId) {
+        try {
+          if (studentForm.card) {
+            const siblings = existing
+              ? duplicateStudentRows(existing, registrations).map((row) => row.id).filter((id) => id !== savedId)
+              : [];
+            await issueStudentCard(savedId, siblings);
+          } else if (existing) {
+            const holderId = activeCardForStudent(existing, registrations, studentCards)?.subscription_id || savedId;
+            await revokeStudentCard(holderId, duplicateStudentRows(existing, registrations).map((row) => row.id));
+          }
+        } catch (cardErr: any) {
+          notifyError(arabicUserError(cardErr, 'اتحفظ الطالب، بس الكارنيه ما اتعدلش.'));
+        }
       }
       await loadLedger();
       setIsAddStudentOpen(false);
@@ -1343,7 +1382,7 @@ export default function StudentDispatchView() {
       'الباقي': amounts.remaining,
       'طريقة الدفع': r.paymentMethod || '',
       'المصدر': r.sourceChannel || '',
-      'ID': r.idCardDelivered ? 'تم التسليم' : 'لم يُسلّم',
+      'ID': isStudentCardIssued(r, registrations, studentCards, !cardsUnavailable) ? 'تم التسليم' : 'لم يُسلّم',
       };
     });
     const ws = utils.json_to_sheet(sanitizeSpreadsheetRecords(data));
@@ -1361,8 +1400,32 @@ export default function StudentDispatchView() {
   const subscriptionPhotoUrl = (st: StudentRegistration) => resolveSubscriptionPhotoUrl(st, formPhotoIndex);
 
 
-  // ID cards: unguessable QR token per subscription. Reissuing revokes the
-  // old token atomically, so a copied old card stops verifying.
+  // ID cards: unguessable QR token per student. Reissuing revokes the
+  // old token atomically, so a copied old card stops verifying. Duplicate
+  // ledger rows of one student share the one active card: the checkbox,
+  // dashboard counts, Excel and the edit form all read it the same way.
+  const siblingIdsOf = (st: StudentRegistration): string[] =>
+    duplicateStudentRows(st, registrations).map((row) => row.id).filter((id) => id !== st.id);
+  const issuedFor = (st: StudentRegistration): boolean =>
+    isStudentCardIssued(st, registrations, studentCards, !cardsUnavailable);
+  const activeCardFor = (st: StudentRegistration): StudentCard | undefined =>
+    activeCardForStudent(st, registrations, studentCards);
+  // One row per student: duplicate rows never issue/print a second card.
+  const uniqueStudentRows = (rows: StudentRegistration[]): StudentRegistration[] => {
+    const seen = new Set<string>();
+    return rows.filter((row) => {
+      const key = studentIdentityKey(row);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  };
+  // Keep the mirrored flag in step locally after issue/revoke.
+  const syncLocalIdCardFlag = (st: StudentRegistration, delivered: boolean) => {
+    const ids = new Set([st.id, ...siblingIdsOf(st)]);
+    setRegistrations((prev) => prev.map((row) => (ids.has(row.id) ? { ...row, idCardDelivered: delivered } : row)));
+    setRawSubscriptions((prev) => prev.map((row) => (ids.has(row.id) ? { ...row, id_card_delivered: delivered } : row)));
+  };
   const printableCard = (st: StudentRegistration, card: StudentCard): PrintableStudentCard => ({
     card,
     studentName: st.studentName,
@@ -1377,6 +1440,11 @@ export default function StudentDispatchView() {
 
   const handleIssueCard = async (st: StudentRegistration) => {
     const existing = studentCards.get(st.id);
+    const siblingCard = activeCardFor(st);
+    if (siblingCard && siblingCard.subscription_id !== st.id) {
+      notifyError('الطالب عنده كارنيه ساري بالفعل.');
+      return;
+    }
     if (existing?.status === 'active') {
       const ok = await confirmDialog({
         title: 'إعادة إصدار كارنيه',
@@ -1387,8 +1455,9 @@ export default function StudentDispatchView() {
     }
     setIsCardBusy(true);
     try {
-      const card = await issueStudentCard(st.id);
+      const card = await issueStudentCard(st.id, siblingIdsOf(st));
       setStudentCards((prev) => new Map(prev).set(st.id, card));
+      syncLocalIdCardFlag(st, true);
       notifyInfo(`اتعمل كارنيه ${st.studentName}.`);
     } catch (err: any) {
       notifyError(arabicUserError(err, 'مش قادر أصدر الكارنيه. حاول تاني.'));
@@ -1406,8 +1475,10 @@ export default function StudentDispatchView() {
     if (!ok) return;
     setIsCardBusy(true);
     try {
-      await revokeStudentCard(st.id);
+      const holderId = activeCardFor(st)?.subscription_id || st.id;
+      await revokeStudentCard(holderId, [st.id, ...siblingIdsOf(st)]);
       setStudentCards(await getStudentCards().catch(() => studentCards));
+      syncLocalIdCardFlag(st, false);
       notifyInfo(`اتلغى كارنيه ${st.studentName}.`);
     } catch (err: any) {
       notifyError(arabicUserError(err, 'مش قادر ألغي الكارنيه. حاول تاني.'));
@@ -1429,7 +1500,7 @@ export default function StudentDispatchView() {
   };
 
   const renderIdCheckbox = (st: StudentRegistration) => {
-    const issued = studentCards.get(st.id)?.status === 'active';
+    const issued = issuedFor(st);
     return (
       <label
         className="inline-flex items-center gap-1.5 cursor-pointer select-none"
@@ -1450,7 +1521,7 @@ export default function StudentDispatchView() {
   };
 
   const handlePrintCard = async (st: StudentRegistration) => {
-    const card = studentCards.get(st.id);
+    const card = activeCardFor(st);
     if (!card || card.status !== 'active') {
       notifyError('اصدر كارنيه ساري الأول قبل الطباعة.');
       return;
@@ -1470,12 +1541,13 @@ export default function StudentDispatchView() {
       notifyError('مفيش اشتراكات ظاهرة لعمل كارنيهات لها.');
       return;
     }
-    const missing = rows.filter((st) => studentCards.get(st.id)?.status !== 'active');
+    const students = uniqueStudentRows(rows);
+    const missing = students.filter((st) => !activeCardFor(st));
     const ok = await confirmDialog({
       title: 'كارنيهات الكل',
       message: missing.length > 0
-        ? `هيتصدر كارنيه جديد لـ ${missing.length} طالب من غير كارنيه ساري، وبعدين تتطبع كارنيهات ${rows.length} طالب الظاهرين.`
-        : `هتتطبع كارنيهات ${rows.length} طالب الظاهرين.`,
+        ? `هيتصدر كارنيه جديد لـ ${missing.length} طالب من غير كارنيه ساري، وبعدين تتطبع كارنيهات ${students.length} طالب الظاهرين.`
+        : `هتتطبع كارنيهات ${students.length} طالب الظاهرين.`,
       confirmText: 'إصدار وطباعة',
       destructive: false,
     });
@@ -1484,13 +1556,14 @@ export default function StudentDispatchView() {
     try {
       const next = new Map(studentCards);
       for (const st of missing) {
-        next.set(st.id, await issueStudentCard(st.id));
+        next.set(st.id, await issueStudentCard(st.id, siblingIdsOf(st)));
+        syncLocalIdCardFlag(st, true);
       }
       setStudentCards(next);
-      const printable = rows
+      const printable = students
         .map((st) => {
-          const card = next.get(st.id);
-          return card && card.status === 'active' ? printableCard(st, card) : null;
+          const card = activeCardForStudent(st, registrations, next);
+          return card ? printableCard(st, card) : null;
         })
         .filter((item): item is PrintableStudentCard => item !== null);
       await printStudentCards(printable);
@@ -1510,12 +1583,13 @@ export default function StudentDispatchView() {
       notifyError('مفيش اشتراكات ظاهرة لتصديرها للمطبعة.');
       return;
     }
-    const missing = rows.filter((st) => studentCards.get(st.id)?.status !== 'active');
+    const uniqueRows = uniqueStudentRows(rows);
+    const missing = uniqueRows.filter((st) => !activeCardFor(st));
     const ok = await confirmDialog({
       title: 'تصدير للمطبعة',
       message: missing.length > 0
-        ? `هيتصدر كارنيه جديد لـ ${missing.length} طالب من غير كارنيه ساري، وبعدين يتنزل ملف ZIP فيه بيانات وصور وQR لـ ${rows.length} طالب الظاهرين تبعته للمطبعة.`
-        : `هيتنزل ملف ZIP فيه بيانات وصور وQR لـ ${rows.length} طالب الظاهرين تبعته للمطبعة.`,
+        ? `هيتصدر كارنيه جديد لـ ${missing.length} طالب من غير كارنيه ساري، وبعدين يتنزل ملف ZIP فيه بيانات وصور وQR لـ ${uniqueRows.length} طالب الظاهرين تبعته للمطبعة.`
+        : `هيتنزل ملف ZIP فيه بيانات وصور وQR لـ ${uniqueRows.length} طالب الظاهرين تبعته للمطبعة.`,
       confirmText: 'تصدير للمطبعة',
       destructive: false,
     });
@@ -1525,15 +1599,16 @@ export default function StudentDispatchView() {
       const next = new Map(studentCards);
       let issued = 0;
       for (const st of missing) {
-        next.set(st.id, await issueStudentCard(st.id));
+        next.set(st.id, await issueStudentCard(st.id, siblingIdsOf(st)));
+        syncLocalIdCardFlag(st, true);
         issued += 1;
         setCardProgress(`جاري إصدار الكارنيهات الناقصة: ${issued} من ${missing.length}`);
       }
       setStudentCards(next);
-      const students: PrintShopStudent[] = rows
+      const students: PrintShopStudent[] = uniqueRows
         .map((st) => {
-          const card = next.get(st.id);
-          if (!card || card.status !== 'active') return null;
+          const card = activeCardForStudent(st, registrations, next);
+          if (!card) return null;
           const printable = printableCard(st, card);
           return { ...printable };
         })
@@ -1566,13 +1641,14 @@ export default function StudentDispatchView() {
     setIsCardBusy(true);
     setPrintShopDownloadId(st.id);
     try {
-      let card = studentCards.get(st.id);
+      let card = activeCardFor(st);
       let issued = false;
-      if (!card || card.status !== 'active') {
+      if (!card) {
         setCardProgress(`جاري إصدار كارنيه ${st.studentName}...`);
-        card = await issueStudentCard(st.id);
+        card = await issueStudentCard(st.id, siblingIdsOf(st));
         issued = true;
         setStudentCards((prev) => new Map(prev).set(st.id, card as StudentCard));
+        syncLocalIdCardFlag(st, true);
       }
       const result = await buildPrintShopStudentZip(
         { ...printableCard(st, card) },
@@ -2375,7 +2451,7 @@ export default function StudentDispatchView() {
                           >
                             {printShopDownloadId === st.id ? 'جاري التنزيل...' : 'تنزيل للمطبعة'}
                           </button>
-                          {studentCards.get(st.id)?.status === 'active' && (
+                          {activeCardFor(st) && (
                             <button
                               onClick={() => handlePrintCard(st)}
                               disabled={isCardBusy}
@@ -2482,7 +2558,7 @@ export default function StudentDispatchView() {
                     <button onClick={() => handleDownloadPrintShopStudent(st)} disabled={isCardBusy} className="text-brand-700 font-bold px-1 cursor-pointer disabled:opacity-60">
                       {printShopDownloadId === st.id ? 'جاري التنزيل...' : 'تنزيل للمطبعة'}
                     </button>
-                    {studentCards.get(st.id)?.status === 'active' && (
+                    {activeCardFor(st) && (
                       <button onClick={() => handlePrintCard(st)} disabled={isCardBusy} className="text-slate-600 font-bold px-1 cursor-pointer disabled:opacity-60">طباعة الكارنيه</button>
                     )}
                     <button onClick={() => openEditStudent(st)} className="text-slate-600 hover:text-ink px-1 cursor-pointer inline-flex items-center" title="تعديل" aria-label="تعديل">
@@ -2839,12 +2915,13 @@ export default function StudentDispatchView() {
             <div>
               <label className="block font-bold text-slate-700 mb-1" htmlFor="remaining-payment">مبلغ الدفعة</label>
               <input id="remaining-payment" type="number" min="0" step="0.01" dir="ltr" value={paymentAmount}
+                disabled={isPaymentBusy}
                 onChange={(e) => setPaymentAmount(e.target.value)}
                 className="w-full px-3 py-2 bg-canvas border border-line rounded-xl outline-none font-mono font-bold" />
             </div>
             <div className="flex justify-end gap-2 pt-1">
-              <button type="button" onClick={() => setPaymentRow(null)} className="min-h-10 px-4 bg-slate-100 rounded-xl font-bold">إلغاء</button>
-              <button type="button" onClick={() => void recordRemainingPayment()} className="min-h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white rounded-xl font-bold">تسجيل</button>
+              <button type="button" disabled={isPaymentBusy} onClick={() => setPaymentRow(null)} className="min-h-10 px-4 bg-slate-100 rounded-xl font-bold disabled:opacity-60">إلغاء</button>
+              <button type="button" disabled={isPaymentBusy} onClick={() => void recordRemainingPayment()} className="min-h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white rounded-xl font-bold disabled:opacity-60">{isPaymentBusy ? 'جاري التسجيل...' : 'تسجيل'}</button>
             </div>
           </div>
         </div>

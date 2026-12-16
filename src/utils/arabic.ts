@@ -312,7 +312,10 @@ export function parseOilJerricans(val?: string | number | null): number {
   const str = String(val).trim();
   if (str === '-' || str === '—' || str === '0' || str === '--') return 0;
   // تحويل الأرقام العربية المشرقية (١، ٢، ٣) إلى أرقام قياسية
-  const normalized = str.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  const normalized = str
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/(\d)[,٫،](\d)/g, '$1.$2');
   const match = normalized.match(/(\d+(?:\.\d+)?)/);
   if (match) {
     const num = parseFloat(match[1]);

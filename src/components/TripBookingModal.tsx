@@ -7,7 +7,7 @@ import {
   TripBookingStatus,
 } from '../types/tripBooking';
 import { Driver, Vehicle } from '../types';
-import { getArabicDayName, validateTripBookingEssentials } from '../services/tripBookingService';
+import { getArabicDayName, resolvePrimaryTripDriver, validateTripBookingEssentials } from '../services/tripBookingService';
 import { X, Plus, CheckCircle2, AlertCircle } from 'lucide-react';
 
 interface TripBookingModalProps {
@@ -286,8 +286,8 @@ export default function TripBookingModal({
                   value={
                     assigned.isExternal
                       ? `ext_${assigned.vehicleId}`
-                      : assigned.vehicleId && assigned.driverId
-                      ? `comp__${assigned.vehicleId}__${assigned.driverId}`
+                      : assigned.vehicleId
+                      ? `comp__${assigned.vehicleId}__${assigned.driverId || ''}`
                       : ''
                   }
                   onChange={(e) => handleSelectFleetOption(idx, e.target.value)}
@@ -296,7 +296,7 @@ export default function TripBookingModal({
                   <option value="">اختر السيارة والسائق</option>
                   <optgroup label="مارسيليا">
                     {vehicles.map((v) => {
-                      const driver = drivers.find((d) => d.id === v.driver_id) || drivers[0];
+                      const driver = resolvePrimaryTripDriver(v, drivers);
                       return (
                         <option key={`v_${v.id}`} value={`comp__${v.id}__${driver ? driver.id : ''}`}>
                           {v.name} {driver ? `- ${driver.name}` : ''}

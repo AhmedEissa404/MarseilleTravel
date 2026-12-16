@@ -54,6 +54,7 @@ import {
   getSavedWeeksArchive,
   saveCurrentWeekToArchive,
   groupSavedWeeksByRange,
+  savedWeekRangeKey,
   formatDateRangeLabel,
   deleteWeeksFromArchive,
   findSavedWeekCopyIds,
@@ -266,8 +267,20 @@ export default function ExternalWeeklySettlementView() {
       data: currentWeekData,
     };
 
-    const archivedWithoutCurrent = savedWeeks.filter((w) => w.id !== 'current');
-    return [currentItem, ...archivedWithoutCurrent];
+    // Duplicate saves of the same week (same date range, different ids)
+    // count once in the aggregate, keeping the newest copy of each range
+    // — including when an archived copy of the live week is newer.
+    const currentRangeKey = savedWeekRangeKey(currentItem);
+    const archivedDeduped = groupSavedWeeksByRange(savedWeeks);
+    const archivedCopyOfCurrent = archivedDeduped.find(
+      (w) => savedWeekRangeKey(w) === currentRangeKey
+    );
+    const currentIsNewest =
+      !archivedCopyOfCurrent ||
+      (currentWeekData.updated_at || '') >= (archivedCopyOfCurrent.savedAt || '');
+    return currentIsNewest
+      ? [currentItem, ...archivedDeduped.filter((w) => w !== archivedCopyOfCurrent)]
+      : archivedDeduped;
   }, [savedWeeks, data]);
 
   // One chip per saved week, newest first. Duplicate saves of the same week
@@ -295,12 +308,27 @@ export default function ExternalWeeklySettlementView() {
     });
   }, [allAvailableWeeks, selectedMonth]);
 
-  // Auto-initialize selected consolidated week IDs when switching months or when empty
-  useEffect(() => {
-    if (selectedConsolidatedWeekIds.length === 0 && filteredWeeksByMonth.length > 0) {
-      setSelectedConsolidatedWeekIds(filteredWeeksByMonth.map((w) => w.id));
+  const weeksForMonth = (month: string) =>
+    month === 'all'
+      ? allAvailableWeeks
+      : allAvailableWeeks.filter((w) => {
+          const dateStr = w.startDate || w.savedAt;
+          return dateStr && dateStr.startsWith(month);
+        });
+
+  // Switching month re-selects that month's weeks; ids from another
+  // month never carry over into the aggregate.
+  const handleSelectMonth = (month: string) => {
+    setSelectedMonth(month);
+    setSelectedConsolidatedWeekIds(weeksForMonth(month).map((w) => w.id));
+  };
+
+  const handleOpenConsolidated = () => {
+    setViewMode('consolidated_month');
+    if (selectedConsolidatedWeekIds.length === 0) {
+      setSelectedConsolidatedWeekIds(weeksForMonth(selectedMonth).map((w) => w.id));
     }
-  }, [filteredWeeksByMonth, selectedConsolidatedWeekIds.length]);
+  };
 
   const toggleConsolidatedWeek = (weekId: string) => {
     setSelectedConsolidatedWeekIds((prev) =>
@@ -309,7 +337,10 @@ export default function ExternalWeeklySettlementView() {
   };
 
   const handleSelectAllFilteredWeeks = () => {
-    if (selectedConsolidatedWeekIds.length === filteredWeeksByMonth.length) {
+    const allFilteredSelected =
+      filteredWeeksByMonth.length > 0 &&
+      filteredWeeksByMonth.every((w) => selectedConsolidatedWeekIds.includes(w.id));
+    if (allFilteredSelected) {
       setSelectedConsolidatedWeekIds([]);
     } else {
       setSelectedConsolidatedWeekIds(filteredWeeksByMonth.map((w) => w.id));
@@ -318,10 +349,10 @@ export default function ExternalWeeklySettlementView() {
 
   // Chosen weeks to consolidate
   const consolidatedWeeksData = useMemo(() => {
-    return allAvailableWeeks
+    return filteredWeeksByMonth
       .filter((w) => selectedConsolidatedWeekIds.includes(w.id))
       .map((w) => w.data);
-  }, [allAvailableWeeks, selectedConsolidatedWeekIds]);
+  }, [filteredWeeksByMonth, selectedConsolidatedWeekIds]);
 
   // Consolidated monthly calculation summary
   const consolidatedSummary = useMemo<ConsolidatedWeeklySummary>(() => {
@@ -953,7 +984,7 @@ export default function ExternalWeeklySettlementView() {
             </button>
             <button
               type="button"
-              onClick={() => setViewMode('consolidated_month')}
+              onClick={handleOpenConsolidated}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
                 viewMode === 'consolidated_month'
                   ? 'bg-brand-800 text-white shadow-card'
@@ -1778,7 +1809,7 @@ export default function ExternalWeeklySettlementView() {
                 <span className="text-slate-700 font-bold">تصفية بالشهر:</span>
                 <select
                   value={selectedMonth}
-                  onChange={(e) => setSelectedMonth(e.target.value)}
+                  onChange={(e) => handleSelectMonth(e.target.value)}
                   className="bg-transparent text-ink font-bold outline-none cursor-pointer text-xs"
                 >
                   <option value="all">كل الشهور المسجلة ({allAvailableWeeks.length} أسبوع)</option>
@@ -1805,7 +1836,7 @@ export default function ExternalWeeklySettlementView() {
               </button>
 
               <span className="text-xs font-bold text-slate-500 mr-auto">
-                تم تحديد: {toArabicDigits(selectedConsolidatedWeekIds.length)} من إجمالي {toArabicDigits(allAvailableWeeks.length)} أسبوع
+                تم تحديد: {toArabicDigits(consolidatedWeeksData.length)} من إجمالي {toArabicDigits(filteredWeeksByMonth.length)} أسبوع
               </span>
             </div>
 

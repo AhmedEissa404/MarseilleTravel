@@ -76,7 +76,7 @@ function amountOf(value: number | null | undefined): number {
 export function isPendingDriverExpense(expense: ExpenseLike): boolean {
   if (!expense || expense.is_paid) return false;
   const status = String(expense.status || '').trim().toLowerCase();
-  return status === '' || status === 'pending' || status === 'unpaid';
+  return status !== 'paid' && status !== 'approved' && status !== 'rejected';
 }
 
 export function pendingDriverExpenses(expenses: ExpenseLike[]): { count: number; total: number } {

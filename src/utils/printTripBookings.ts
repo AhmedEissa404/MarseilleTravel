@@ -6,10 +6,11 @@ import { SIGNATURE_AHMED_SVG_HTML } from '../components/icons/SignatureAhmed';
 import { formatCurrency, formatNumber } from './arabic';
 
 export function printTripBookingsTable(bookings: TripBooking[], title = 'حجوزات الرحلات'): void {
-  const totalVehicles = bookings.reduce((sum, b) => sum + (b.vehiclesCount || 1), 0);
-  const totalAmount = bookings.reduce((sum, b) => sum + toNumber(b.totalAmount), 0);
-  const totalDeposit = bookings.reduce((sum, b) => sum + toNumber(b.depositAmount), 0);
-  const totalRemaining = bookings.reduce((sum, b) => sum + toNumber(b.remainingAmount), 0);
+  const activeBookings = bookings.filter((b) => b.status !== 'cancelled');
+  const totalVehicles = activeBookings.reduce((sum, b) => sum + (b.vehiclesCount || 1), 0);
+  const totalAmount = activeBookings.reduce((sum, b) => sum + toNumber(b.totalAmount), 0);
+  const totalDeposit = activeBookings.reduce((sum, b) => sum + toNumber(b.depositAmount), 0);
+  const totalRemaining = activeBookings.reduce((sum, b) => sum + Math.max(0, toNumber(b.totalAmount) - toNumber(b.depositAmount)), 0);
 
   const rowsHtml = bookings
     .map((b, idx) => {

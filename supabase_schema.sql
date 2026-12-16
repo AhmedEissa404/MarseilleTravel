@@ -1643,8 +1643,8 @@ begin
   end if;
 
   if v_card.id is null then
-    insert into public.card_scans (token_hash, result, scanned_at)
-    values (md5(coalesce(p_token, '')), 'invalid', v_now);
+    -- Public endpoint: never log unknown/malformed tokens, or anyone could
+    -- fill card_scans endlessly with invented tokens.
     return jsonb_build_object(
       'found', false, 'valid', false, 'card_status', 'invalid',
       'scanned_at', v_now, 'scan_count_today', 0, 'duplicate_warning', false);
@@ -1675,27 +1675,40 @@ begin
     v_status := 'remaining';
   end if;
 
-  select max(scanned_at), count(*) filter (
-           where (scanned_at at time zone 'Africa/Cairo')::date
-               = (v_now at time zone 'Africa/Cairo')::date)
-    into v_previous, v_count_today
-    from public.card_scans
-   where card_id = v_card.id;
-  v_duplicate := v_previous is not null
-                 and v_now - v_previous < interval '12 hours'
-                 and v_now >= v_previous;
-  v_count_today := coalesce(v_count_today, 0) + 1;
-
   v_result := case
     when v_card.status <> 'active' then 'revoked'
     when v_term.id is not null and not coalesce(v_term.is_active, false) then 'inactive_term'
     else 'valid'
   end;
 
-  insert into public.card_scans
-    (card_id, subscription_id, token_hash, result, duplicate_warning, scanned_at)
-  values
-    (v_card.id, v_sub.id, md5(p_token), v_result, v_duplicate, v_now);
+  -- Only a valid scan is logged (and can raise the duplicate warning):
+  -- revoked / inactive-term cards return without writing, so a copied old
+  -- card cannot spam the log either. A repeat of the same card within
+  -- 2 minutes (refresh, double-tap, or spam) is the same scan event: it
+  -- still verifies, but writes no new row and raises no warning. The
+  -- advisory lock serializes concurrent scans of one card so the
+  -- check-then-insert cannot be raced into duplicate rows.
+  if v_result = 'valid' then
+    perform pg_advisory_xact_lock(hashtext('card_scan:' || v_card.id));
+    select max(scanned_at), count(*) filter (
+             where (scanned_at at time zone 'Africa/Cairo')::date
+                 = (v_now at time zone 'Africa/Cairo')::date)
+      into v_previous, v_count_today
+      from public.card_scans
+     where card_id = v_card.id and result = 'valid';
+    if v_previous is null or v_now - v_previous >= interval '2 minutes' then
+      v_duplicate := v_previous is not null
+                     and v_now - v_previous < interval '12 hours'
+                     and v_now >= v_previous;
+      insert into public.card_scans
+        (card_id, subscription_id, token_hash, result, duplicate_warning, scanned_at)
+      values
+        (v_card.id, v_sub.id, md5(p_token), v_result, v_duplicate, v_now);
+      v_count_today := coalesce(v_count_today, 0) + 1;
+    else
+      v_count_today := coalesce(v_count_today, 0);
+    end if;
+  end if;
 
   return jsonb_build_object(
     'found', true,
@@ -2249,10 +2262,12 @@ create policy app_users_update on public.app_users
 create policy app_users_delete on public.app_users
   for delete to authenticated using (public.is_admin());
 
--- Audit log: admin read only. No insert/update/delete policy for anyone;
--- rows are written solely by the security-definer audit trigger.
+-- Audit log: owner read only (it contains university-subscription rows, an
+-- owner-only section, so a non-owner admin must not read it). No
+-- insert/update/delete policy for anyone; rows are written solely by the
+-- security-definer audit trigger.
 create policy audit_log_select on public.audit_log
-  for select to authenticated using (public.is_admin());
+  for select to authenticated using (public.is_owner());
 
 -- 7) Grants -------------------------------------------------------------------
 -- anon/public: nothing on any public table/view/sequence/function.
@@ -2296,7 +2311,9 @@ revoke execute on function public.revoke_student_card(text) from public, anon;
 grant execute on function public.issue_student_card(text, text) to authenticated;
 grant execute on function public.revoke_student_card(text) to authenticated;
 -- The one public call: a supervisor scans a card signed out. It returns
--- name/photo/university/term/status only and logs the scan.
+-- name/photo/university/term/status only and logs valid scans only
+-- (invalid tokens write nothing; same-card repeats within 2 minutes are
+-- not re-logged).
 grant execute on function public.verify_student_card(text) to anon, authenticated;
 -- Supervisor scan page: signed-in supervisors only, never anon.
 revoke execute on function public.supervisor_verify_student_card(text) from public, anon;

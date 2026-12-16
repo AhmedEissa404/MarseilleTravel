@@ -889,7 +889,7 @@ export default function SettingsView() {
         </div>
       </>)}
 
-      <AutoBackupCard />
+      {isAdmin && <AutoBackupCard isAdmin={isAdmin} />}
 
       {/* SECTION: DEVICE CACHE (نسخة الجهاز من السحابة) */}
       {settingsTab === 'data' && isAdmin && (<>

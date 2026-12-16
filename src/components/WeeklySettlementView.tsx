@@ -9,6 +9,7 @@ import {
   type StoredDraft,
 } from '../services/draft';
 import { toNumber } from '../utils/numbers';
+import { isDriverExpenseDue, sumDueDriverExpenses } from '../utils/driverExpenseStatus';
 import { toLocalDateString } from '../utils/dates';
 import {
   Driver,
@@ -189,7 +190,9 @@ export default function WeeklySettlementView({
 
     if (selectedDriverId) {
       const dOps = allOps.filter((o) => o.driver_id === selectedDriverId);
-      const dExp = filteredWeekExp.filter((e) => e.driver_id === selectedDriverId && e.status !== 'rejected');
+      // Only expenses still due belong in this week's settlement: one already
+      // paid or approved was reimbursed outside it and must not be due again.
+      const dExp = filteredWeekExp.filter((e) => e.driver_id === selectedDriverId && isDriverExpenseDue(e));
       const dPay = filteredWeekPay.filter((p) => p.driver_id === selectedDriverId);
 
       dOps.sort((a, b) => a.date.localeCompare(b.date));
@@ -261,7 +264,7 @@ export default function WeeklySettlementView({
   const totalTripsWithTolls = totalTripPay + totalTripTolls;
 
   // 3. مصاريف (من جيبه)
-  const totalReimbursements = driverExpenses.reduce((sum, e) => sum + toNumber(e.amount), 0);
+  const totalReimbursements = sumDueDriverExpenses(driverExpenses);
 
   // إجمالي الكارتات والسلف
   const totalTolls = totalUniTolls + totalTripTolls;
@@ -302,9 +305,7 @@ export default function WeeklySettlementView({
         startDate,
         endDate,
         operationIds: driverOps.filter((o) => !o.is_settled).map((o) => o.id),
-        expenseIds: driverExpenses
-          .filter((e) => !e.is_paid || e.status !== 'paid')
-          .map((e) => e.id),
+        expenseIds: driverExpenses.filter(isDriverExpenseDue).map((e) => e.id),
         // This screen does not edit payments; corrections happen on the
         // payments screen before the week is approved.
         paymentUpdates: [],
@@ -329,7 +330,7 @@ export default function WeeklySettlementView({
   // Calculate manager table for all drivers
   const managerDriversSummary = drivers.map((drv) => {
     const dOps = allWeekOps.filter((o) => o.driver_id === drv.id);
-    const dExp = allWeekExpenses.filter((e) => e.driver_id === drv.id && e.status !== 'rejected');
+    const dExp = allWeekExpenses.filter((e) => e.driver_id === drv.id && isDriverExpenseDue(e));
     const dPay = allWeekPayments.filter((p) => p.driver_id === drv.id);
 
     // Actual operations count excluding fuel-only and maintenance
@@ -351,7 +352,7 @@ export default function WeeklySettlementView({
 
     const totalDriverPay = dUniPay + dTripPay;
     const totalDriverTolls = dUniTolls + dTripTolls;
-    const totalDriverExpenses = dExp.reduce((s, e) => s + toNumber(e.amount), 0);
+    const totalDriverExpenses = sumDueDriverExpenses(dExp);
     const totalDriverAdvances = dPay.reduce((s, p) => s + toNumber(p.amount), 0);
 
     const totalDriverGross = totalDriverPay + totalDriverTolls + totalDriverExpenses;

@@ -21,6 +21,7 @@ import {
 } from '../utils/studentCard';
 import { studentPhotoInitials, studentPhotoUrlCandidates } from '../utils/studentPhoto';
 import { Button, Field, inputClass } from './ui/primitives';
+import { marsiliaLogo } from '../assets/images';
 import AppFooter from './AppFooter';
 
 /**
@@ -225,7 +226,12 @@ export default function SupervisorView() {
   return (
     <div className="flex min-h-screen w-full flex-col bg-canvas font-sans text-ink antialiased" dir="rtl">
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 py-8">
-        <p className="text-center text-xl font-extrabold">مارسيليا ترافيل</p>
+        <img
+          src={marsiliaLogo}
+          alt=""
+          className="mx-auto h-20 w-20 rounded-full border border-line object-cover shadow-sm"
+        />
+        <p className="mt-3 text-center text-xl font-extrabold">مارسيليا ترافيل</p>
         <p className="mt-1 text-center text-sm font-bold text-muted">لخدمات النقل</p>
 
         {phase === 'loading' && (

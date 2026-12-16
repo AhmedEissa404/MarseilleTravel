@@ -120,3 +120,46 @@ test('app never tells anyone the full-reset schema is safe to re-run', () => {
   const supaReadme = readFileSync(new URL('../supabase/README.md', import.meta.url), 'utf8');
   assert.match(supaReadme, /never re-run the full schema/);
 });
+
+test('audit_log is readable by the owner only, not other admins', () => {
+  const policy = schema.match(/create policy audit_log_select on public\.audit_log[^;]*;/);
+  assert.ok(policy, 'audit_log_select policy exists');
+  assert.match(policy[0], /for select to authenticated using \(public\.is_owner\(\)\)/);
+  assert.ok(!policy[0].includes('is_admin'));
+});
+
+test('public verify_student_card does not log invalid or non-valid scans', () => {
+  const start = schema.indexOf('create or replace function public.verify_student_card');
+  const end = schema.indexOf('create or replace function public.supervisor_verify_student_card');
+  assert.ok(start > 0 && end > start);
+  const fn = schema.slice(start, end);
+  // Unknown/malformed token: returns invalid without writing a scan row.
+  const invalidBranch = fn.slice(fn.indexOf('if v_card.id is null then'), fn.indexOf('select * into v_sub'));
+  assert.ok(!invalidBranch.includes('insert into public.card_scans'), invalidBranch);
+  assert.match(invalidBranch, /'card_status', 'invalid'/);
+  assert.match(invalidBranch, /'duplicate_warning', false/);
+  // The only scan insert is inside the valid-result branch, behind the
+  // same-card 2-minute repeat guard and the per-card advisory lock.
+  assert.equal(fn.split('insert into public.card_scans').length - 1, 1);
+  const validBranch = fn.slice(fn.indexOf("if v_result = 'valid' then"));
+  assert.ok(validBranch.includes('insert into public.card_scans'));
+  assert.ok(validBranch.indexOf("interval '2 minutes'") < validBranch.indexOf('insert into public.card_scans'));
+  assert.match(validBranch, /pg_advisory_xact_lock\(hashtext\('card_scan:' \|\| v_card\.id\)\)/);
+  // Duplicate warning is only computed for a logged valid scan.
+  assert.equal(fn.split('v_duplicate :=').length - 1, 1);
+  assert.ok(validBranch.includes('v_duplicate :='));
+  assert.match(validBranch, /where card_id = v_card\.id and result = 'valid'/);
+  // Valid-card response shape and the public grant are unchanged.
+  for (const key of ["'found', true", "'valid', v_result = 'valid'", "'student_name'",
+    "'photo_url'", "'university'", "'term_name'", "'subscription_status'",
+    "'scan_count_today', v_count_today", "'duplicate_warning', v_duplicate"]) {
+    assert.ok(fn.includes(key), key);
+  }
+  assert.match(schema, /grant execute on function public\.verify_student_card\(text\) to anon, authenticated;/);
+  // Supervisor RPC keeps logging its (authenticated) scans.
+  const supStart = end;
+  const supEnd = schema.indexOf('create or replace function public.supervisor_recent_card_scans');
+  const sup = schema.slice(supStart, supEnd);
+  assert.match(sup, /insert into public\.card_scans \(token_hash, result, supervisor_email, scanned_at\)/);
+  assert.match(sup, /public\.can\('supervisor'\)/);
+});

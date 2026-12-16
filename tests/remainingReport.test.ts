@@ -102,3 +102,16 @@ test('later payments in another collector sheet reduce the same student balance'
   assert.equal(report.rows[0].remaining, 500);
   assert.equal(report.rows[0].paid, 7500);
 });
+
+test('4000/3000 plus a later 0/1000 is settled: no remaining anywhere', () => {
+  const report = buildRemainingReport(
+    [
+      row({ id: 'a', studentName: 'طالب تجريبي', price: 4000, paid: 3000, collectedBy: 'هشام' }),
+      row({ id: 'b', studentName: 'طالب تجريبي', price: 0, paid: 1000, collectedBy: 'بسنت' }),
+    ],
+    '2026-12-10'
+  );
+  assert.deepEqual(report.rows, []);
+  assert.equal(report.totals.remaining, 0);
+  assert.deepEqual(report.collectors, []);
+});

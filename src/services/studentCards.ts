@@ -48,23 +48,70 @@ export async function getStudentCards(): Promise<Map<string, StudentCard>> {
   return latest;
 }
 
-/** Issue a first card, or reissue: the previous token is revoked atomically. */
-export async function issueStudentCard(subscriptionId: string): Promise<StudentCard> {
+/**
+ * Mirror the card state onto id_card_delivered for the student's rows.
+ * student_cards.status is the truth; the flag is kept in step so any
+ * reader that cannot reach the card tables still agrees. Best effort:
+ * the card operation itself already succeeded, so a mirror failure is
+ * logged, never reported as if the card had not been issued/revoked.
+ */
+async function mirrorIdCardDelivered(
+  client: ReturnType<typeof requireClient>,
+  subscriptionIds: string[],
+  delivered: boolean
+): Promise<void> {
+  const ids = [...new Set(subscriptionIds.filter(Boolean))];
+  if (ids.length === 0) return;
+  const { error } = await client
+    .from('student_subscriptions')
+    .update({ id_card_delivered: delivered })
+    .in('id', ids);
+  if (error) logUserError('student-cards-mirror', error);
+}
+
+/**
+ * Issue a first card, or reissue: the previous token is revoked atomically.
+ * `siblingSubscriptionIds` are the same student's duplicate ledger rows:
+ * if one of them already holds the student's active card, issuing another
+ * is refused — one active card per student, not per row.
+ */
+export async function issueStudentCard(
+  subscriptionId: string,
+  siblingSubscriptionIds: string[] = []
+): Promise<StudentCard> {
   const client = requireClient();
+  const siblings = [...new Set(siblingSubscriptionIds.filter((id) => id && id !== subscriptionId))];
+  if (siblings.length > 0) {
+    const { data: active, error: checkError } = await client
+      .from('student_cards')
+      .select('subscription_id')
+      .in('subscription_id', siblings)
+      .eq('status', 'active')
+      .limit(1);
+    if (checkError) throw cardError(checkError);
+    if (active && active.length > 0) {
+      throw new Error('الطالب عنده كارنيه ساري بالفعل.');
+    }
+  }
   const { data, error } = await client.rpc('issue_student_card', {
     p_subscription_id: subscriptionId,
     p_token: generateCardToken(),
   });
   if (error || !data) throw cardError(error);
+  await mirrorIdCardDelivered(client, [subscriptionId, ...siblings], true);
   return data as StudentCard;
 }
 
-export async function revokeStudentCard(subscriptionId: string): Promise<void> {
+export async function revokeStudentCard(
+  subscriptionId: string,
+  siblingSubscriptionIds: string[] = []
+): Promise<void> {
   const client = requireClient();
   const { error } = await client.rpc('revoke_student_card', {
     p_subscription_id: subscriptionId,
   });
   if (error) throw cardError(error);
+  await mirrorIdCardDelivered(client, [subscriptionId, ...siblingSubscriptionIds], false);
 }
 
 /**

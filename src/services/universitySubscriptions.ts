@@ -10,6 +10,7 @@ import type {
 } from '../types';
 import { cleanPhoneNumber, normalizeText, parseMoney, parseSheetDate } from './studentDispatchService';
 import { effectiveSubscriptionAmounts } from '../utils/subscriptionAmounts';
+import { studentIdentityKey } from '../utils/studentCard';
 
 export const DEFAULT_TERM_ID = 'term-1-2026-2027';
 export const DEFAULT_TERM = {
@@ -116,13 +117,10 @@ export interface UniversityDashboard {
 }
 
 function studentKey(row: StudentSubscription): string {
-  // The workbook identifies a student by cleaned name across collector sheets
-  // (its AG helper column); phone is not consistently filled on every row.
-  const name = normalizeText(row.student_name || '').replace(/\s/g, '');
-  if (name) return `name:${name}`;
-  const phone = cleanPhoneNumber(row.phone || '');
-  if (phone) return `p:${phone}`;
-  return `n:${normalizeText(row.student_number || row.id)}`;
+  // Shared identity with table totals/collector/remaining/cards: cleaned
+  // name across collector sheets (the workbook's AG helper column), then
+  // phone, then student number, then row id.
+  return studentIdentityKey(row);
 }
 
 interface StudentGroup {
@@ -140,7 +138,10 @@ interface StudentGroup {
  * balance is tracked) and later payments as extra rows in other collector
  * sheets, so remaining/status are judged per student across rows.
  */
-function studentGroups(rows: StudentSubscription[]): StudentGroup[] {
+function studentGroups(
+  rows: StudentSubscription[],
+  activeCardSubscriptionIds?: ReadonlySet<string>
+): StudentGroup[] {
   const map = new Map<string, StudentGroup>();
   for (const row of rows) {
     const key = studentKey(row);
@@ -152,7 +153,11 @@ function studentGroups(rows: StudentSubscription[]): StudentGroup[] {
     group.rows.push(row);
     group.paid += Number(row.paid_amount) || 0;
     group.laterPaid += Number(row.later_paid_amount) || 0;
-    group.idCard = group.idCard || !!row.id_card_delivered;
+    // Single source of truth: when the card tables were read, an active
+    // card in student_cards decides; the mirrored flag is only a fallback.
+    group.idCard = group.idCard || (activeCardSubscriptionIds
+      ? activeCardSubscriptionIds.has(row.id)
+      : !!row.id_card_delivered);
     group.hasActive = group.hasActive || !isWithdrawnSubscription(row);
     if ((Number(row.amount) || 0) > group.price) {
       group.price = Number(row.amount) || 0;
@@ -178,7 +183,8 @@ function breakdown(
   rows: StudentSubscription[],
   withdrawals: StudentWithdrawal[],
   keyOf: (row: StudentSubscription) => string,
-  withdrawalKeyOf?: (row: StudentWithdrawal) => string
+  withdrawalKeyOf?: (row: StudentWithdrawal) => string,
+  activeCardSubscriptionIds?: ReadonlySet<string>
 ): BreakdownRow[] {
   const map = new Map<string, BreakdownRow & { keys: Set<string> }>();
   const get = (name: string) => {
@@ -198,7 +204,7 @@ function breakdown(
     item.paid += Number(row.paid_amount) || 0;
     if (!isWithdrawnSubscription(row)) item.keys.add(studentKey(row));
   }
-  for (const group of studentGroups(rows)) {
+  for (const group of studentGroups(rows, activeCardSubscriptionIds)) {
     const item = get(keyOf(group.primary) || 'غير محدد');
     item.price += groupAmounts(group).price;
     item.remaining += groupRemaining(group);
@@ -234,11 +240,16 @@ export function buildUniversityDashboard(input: {
   expenses: UniversityExpense[];
   externalDebts?: { amount: number; is_settled?: boolean }[];
   formRegistrations?: unknown[];
+  /** Subscription ids with an active card; omit only when cards are unreadable. */
+  activeCardSubscriptionIds?: Iterable<string>;
 }): UniversityDashboard {
   const rows = input.subscriptions || [];
   const withdrawals = input.withdrawals || [];
   const expenses = (input.expenses || []).filter((e) => normalizeText(e.category) !== normalizeText('سحب الاشتراك'));
-  const groups = studentGroups(rows);
+  const activeCardIds = input.activeCardSubscriptionIds
+    ? new Set(input.activeCardSubscriptionIds)
+    : undefined;
+  const groups = studentGroups(rows, activeCardIds);
   const owingGroups = groups.filter((g) => groupRemaining(g) > 0);
   const paid = round2(rows.reduce((s, r) => s + (Number(r.paid_amount) || 0), 0));
   const refunded = round2(withdrawals.reduce((s, r) => s + (Number(r.refunded_amount) || 0), 0));
@@ -295,10 +306,10 @@ export function buildUniversityDashboard(input: {
       externalDebts: round2((input.externalDebts || []).filter((d) => !d.is_settled).reduce((s, d) => s + (Number(d.amount) || 0), 0)),
       formRegistrations: input.formRegistrations?.length || 0,
     },
-    byChannelGroup: breakdown(rows, withdrawals, (r) => channelGroup(r.source_channel), (w) => channelGroup(w.source_channel)),
-    bySource: breakdown(rows, withdrawals, (r) => r.source_channel || 'غير محدد', (w) => w.source_channel || 'غير محدد'),
-    byUniversity: breakdown(rows, withdrawals, (r) => canonicalUniversity(r.university), (w) => canonicalUniversity(w.university)),
-    byType: breakdown(rows, [], (r) => r.subscription_type?.trim() || 'غير محدد'),
+    byChannelGroup: breakdown(rows, withdrawals, (r) => channelGroup(r.source_channel), (w) => channelGroup(w.source_channel), activeCardIds),
+    bySource: breakdown(rows, withdrawals, (r) => r.source_channel || 'غير محدد', (w) => w.source_channel || 'غير محدد', activeCardIds),
+    byUniversity: breakdown(rows, withdrawals, (r) => canonicalUniversity(r.university), (w) => canonicalUniversity(w.university), activeCardIds),
+    byType: breakdown(rows, [], (r) => r.subscription_type?.trim() || 'غير محدد', undefined, activeCardIds),
     byStatus: [...statusMap.values(), cardStatus].map((s) => ({
       name: s.name, students: s.keys.size, paid: round2(s.paid), remaining: round2(s.remaining),
     })),

@@ -29,6 +29,7 @@ import {
   restoreRowById,
 } from '../services/database';
 import { getSystemPricing } from '../services/systemPricing';
+import { allocateHotelAdvances } from '../utils/hotelAdvances';
 import {
   formatCurrency,
   formatArabicDate,
@@ -404,11 +405,11 @@ export default function HotelsView() {
             { header: 'الاسم', key: 'worker_name', align: 'right' },
             { header: 'من تاريخ', key: 'start_date', align: 'center' },
             { header: 'إلى تاريخ', align: 'center', render: (r: any) => r.end_date || 'مستمر' },
-            { header: 'الأيام', align: 'center', render: (r: any) => `${r.days_count || 1} يوم` },
+            { header: 'الأيام', align: 'center', render: (r: any) => `${daysForRecord(r)} يوم` },
             { header: 'اليومية', align: 'left', render: (r: any) => formatCurrency(r.daily_rate) },
-            { header: 'المستحق', align: 'left', render: (r: any) => formatCurrency(r.total_amount) },
-            { header: 'السلف', align: 'left', render: (r: any) => formatCurrency(workerAdvancesMap[r.worker_name.trim().toLowerCase()]?.total || r.advances_amount || 0) },
-            { header: 'الصافي / المدفوع', align: 'left', render: (r: any) => formatCurrency(r.paid_amount || Math.max(0, (r.total_amount || 0) - (workerAdvancesMap[r.worker_name.trim().toLowerCase()]?.total || 0))) },
+            { header: 'المستحق', align: 'left', render: (r: any) => formatCurrency(grossForRecord(r)) },
+            { header: 'السلف', align: 'left', render: (r: any) => formatCurrency(allocatedAdvancesFor(r)) },
+            { header: 'الصافي / المدفوع', align: 'left', render: (r: any) => formatCurrency(Math.max(0, grossForRecord(r) - allocatedAdvancesFor(r))) },
             { header: 'الحالة', align: 'center', render: (r: any) => (r.status === 'paid' ? 'تمت المحاسبة' : 'معلق') },
           ],
           rows: filteredWorkRecords,
@@ -621,21 +622,73 @@ export default function HotelsView() {
     }
   };
 
-  // Map of advances per worker
-  const workerAdvancesMap = useMemo(() => {
-    const map: Record<string, { total: number; count: number; items: HotelDriverAdvance[] }> = {};
-    advances.forEach((adv) => {
-      if (selectedHotel !== 'all' && adv.hotel_name !== selectedHotel) return;
-      const key = adv.worker_name.trim().toLowerCase();
-      if (!map[key]) {
-        map[key] = { total: 0, count: 0, items: [] };
-      }
-      map[key].total += Number(adv.amount) || 0;
-      map[key].count += 1;
-      map[key].items.push(adv);
-    });
-    return map;
-  }, [advances, selectedHotel]);
+  // Advances allocation: one FIFO pool per worker + hotel, consumed once
+  // (see utils/hotelAdvances). Allocation always runs over the full
+  // history, never the filtered rows, so filters cannot re-deduct.
+  const isVacationRecord = (rec: HotelWorkRecord) =>
+    Boolean(rec.is_vacation || rec.notes?.includes('إجازة'));
+  const effectiveEndForRecord = (rec: HotelWorkRecord) =>
+    rec.status === 'paid'
+      ? rec.payout_date || rec.end_date || getTodayString()
+      : isVacationRecord(rec) && rec.end_date
+        ? rec.end_date
+        : getTodayString();
+  const daysForRecord = (rec: HotelWorkRecord) =>
+    rec.status === 'paid'
+      ? Number(rec.days_count) || 1
+      : computeDays(rec.start_date, effectiveEndForRecord(rec));
+  const grossForRecord = (rec: HotelWorkRecord) => {
+    const rate = Number(rec.daily_rate) || Number(hotelDailyRate) || 400;
+    return rec.status === 'paid'
+      ? Number(rec.total_amount) || daysForRecord(rec) * rate
+      : daysForRecord(rec) * rate;
+  };
+  const periodInputForRecord = (rec: HotelWorkRecord) => ({
+    id: rec.id,
+    worker_name: rec.worker_name,
+    hotel_name: rec.hotel_name,
+    start_date: rec.start_date,
+    effectiveEndDate: effectiveEndForRecord(rec),
+    status: rec.status,
+    grossTotal: grossForRecord(rec),
+    advances_amount: rec.advances_amount,
+  });
+
+  const advanceAllocations = useMemo(
+    () => allocateHotelAdvances(workRecords.map(periodInputForRecord), advances).byPeriodId,
+    // periodInputForRecord reads hotelDailyRate via grossForRecord
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [workRecords, advances, hotelDailyRate]
+  );
+  const allocatedAdvancesFor = (rec: HotelWorkRecord) =>
+    advanceAllocations.get(rec.id)?.allocated || 0;
+
+  // Allocation if this period were paid now at the given gross/date:
+  // the target is priced as pending, which also frees any consumption it
+  // locked in when previously paid, so re-paying never stacks deductions.
+  const allocatedAdvancesForPayout = (rec: HotelWorkRecord, grossTotal: number, payDate: string) => {
+    const periods = workRecords.map((r) =>
+      r.id === rec.id
+        ? {
+            ...periodInputForRecord(r),
+            status: 'pending',
+            grossTotal,
+            effectiveEndDate: payDate,
+            advances_amount: 0,
+          }
+        : periodInputForRecord(r)
+    );
+    if (!periods.some((r) => r.id === rec.id)) {
+      periods.push({
+        ...periodInputForRecord(rec),
+        status: 'pending',
+        grossTotal,
+        effectiveEndDate: payDate,
+        advances_amount: 0,
+      });
+    }
+    return allocateHotelAdvances(periods, advances).byPeriodId.get(rec.id)?.allocated || 0;
+  };
 
   // Open Payout Modal
   const openPayoutModal = (rec: HotelWorkRecord) => {
@@ -654,11 +707,11 @@ export default function HotelsView() {
     const days = computeDays(payoutRecord.start_date, payoutDate);
     const dailyRate = Number(payoutCustomDailyRate) || Number(payoutRecord.daily_rate) || Number(hotelDailyRate) || 0;
     const total = days * dailyRate;
-    const key = payoutRecord.worker_name.trim().toLowerCase();
-    const advancesAmt = workerAdvancesMap[key]?.total || 0;
+    const advancesAmt = allocatedAdvancesForPayout(payoutRecord, total, payoutDate);
     const netTotal = Math.max(0, total - advancesAmt);
     return { days, dailyRate, total, advances: advancesAmt, netTotal };
-  }, [payoutRecord, payoutDate, payoutCustomDailyRate, hotelDailyRate, workerAdvancesMap]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [payoutRecord, payoutDate, payoutCustomDailyRate, hotelDailyRate, workRecords, advances]);
 
   // Confirm Payout (يحسب تلقائياً ويخصم السلف ويقفل الحالة كـ قبض)
   const handleConfirmPayout = async () => {
@@ -692,11 +745,15 @@ export default function HotelsView() {
     if (!payoutRecord) return;
     setIsSavingPayout(true);
     try {
-      const dailyRate = Number(payoutRecord.daily_rate) || 400;
+      const gross =
+        Number(payoutRecord.total_amount) ||
+        (Number(payoutRecord.days_count) || 1) * (Number(payoutRecord.daily_rate) || 400);
+      const advancesAmt = allocatedAdvancesForPayout(payoutRecord, gross, getTodayString());
       await updateHotelWorkRecord(payoutRecord.id, {
         payout_date: undefined,
         paid_amount: 0,
-        remaining_amount: dailyRate,
+        advances_amount: 0,
+        remaining_amount: Math.max(0, gross - advancesAmt),
         status: 'pending',
       });
       setPayoutRecord(null);
@@ -721,10 +778,12 @@ export default function HotelsView() {
         const effectiveEnd = isVacation && rec.end_date ? rec.end_date : getTodayString();
         const days = computeDays(rec.start_date, effectiveEnd);
         const total = days * rate;
+        const advancesAmt = allocatedAdvancesForPayout(rec, total, effectiveEnd);
         await updateHotelWorkRecord(rec.id, {
           payout_date: undefined,
           paid_amount: 0,
-          remaining_amount: total,
+          advances_amount: 0,
+          remaining_amount: Math.max(0, total - advancesAmt),
           status: 'pending',
         });
       } else {
@@ -732,13 +791,15 @@ export default function HotelsView() {
         const effectiveEnd = isVacation && rec.end_date ? rec.end_date : getTodayString();
         const days = computeDays(rec.start_date, effectiveEnd);
         const total = days * rate;
+        const advancesAmt = allocatedAdvancesForPayout(rec, total, effectiveEnd);
         await updateHotelWorkRecord(rec.id, {
           end_date: effectiveEnd,
           payout_date: effectiveEnd,
           days_count: days,
           daily_rate: rate,
           total_amount: total,
-          paid_amount: total,
+          advances_amount: advancesAmt,
+          paid_amount: Math.max(0, total - advancesAmt),
           remaining_amount: 0,
           status: 'paid',
         });
@@ -766,6 +827,11 @@ export default function HotelsView() {
       const days = computeDays(vacationModalRecord.start_date, stopDate);
       const rate = Number(vacationModalRecord.daily_rate) || Number(hotelDailyRate) || 400;
       const total = days * rate;
+      const advancesAmt = allocatedAdvancesForPayout(
+        vacationModalRecord,
+        total,
+        vacationMarkPaid ? vacationModalRecord.payout_date || stopDate : stopDate
+      );
 
       await updateHotelWorkRecord(vacationModalRecord.id, {
         is_vacation: true,
@@ -776,12 +842,22 @@ export default function HotelsView() {
         total_amount: total,
         ...(vacationMarkPaid
           ? {
-            status: 'paid',
+            status: 'paid' as const,
             payout_date: vacationModalRecord.payout_date || stopDate,
-            paid_amount: total,
+            advances_amount: advancesAmt,
+            paid_amount: Math.max(0, total - advancesAmt),
             remaining_amount: 0,
           }
-          : {}),
+          : vacationModalRecord.status === 'paid'
+            ? {
+              // Unchecking قبض here unpays the period and frees its advances.
+              status: 'pending' as const,
+              payout_date: undefined,
+              paid_amount: 0,
+              advances_amount: 0,
+              remaining_amount: Math.max(0, total - advancesAmt),
+            }
+            : { advances_amount: 0 }),
       });
       setVacationModalRecord(null);
       await loadData();
@@ -1152,14 +1228,13 @@ export default function HotelsView() {
       const isPaid = r.status === 'paid';
       const isVacation = Boolean(r.is_vacation || r.notes?.includes('إجازة'));
       const rate = Number(r.daily_rate) || Number(hotelDailyRate) || 400;
-      const key = r.worker_name.trim().toLowerCase();
-      const advAmt = workerAdvancesMap[key]?.total || 0;
+      const advAmt = allocatedAdvancesFor(r);
       totalAdvancesDeducted += advAmt;
 
       if (isPaid) {
         const amt = Number(r.total_amount) || (Number(r.days_count) || 1) * rate;
         totalEntitled += amt;
-        totalPaid += amt;
+        totalPaid += Math.max(0, amt - advAmt);
         countPaid += 1;
       } else {
         // Unpaid: dynamic days from start date up to vacation stop date (if on vacation) or today
@@ -1185,7 +1260,8 @@ export default function HotelsView() {
       countVacation,
       totalCount: filteredWorkRecords.length,
     };
-  }, [filteredWorkRecords, hotelDailyRate, workerAdvancesMap]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filteredWorkRecords, hotelDailyRate, advanceAllocations]);
 
   // Filtered Fuel Records
   const filteredFuelRecords = useMemo(() => {
@@ -1510,8 +1586,7 @@ export default function HotelsView() {
                         ? Number(rec.total_amount) || daysSoFar * rate
                         : daysSoFar * rate;
 
-                      const key = rec.worker_name.trim().toLowerCase();
-                      const driverAdvances = workerAdvancesMap[key]?.total || 0;
+                      const driverAdvances = allocatedAdvancesFor(rec);
                       const netPayable = Math.max(0, currentTotal - driverAdvances);
 
                       return (
@@ -1729,7 +1804,7 @@ export default function HotelsView() {
                   const daysSoFar = isPaid ? Number(rec.days_count) || 1 : computeDays(rec.start_date, effectiveEndDate);
                   const rate = Number(rec.daily_rate) || Number(hotelDailyRate) || 400;
                   const currentTotal = isPaid ? Number(rec.total_amount) || daysSoFar * rate : daysSoFar * rate;
-                  const driverAdvances = workerAdvancesMap[rec.worker_name.trim().toLowerCase()]?.total || 0;
+                  const driverAdvances = allocatedAdvancesFor(rec);
                   const netPayable = Math.max(0, currentTotal - driverAdvances);
                   return (
                     <div key={rec.id} className={`p-3 space-y-2 text-xs ${isVacation ? 'bg-canvas/60' : ''}`}>

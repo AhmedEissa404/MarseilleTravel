@@ -17,6 +17,7 @@ import {
   effectiveSubscriptionAmounts,
   subscriptionRemaining,
 } from '../utils/subscriptionAmounts';
+import { studentIdentityKey } from '../utils/studentCard';
 
 export {
   effectiveSubscriptionAmounts,
@@ -218,8 +219,11 @@ export function normalizeText(text: string): string {
 /**
  * Matches a station string specifically to either 'line-mit-ghamr' or 'line-mit-elamel'
  */
-export function findMatchingLine(stationName: string, lines: DispatchLine[]): DispatchLine {
+export function findMatchingLine(stationName: string, lines: DispatchLine[]): DispatchLine | null {
   const normStation = normalizeText(stationName);
+  // An empty/unknown station must not default to some line: every station
+  // name "includes" the empty string, which used to pick a wrong line.
+  if (normStation.length < 2) return null;
 
   // Check Mit Ghamr line stations
   const mitGhamrLine = lines.find((l) => l.id === 'line-mit-ghamr') || lines[0];
@@ -245,10 +249,10 @@ export function findMatchingLine(stationName: string, lines: DispatchLine[]): Di
 
   // Common keywords check
   if (normStation.includes('عامل') || normStation.includes('سنبلاوين') || normStation.includes('اجا') || normStation.includes('منصور')) {
-    return mitElAmelLine || mitGhamrLine;
+    return mitElAmelLine || null;
   }
 
-  return mitGhamrLine;
+  return null;
 }
 
 /**
@@ -300,13 +304,20 @@ function fractionSlotMinutes(rawSlot: string | number): number | null {
 function slotMinutes(rawSlot: string | number): number | null {
   const fractionMinutes = fractionSlotMinutes(rawSlot);
   if (fractionMinutes !== null) return fractionMinutes;
-  const match = westernDigits(String(rawSlot || ''))
+  const text = westernDigits(String(rawSlot || ''));
+  const match = text
     .replace(/[٫.]/g, ':')
     .match(/(\d{1,2})\s*:\s*(\d{2})/);
   if (!match) return null;
-  const hours = Number(match[1]);
+  let hours = Number(match[1]);
   const minutes = Number(match[2]);
   if (hours > 23 || minutes > 59) return null;
+  // «08:45 م» is the evening, never the morning slot: the ص/م (or AM/PM)
+  // suffix decides, so an evening rider cannot land on the morning tab.
+  if (hours <= 12) {
+    if (/(^|\s)(م|مساءً?|pm)(\s|$)/i.test(text)) hours = hours === 12 ? 12 : hours + 12;
+    else if (/(^|\s)(ص|صباحاً?|am)(\s|$)/i.test(text)) hours = hours % 12;
+  }
   return hours * 60 + minutes;
 }
 
@@ -328,8 +339,9 @@ export function normalizeTimeSlot(
   rawSlot: string | number,
   availableSlots: TimeSlotConfig[]
 ): string {
-  if (rawSlot === '' || rawSlot === null || rawSlot === undefined) {
-    return availableSlots[0]?.time || '06:30 ص';
+  if (rawSlot === '' || rawSlot === null || rawSlot === undefined || String(rawSlot).trim() === '') {
+    // No slot written means no slot: never invent the first morning slot.
+    return '';
   }
   const minutes = slotMinutes(rawSlot);
   if (minutes !== null) {
@@ -345,7 +357,7 @@ export function normalizeTimeSlot(
       return slot.time;
     }
   }
-  return String(rawSlot).trim();
+  return '';
 }
 
 /** Stored riders from older syncs may carry a non-canonical slot; fix on read. */
@@ -370,7 +382,8 @@ export function dispatchVisibilityTarget(
   selectedSlot: string,
   settings: StudentDispatchSettings
 ): { lineId: string; timeSlot: string } | null {
-  const canonical = canonicalizeDispatchRiders(riders, settings);
+  const canonical = canonicalizeDispatchRiders(riders, settings)
+    .filter((rider) => rider.lineId && rider.timeSlot);
   if (canonical.length === 0) return null;
   const wantedSlot = normalizeTimeSlot(selectedSlot, settings.timeSlots);
   const visible = canonical.some(
@@ -461,10 +474,12 @@ export function parseStudentRows(
   registrations: StudentRegistration[];
   totalRawRows: number;
   duplicateCount: number;
+  /** Rows with a الموعد column but no readable slot: skipped, never defaulted. */
+  skippedCount: number;
   headerRowIndex: number;
 } {
   if (!rows || rows.length < 2) {
-    return { registrations: [], totalRawRows: 0, duplicateCount: 0, headerRowIndex: 0 };
+    return { registrations: [], totalRawRows: 0, duplicateCount: 0, skippedCount: 0, headerRowIndex: 0 };
   }
 
   const headerRowIndex = findHeaderRowIndex(rows);
@@ -496,7 +511,8 @@ export function parseStudentRows(
 
   const dataRows = rows.slice(headerRowIndex + 1);
   let duplicateCount = 0;
-  const phoneMap = new Map<string, StudentRegistration>();
+  let skippedCount = 0;
+  const riderMap = new Map<string, StudentRegistration>();
 
   dataRows.forEach((row, idx) => {
     const studentName = String(row[nameIdx] || '').trim();
@@ -504,16 +520,22 @@ export function parseStudentRows(
     if (!studentName && !rawPhone) return;
 
     const cleanPhone = cleanPhoneNumber(rawPhone);
-    const rawStation = String(row[stationIdx] || '').trim() || 'غير محدد';
+    const stationText = String(row[stationIdx] || '').trim();
+    const rawStation = stationText || 'غير محدد';
     const rawUni = String(row[universityIdx] || '').trim() || 'جامعة غير محددة';
-    const rawSlot = row[slotIdx] ?? '';
+    const rawSlot = timeSlotCol !== -1 ? (row[slotIdx] ?? '') : '';
     const normalizedSlot = normalizeTimeSlot(rawSlot, settings.timeSlots);
+    // فورم الخطوط has a الموعد column: a row with no readable slot is
+    // skipped and counted, never parked on the 06:30 tab. Ledger sheets
+    // without a slot column are unaffected (a subscription has no slot).
+    if (timeSlotCol !== -1 && !normalizedSlot) { skippedCount += 1; return; }
     // اختيار الخط wins when answered; station matching is the fallback for
-    // sheets without that question.
+    // sheets without that question. An empty/unknown station matches no
+    // line instead of defaulting to a wrong one.
     const chosenLine = lineChoiceCol !== -1
       ? findChosenLine(String(row[lineChoiceCol] || ''), settings.lines)
       : null;
-    const matchedLine = chosenLine || findMatchingLine(rawStation, settings.lines);
+    const matchedLine = chosenLine || findMatchingLine(stationText, settings.lines);
     const rawDate = timestampCol !== -1 ? row[timestampCol] : '';
 
     const record: StudentRegistration = {
@@ -525,7 +547,7 @@ export function parseStudentRows(
       phone: cleanPhone || rawPhone,
       university: rawUni,
       station: rawStation,
-      lineId: matchedLine.id,
+      lineId: matchedLine?.id || '',
       timeSlot: normalizedSlot,
       subscriptionType: typeCol !== -1 ? String(row[typeCol] || '').trim() : '',
       price: priceCol !== -1 ? parseMoney(row[priceCol]) : 0,
@@ -537,17 +559,21 @@ export function parseStudentRows(
     };
     record.remaining = subscriptionRemaining(record.price, record.paid);
 
-    const dedupeKey = `${cleanPhone || studentName}_${normalizedSlot}`;
-    if (phoneMap.has(dedupeKey)) {
+    // Rider identity is name + mobile + slot: two riders sharing one mobile
+    // (siblings on a parent's number) at the same slot are two riders, and
+    // a repeated row for the same rider updates him instead of duplicating.
+    const dedupeKey = `${normalizeText(studentName).replace(/\s/g, '')}|${cleanPhone}|${normalizedSlot}`;
+    if (riderMap.has(dedupeKey)) {
       duplicateCount++;
     }
-    phoneMap.set(dedupeKey, record);
+    riderMap.set(dedupeKey, record);
   });
 
   return {
-    registrations: Array.from(phoneMap.values()),
+    registrations: Array.from(riderMap.values()),
     totalRawRows: dataRows.length,
     duplicateCount,
+    skippedCount,
     headerRowIndex,
   };
 }
@@ -582,6 +608,95 @@ export interface RemainingReport {
 }
 
 /**
+ * One student across his ledger rows, the way the dashboard groups him:
+ * price is recorded once (the largest priced row is the primary), later
+ * payments may sit in other collector sheets, and remaining/status are
+ * judged on the student's totals — settled means effective price = paid,
+ * remaining 0, never دفع زيادة. Table totals, collector summary, remaining
+ * report and dashboard all group this way so they cannot disagree
+ * (4000/3000 + 0/1000 is settled everywhere, not 1000 still owed).
+ */
+export interface StudentLedgerGroup {
+  key: string;
+  rows: StudentRegistration[];
+  primary: StudentRegistration;
+  price: number;
+  paid: number;
+  remaining: number;
+  effectivePrice: number;
+  hasActive: boolean;
+}
+
+export function groupStudentRegistrations(rows: StudentRegistration[]): StudentLedgerGroup[] {
+  const map = new Map<string, StudentLedgerGroup>();
+  for (const row of rows) {
+    const key = studentIdentityKey(row);
+    let group = map.get(key);
+    if (!group) {
+      group = { key, rows: [], primary: row, price: 0, paid: 0, remaining: 0, effectivePrice: 0, hasActive: false };
+      map.set(key, group);
+    }
+    group.rows.push(row);
+    group.paid += Number(row.paid) || 0;
+    if (!String(row.registrationStatus || '').includes('سحب')) group.hasActive = true;
+    if ((Number(row.price) || 0) > group.price) {
+      group.price = Number(row.price) || 0;
+      group.primary = row;
+    }
+  }
+  for (const group of map.values()) {
+    const amounts = effectiveSubscriptionAmounts(group.price, group.paid);
+    group.effectivePrice = amounts.price;
+    group.paid = amounts.paid;
+    group.remaining = amounts.remaining;
+  }
+  return [...map.values()];
+}
+
+/** Table totals, grouped per student exactly like the dashboard. */
+export function summarizeLedgerTotals(rows: StudentRegistration[]): {
+  price: number; paid: number; remaining: number; owing: number;
+} {
+  const groups = groupStudentRegistrations(rows).filter((g) => g.hasActive);
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+  return {
+    price: round2(groups.reduce((sum, g) => sum + g.effectivePrice, 0)),
+    // Paid is every pound collected, withdrawn rows included, as on the dashboard.
+    paid: round2(rows.reduce((sum, r) => sum + (Number(r.paid) || 0), 0)),
+    remaining: round2(groups.reduce((sum, g) => sum + g.remaining, 0)),
+    owing: groups.filter((g) => g.remaining > 0).length,
+  };
+}
+
+/** Short Arabic refusal for a remaining-balance payment, or '' when valid. */
+export function remainingPaymentError(amount: unknown, remaining: unknown): string {
+  const value = Number(amount);
+  const owed = Number(remaining);
+  if (!Number.isFinite(owed) || owed <= 0) return 'مفيش باقي على الطالب ده.';
+  if (!Number.isFinite(value) || value <= 0) return 'اكتب مبلغ دفعة أكبر من صفر.';
+  if (value > owed + 0.005) return 'الدفعة أكبر من الباقي.';
+  return '';
+}
+
+/**
+ * Editing a student must not wipe fields the edit form does not carry:
+ * later_paid_amount (paid after registration) and import_key (workbook
+ * dedupe) survive an edit, as does the alert note.
+ */
+export function mergeEditedRegistration(
+  next: StudentRegistration,
+  existing: StudentRegistration | undefined
+): StudentRegistration {
+  if (!existing) return next;
+  return {
+    ...next,
+    laterPaid: next.laterPaid ?? existing.laterPaid,
+    importKey: next.importKey ?? existing.importKey,
+    alertNote: next.alertNote ?? existing.alertNote,
+  };
+}
+
+/**
  * What is still owed as of a day: one line per subscription that has money left
  * on it. A subscription dated after that day is not in it yet, and one that is
  * fully paid (or overpaid) is not owed anything, so it is not a باقي.
@@ -600,8 +715,7 @@ export function buildRemainingReport(
   for (const row of rows) {
     const date = String(row.date ?? '').slice(0, 10);
     if (asOfDate && date && date > asOfDate) continue;
-    const key = normalizeText(String(row.studentName ?? '')).replace(/\s/g, '')
-      || cleanPhoneNumber(row.phone || '') || row.id;
+    const key = studentIdentityKey(row);
     let group = groups.get(key);
     if (!group) {
       group = { primary: row, price: 0, paid: 0, hasActive: false };
@@ -670,17 +784,32 @@ export function buildRemainingReport(
 /** One line per collector, the way each of his sheets has its own header strip. */
 export function summarizeByCollector(rows: StudentRegistration[]): CollectorSummary[] {
   const map = new Map<string, CollectorSummary>();
+  const get = (rawName: unknown) => {
+    const name = String(rawName || '').trim() || 'غير محدد';
+    let item = map.get(name);
+    if (!item) {
+      item = { name, count: 0, price: 0, paid: 0, remaining: 0 };
+      map.set(name, item);
+    }
+    return item;
+  };
 
+  // Paid and row count sit on the collector who took each payment, exactly
+  // like the dashboard breakdown; price and remaining are judged per
+  // student across rows and sit on the primary (priced) row's collector,
+  // so a later payment in another sheet settles the student everywhere
+  // (4000/3000 + 0/1000 leaves remaining 0 on every line) and the lines
+  // reconcile with the table totals and the dashboard.
   for (const row of rows) {
-    const name = String(row.collectedBy || '').trim() || 'غير محدد';
-    const item =
-      map.get(name) || { name, count: 0, price: 0, paid: 0, remaining: 0 };
-    const amounts = effectiveSubscriptionAmounts(row.price, row.paid);
+    const item = get(row.collectedBy);
     item.count += 1;
-    item.price += amounts.price;
-    item.paid += amounts.paid;
-    item.remaining += amounts.remaining;
-    map.set(name, item);
+    item.paid += Number(row.paid) || 0;
+  }
+  for (const group of groupStudentRegistrations(rows)) {
+    if (!group.hasActive) continue;
+    const item = get(group.primary.collectedBy);
+    item.price += group.effectivePrice;
+    item.remaining += group.remaining;
   }
 
   return Array.from(map.values())
@@ -874,30 +1003,82 @@ export function subscriptionFromFormRegistration(
   };
 }
 
-/** Merges فورم الخطوط riders into the day's dispatch list. Dispatch only. */
-export function mergeDispatchRegistrations(
+export interface DispatchSyncResult {
+  merged: StudentRegistration[];
+  added: number;
+  updated: number;
+  removed: number;
+  duplicates: number;
+}
+
+/** Rider identity: name + mobile + slot. Station/line are attributes. */
+function dispatchRiderKey(row: StudentRegistration): string {
+  return `${normalizeText(row.studentName || '').replace(/\s/g, '')}|${cleanPhoneNumber(row.phone || '')}|${row.timeSlot || ''}`;
+}
+
+/**
+ * Syncs فورم الخطوط riders into the day's dispatch list. Dispatch only.
+ *
+ * The sheet is the source of truth for form-sourced riders, so a sync
+ * replaces them: a rider whose station/line changed is updated in place
+ * (same id, so bus assignments survive), a rider deleted from the sheet
+ * disappears from the day, and two riders sharing one mobile at the same
+ * slot both stay. Riders explicitly sourced elsewhere are kept untouched.
+ */
+export function syncDispatchRegistrations(
   existing: StudentRegistration[],
   incoming: StudentRegistration[]
-): { merged: StudentRegistration[]; added: number; duplicates: number } {
+): DispatchSyncResult {
   // Canonicalize slots first: a rider stored as «06:30 صباحاً» and the same
   // rider synced again as «06:30 ص» are one rider, visible under one tab.
   const canonical = (rows: StudentRegistration[]) => rows.map((row) => ({
     ...row,
     timeSlot: normalizeTimeSlot(row.timeSlot ?? '', DEFAULT_DISPATCH_SETTINGS.timeSlots),
   }));
-  const key = (row: StudentRegistration) =>
-    `${normalizeText(row.studentName)}|${cleanPhoneNumber(row.phone || '')}|${row.lineId}|${row.timeSlot}`;
-  const seen = new Set(canonical(existing).map(key));
-  const merged = canonical(existing);
+  const kept = canonical(existing).filter(
+    (row) => row.sourceChannel && row.sourceChannel !== 'فورم الخطوط'
+  );
+  const previousByKey = new Map(
+    canonical(existing)
+      .filter((row) => !row.sourceChannel || row.sourceChannel === 'فورم الخطوط')
+      .map((row) => [dispatchRiderKey(row), row])
+  );
+  const merged = [...kept];
+  const seen = new Set<string>();
   let added = 0;
+  let updated = 0;
   let duplicates = 0;
   for (const row of canonical(incoming)) {
-    if (seen.has(key(row))) { duplicates += 1; continue; }
-    seen.add(key(row));
-    merged.push(row);
-    added += 1;
+    const key = dispatchRiderKey(row);
+    if (seen.has(key)) { duplicates += 1; continue; }
+    seen.add(key);
+    const previous = previousByKey.get(key);
+    if (!previous) {
+      merged.push(row);
+      added += 1;
+      continue;
+    }
+    duplicates += 1;
+    if (
+      previous.station !== row.station ||
+      previous.lineId !== row.lineId ||
+      previous.university !== row.university ||
+      previous.studentName !== row.studentName ||
+      previous.phone !== row.phone
+    ) updated += 1;
+    // Same rider, fresh attributes, stable id.
+    merged.push({ ...row, id: previous.id });
   }
-  return { merged, added, duplicates };
+  const removed = [...previousByKey.keys()].filter((key) => !seen.has(key)).length;
+  return { merged, added, updated, removed, duplicates };
+}
+
+/** Back-compat name: a sync replaces form-sourced riders, as above. */
+export function mergeDispatchRegistrations(
+  existing: StudentRegistration[],
+  incoming: StudentRegistration[]
+): DispatchSyncResult {
+  return syncDispatchRegistrations(existing, incoming);
 }
 
 async function fetchGoogleSheetRows(sheetUrl: string): Promise<any[][]> {
@@ -953,6 +1134,7 @@ export async function fetchGoogleSheetRegistrations(
   success: boolean;
   registrations: StudentRegistration[];
   duplicateCount: number;
+  skippedCount: number;
   message: string;
 }> {
   const csvUrl = getGoogleSheetCsvExportUrl(sheetUrl);
@@ -961,6 +1143,7 @@ export async function fetchGoogleSheetRegistrations(
       success: false,
       registrations: [],
       duplicateCount: 0,
+      skippedCount: 0,
       message: 'الرجاء إدخال رابط Google Sheet صحيح يحتوي على معرف الشيت.',
     };
   }
@@ -987,6 +1170,7 @@ export async function fetchGoogleSheetRegistrations(
         success: false,
         registrations: [],
         duplicateCount: 0,
+        skippedCount: 0,
         message: 'الشيت لا يحتوي على أي بيانات بعد.',
       };
     }
@@ -1001,8 +1185,10 @@ export async function fetchGoogleSheetRegistrations(
     const parsed = parseStudentRows(rawRows, settings);
     return {
       success: true,
-      registrations: parsed.registrations,
+      // Marked form-sourced so the next sync can replace exactly these.
+      registrations: parsed.registrations.map((row) => ({ ...row, sourceChannel: 'فورم الخطوط' })),
       duplicateCount: parsed.duplicateCount,
+      skippedCount: parsed.skippedCount,
       message: `تم جلب (${parsed.registrations.length}) طالب بنجاح. استبعاد (${parsed.duplicateCount}) تكرار.`,
     };
   } catch (err: any) {
@@ -1010,6 +1196,7 @@ export async function fetchGoogleSheetRegistrations(
       success: false,
       registrations: [],
       duplicateCount: 0,
+      skippedCount: 0,
       message: arabicUserError(err, 'فشل الاتصال بـ Google Sheet. اتأكد من الرابط والنت وحاول تاني.'),
     };
   }
@@ -1043,7 +1230,8 @@ export async function parseUploadedFile(
       success: true,
       registrations: parsed.registrations,
       duplicateCount: parsed.duplicateCount,
-      message: `تم استيراد (${parsed.registrations.length}) طالب بنجاح.`,
+      message: `تم استيراد (${parsed.registrations.length}) طالب بنجاح.` +
+        (parsed.skippedCount > 0 ? ` و${parsed.skippedCount} من غير موعد اتسابوا.` : ''),
     };
   } catch (err: any) {
     return {

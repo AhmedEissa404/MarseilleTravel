@@ -37,6 +37,25 @@ export function validateTripBookingEssentials(input: {
   return null;
 }
 
+// Remaining is always derived from total and deposit; a stored
+// remainingAmount can be stale after either amount was edited elsewhere.
+export function tripRemainingAmount(booking: {
+  totalAmount?: number;
+  depositAmount?: number;
+}): number {
+  return Math.max(0, (Number(booking.totalAmount) || 0) - (Number(booking.depositAmount) || 0));
+}
+
+// A vehicle with no primary driver stays driverless until the user picks
+// one explicitly; never fall back to the first driver in the list.
+export function resolvePrimaryTripDriver(
+  vehicle: Pick<Vehicle, 'driver_id'>,
+  drivers: Driver[]
+): Driver | undefined {
+  if (!vehicle.driver_id) return undefined;
+  return drivers.find((d) => d.id === vehicle.driver_id);
+}
+
 // Day of week in Arabic
 export function getArabicDayName(dateStr: string): string {
   if (!dateStr) return '';
@@ -116,7 +135,7 @@ function stripRemovedTripFields(t: any): TripBooking {
       : [],
     totalAmount: Number(t.totalAmount) || 0,
     depositAmount: Number(t.depositAmount) || 0,
-    remainingAmount: Number(t.remainingAmount) || 0,
+    remainingAmount: tripRemainingAmount(t),
     status: t.status || 'confirmed',
     createdAt: t.createdAt,
     updatedAt: t.updatedAt,
@@ -217,7 +236,7 @@ export async function getTripBookings(): Promise<TripBooking[]> {
         assignedVehicles: Array.isArray(row.assigned_vehicles) ? row.assigned_vehicles.map((v: any) => ({ vehicleId: v.vehicleId || '', vehicleName: v.vehicleName || '', driverId: v.driverId || '', driverName: v.driverName || '', isExternal: Boolean(v.isExternal) })) : [],
         totalAmount: Number(row.total_amount) || 0,
         depositAmount: Number(row.deposit_amount) || 0,
-        remainingAmount: Number(row.remaining_amount) || 0,
+        remainingAmount: tripRemainingAmount({ totalAmount: Number(row.total_amount) || 0, depositAmount: Number(row.deposit_amount) || 0 }),
         status: row.status || 'confirmed',
         createdAt: row.created_at,
         updatedAt: row.updated_at,
@@ -240,7 +259,7 @@ export async function saveTripBooking(booking: TripBooking): Promise<TripBooking
   const updatedBooking: TripBooking = {
     ...booking,
     dayName: booking.dayName || getArabicDayName(booking.tripStartDate),
-    remainingAmount: Math.max(0, (booking.totalAmount || 0) - (booking.depositAmount || 0)),
+    remainingAmount: tripRemainingAmount(booking),
     updatedAt: new Date().toISOString(),
   };
 
@@ -398,8 +417,13 @@ export function computeClientStatement(
   clientName: string,
   allBookings: TripBooking[]
 ): ClientStatementSummary {
+  // Cancelled bookings are not owed and never enter the statement.
   const clientBookings = allBookings
-    .filter((b) => b.clientName.trim().toLowerCase() === clientName.trim().toLowerCase())
+    .filter(
+      (b) =>
+        b.status !== 'cancelled' &&
+        b.clientName.trim().toLowerCase() === clientName.trim().toLowerCase()
+    )
     .sort((a, b) => a.tripStartDate.localeCompare(b.tripStartDate));
 
   const items: ClientStatementSummary['items'] = [];
@@ -409,9 +433,13 @@ export function computeClientStatement(
   clientBookings.forEach((b) => {
     totalOperation += b.totalAmount || 0;
     totalDeposit += b.depositAmount || 0;
-    const vehicles = b.assignedVehicles && b.assignedVehicles.length > 0 ? b.assignedVehicles : [null];
-    const perVehicle = vehicles.length > 0 ? (b.totalAmount || 0) / vehicles.length : b.totalAmount || 0;
-    vehicles.forEach((veh, vIdx) => {
+    // Split by the booked vehicle count, not by how many vehicles happen
+    // to be assigned yet; unassigned slots still carry their share.
+    const assigned = b.assignedVehicles || [];
+    const count = Math.max(1, Math.floor(Number(b.vehiclesCount) || 0) || assigned.length || 1);
+    const perVehicle = (b.totalAmount || 0) / count;
+    for (let vIdx = 0; vIdx < count; vIdx++) {
+      const veh = assigned[vIdx];
       items.push({
         index: items.length + 1,
         bookingId: b.id,
@@ -422,7 +450,7 @@ export function computeClientStatement(
         route: b.route,
         operationAmount: perVehicle,
       });
-    });
+    }
   });
 
   return {
@@ -430,7 +458,10 @@ export function computeClientStatement(
     totalTripsCount: clientBookings.length,
     totalOperationAmount: totalOperation,
     totalDepositAmount: totalDeposit,
-    netRemainingBalance: Math.max(0, totalOperation - totalDeposit),
+    netRemainingBalance: tripRemainingAmount({
+      totalAmount: totalOperation,
+      depositAmount: totalDeposit,
+    }),
     items,
   };
 }
@@ -458,7 +489,7 @@ export async function exportTripBookingsToExcel(bookings: TripBooking[], filenam
       'السيارات والسائقين': assignedStr,
       'إجمالي التشغيلة': b.totalAmount,
       'العربون': b.depositAmount,
-      'المتبقي': b.remainingAmount,
+      'المتبقي': tripRemainingAmount(b),
       'الحالة': b.status === 'confirmed' ? 'مؤكد' : b.status === 'pending_deposit' ? 'ناقص' : b.status === 'completed' ? 'منتهي' : 'ملغي',
     });
   });

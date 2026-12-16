@@ -1,7 +1,6 @@
 import { usePager } from '../services/usePager';
 import Pager from './Pager';
 import { useState, useEffect, useRef } from 'react';
-import { toNumber } from '../utils/numbers';
 import { WalletTransaction } from '../types';
 import {
   getWalletTransactions,
@@ -18,7 +17,12 @@ import {
 } from '../utils/arabic';
 import { printOfficialReport } from '../utils/printReport';
 import { notifyError, notifyInfo, notifyUndo, arabicSaveError } from '../services/notify';
-import { computeWalletLedger, isCreditWalletTx } from '../services/walletLedger';
+import {
+  computeWalletLedger,
+  isCreditWalletTx,
+  walletTotals,
+  walletTxDirection,
+} from '../services/walletLedger';
 import ConfirmModal from './ConfirmModal';
 import MarsiliaLogo from './MarsiliaLogo';
 import { ArrowUpRight, ArrowDownLeft, Calendar, ChevronDown, X, Printer, Lock } from 'lucide-react';
@@ -86,8 +90,9 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
 
   const handleOpenEdit = (tx: WalletTransaction) => {
     setEditingTx(tx);
-    const txType = tx.type === 'in' || tx.type === 'إضافة' ? 'in' : 'out';
-    setType(txType);
+    // Legacy credit labels (استلام/إيداع/قبض/اضافة…) keep their direction;
+    // saving the edit writes the current in/out label for the same side.
+    setType(walletTxDirection(tx));
     setAmount(tx.amount || '');
     setServiceFee(tx.service_fee !== undefined && tx.service_fee !== null && tx.service_fee > 0 ? tx.service_fee : '');
     setDescription(tx.description || tx.category || '');
@@ -212,14 +217,11 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
         filterType === 'in' ? 'الإستلام' : filterType === 'out' ? 'التحويل' : 'عمليات الإستلام والتحويل';
       // In print: use the exact same order as on the screen (date ascending + entry priority)
       const sortedForPrint = [...listWithBalances];
-      const totalFilteredIn = sortedForPrint
-        .filter((t) => t.isCredit)
-        .reduce((sum, t) => sum + toNumber(t.amount) - (t.service_fee || 0), 0);
-      const totalFilteredOut = sortedForPrint
-        .filter((t) => !t.isCredit)
-        .reduce((sum, t) => sum + toNumber(t.amount) + (t.service_fee || 0), 0);
-      const totalFilteredFees = sortedForPrint
-        .reduce((sum, t) => sum + toNumber(t.service_fee), 0);
+      const {
+        totalIn: totalFilteredIn,
+        totalOut: totalFilteredOut,
+        totalFees: totalFilteredFees,
+      } = walletTotals(sortedForPrint);
 
       await printOfficialReport({
         title: `محفظة فودافون كاش - احمد `,

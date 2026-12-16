@@ -11,6 +11,7 @@ import {
   type AppUserRow,
 } from '../services/accessControl';
 import { Check, Mail, Plus, Power, Trash2, X, UserCheck } from 'lucide-react';
+import ConfirmModal from './ConfirmModal';
 
 /**
  * «الإيميل + الشاشات اللي تفتح».
@@ -93,6 +94,7 @@ export default function TeamAccessCard() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
   const [busyEmail, setBusyEmail] = useState('');
+  const [pendingDelete, setPendingDelete] = useState<AppUserRow | null>(null);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -173,6 +175,7 @@ export default function TeamAccessCard() {
     setBusyEmail(row.email);
     const result = await removeAppUser(row.email);
     setBusyEmail('');
+    setPendingDelete(null);
     if (!result.ok) {
       flash('bad', result.message);
       return;
@@ -249,7 +252,7 @@ export default function TeamAccessCard() {
                 <span>دعوة</span>
               </button>
               <button
-                onClick={() => handleDelete(row)}
+                onClick={() => setPendingDelete(row)}
                 disabled={busyEmail === row.email}
                 className="p-1.5 rounded-xl border border-line text-slate-600 hover:bg-slate-100 transition cursor-pointer disabled:opacity-50"
                 title="حذف الإيميل"
@@ -355,6 +358,18 @@ export default function TeamAccessCard() {
         </div>
       )}
 
+      <ConfirmModal
+        isOpen={pendingDelete !== null}
+        title="حذف الإيميل؟"
+        object={pendingDelete?.email}
+        confirmText="حذف"
+        cancelText="إلغاء"
+        isDeleting={pendingDelete !== null && busyEmail === pendingDelete.email}
+        onConfirm={() => {
+          if (pendingDelete) void handleDelete(pendingDelete);
+        }}
+        onCancel={() => setPendingDelete(null)}
+      />
           </div>
   );
 }

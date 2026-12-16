@@ -14,7 +14,7 @@ function formatDay(iso: string): string {
   return `${d}/${m}/${y}`;
 }
 
-export default function AutoBackupCard() {
+export default function AutoBackupCard({ isAdmin = false }: { isAdmin?: boolean }) {
   const [items, setItems] = useState<AutoBackupMeta[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [busyDate, setBusyDate] = useState<string | null>(null);
@@ -22,13 +22,15 @@ export default function AutoBackupCard() {
   const [message, setMessage] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   const refresh = useCallback(async () => {
+    if (!isAdmin) return;
     setIsLoading(true);
     const list = await listAutoBackups();
     setItems(list);
     setIsLoading(false);
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => {
+    if (!isAdmin) return;
     void refresh();
     // The daily copy is taken a few seconds after the app opens, so the card is
     // usually on screen before it exists: listen instead of asking again on a timer.
@@ -37,9 +39,10 @@ export default function AutoBackupCard() {
     };
     window.addEventListener('marsilia_auto_backup_done', handleTaken);
     return () => window.removeEventListener('marsilia_auto_backup_done', handleTaken);
-  }, [refresh]);
+  }, [isAdmin, refresh]);
 
   const handleDownload = async (date: string) => {
+    if (!isAdmin) return;
     setBusyDate(date);
     setMessage(null);
     const json = await readAutoBackup(date);
@@ -61,6 +64,7 @@ export default function AutoBackupCard() {
   };
 
   const handleRestore = async (date: string) => {
+    if (!isAdmin) return;
     setBusyDate(date);
     setMessage(null);
     const json = await readAutoBackup(date);
@@ -80,6 +84,10 @@ export default function AutoBackupCard() {
       setMessage({ kind: 'err', text: res.message || 'الاسترجاع ما كملش.' });
     }
   };
+
+  // Admin-only: a non-admin with the Settings section never sees or uses
+  // backup download/restore (SettingsView also gates the render).
+  if (!isAdmin) return null;
 
   return (
     <div className="bg-white rounded-xl border border-line/80 shadow-card p-5 sm:p-6">

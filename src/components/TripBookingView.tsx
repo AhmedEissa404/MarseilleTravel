@@ -152,11 +152,12 @@ export default function TripBookingView() {
 
   // Statistics
   const stats = useMemo(() => {
-    const totalTrips = filteredBookings.length;
-    const totalVehiclesCount = filteredBookings.reduce((sum, b) => sum + (b.vehiclesCount || 1), 0);
-    const totalAmount = filteredBookings.reduce((sum, b) => sum + toNumber(b.totalAmount), 0);
-    const totalDeposit = filteredBookings.reduce((sum, b) => sum + toNumber(b.depositAmount), 0);
-    const totalRemaining = filteredBookings.reduce((sum, b) => sum + toNumber(b.remainingAmount), 0);
+    const activeBookings = filteredBookings.filter((b) => b.status !== 'cancelled');
+    const totalTrips = activeBookings.length;
+    const totalVehiclesCount = activeBookings.reduce((sum, b) => sum + (b.vehiclesCount || 1), 0);
+    const totalAmount = activeBookings.reduce((sum, b) => sum + toNumber(b.totalAmount), 0);
+    const totalDeposit = activeBookings.reduce((sum, b) => sum + toNumber(b.depositAmount), 0);
+    const totalRemaining = activeBookings.reduce((sum, b) => sum + Math.max(0, toNumber(b.totalAmount) - toNumber(b.depositAmount)), 0);
 
     return {
       totalTrips,

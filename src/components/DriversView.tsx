@@ -3,6 +3,7 @@ import { findVehicleWithPlate, plateKey } from '../services/duplicates';
 import Pager from './Pager';
 import { useState, useEffect } from 'react';
 import { toNumber } from '../utils/numbers';
+import { isDriverExpenseDue } from '../utils/driverExpenseStatus';
 import { Driver, Vehicle, University } from '../types';
 import {
   getDrivers,
@@ -124,13 +125,9 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
         .filter((o) => o.operation_type === 'trip')
         .reduce((sum, o) => sum + toNumber(o.driver_amount), 0);
 
-      // Only unpaid expenses are part of outstanding balance
+      // Only expenses still due are part of the outstanding balance
       const driverExpenses = allExpenses.filter(
-        (e) =>
-          e.driver_id === d.id &&
-          e.is_paid !== true &&
-          e.status !== 'paid' &&
-          e.status !== 'approved'
+        (e) => e.driver_id === d.id && isDriverExpenseDue(e)
       );
       const totalExpenses = driverExpenses.reduce((sum, e) => sum + toNumber(e.amount), 0);
 
