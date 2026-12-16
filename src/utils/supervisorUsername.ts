@@ -58,6 +58,21 @@ export function validateSupervisorUsername(value: string): SupervisorUsernameChe
   return { ok: true, username };
 }
 
+/**
+ * Availability is tri-state: true = free, false = taken, null = unknown
+ * (the check itself failed, e.g. the RPC does not exist yet before the
+ * schema reset). Unknown must never be shown as taken.
+ */
+export type SupervisorUsernameAvailability = boolean | null;
+
+export function supervisorUsernameAvailabilityState(
+  available: SupervisorUsernameAvailability,
+): 'available' | 'taken' | 'unknown' {
+  if (available === true) return 'available';
+  if (available === false) return 'taken';
+  return 'unknown';
+}
+
 /** Seconds left on an activation code; 0 once it has expired. */
 export function activationCodeSecondsLeft(expiresAt: string | null | undefined, nowMs: number): number {
   if (!expiresAt) return 0;

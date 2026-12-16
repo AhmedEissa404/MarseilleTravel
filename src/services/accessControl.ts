@@ -430,17 +430,26 @@ export async function removeAppUser(email: string): Promise<{ ok: boolean; messa
 
 export type SupervisorRequestStatus = ApprovalStatus;
 
-/** Live username availability for the supervisor sign-up form. */
-export async function supervisorUsernameAvailable(username: string): Promise<boolean> {
+/**
+ * Live username availability for the supervisor sign-up form. Tri-state:
+ * true = free, false = taken, null = unknown (no client, RPC error such
+ * as the function not existing yet before the schema reset, or an
+ * unexpected reply). Unknown is not taken; the server still enforces
+ * uniqueness at sign-up.
+ */
+export async function supervisorUsernameAvailable(username: string): Promise<boolean | null> {
   const client = getSupabase();
-  if (!client) return false;
+  if (!client) return null;
   try {
     const { data, error } = await client.rpc('supervisor_username_available', {
       p_username: username.trim().toLowerCase(),
     });
-    return !error && data === true;
+    if (error) return null;
+    if (data === true) return true;
+    if (data === false) return false;
+    return null;
   } catch {
-    return false;
+    return null;
   }
 }
 

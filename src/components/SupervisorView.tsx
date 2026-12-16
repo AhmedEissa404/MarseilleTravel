@@ -14,6 +14,7 @@ import {
 import {
   isSupervisorUsernameEmail,
   supervisorLoginEmail,
+  supervisorUsernameAvailabilityState,
   supervisorUsernameFromEmail,
   supervisorUsernameToEmail,
   validateSupervisorUsername,
@@ -70,7 +71,7 @@ export default function SupervisorView() {
   const [authMode, setAuthMode] = useState<AuthMode>('login');
   const [identifier, setIdentifier] = useState('');
   const [username, setUsername] = useState('');
-  const [usernameState, setUsernameState] = useState<'idle' | 'checking' | 'available' | 'taken'>('idle');
+  const [usernameState, setUsernameState] = useState<'idle' | 'checking' | 'available' | 'taken' | 'unknown'>('idle');
   const [password, setPassword] = useState('');
   const [activationCode, setActivationCode] = useState('');
   const [activationError, setActivationError] = useState('');
@@ -252,7 +253,9 @@ export default function SupervisorView() {
     let alive = true;
     const timer = window.setTimeout(() => {
       void supervisorUsernameAvailable(usernameCheck.username).then((available) => {
-        if (alive) setUsernameState(available ? 'available' : 'taken');
+        // null = the check failed (e.g. RPC missing pre-reset): show
+        // neither the check nor «موجود بالفعل», and do not block submit.
+        if (alive) setUsernameState(supervisorUsernameAvailabilityState(available));
       });
     }, 400);
     return () => {

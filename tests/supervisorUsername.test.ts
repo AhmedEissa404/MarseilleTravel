@@ -5,6 +5,7 @@ import {
   formatCountdown,
   isSupervisorUsernameEmail,
   supervisorLoginEmail,
+  supervisorUsernameAvailabilityState,
   supervisorUsernameFromEmail,
   supervisorUsernameToEmail,
   validateSupervisorUsername,
@@ -32,6 +33,14 @@ test('supervisor username maps to a synthetic internal email, login keeps real e
   assert.equal(isSupervisorUsernameEmail('ahmed1@example.com'), false);
   assert.equal(supervisorUsernameFromEmail('ahmed1@supervisor.marseilletravel.local'), 'ahmed1');
   assert.equal(supervisorUsernameFromEmail('ahmed1@example.com'), '');
+});
+
+test('username availability: failed check is unknown, never taken', () => {
+  assert.equal(supervisorUsernameAvailabilityState(true), 'available');
+  assert.equal(supervisorUsernameAvailabilityState(false), 'taken');
+  // RPC missing before the schema reset / any check error: no taken
+  // message, no check mark, submit not blocked on unknown.
+  assert.equal(supervisorUsernameAvailabilityState(null), 'unknown');
 });
 
 test('activation code countdown: 360 seconds, then expired', () => {
