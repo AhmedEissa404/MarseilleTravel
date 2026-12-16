@@ -13,7 +13,7 @@ import { formatDateArabic, getTodayString } from './utils/arabic';
 import { getPendingDriverExpensesCount } from './services/database';
 import { runDailyAutoBackup } from './services/autoBackup';
 import { loadSystemPricingFromCloud } from './services/systemPricing';
-import { Settings, PenLine, Menu, Search, LogOut, ChevronLeft } from 'lucide-react';
+import { Settings, Menu, Search, LogOut, ChevronLeft } from 'lucide-react';
 import GlobalSearch from './components/GlobalSearch';
 import AppFooter from './components/AppFooter';
 import PageErrorBoundary from './components/PageErrorBoundary';
@@ -284,6 +284,7 @@ function AppShell() {
         pendingExpensesCount={pendingExpensesCount}
         allowedSections={access.sections}
         isAdmin={access.isAdmin}
+        onOpenWorksheet={() => setIsFreeDocModalOpen(true)}
       />
       {!isSidebarOpen ? (
         <button
@@ -322,22 +323,13 @@ function AppShell() {
           </div>
 
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
+            <IconButton
+              label="بحث"
               onClick={() => setIsSearchOpen(true)}
-              aria-label="بحث سرع"
               aria-haspopup="dialog"
-              title="بحث"
-              className="inline-flex h-8 items-center gap-2 rounded-lg border border-line bg-canvas px-2.5 text-sm text-muted transition-colors hover:border-line-strong hover:text-ink sm:w-60 sm:px-3"
             >
-              <Search className="h-[18px] w-[18px] shrink-0" aria-hidden />
-              <span className="hidden flex-1 text-start sm:inline">بحث…</span>
-            </button>
-            {access.isAdmin ? (
-              <IconButton label="  ورقة العمل" onClick={() => setIsFreeDocModalOpen(true)}>
-                <PenLine className="h-[18px] w-[18px]" />
-              </IconButton>
-            ) : null}
+              <Search className="h-[18px] w-[18px]" aria-hidden />
+            </IconButton>
             {access.can('settings') ? (
               <IconButton
                 label="الإعدادات"

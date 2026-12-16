@@ -14,6 +14,7 @@ import {
   BarChart3,
   History,
   Building2,
+  PenLine,
   Settings,
   type LucideIcon,
 } from 'lucide-react';
@@ -48,6 +49,8 @@ interface SidebarProps {
   /** Screens this person may open. Home is always allowed. */
   allowedSections?: Set<string>;
   isAdmin?: boolean;
+  /** Opens the worksheet (ورقة العمل); shown to admins only, as before. */
+  onOpenWorksheet?: () => void;
 }
 
 type NavItem = { id: NavSection; label: string; icon: LucideIcon; count?: number };
@@ -67,6 +70,7 @@ export default function Sidebar({
   pendingExpensesCount = 0,
   allowedSections,
   isAdmin = false,
+  onOpenWorksheet,
 }: SidebarProps) {
   const groups: NavGroup[] = [
     {
@@ -203,10 +207,25 @@ export default function Sidebar({
           })}
         </nav>
 
-        {/* Settings */}
-        {showSettings ? (
-          <div className="shrink-0 border-t border-line p-3">
-            {renderItem({ id: 'settings', label: 'الإعدادات', icon: Settings })}
+        {/* Worksheet (admins only) and settings */}
+        {showSettings || (isAdmin && onOpenWorksheet) ? (
+          <div className="shrink-0 space-y-0.5 border-t border-line p-3">
+            {isAdmin && onOpenWorksheet ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenWorksheet();
+                  onCloseMobile?.();
+                }}
+                className="relative flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-ink-soft transition-colors hover:bg-canvas hover:text-ink"
+              >
+                <PenLine className="h-[18px] w-[18px] shrink-0 text-faint" aria-hidden />
+                <span className="truncate">ورقة العمل</span>
+              </button>
+            ) : null}
+            {showSettings
+              ? renderItem({ id: 'settings', label: 'الإعدادات', icon: Settings })
+              : null}
           </div>
         ) : null}
       </aside>
