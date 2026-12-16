@@ -165,32 +165,80 @@ test('public verify_student_card does not log invalid or non-valid scans', () =>
 });
 
 
-test('supervisor self-registration: pending until owner approves, scan log admin-only', () => {
+test('supervisor username registration: owner-held 6-digit code, 360s, scan log admin-only', () => {
   assert.match(schema, /approval_status text default 'approved' not null/);
   assert.match(schema, /app_users_pending_inactive[\s\S]*?approval_status = ''approved'' or active = false/);
+  assert.match(schema, /username text/);
+  assert.match(schema, /app_users_username_unique[\s\S]*?lower\(username\)/);
+  assert.match(schema, /app_users_username_valid/);
   // Helpers never count a pending/rejected row as active/admin/granted.
   for (const fn of ['is_admin', 'is_active_user', 'can']) {
     const start = schema.indexOf(`create or replace function public.${fn}(`);
     assert.ok(start > 0, fn);
     assert.ok(schema.slice(start, start + 900).includes("approval_status = 'approved'"), fn);
   }
+  // Codes live in a locked table: RLS forced, no policy, no grants.
+  assert.match(schema, /create table if not exists public\.supervisor_activation_codes/);
+  assert.ok(schema.includes("'supervisor_activation_codes','audit_log']"));
+  assert.match(schema, /revoke all on public\.supervisor_activation_codes from public, anon, authenticated;/);
+  assert.ok(!/create policy[^;]*supervisor_activation_codes/.test(schema));
+  assert.ok(!/grant[^;]*on public\.supervisor_activation_codes/.test(schema));
+  // Availability is the only anon-callable piece and returns a boolean.
+  const available = schema.slice(
+    schema.indexOf('create or replace function public.supervisor_username_available'),
+    schema.indexOf('create or replace function public.request_supervisor_access')
+  );
+  assert.match(available, /returns boolean/);
+  assert.match(available, /auth\.users/);
+  assert.match(schema, /grant execute on function public\.supervisor_username_available\(text\) to anon, authenticated;/);
+  // Request derives the username from the synthetic address and only ever
+  // creates a pending row plus a 360-second code.
   const request = schema.slice(
     schema.indexOf('create or replace function public.request_supervisor_access'),
-    schema.indexOf('create or replace function public.decide_supervisor_request')
+    schema.indexOf('create or replace function public.verify_supervisor_activation_code')
   );
   assert.match(request, /security definer/);
+  assert.match(request, /supervisor\\.marseilletravel\\.local/);
   assert.match(request, /'staff', array\['supervisor'\], false, 'pending'/);
+  assert.match(request, /interval '360 seconds'/);
   assert.ok(!/approval_status = 'approved', active = true/.test(request));
-  const decide = schema.slice(
-    schema.indexOf('create or replace function public.decide_supervisor_request'),
+  // Verify: expiry server-side, 5 attempts invalidate, approval supervisor-only.
+  const verify = schema.slice(
+    schema.indexOf('create or replace function public.verify_supervisor_activation_code'),
+    schema.indexOf('create or replace function public.renew_supervisor_activation_code')
+  );
+  assert.match(verify, /expires_at <= now\(\)/);
+  assert.match(verify, /attempts >= 5/);
+  assert.match(verify, /attempts = attempts \+ 1/);
+  assert.match(verify, /approval_status = 'approved', active = true/);
+  assert.match(verify, /sections = array\['supervisor'\]/);
+  assert.match(verify, /delete from public\.supervisor_activation_codes/);
+  // Renew: own pending account or owner, 30-second cooldown, 360s validity.
+  const renew = schema.slice(
+    schema.indexOf('create or replace function public.renew_supervisor_activation_code'),
+    schema.indexOf('create or replace function public.owner_supervisor_activation_codes')
+  );
+  assert.match(renew, /not public\.is_owner\(\)/);
+  assert.match(renew, /interval '30 seconds'/);
+  assert.match(renew, /interval '360 seconds'/);
+  // Codes are owner-readable only; rejection is owner-only too.
+  const ownerCodes = schema.slice(
+    schema.indexOf('create or replace function public.owner_supervisor_activation_codes'),
+    schema.indexOf('create or replace function public.reject_supervisor_request')
+  );
+  assert.match(ownerCodes, /if not public\.is_owner\(\) then/);
+  assert.match(ownerCodes, /approval_status = 'pending'/);
+  const reject = schema.slice(
+    schema.indexOf('create or replace function public.reject_supervisor_request'),
     schema.indexOf('create or replace function public.supervisor_scan_log')
   );
-  assert.match(decide, /if not public\.is_owner\(\) then/);
-  assert.match(decide, /approval_status = 'approved', active = true/);
-  assert.match(decide, /sections = array\['supervisor'\]/);
-  assert.match(decide, /approval_status = 'rejected', active = false/);
-  // Direct-table path: a non-owner admin cannot decide a pending request.
+  assert.match(reject, /if not public\.is_owner\(\) then/);
+  assert.match(reject, /approval_status = 'rejected', active = false/);
+  // Direct-table path: a non-owner admin cannot decide a pending request,
+  // and the username cannot be changed through the API.
   assert.match(schema, /old\.approval_status = 'pending'[\s\S]*?not public\.is_owner\(\)/);
+  assert.match(schema, /marsille\.activation_verified/);
+  assert.match(schema, /new\.username is distinct from old\.username/);
   const log = schema.slice(
     schema.indexOf('create or replace function public.supervisor_scan_log'),
     schema.indexOf('-- Normalize')
@@ -200,11 +248,19 @@ test('supervisor self-registration: pending until owner approves, scan log admin
   assert.match(log, /supervisor_name/);
   assert.match(log, /student_name/);
   assert.match(log, /duplicate_warning/);
-  for (const fn of ['request_supervisor_access(text)', 'decide_supervisor_request(text, boolean)', 'supervisor_scan_log(date)']) {
+  for (const fn of [
+    'request_supervisor_access()',
+    'verify_supervisor_activation_code(text)',
+    'renew_supervisor_activation_code(text)',
+    'owner_supervisor_activation_codes()',
+    'reject_supervisor_request(text)',
+    'supervisor_scan_log(date)',
+  ]) {
     assert.ok(schema.includes(`grant execute on function public.${fn} to authenticated;`), fn);
     assert.ok(!new RegExp(`grant execute on function public\\.${fn.replace(/[()]/g, '\\$&')}[^;]*\\banon\\b`).test(schema), fn);
   }
-  // Auth checklist: sign-up + confirm email + {{ .Token }} code template.
-  assert.match(schema, /Allow new users to sign up" ON/);
-  assert.match(schema, /\{\{ \.Token \}\}/);
+  // Auth checklist: sign-ups on, confirm email off, no email template.
+  assert.match(schema, /"Allow new users to sign/);
+  assert.match(schema, /"Confirm email" OFF/);
+  assert.ok(!schema.includes('{{ .Token }}'));
 });

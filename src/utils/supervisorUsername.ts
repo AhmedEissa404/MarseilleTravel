@@ -1,0 +1,73 @@
+/**
+ * Supervisor usernames. Supervisors sign in with a username, not an email:
+ * behind the scenes the username maps to a synthetic internal address that
+ * Supabase Auth accepts, so no email is ever sent to a supervisor. The
+ * database re-checks every rule here (request_supervisor_access derives the
+ * username from the signed-in synthetic address, never from client input).
+ */
+
+export const SUPERVISOR_USERNAME_DOMAIN = 'supervisor.marseilletravel.local';
+
+export function normalizeSupervisorUsername(value: string): string {
+  return (value || '').trim().toLowerCase();
+}
+
+export function supervisorUsernameToEmail(username: string): string {
+  return `${normalizeSupervisorUsername(username)}@${SUPERVISOR_USERNAME_DOMAIN}`;
+}
+
+export function isSupervisorUsernameEmail(email: string | null | undefined): boolean {
+  return (email || '').trim().toLowerCase().endsWith(`@${SUPERVISOR_USERNAME_DOMAIN}`);
+}
+
+export function supervisorUsernameFromEmail(email: string | null | undefined): string {
+  const clean = (email || '').trim().toLowerCase();
+  return isSupervisorUsernameEmail(clean) ? clean.slice(0, -(`@${SUPERVISOR_USERNAME_DOMAIN}`.length)) : '';
+}
+
+/** Login accepts a supervisor username or a real email (owner/admin). */
+export function supervisorLoginEmail(identifier: string): string {
+  const clean = (identifier || '').trim().toLowerCase();
+  return clean.includes('@') ? clean : supervisorUsernameToEmail(clean);
+}
+
+export type SupervisorUsernameCheck =
+  | { ok: true; username: string }
+  | { ok: false; message: string };
+
+/**
+ * Letters and numbers only, at least one of each, 4–30 characters. The
+ * letters-only case gets its own message, as Ahmed asked; there is no
+ * explanatory hint text in the form itself.
+ */
+export function validateSupervisorUsername(value: string): SupervisorUsernameCheck {
+  const username = normalizeSupervisorUsername(value);
+  if (!username) return { ok: false, message: 'اكتب اسم المستخدم.' };
+  if (!/^[a-z0-9]+$/.test(username)) {
+    return { ok: false, message: 'اسم المستخدم حروف وأرقام بس.' };
+  }
+  if (!/[0-9]/.test(username)) {
+    return { ok: false, message: 'لازم تضيف أرقام لاسم المستخدم.' };
+  }
+  if (!/[a-z]/.test(username)) {
+    return { ok: false, message: 'لازم تضيف حروف لاسم المستخدم.' };
+  }
+  if (username.length < 4 || username.length > 30) {
+    return { ok: false, message: 'اسم المستخدم من 4 لـ 30 حرف ورقم.' };
+  }
+  return { ok: true, username };
+}
+
+/** Seconds left on an activation code; 0 once it has expired. */
+export function activationCodeSecondsLeft(expiresAt: string | null | undefined, nowMs: number): number {
+  if (!expiresAt) return 0;
+  const expiry = Date.parse(expiresAt);
+  if (!Number.isFinite(expiry)) return 0;
+  return Math.max(0, Math.ceil((expiry - nowMs) / 1000));
+}
+
+export function formatCountdown(totalSeconds: number): string {
+  const seconds = Math.max(0, Math.floor(totalSeconds));
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes}:${String(seconds % 60).padStart(2, '0')}`;
+}

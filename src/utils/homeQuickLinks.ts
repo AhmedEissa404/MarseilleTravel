@@ -1,7 +1,8 @@
 import { sectionLabel } from '../services/accessControl';
 
 /**
- * The home quick links (the twelve original cards plus supervisor scan) on the home page, in the order of a working day:
+ * The twelve original home cards, in the order of a working day. Supervisor
+ * scan is not a card: it is the barcode icon in the top navbar.
  * trips and money first, registries last. This is the single list both the
  * admin home and the employee home draw from, and the names come from
  * sectionLabel so a card can never drift from the sidebar/access labels or
@@ -11,7 +12,6 @@ export const HOME_QUICK_LINK_IDS = [
   'universities',
   'trip_booking',
   'student_dispatch',
-  'supervisor',
   'external_weekly',
   'driver_expenses',
   'weekly_settlements',

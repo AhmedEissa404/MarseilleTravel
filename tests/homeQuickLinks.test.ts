@@ -32,7 +32,6 @@ const EXPECTED_NAMES = [
   'تشغيل مارسيليا',
   'حجز الرحلات',
   'اشتراكات الجامعة',
-  'مسح كارنيهات الطلاب',
   'سيارات الخارج',
   'مصاريف السائقين',
   'الحسابات الأسبوعية',
@@ -44,24 +43,26 @@ const EXPECTED_NAMES = [
   'السائقين والسيارات',
 ];
 
-test('owner marseilletravel.a@gmail.com sees the twelve original cards plus supervisor scan', () => {
+test('owner marseilletravel.a@gmail.com sees the twelve original cards, scan is navbar-only', () => {
   assert.equal(OWNER_EMAIL, 'marseilletravel.a@gmail.com');
   const links = homeQuickLinksForAccess(
     canFor(row({ email: 'marseilletravel.a@gmail.com', role: 'admin' }))
   );
-  assert.equal(links.length, 13);
+  assert.equal(links.length, 12);
+  assert.ok(!links.some((link) => link.title === 'مسح كارنيهات الطلاب'));
   assert.deepEqual(
     links.map((link) => link.title),
     EXPECTED_NAMES
   );
 });
 
-test('non-owner admin sees every quick link except اشتراكات الجامعة', () => {
+test('non-owner admin sees every quick link except اشتراكات الجامعة and the scan card', () => {
   const links = homeQuickLinksForAccess(
     canFor(row({ email: 'admin@example.com', role: 'admin' }))
   );
-  assert.equal(links.length, 12);
+  assert.equal(links.length, 11);
   assert.ok(!links.some((link) => link.id === 'student_dispatch'));
+  assert.ok(!links.some((link) => link.title === 'مسح كارنيهات الطلاب'));
   assert.deepEqual(
     links.map((link) => link.title),
     EXPECTED_NAMES.filter((name) => name !== 'اشتراكات الجامعة')
@@ -96,9 +97,10 @@ test('staff with no grants gets no quick links', () => {
   assert.deepEqual(homeQuickLinksForAccess(canFor(row({}))), []);
 });
 
-test('supervisor-only staff sees just the scan card', () => {
+test('supervisor-only staff gets no home card; scan entry is the navbar barcode icon', () => {
   const can = canFor(row({ sections: ['supervisor'] }));
-  const links = homeQuickLinksForAccess(can);
-  assert.deepEqual(links.map((l) => l.title), ['مسح كارنيهات الطلاب']);
-  assert.equal(canOpenHomeQuickLink(can, 'supervisor'), true);
+  assert.deepEqual(homeQuickLinksForAccess(can), []);
+  assert.equal(canOpenHomeQuickLink(can, 'supervisor'), false);
+  // The section grant itself is unchanged, so the navbar icon shows.
+  assert.equal(can('supervisor'), true);
 });

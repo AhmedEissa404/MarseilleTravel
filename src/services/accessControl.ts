@@ -112,6 +112,7 @@ export interface AppUserRow {
   sections: string[];
   active: boolean;
   approval_status?: ApprovalStatus;
+  username?: string | null;
   user_id: string | null;
   display_name: string | null;
   note: string | null;
@@ -252,7 +253,7 @@ export async function loadMyAccess(email: string): Promise<LoadAccessResult> {
   try {
     const { data, error } = await client
       .from('app_users')
-      .select('email, role, sections, active, approval_status, user_id, display_name, note, created_at, last_seen_at')
+      .select('email, role, sections, active, approval_status, username, user_id, display_name, note, created_at, last_seen_at')
       .eq('email', target)
       .maybeSingle();
 
@@ -352,7 +353,7 @@ export async function listAppUsers(): Promise<PeopleResult> {
   try {
     const { data, error } = await client
       .from('app_users')
-      .select('email, role, sections, active, approval_status, user_id, display_name, note, created_at, last_seen_at')
+      .select('email, role, sections, active, approval_status, username, user_id, display_name, note, created_at, last_seen_at')
       .order('created_at', { ascending: true });
     if (error) {
       logUserError('access.list', error);
@@ -429,52 +430,160 @@ export async function removeAppUser(email: string): Promise<{ ok: boolean; messa
 
 export type SupervisorRequestStatus = ApprovalStatus;
 
-/**
- * Self-registration from /supervisor: after the email code is verified, the
- * signed-in account asks for supervisor access. The database RPC can only
- * create the caller's own pending row; the owner approves it in Settings.
- */
-export async function requestSupervisorAccess(
-  displayName: string
-): Promise<{ ok: boolean; status: SupervisorRequestStatus | null; message: string }> {
+/** Live username availability for the supervisor sign-up form. */
+export async function supervisorUsernameAvailable(username: string): Promise<boolean> {
   const client = getSupabase();
-  if (!client) return { ok: false, status: null, message: 'المنظومة غير مربوطة بقاعدة البيانات.' };
+  if (!client) return false;
   try {
-    const { data, error } = await client.rpc('request_supervisor_access', {
-      p_display_name: displayName.trim(),
+    const { data, error } = await client.rpc('supervisor_username_available', {
+      p_username: username.trim().toLowerCase(),
     });
-    if (error) {
-      logUserError('access.request-supervisor', error);
-      return { ok: false, status: null, message: arabicUserError(error, 'تعذر إرسال طلب إنشاء الحساب. حاول تاني.') };
-    }
-    const status = data === 'pending' || data === 'approved' || data === 'rejected' ? data : null;
-    return { ok: status !== null, status, message: status ? '' : 'تعذر إرسال طلب إنشاء الحساب. حاول تاني.' };
-  } catch (err: any) {
-    logUserError('access.request-supervisor', err);
-    return { ok: false, status: null, message: arabicUserError(err, 'تعذر إرسال طلب إنشاء الحساب. حاول تاني.') };
+    return !error && data === true;
+  } catch {
+    return false;
   }
 }
 
-/** Owner-only decision on a pending supervisor request (Settings). */
-export async function decideSupervisorRequest(
-  email: string,
-  approve: boolean
-): Promise<{ ok: boolean; message: string }> {
+/**
+ * Self-registration from /supervisor with a username: the signed-in
+ * synthetic account asks for supervisor access. The database derives the
+ * username from the account address and creates only its own pending row
+ * plus a 6-digit activation code the owner reads in Settings.
+ */
+export async function requestSupervisorAccess(): Promise<{
+  ok: boolean;
+  status: SupervisorRequestStatus | null;
+  message: string;
+}> {
+  const client = getSupabase();
+  if (!client) return { ok: false, status: null, message: 'المنظومة غير مربوطة بقاعدة البيانات.' };
+  try {
+    const { data, error } = await client.rpc('request_supervisor_access');
+    if (error) {
+      logUserError('access.request-supervisor', error);
+      return { ok: false, status: null, message: arabicUserError(error, 'تعذر إنشاء الحساب. حاول تاني.') };
+    }
+    const status = data === 'pending' || data === 'approved' || data === 'rejected' ? data : null;
+    return { ok: status !== null, status, message: status ? '' : 'تعذر إنشاء الحساب. حاول تاني.' };
+  } catch (err: any) {
+    logUserError('access.request-supervisor', err);
+    return { ok: false, status: null, message: arabicUserError(err, 'تعذر إنشاء الحساب. حاول تاني.') };
+  }
+}
+
+export type ActivationCodeResult = 'approved' | 'wrong' | 'expired' | 'locked' | 'not-pending' | 'error';
+
+/** The supervisor enters the 6-digit code the owner gave him. */
+export async function verifySupervisorActivationCode(code: string): Promise<{
+  result: ActivationCodeResult;
+  message: string;
+}> {
+  const client = getSupabase();
+  if (!client) return { result: 'error', message: 'المنظومة غير مربوطة بقاعدة البيانات.' };
+  try {
+    const { data, error } = await client.rpc('verify_supervisor_activation_code', {
+      p_code: code.trim(),
+    });
+    if (error) {
+      logUserError('access.verify-activation', error);
+      return { result: 'error', message: arabicUserError(error, 'تعذر تفعيل الحساب. حاول تاني.') };
+    }
+    switch (data) {
+      case 'approved':
+        return { result: 'approved', message: '' };
+      case 'wrong':
+        return { result: 'wrong', message: 'الكود غير صحيح.' };
+      case 'expired':
+        return { result: 'expired', message: 'الكود انتهت صلاحيته. جدّد الكود.' };
+      case 'locked':
+        return { result: 'locked', message: 'الكود اتلغى. جدّد الكود.' };
+      default:
+        return { result: 'not-pending', message: 'الحساب ده مش بانتظار التفعيل.' };
+    }
+  } catch (err: any) {
+    logUserError('access.verify-activation', err);
+    return { result: 'error', message: arabicUserError(err, 'تعذر تفعيل الحساب. حاول تاني.') };
+  }
+}
+
+/** Renew the 6-digit code (own pending account, or the owner for a request). */
+export async function renewSupervisorActivationCode(email?: string): Promise<{
+  ok: boolean;
+  message: string;
+}> {
   const client = getSupabase();
   if (!client) return { ok: false, message: 'المنظومة غير مربوطة بقاعدة البيانات.' };
   try {
-    const { error } = await client.rpc('decide_supervisor_request', {
-      p_email: normalizeEmail(email),
-      p_approve: approve,
+    const { data, error } = await client.rpc('renew_supervisor_activation_code', {
+      p_email: email ? normalizeEmail(email) : null,
     });
     if (error) {
-      logUserError('access.decide-supervisor', error);
-      return { ok: false, message: arabicUserError(error, 'تعذر تنفيذ القرار. حاول تاني.') };
+      logUserError('access.renew-activation', error);
+      return { ok: false, message: arabicUserError(error, 'تعذر تجديد الكود. حاول تاني.') };
     }
-    return { ok: true, message: approve ? 'تمت الموافقة.' : 'تم الرفض.' };
+    if (data === 'renewed') return { ok: true, message: 'تم تجديد الكود.' };
+    if (data === 'cooldown') return { ok: false, message: 'استنى شوية وجدّد الكود تاني.' };
+    return { ok: false, message: 'الحساب ده مش بانتظار التفعيل.' };
   } catch (err: any) {
-    logUserError('access.decide-supervisor', err);
-    return { ok: false, message: arabicUserError(err, 'تعذر تنفيذ القرار. حاول تاني.') };
+    logUserError('access.renew-activation', err);
+    return { ok: false, message: arabicUserError(err, 'تعذر تجديد الكود. حاول تاني.') };
+  }
+}
+
+export interface PendingSupervisorCode {
+  email: string;
+  username: string;
+  code: string | null;
+  expiresAt: string | null;
+  attempts: number;
+  createdAt: string | null;
+}
+
+/** Owner-only: pending supervisor requests with their live codes. */
+export async function listPendingSupervisorCodes(): Promise<{
+  ok: boolean;
+  rows: PendingSupervisorCode[];
+  message: string;
+}> {
+  const client = getSupabase();
+  if (!client) return { ok: false, rows: [], message: 'المنظومة غير مربوطة بقاعدة البيانات.' };
+  try {
+    const { data, error } = await client.rpc('owner_supervisor_activation_codes');
+    if (error) {
+      logUserError('access.pending-codes', error);
+      return { ok: false, rows: [], message: arabicUserError(error, 'تعذر تحميل طلبات المشرفين. حاول تاني.') };
+    }
+    const rows = (Array.isArray(data) ? data : []).map((row: any) => ({
+      email: String(row?.email || ''),
+      username: String(row?.username || ''),
+      code: row?.code ? String(row.code) : null,
+      expiresAt: row?.expires_at ? String(row.expires_at) : null,
+      attempts: Number(row?.attempts || 0),
+      createdAt: row?.created_at ? String(row.created_at) : null,
+    }));
+    return { ok: true, rows, message: '' };
+  } catch (err: any) {
+    logUserError('access.pending-codes', err);
+    return { ok: false, rows: [], message: arabicUserError(err, 'تعذر تحميل طلبات المشرفين. حاول تاني.') };
+  }
+}
+
+/** Owner-only rejection of a pending supervisor request (Settings). */
+export async function rejectSupervisorRequest(email: string): Promise<{ ok: boolean; message: string }> {
+  const client = getSupabase();
+  if (!client) return { ok: false, message: 'المنظومة غير مربوطة بقاعدة البيانات.' };
+  try {
+    const { error } = await client.rpc('reject_supervisor_request', {
+      p_email: normalizeEmail(email),
+    });
+    if (error) {
+      logUserError('access.reject-supervisor', error);
+      return { ok: false, message: arabicUserError(error, 'تعذر تنفيذ الرفض. حاول تاني.') };
+    }
+    return { ok: true, message: 'تم الرفض.' };
+  } catch (err: any) {
+    logUserError('access.reject-supervisor', err);
+    return { ok: false, message: arabicUserError(err, 'تعذر تنفيذ الرفض. حاول تاني.') };
   }
 }
 

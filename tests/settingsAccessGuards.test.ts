@@ -28,8 +28,8 @@ test('deleting a team email requires confirmation first', () => {
   // Short Arabic confirmation showing the email, wired to the delete.
   assert.match(teamAccess, /<ConfirmModal/);
   assert.match(teamAccess, /isOpen=\{pendingDelete !== null\}/);
-  assert.match(teamAccess, /title="حذف الإيميل؟"/);
-  assert.match(teamAccess, /object=\{pendingDelete\?\.email\}/);
+  assert.match(teamAccess, /title="حذف الحساب؟"/);
+  assert.match(teamAccess, /object=\{pendingDelete\?\.username \|\| pendingDelete\?\.email\}/);
   assert.match(teamAccess, /confirmText="حذف"/);
   assert.match(teamAccess, /cancelText="إلغاء"/);
   assert.match(teamAccess, /if \(pendingDelete\) void handleDelete\(pendingDelete\);/);

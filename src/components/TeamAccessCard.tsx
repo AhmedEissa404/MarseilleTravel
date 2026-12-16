@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ACCESS_SECTION_GROUPS,
-  decideSupervisorRequest,
   inviteAppUser,
+  listPendingSupervisorCodes,
+  rejectSupervisorRequest,
+  renewSupervisorActivationCode,
   isOwnerEmail,
   OWNER_EMAIL,
   listAppUsers,
@@ -11,7 +13,9 @@ import {
   sectionLabel,
   type AppUserRow,
 } from '../services/accessControl';
-import { Check, Mail, Plus, Power, Trash2, X, UserCheck } from 'lucide-react';
+import { Check, Mail, Plus, Power, RefreshCw, Trash2, X } from 'lucide-react';
+import type { PendingSupervisorCode } from '../services/accessControl';
+import { activationCodeSecondsLeft, formatCountdown } from '../utils/supervisorUsername';
 import ConfirmModal from './ConfirmModal';
 import { useAccess } from '../context/AccessContext';
 
@@ -102,6 +106,17 @@ export default function TeamAccessCard() {
   const [busyEmail, setBusyEmail] = useState('');
   const [pendingDelete, setPendingDelete] = useState<AppUserRow | null>(null);
   const [pendingReject, setPendingReject] = useState<AppUserRow | null>(null);
+  const [pendingCodes, setPendingCodes] = useState<PendingSupervisorCode[]>([]);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  const loadCodes = useCallback(async () => {
+    if (!isOwner) {
+      setPendingCodes([]);
+      return;
+    }
+    const result = await listPendingSupervisorCodes();
+    if (result.ok) setPendingCodes(result.rows);
+  }, [isOwner]);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -109,11 +124,24 @@ export default function TeamAccessCard() {
     setRows(result.rows);
     setLoadError(result.ok ? '' : result.message);
     setIsLoading(false);
-  }, []);
+    await loadCodes();
+  }, [loadCodes]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Owner watching pending requests: tick the countdown every second and
+  // refresh the codes periodically so a new request appears on its own.
+  useEffect(() => {
+    if (!isOwner) return;
+    const tick = window.setInterval(() => setNowMs(Date.now()), 1000);
+    const refresh = window.setInterval(() => void loadCodes(), 10000);
+    return () => {
+      window.clearInterval(tick);
+      window.clearInterval(refresh);
+    };
+  }, [isOwner, loadCodes]);
 
   const ownerRow = useMemo(() => rows.find((row) => isOwnerEmail(row.email)) || null, [rows]);
   const pendingRows = useMemo(
@@ -185,13 +213,21 @@ export default function TeamAccessCard() {
     await load();
   };
 
-  const handleDecide = async (row: AppUserRow, approve: boolean) => {
+  const handleReject = async (row: AppUserRow) => {
     setBusyEmail(row.email);
-    const result = await decideSupervisorRequest(row.email, approve);
+    const result = await rejectSupervisorRequest(row.email);
     setBusyEmail('');
     setPendingReject(null);
     flash(result.ok ? 'ok' : 'bad', result.message);
     if (result.ok) await load();
+  };
+
+  const handleRenewCode = async (row: AppUserRow) => {
+    setBusyEmail(row.email);
+    const result = await renewSupervisorActivationCode(row.email);
+    setBusyEmail('');
+    flash(result.ok ? 'ok' : 'bad', result.message);
+    if (result.ok) await loadCodes();
   };
 
   const handleDelete = async (row: AppUserRow) => {
@@ -217,12 +253,18 @@ export default function TeamAccessCard() {
       >
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex items-center gap-2 flex-wrap">
-            {row.display_name ? (
-              <span className="text-sm font-bold text-ink truncate">{row.display_name}</span>
-            ) : null}
-            <span className="text-sm font-bold text-ink truncate" dir="ltr">
-              {row.email}
-            </span>
+            {row.username ? (
+              <span className="text-sm font-bold text-ink truncate" dir="ltr">{row.username}</span>
+            ) : (
+              <>
+                {row.display_name ? (
+                  <span className="text-sm font-bold text-ink truncate">{row.display_name}</span>
+                ) : null}
+                <span className="text-sm font-bold text-ink truncate" dir="ltr">
+                  {row.email}
+                </span>
+              </>
+            )}
             <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded border ${status.tone}`}>
               {status.label}
             </span>
@@ -268,6 +310,7 @@ export default function TeamAccessCard() {
                 <Power className="w-3 h-3" />
                 <span>{row.active ? 'إيقاف' : 'تشغيل'}</span>
               </button>
+              {!row.username && (
               <button
                 onClick={() => handleInvite(row.email)}
                 disabled={busyEmail === row.email}
@@ -277,6 +320,7 @@ export default function TeamAccessCard() {
                 <Mail className="w-3 h-3" />
                 <span>دعوة</span>
               </button>
+              )}
               <button
                 onClick={() => setPendingDelete(row)}
                 disabled={busyEmail === row.email}
@@ -372,19 +416,22 @@ export default function TeamAccessCard() {
       {!isLoading && pendingRows.length > 0 && (
         <div className="space-y-2">
           <h3 className="text-xs font-extrabold text-ink">طلبات المشرفين ({pendingRows.length})</h3>
-          {pendingRows.map((row) => (
+          {pendingRows.map((row) => {
+            const codeRow = pendingCodes.find((entry) => entry.email === row.email);
+            const secondsLeft = activationCodeSecondsLeft(codeRow?.expiresAt, nowMs);
+            const liveCode = codeRow?.code && secondsLeft > 0 ? codeRow.code : null;
+            return (
             <div
               key={row.email}
               className="flex flex-col sm:flex-row sm:items-center gap-3 px-3.5 py-3 rounded-xl border border-amber-200 bg-amber-50/60"
             >
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  {row.display_name ? (
-                    <span className="text-sm font-bold text-ink truncate">{row.display_name}</span>
-                  ) : null}
-                  <span className="text-sm font-bold text-ink truncate" dir="ltr">{row.email}</span>
+                  <span className="text-sm font-bold text-ink truncate" dir="ltr">
+                    {row.username || codeRow?.username || row.email}
+                  </span>
                   <span className="text-[11px] font-bold px-1.5 py-0.5 rounded border bg-amber-50 text-slate-700 border-amber-200">
-                    بانتظار الموافقة
+                    بانتظار التفعيل
                   </span>
                 </div>
                 {row.created_at ? (
@@ -394,14 +441,22 @@ export default function TeamAccessCard() {
                 ) : null}
               </div>
               {isOwner ? (
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                  {liveCode ? (
+                    <span className="flex items-center gap-2 rounded-xl border border-line bg-white px-3 py-1.5">
+                      <span className="text-lg font-extrabold tracking-[0.3em] text-ink" dir="ltr">{liveCode}</span>
+                      <span className="text-[11px] font-bold text-slate-500" dir="ltr">{formatCountdown(secondsLeft)}</span>
+                    </span>
+                  ) : (
+                    <span className="text-[11px] font-bold text-danger-700">الكود انتهى</span>
+                  )}
                   <button
-                    onClick={() => handleDecide(row, true)}
+                    onClick={() => handleRenewCode(row)}
                     disabled={busyEmail === row.email}
                     className="px-3 py-1.5 text-[11px] font-bold rounded-xl bg-brand-800 text-white hover:bg-slate-800 transition cursor-pointer disabled:opacity-50 flex items-center gap-1"
                   >
-                    <UserCheck className="w-3.5 h-3.5" />
-                    <span>موافقة</span>
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>تجديد الكود</span>
                   </button>
                   <button
                     onClick={() => setPendingReject(row)}
@@ -410,12 +465,22 @@ export default function TeamAccessCard() {
                   >
                     رفض
                   </button>
+                  <button
+                    onClick={() => setPendingDelete(row)}
+                    disabled={busyEmail === row.email}
+                    className="p-1.5 rounded-xl border border-line bg-white text-slate-600 hover:bg-slate-100 transition cursor-pointer disabled:opacity-50"
+                    title="حذف الطلب"
+                    aria-label="حذف الطلب"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               ) : (
                 <span className="text-[11px] font-bold text-slate-500 shrink-0">بانتظار صاحب المنظومة</span>
               )}
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -437,19 +502,19 @@ export default function TeamAccessCard() {
       <ConfirmModal
         isOpen={pendingReject !== null}
         title="رفض الطلب؟"
-        object={pendingReject?.email}
+        object={pendingReject?.username || pendingReject?.email}
         confirmText="رفض"
         cancelText="إلغاء"
         isDeleting={pendingReject !== null && busyEmail === pendingReject.email}
         onConfirm={() => {
-          if (pendingReject) void handleDecide(pendingReject, false);
+          if (pendingReject) void handleReject(pendingReject);
         }}
         onCancel={() => setPendingReject(null)}
       />
       <ConfirmModal
         isOpen={pendingDelete !== null}
-        title="حذف الإيميل؟"
-        object={pendingDelete?.email}
+        title="حذف الحساب؟"
+        object={pendingDelete?.username || pendingDelete?.email}
         confirmText="حذف"
         cancelText="إلغاء"
         isDeleting={pendingDelete !== null && busyEmail === pendingDelete.email}

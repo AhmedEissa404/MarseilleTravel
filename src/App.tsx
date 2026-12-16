@@ -13,7 +13,7 @@ import { formatDateArabic, getTodayString } from './utils/arabic';
 import { getPendingDriverExpensesCount } from './services/database';
 import { runDailyAutoBackup } from './services/autoBackup';
 import { loadSystemPricingFromCloud } from './services/systemPricing';
-import { Settings, Menu, Search, LogOut, ChevronLeft } from 'lucide-react';
+import { Settings, Menu, Search, LogOut, ChevronLeft, ScanBarcode } from 'lucide-react';
 import GlobalSearch from './components/GlobalSearch';
 import AppFooter from './components/AppFooter';
 import PageErrorBoundary from './components/PageErrorBoundary';
@@ -323,6 +323,14 @@ function AppShell() {
           </div>
 
           <div className="flex items-center gap-1.5">
+            {access.can('supervisor') ? (
+              <IconButton
+                label="مسح كارنيهات الطلاب"
+                onClick={() => window.location.assign('/supervisor')}
+              >
+                <ScanBarcode className="h-[18px] w-[18px]" aria-hidden />
+              </IconButton>
+            ) : null}
             <IconButton
               label="بحث"
               onClick={() => setIsSearchOpen(true)}

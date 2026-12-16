@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  activationCodeSecondsLeft,
+  formatCountdown,
+  isSupervisorUsernameEmail,
+  supervisorLoginEmail,
+  supervisorUsernameFromEmail,
+  supervisorUsernameToEmail,
+  validateSupervisorUsername,
+} from '../src/utils/supervisorUsername.ts';
+
+test('supervisor username: letters and numbers, at least one of each', () => {
+  assert.deepEqual(validateSupervisorUsername('Ahmed1'), { ok: true, username: 'ahmed1' });
+  assert.deepEqual(validateSupervisorUsername('  s2upervisor9 '), { ok: true, username: 's2upervisor9' });
+  // Letters only: Ahmed's exact case gets the add-numbers message.
+  const lettersOnly = validateSupervisorUsername('ahmed');
+  assert.equal(lettersOnly.ok, false);
+  assert.match(lettersOnly.ok ? '' : lettersOnly.message, /أرقام/);
+  // Digits only, symbols, spaces and Arabic letters are refused.
+  for (const bad of ['12345', 'ahmed_1', 'ahmed 1', 'ahmed-1', 'أحمد1', 'a1', 'a'.repeat(30) + '1']) {
+    assert.equal(validateSupervisorUsername(bad).ok, false, bad);
+  }
+  assert.equal(validateSupervisorUsername('').ok, false);
+});
+
+test('supervisor username maps to a synthetic internal email, login keeps real emails', () => {
+  assert.equal(supervisorUsernameToEmail('Ahmed1'), 'ahmed1@supervisor.marseilletravel.local');
+  assert.equal(supervisorLoginEmail('ahmed1'), 'ahmed1@supervisor.marseilletravel.local');
+  assert.equal(supervisorLoginEmail(' Owner@Example.com '), 'owner@example.com');
+  assert.equal(isSupervisorUsernameEmail('ahmed1@supervisor.marseilletravel.local'), true);
+  assert.equal(isSupervisorUsernameEmail('ahmed1@example.com'), false);
+  assert.equal(supervisorUsernameFromEmail('ahmed1@supervisor.marseilletravel.local'), 'ahmed1');
+  assert.equal(supervisorUsernameFromEmail('ahmed1@example.com'), '');
+});
+
+test('activation code countdown: 360 seconds, then expired', () => {
+  const issued = Date.parse('2026-12-16T14:00:00Z');
+  const expiresAt = new Date(issued + 360_000).toISOString();
+  assert.equal(activationCodeSecondsLeft(expiresAt, issued), 360);
+  assert.equal(activationCodeSecondsLeft(expiresAt, issued + 61_000), 299);
+  assert.equal(activationCodeSecondsLeft(expiresAt, issued + 360_000), 0);
+  assert.equal(activationCodeSecondsLeft(expiresAt, issued + 900_000), 0);
+  assert.equal(activationCodeSecondsLeft(null, issued), 0);
+  assert.equal(activationCodeSecondsLeft('not-a-date', issued), 0);
+  assert.equal(formatCountdown(360), '6:00');
+  assert.equal(formatCountdown(65), '1:05');
+  assert.equal(formatCountdown(0), '0:00');
+});

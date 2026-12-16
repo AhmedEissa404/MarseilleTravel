@@ -1,13 +1,23 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { BadgeCheck, BadgeX, CalendarDays, Camera, CameraOff, GraduationCap, LogOut, MapPin, Phone, ScanLine } from 'lucide-react';
+import { BadgeCheck, BadgeX, CalendarDays, Camera, CameraOff, Check, GraduationCap, LogOut, MapPin, Phone, ScanLine } from 'lucide-react';
 import { getSupabase, isSupabaseConfigured } from '../services/supabase';
 import {
   canAccessSupervisor,
   clearAccessCache,
   loadMyAccess,
   normalizeEmail,
+  renewSupervisorActivationCode,
   requestSupervisorAccess,
+  supervisorUsernameAvailable,
+  verifySupervisorActivationCode,
 } from '../services/accessControl';
+import {
+  isSupervisorUsernameEmail,
+  supervisorLoginEmail,
+  supervisorUsernameFromEmail,
+  supervisorUsernameToEmail,
+  validateSupervisorUsername,
+} from '../utils/supervisorUsername';
 import { purgeDeviceOperationalData } from '../services/deviceData';
 import {
   getSupervisorRecentScans,
@@ -35,19 +45,17 @@ import AppFooter from './AppFooter';
  */
 
 type Phase = 'loading' | 'signedOut' | 'denied' | 'pending' | 'rejected' | 'ready' | 'configError';
-type AuthMode = 'login' | 'signup' | 'otp';
+type AuthMode = 'login' | 'signup';
 
 function arabicAuthError(raw: string): string {
   const message = (raw || '').toLowerCase();
-  if (message.includes('invalid login credentials')) return 'الإيميل أو كلمة المرور غير صحيحة.';
-  if (message.includes('email not confirmed')) return 'الإيميل لسه مش متفعّل. اكتب كود التفعيل اللي وصلك على الإيميل.';
-  if (message.includes('already registered') || message.includes('already exists')) return 'الإيميل ده مسجل بالفعل. سجّل دخول.';
+  if (message.includes('invalid login credentials')) return 'اسم المستخدم أو كلمة المرور غير صحيحة.';
+  if (message.includes('already registered') || message.includes('already exists')) return 'الاسم ده موجود بالفعل.';
   if (message.includes('password') && (message.includes('least') || message.includes('weak') || message.includes('short'))) return 'كلمة المرور قصيرة أو ضعيفة.';
-  if (message.includes('invalid') && (message.includes('otp') || message.includes('token') || message.includes('code'))) return 'كود التفعيل غير صحيح أو انتهت صلاحيته.';
   if (message.includes('signups not allowed') || message.includes('signup is disabled')) return 'إنشاء الحسابات مقفول حاليًا. تواصل مع صاحب المنظومة.';
   if (message.includes('rate limit') || message.includes('too many')) return 'محاولات كتير في وقت قصير. استنى دقيقة وحاول تاني.';
   if (message.includes('failed to fetch') || message.includes('network')) return 'مفيش اتصال بالنت. اتأكد من الشبكة وحاول تاني.';
-  return 'تعذر تسجيل الدخول. اتأكد من الإيميل وكلمة المرور وحاول تاني.';
+  return 'تعذر تسجيل الدخول. اتأكد من اسم المستخدم وكلمة المرور وحاول تاني.';
 }
 
 function formatPaymentDate(value: string): string {
@@ -60,10 +68,13 @@ function formatPaymentDate(value: string): string {
 export default function SupervisorView() {
   const [phase, setPhase] = useState<Phase>('loading');
   const [authMode, setAuthMode] = useState<AuthMode>('login');
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
+  const [username, setUsername] = useState('');
+  const [usernameState, setUsernameState] = useState<'idle' | 'checking' | 'available' | 'taken'>('idle');
   const [password, setPassword] = useState('');
-  const [otpCode, setOtpCode] = useState('');
+  const [activationCode, setActivationCode] = useState('');
+  const [activationError, setActivationError] = useState('');
+  const [activationNotice, setActivationNotice] = useState('');
   const [supervisorEmail, setSupervisorEmail] = useState('');
   const [error, setError] = useState('');
   const [isSigningIn, setIsSigningIn] = useState(false);
@@ -165,15 +176,8 @@ export default function SupervisorView() {
   useEffect(() => stopCamera, [stopCamera]);
 
   // Session + permission gate.
-  useEffect(() => {
-    if (!isSupabaseConfigured() || !getSupabase()) {
-      setPhase('configError');
-      return;
-    }
-    const client = getSupabase()!;
-    let alive = true;
-    const resolve = async (sessionEmail: string | null, displayName = '') => {
-      if (!alive) return;
+  const resolveSession = useCallback(
+    async (sessionEmail: string | null) => {
       if (!sessionEmail) {
         setSupervisorEmail('');
         setPhase('signedOut');
@@ -181,7 +185,6 @@ export default function SupervisorView() {
       }
       setSupervisorEmail(normalizeEmail(sessionEmail));
       const access = await loadMyAccess(sessionEmail);
-      if (!alive) return;
       if (access.ok && canAccessSupervisor(access.row)) {
         setPhase('ready');
         void refreshRecent();
@@ -195,11 +198,10 @@ export default function SupervisorView() {
         setPhase('rejected');
         return;
       }
-      if (!access.ok && access.reason === 'no-row') {
-        // Confirmed account with no row yet: file the supervisor request.
-        // The database only ever creates this account's own pending row.
-        const requested = await requestSupervisorAccess(displayName);
-        if (!alive) return;
+      if (!access.ok && access.reason === 'no-row' && isSupervisorUsernameEmail(sessionEmail)) {
+        // Fresh username account: file the pending request (the database
+        // creates only this account's own row + activation code).
+        const requested = await requestSupervisorAccess();
         if (requested.ok && requested.status === 'pending') {
           setPhase('pending');
           return;
@@ -210,7 +212,6 @@ export default function SupervisorView() {
         }
         if (requested.ok && requested.status === 'approved') {
           const again = await loadMyAccess(sessionEmail);
-          if (!alive) return;
           if (again.ok && canAccessSupervisor(again.row)) {
             setPhase('ready');
             void refreshRecent();
@@ -220,31 +221,47 @@ export default function SupervisorView() {
         setError(requested.message);
       }
       setPhase('denied');
-    };
+    },
+    [refreshRecent]
+  );
+
+  useEffect(() => {
+    if (!isSupabaseConfigured() || !getSupabase()) {
+      setPhase('configError');
+      return;
+    }
+    const client = getSupabase()!;
     client.auth
       .getSession()
-      .then(({ data }) =>
-        void resolve(
-          data.session?.user?.email ?? null,
-          String(data.session?.user?.user_metadata?.display_name || '')
-        )
-      )
-      .catch(() => void resolve(null));
+      .then(({ data }) => void resolveSession(data.session?.user?.email ?? null))
+      .catch(() => void resolveSession(null));
     const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
-      setTimeout(
-        () =>
-          void resolve(
-            session?.user?.email ?? null,
-            String(session?.user?.user_metadata?.display_name || '')
-          ),
-        0
-      );
+      setTimeout(() => void resolveSession(session?.user?.email ?? null), 0);
     });
+    return () => listener.subscription.unsubscribe();
+  }, [resolveSession]);
+
+  // Live username availability with the green check.
+  const usernameCheck = validateSupervisorUsername(username);
+  useEffect(() => {
+    if (authMode !== 'signup' || !usernameCheck.ok) {
+      setUsernameState('idle');
+      return;
+    }
+    setUsernameState('checking');
+    let alive = true;
+    const timer = window.setTimeout(() => {
+      void supervisorUsernameAvailable(usernameCheck.username).then((available) => {
+        if (alive) setUsernameState(available ? 'available' : 'taken');
+      });
+    }, 400);
     return () => {
       alive = false;
-      listener.subscription.unsubscribe();
+      window.clearTimeout(timer);
     };
-  }, [refreshRecent]);
+    // usernameCheck is derived from username; depend on the raw value.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authMode, username]);
 
   const handleSignIn = async (event: FormEvent) => {
     event.preventDefault();
@@ -254,7 +271,7 @@ export default function SupervisorView() {
     setError('');
     try {
       const { error: signInError } = await client.auth.signInWithPassword({
-        email: email.trim().toLowerCase(),
+        email: supervisorLoginEmail(identifier),
         password,
       });
       if (signInError) setError(arabicAuthError(signInError.message));
@@ -269,24 +286,34 @@ export default function SupervisorView() {
     event.preventDefault();
     const client = getSupabase();
     if (!client) return;
+    if (!usernameCheck.ok) {
+      setError(usernameCheck.message);
+      return;
+    }
+    if (usernameState === 'taken') {
+      setError('الاسم ده موجود بالفعل.');
+      return;
+    }
     setIsSigningIn(true);
     setError('');
     try {
       const { data, error: signUpError } = await client.auth.signUp({
-        email: email.trim().toLowerCase(),
+        email: supervisorUsernameToEmail(usernameCheck.username),
         password,
-        options: { data: { display_name: name.trim() } },
+        options: { data: { username: usernameCheck.username } },
       });
       if (signUpError) {
         setError(arabicAuthError(signUpError.message));
       } else if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-        setError('الإيميل ده مسجل بالفعل. سجّل دخول.');
-        setAuthMode('login');
+        setError('الاسم ده موجود بالفعل.');
+        setUsernameState('taken');
       } else if (!data.session) {
-        setOtpCode('');
-        setAuthMode('otp');
+        setError('تعذر إنشاء الحساب. تواصل مع صاحب المنظومة.');
+      } else {
+        setPhase('loading');
       }
-      // With a session, the auth listener files the pending request.
+      // With a session, the auth listener files the pending request and
+      // lands on the activation-code screen.
     } catch (err: any) {
       setError(arabicAuthError(err?.message || ''));
     } finally {
@@ -294,40 +321,32 @@ export default function SupervisorView() {
     }
   };
 
-  const handleVerifyOtp = async (event: FormEvent) => {
+  const handleActivate = async (event: FormEvent) => {
     event.preventDefault();
-    const client = getSupabase();
-    if (!client) return;
     setIsSigningIn(true);
-    setError('');
+    setActivationError('');
+    setActivationNotice('');
     try {
-      const { error: verifyError } = await client.auth.verifyOtp({
-        email: email.trim().toLowerCase(),
-        token: otpCode.trim(),
-        type: 'signup',
-      });
-      if (verifyError) setError(arabicAuthError(verifyError.message));
-      // On success the auth listener files the pending request.
-    } catch (err: any) {
-      setError(arabicAuthError(err?.message || ''));
+      const outcome = await verifySupervisorActivationCode(activationCode);
+      if (outcome.result === 'approved') {
+        setActivationCode('');
+        await resolveSession(supervisorEmail);
+      } else {
+        setActivationError(outcome.message);
+      }
     } finally {
       setIsSigningIn(false);
     }
   };
 
-  const handleResendOtp = async () => {
-    const client = getSupabase();
-    if (!client) return;
+  const handleRenewCode = async () => {
     setIsSigningIn(true);
-    setError('');
+    setActivationError('');
+    setActivationNotice('');
     try {
-      const { error: resendError } = await client.auth.resend({
-        type: 'signup',
-        email: email.trim().toLowerCase(),
-      });
-      if (resendError) setError(arabicAuthError(resendError.message));
-    } catch (err: any) {
-      setError(arabicAuthError(err?.message || ''));
+      const outcome = await renewSupervisorActivationCode();
+      if (outcome.ok) setActivationNotice(outcome.message);
+      else setActivationError(outcome.message);
     } finally {
       setIsSigningIn(false);
     }
@@ -376,8 +395,8 @@ export default function SupervisorView() {
             {error ? (
               <div className="rounded-lg border border-danger-700/20 bg-danger-50 px-3.5 py-3 text-sm text-danger-700" role="alert">{error}</div>
             ) : null}
-            <Field label="الإيميل" htmlFor="supervisor-email">
-              <input id="supervisor-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" inputMode="email" required className={inputClass} dir="ltr" />
+            <Field label="اسم المستخدم أو الإيميل" htmlFor="supervisor-identifier">
+              <input id="supervisor-identifier" type="text" value={identifier} onChange={(e) => setIdentifier(e.target.value)} autoComplete="username" required className={inputClass} dir="ltr" />
             </Field>
             <Field label="كلمة المرور" htmlFor="supervisor-password">
               <input id="supervisor-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required className={inputClass} dir="ltr" />
@@ -396,16 +415,25 @@ export default function SupervisorView() {
             {error ? (
               <div className="rounded-lg border border-danger-700/20 bg-danger-50 px-3.5 py-3 text-sm text-danger-700" role="alert">{error}</div>
             ) : null}
-            <Field label="الاسم" htmlFor="supervisor-name">
-              <input id="supervisor-name" type="text" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required className={inputClass} />
-            </Field>
-            <Field label="الإيميل" htmlFor="supervisor-signup-email">
-              <input id="supervisor-signup-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" required className={inputClass} dir="ltr" />
+            <Field label="اسم المستخدم" htmlFor="supervisor-username">
+              <div className="relative">
+                <input id="supervisor-username" type="text" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required className={`${inputClass} pe-10`} dir="ltr" />
+                {usernameState === 'available' && (
+                  <span className="absolute inset-y-0 end-3 flex items-center text-emerald-600" aria-label="متاح">
+                    <Check className="h-5 w-5" strokeWidth={3} />
+                  </span>
+                )}
+              </div>
+              {username.trim() !== '' && !usernameCheck.ok ? (
+                <p className="mt-1.5 text-sm font-bold text-danger-700" role="alert">{usernameCheck.message}</p>
+              ) : usernameState === 'taken' ? (
+                <p className="mt-1.5 text-sm font-bold text-danger-700" role="alert">الاسم ده موجود بالفعل.</p>
+              ) : null}
             </Field>
             <Field label="كلمة المرور" htmlFor="supervisor-signup-password">
               <input id="supervisor-signup-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={10} required className={inputClass} dir="ltr" />
             </Field>
-            <Button type="submit" variant="primary" size="lg" disabled={isSigningIn} className="w-full">
+            <Button type="submit" variant="primary" size="lg" disabled={isSigningIn || !usernameCheck.ok || usernameState === 'taken' || usernameState === 'checking'} className="w-full">
               {isSigningIn ? 'جاري الإنشاء…' : 'إنشاء حساب'}
             </Button>
             <Button type="button" variant="secondary" size="lg" disabled={isSigningIn} className="w-full" onClick={() => { setError(''); setAuthMode('login'); }}>
@@ -414,30 +442,39 @@ export default function SupervisorView() {
           </form>
         )}
 
-        {phase === 'signedOut' && authMode === 'otp' && (
-          <form onSubmit={handleVerifyOtp} className="mt-8 space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-card">
-            {error ? (
-              <div className="rounded-lg border border-danger-700/20 bg-danger-50 px-3.5 py-3 text-sm text-danger-700" role="alert">{error}</div>
+        {phase === 'pending' && (
+          <form onSubmit={handleActivate} className="mt-8 space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-card">
+            <p className="text-center text-lg font-extrabold">كود التفعيل</p>
+            <p className="text-center text-sm font-bold text-muted" dir="ltr">
+              {supervisorUsernameFromEmail(supervisorEmail) || supervisorEmail}
+            </p>
+            {activationError ? (
+              <div className="rounded-lg border border-danger-700/20 bg-danger-50 px-3.5 py-3 text-sm text-danger-700" role="alert">{activationError}</div>
             ) : null}
-            <p className="text-center text-sm font-bold text-muted" dir="ltr">{email.trim().toLowerCase()}</p>
-            <Field label="كود التفعيل" htmlFor="supervisor-otp">
-              <input id="supervisor-otp" type="text" value={otpCode} onChange={(e) => setOtpCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))} autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" minLength={6} maxLength={6} required className={`${inputClass} text-center tracking-[0.4em]`} dir="ltr" />
+            {activationNotice ? (
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm font-bold text-emerald-700" role="status">{activationNotice}</div>
+            ) : null}
+            <Field label="كود التفعيل" htmlFor="supervisor-activation-code">
+              <input id="supervisor-activation-code" type="text" value={activationCode} onChange={(e) => setActivationCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))} autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" minLength={6} maxLength={6} required className={`${inputClass} text-center tracking-[0.4em]`} dir="ltr" />
             </Field>
-            <Button type="submit" variant="primary" size="lg" disabled={isSigningIn || otpCode.length !== 6} className="w-full">
+            <Button type="submit" variant="primary" size="lg" disabled={isSigningIn || activationCode.length !== 6} className="w-full">
               {isSigningIn ? 'جاري التفعيل…' : 'تفعيل الحساب'}
             </Button>
-            <Button type="button" variant="secondary" size="lg" disabled={isSigningIn} className="w-full" onClick={handleResendOtp}>
-              إعادة إرسال الكود
+            <Button type="button" variant="secondary" size="lg" disabled={isSigningIn} className="w-full" onClick={handleRenewCode}>
+              تجديد الكود
+            </Button>
+            <Button type="button" variant="secondary" size="lg" disabled={isSigningIn} onClick={handleSignOut} className="w-full">
+              تسجيل الخروج
             </Button>
           </form>
         )}
 
-        {(phase === 'pending' || phase === 'rejected') && (
+        {phase === 'rejected' && (
           <div className="mt-8 rounded-2xl border border-line bg-surface p-5 text-center shadow-card">
-            <p className="text-lg font-extrabold">
-              {phase === 'pending' ? 'حسابك بانتظار موافقة صاحب المنظومة' : 'طلب إنشاء الحساب اترفض'}
+            <p className="text-lg font-extrabold">طلب إنشاء الحساب اترفض</p>
+            <p className="mt-2 text-sm text-muted" dir="ltr">
+              {supervisorUsernameFromEmail(supervisorEmail) || supervisorEmail}
             </p>
-            <p className="mt-2 text-sm text-muted" dir="ltr">{supervisorEmail}</p>
             <Button type="button" variant="secondary" size="lg" onClick={handleSignOut} className="mt-4 w-full">
               تسجيل الخروج
             </Button>
@@ -457,7 +494,7 @@ export default function SupervisorView() {
         {phase === 'ready' && (
           <>
             <div className="mt-4 flex items-center justify-between gap-3">
-              <p className="text-xs font-bold text-muted" dir="ltr">{supervisorEmail}</p>
+              <p className="text-xs font-bold text-muted" dir="ltr">{supervisorUsernameFromEmail(supervisorEmail) || supervisorEmail}</p>
               <button type="button" onClick={handleSignOut} className="flex min-h-10 items-center gap-1.5 text-sm font-bold text-brand-700">
                 <LogOut className="h-4 w-4" /> خروج
               </button>
