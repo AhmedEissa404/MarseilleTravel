@@ -25,6 +25,18 @@ const STORAGE_KEY_EXTERNAL_FLEET = 'marsilia_trip_external_fleet';
 let inMemoryTrips: TripBooking[] | null = null;
 let inMemoryExternalFleet: ExternalTripFleet[] | null = null;
 
+// Only the date and the destination are essential to book a trip.
+// Everything else (client, vehicle, amounts, deposit, notes) is optional
+// and can be filled in later from the booking edit screen.
+export function validateTripBookingEssentials(input: {
+  route?: string;
+  tripStartDate?: string;
+}): string | null {
+  if (!input.tripStartDate) return 'يرجى تحديد تاريخ الرحلة';
+  if (!input.route || !input.route.trim()) return 'يرجى كتابة خط السير أو وجهة الرحلة';
+  return null;
+}
+
 // Day of week in Arabic
 export function getArabicDayName(dateStr: string): string {
   if (!dateStr) return '';
@@ -84,6 +96,33 @@ export function generateDateRange(startDateStr: string, count: number): string[]
 }
 
 // --- LOCAL STORAGE HELPERS ---
+function stripRemovedTripFields(t: any): TripBooking {
+  return {
+    id: t.id,
+    tripStartDate: t.tripStartDate,
+    tripEndDate: t.tripEndDate || t.tripStartDate,
+    dayName: t.dayName || getArabicDayName(t.tripStartDate),
+    route: t.route || '',
+    clientName: t.clientName || '',
+    vehiclesCount: Number(t.vehiclesCount) || 1,
+    assignedVehicles: Array.isArray(t.assignedVehicles)
+      ? t.assignedVehicles.map((v: any) => ({
+          vehicleId: v.vehicleId || '',
+          vehicleName: v.vehicleName || '',
+          driverId: v.driverId || '',
+          driverName: v.driverName || '',
+          isExternal: Boolean(v.isExternal),
+        }))
+      : [],
+    totalAmount: Number(t.totalAmount) || 0,
+    depositAmount: Number(t.depositAmount) || 0,
+    remainingAmount: Number(t.remainingAmount) || 0,
+    status: t.status || 'confirmed',
+    createdAt: t.createdAt,
+    updatedAt: t.updatedAt,
+  };
+}
+
 function getLocalTrips(): TripBooking[] {
   if (inMemoryTrips !== null) return [...inMemoryTrips];
   try {
@@ -91,7 +130,7 @@ function getLocalTrips(): TripBooking[] {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        inMemoryTrips = parsed;
+        inMemoryTrips = parsed.map(stripRemovedTripFields);
         return [...parsed];
       }
     }
@@ -121,7 +160,7 @@ function getLocalExternalFleet(): ExternalTripFleet[] {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        inMemoryExternalFleet = parsed;
+        inMemoryExternalFleet = parsed.map((f: any) => ({ id: f.id, driverName: f.driverName || '', vehicleName: f.vehicleName || '', createdAt: f.createdAt }));
         return [...parsed];
       }
     }
@@ -174,17 +213,12 @@ export async function getTripBookings(): Promise<TripBooking[]> {
         dayName: row.day_name || getArabicDayName(row.trip_start_date),
         route: row.route,
         clientName: row.client_name || '',
-        clientPhone: row.client_phone || '',
         vehiclesCount: Number(row.vehicles_count) || 1,
-        assignedVehicles: Array.isArray(row.assigned_vehicles) ? row.assigned_vehicles : [],
-        vehicleRate: Number(row.vehicle_rate) || 0,
+        assignedVehicles: Array.isArray(row.assigned_vehicles) ? row.assigned_vehicles.map((v: any) => ({ vehicleId: v.vehicleId || '', vehicleName: v.vehicleName || '', driverId: v.driverId || '', driverName: v.driverName || '', isExternal: Boolean(v.isExternal) })) : [],
         totalAmount: Number(row.total_amount) || 0,
         depositAmount: Number(row.deposit_amount) || 0,
-        depositReceiver: row.deposit_receiver || '',
         remainingAmount: Number(row.remaining_amount) || 0,
         status: row.status || 'confirmed',
-        notes: row.notes || '',
-        clientSettlementStatus: row.client_settlement_status || 'not_received',
         createdAt: row.created_at,
         updatedAt: row.updated_at,
       }));
@@ -228,17 +262,17 @@ export async function saveTripBooking(booking: TripBooking): Promise<TripBooking
         day_name: updatedBooking.dayName,
         route: updatedBooking.route,
         client_name: updatedBooking.clientName,
-        client_phone: updatedBooking.clientPhone || '',
+        client_phone: '',
         vehicles_count: updatedBooking.vehiclesCount,
         assigned_vehicles: updatedBooking.assignedVehicles || [],
-        vehicle_rate: updatedBooking.vehicleRate,
+        vehicle_rate: 0,
         total_amount: updatedBooking.totalAmount,
         deposit_amount: updatedBooking.depositAmount,
-        deposit_receiver: updatedBooking.depositReceiver || '',
+        deposit_receiver: '',
         remaining_amount: updatedBooking.remainingAmount,
         status: updatedBooking.status,
-        notes: updatedBooking.notes || '',
-        client_settlement_status: updatedBooking.clientSettlementStatus || 'not_received',
+        notes: '',
+        client_settlement_status: 'not_received',
         updated_at: updatedBooking.updatedAt,
       };
 
@@ -296,10 +330,7 @@ export async function getExternalTripFleet(): Promise<ExternalTripFleet[]> {
       const mapped: ExternalTripFleet[] = data.map((r: any) => ({
         id: r.id,
         driverName: r.driver_name,
-        driverPhone: r.driver_phone || '',
         vehicleName: r.vehicle_name,
-        plateNumber: r.plate_number || '',
-        notes: r.notes || '',
         createdAt: r.created_at,
       }));
       saveLocalExternalFleet(mapped);
@@ -328,10 +359,10 @@ export async function saveExternalTripFleet(fleetItem: ExternalTripFleet): Promi
       const payload = {
         id: fleetItem.id,
         driver_name: fleetItem.driverName,
-        driver_phone: fleetItem.driverPhone || '',
+        driver_phone: '',
         vehicle_name: fleetItem.vehicleName,
-        plate_number: fleetItem.plateNumber || '',
-        notes: fleetItem.notes || '',
+        plate_number: '',
+        notes: '',
       };
       if (existingIdx >= 0) {
         await safeSupabaseUpdate('trip_external_fleet', fleetItem.id, payload);
@@ -373,78 +404,33 @@ export function computeClientStatement(
 
   const items: ClientStatementSummary['items'] = [];
   let totalOperation = 0;
-  let totalDriverAdvance = 0;
-  let totalReceived = 0;
+  let totalDeposit = 0;
 
   clientBookings.forEach((b) => {
-    // If the booking has assigned vehicles with distinct advances:
-    if (b.assignedVehicles && b.assignedVehicles.length > 0) {
-      b.assignedVehicles.forEach((veh, vIdx) => {
-        const opAmount = veh.vehicleRate || (b.vehiclesCount > 0 ? b.totalAmount / b.vehiclesCount : b.vehicleRate || 0);
-        const drvAdv = veh.driverAdvance || 0;
-        const remOp = Math.max(0, opAmount - drvAdv);
-
-        totalOperation += opAmount;
-        totalDriverAdvance += drvAdv;
-
-        // If client settlement status is received, add to totalReceived
-        if (b.clientSettlementStatus === 'received') {
-          totalReceived += remOp;
-        }
-
-        items.push({
-          index: items.length + 1,
-          bookingId: b.id,
-          date: b.tripStartDate,
-          dayName: b.dayName,
-          vehicleName: veh.vehicleName || `عربية ${vIdx + 1}`,
-          driverName: veh.driverName || '',
-          route: b.route,
-          operationAmount: opAmount,
-          driverAdvance: drvAdv,
-          remainingOperation: remOp,
-          status: b.clientSettlementStatus || 'not_received',
-          notes: b.notes || '',
-        });
-      });
-    } else {
-      // Single row fallback
-      const opAmount = b.totalAmount;
-      const drvAdv = 0;
-      const remOp = opAmount;
-
-      totalOperation += opAmount;
-      if (b.clientSettlementStatus === 'received') {
-        totalReceived += remOp;
-      }
-
+    totalOperation += b.totalAmount || 0;
+    totalDeposit += b.depositAmount || 0;
+    const vehicles = b.assignedVehicles && b.assignedVehicles.length > 0 ? b.assignedVehicles : [null];
+    const perVehicle = vehicles.length > 0 ? (b.totalAmount || 0) / vehicles.length : b.totalAmount || 0;
+    vehicles.forEach((veh, vIdx) => {
       items.push({
         index: items.length + 1,
         bookingId: b.id,
         date: b.tripStartDate,
         dayName: b.dayName,
-        vehicleName: 'غير محدد',
-        driverName: '',
+        vehicleName: veh?.vehicleName || `عربية ${vIdx + 1}`,
+        driverName: veh?.driverName || '',
         route: b.route,
-        operationAmount: opAmount,
-        driverAdvance: drvAdv,
-        remainingOperation: remOp,
-        status: b.clientSettlementStatus || 'not_received',
-        notes: b.notes || '',
+        operationAmount: perVehicle,
       });
-    }
+    });
   });
-
-  // Calculate Net Remaining Balance: التشغيلة كلها - عهدة السواق - المستلم منه = المتبقي لينا عنده
-  const netRemainingBalance = Math.max(0, totalOperation - totalDriverAdvance - totalReceived);
 
   return {
     clientName,
     totalTripsCount: clientBookings.length,
     totalOperationAmount: totalOperation,
-    totalDriverAdvance,
-    totalReceived,
-    netRemainingBalance,
+    totalDepositAmount: totalDeposit,
+    netRemainingBalance: Math.max(0, totalOperation - totalDeposit),
     items,
   };
 }
@@ -458,6 +444,7 @@ export async function exportTripBookingsToExcel(bookings: TripBooking[], filenam
   bookings.forEach((b) => {
     // Generate assigned vehicles description
     const assignedStr = b.assignedVehicles
+      .filter((v) => v.vehicleName || v.driverName)
       .map((v, i) => `عربية ${i + 1}: ${v.vehicleName} - ${v.driverName}`)
       .join(' | ');
 
@@ -469,13 +456,10 @@ export async function exportTripBookingsToExcel(bookings: TripBooking[], filenam
       'العميل / الوسيط': b.clientName,
       'عدد العربيات': b.vehiclesCount,
       'السيارات والسائقين': assignedStr,
-      'تشغيلة العربية': b.vehicleRate,
       'إجمالي التشغيلة': b.totalAmount,
       'العربون': b.depositAmount,
-      'المستلم / طريقة العربون': b.depositReceiver,
       'المتبقي': b.remainingAmount,
       'الحالة': b.status === 'confirmed' ? 'مؤكد' : b.status === 'pending_deposit' ? 'ناقص' : b.status === 'completed' ? 'منتهي' : 'ملغي',
-      'ملاحظات': b.notes,
     });
   });
 

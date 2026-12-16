@@ -140,11 +140,10 @@ export default function TripBookingView() {
         const term = searchTerm.trim().toLowerCase();
         const inRoute = b.route.toLowerCase().includes(term);
         const inClient = b.clientName.toLowerCase().includes(term);
-        const inNotes = (b.notes || '').toLowerCase().includes(term);
         const inVehicles = b.assignedVehicles.some(
           (v) => v.vehicleName.toLowerCase().includes(term) || v.driverName.toLowerCase().includes(term)
         );
-        return inRoute || inClient || inNotes || inVehicles;
+        return inRoute || inClient || inVehicles;
       }
       return true;
     });
@@ -313,17 +312,6 @@ export default function TripBookingView() {
     }
   };
 
-  const handleToggleClientSettlement = async (bookingId: string, currentStatus: string) => {
-    const target = bookings.find((b) => b.id === bookingId);
-    if (!target) return;
-    const newStatus = currentStatus === 'received' ? 'not_received' : 'received';
-    await saveTripBooking({
-      ...target,
-      clientSettlementStatus: newStatus,
-    });
-    await loadAllData();
-  };
-
   const handleScheduleMonthChange = (monthStr: string) => {
     setScheduleMonth(monthStr);
     if (monthStr) {
@@ -348,7 +336,7 @@ export default function TripBookingView() {
         <div className="flex items-center gap-3">
           <div>
             <h1 className="text-xl font-bold text-ink sm:text-2xl">
-              حجز وتشغيل الرحلات
+              حجز الرحلات
             </h1>
           </div>
         </div>
@@ -429,7 +417,7 @@ export default function TripBookingView() {
       {activeTab === 'bookings' && (
         <div className="space-y-5">
           {/* Summary Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="bg-white border border-line rounded-xl p-4 shadow-card">
               <span className="text-[11px] font-bold text-slate-500 block">إجمالي الرحلات</span>
               <div className="text-xl sm:text-2xl font-bold text-ink mt-1">
@@ -437,12 +425,6 @@ export default function TripBookingView() {
               </div>
             </div>
 
-            <div className="bg-white border border-line rounded-xl p-4 shadow-card">
-              <span className="text-[11px] font-bold text-slate-500 block">العربيات المشغلة</span>
-              <div className="text-xl sm:text-2xl font-bold text-ink mt-1">
-                {stats.totalVehiclesCount} <span className="text-xs font-normal text-slate-500">عربية</span>
-              </div>
-            </div>
 
             <div className="bg-white border border-line rounded-xl p-4 shadow-card">
               <span className="text-[11px] font-bold text-slate-500 block">إجمالي التشغيلة</span>
@@ -458,7 +440,7 @@ export default function TripBookingView() {
               </div>
             </div>
 
-            <div className="bg-white border border-line rounded-xl p-4 shadow-card col-span-2 sm:col-span-1">
+            <div className="bg-white border border-line rounded-xl p-4 shadow-card ">
               <span className="text-[11px] font-bold text-slate-600 block">المتبقي للتحصيل</span>
               <div className="text-xl sm:text-2xl font-bold text-slate-800 mt-1">
                 {formatNumber(stats.totalRemaining)} <span className="text-xs font-normal text-slate-500">ج.م</span>
@@ -519,7 +501,7 @@ export default function TripBookingView() {
                   )
                 }
                 className="px-3 py-2 bg-canvas hover:bg-slate-100 text-slate-800 border border-line rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
-                title="تصدير إلى ملف إكسل"
+                title="إكسل"
               >
                 <Download className="w-3.5 h-3.5 text-slate-800" />
                 <span>إكسل</span>
@@ -528,7 +510,7 @@ export default function TripBookingView() {
               <button
                 onClick={() => printTripBookingsTable(filteredBookings)}
                 className="px-3.5 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-card cursor-pointer"
-                title="طباعة كشف الرحلات"
+                title="طباعة"
               >
                 <Printer className="w-3.5 h-3.5 text-slate-700" />
                 <span>طباعة الكشف</span>
@@ -545,25 +527,19 @@ export default function TripBookingView() {
                     <th className="py-3 px-3 text-center">م</th>
                     <th className="py-3 px-3">تاريخ الرحلة</th>
                     <th className="py-3 px-3">تاريخ الرجوع</th>
-                    <th className="py-3 px-3 text-center">اليوم</th>
                     <th className="py-3 px-3 font-bold">خط السير / الوجهة</th>
                     <th className="py-3 px-3">العميل / الوسيط</th>
-                    <th className="py-3 px-3 text-center">عدد العربيات</th>
                     <th className="py-3 px-3">السيارات والسائقين</th>
-                    <th className="py-3 px-3 text-center">تشغيلة العربية</th>
                     <th className="py-3 px-3 text-center font-bold">إجمالي التشغيلة</th>
                     <th className="py-3 px-3 text-center text-slate-400">العربون</th>
                     <th className="py-3 px-3 text-center text-slate-400">المتبقي</th>
-                    <th className="py-3 px-3">مستلم العربون</th>
-                    <th className="py-3 px-3 text-center">الحالة</th>
-                    <th className="py-3 px-3">ملاحظات</th>
                     <th className="py-3 px-3 text-center">إجراءات</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {filteredBookings.length === 0 ? (
                     <tr>
-                      <td colSpan={16} className="py-12 text-center text-slate-400 font-medium">
+                      <td colSpan={11} className="py-12 text-center text-slate-400 font-medium">
                         لا توجد رحلات
                       </td>
                     </tr>
@@ -586,24 +562,16 @@ export default function TripBookingView() {
                               </span>
                             )}
                           </td>
-                          <td className="py-3 px-3 text-center font-bold text-slate-700">
-                            {b.dayName || getArabicDayName(b.tripStartDate)}
-                          </td>
                           <td className="py-3 px-3 font-bold text-ink">
                             {b.route}
                           </td>
                           <td className="py-3 px-3 font-semibold text-slate-800">
-                            {b.clientName || 'عميل نقدي'}
-                          </td>
-                          <td className="py-3 px-3 text-center">
-                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-ink font-bold font-mono">
-                              {b.vehiclesCount}
-                            </span>
+                            {b.clientName || '-'}
                           </td>
                           <td className="py-3 px-3">
                             <div className="flex flex-wrap gap-1 max-w-[280px]">
-                              {b.assignedVehicles && b.assignedVehicles.length > 0 ? (
-                                b.assignedVehicles.map((v, i) => (
+                              {b.assignedVehicles?.some((v) => v.vehicleName || v.driverName) ? (
+                                b.assignedVehicles.filter((v) => v.vehicleName || v.driverName).map((v, i) => (
                                   <span
                                     key={i}
                                     className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold ${
@@ -620,9 +588,6 @@ export default function TripBookingView() {
                               )}
                             </div>
                           </td>
-                          <td className="py-3 px-3 text-center font-mono font-bold text-slate-700">
-                            {b.vehicleRate ? formatNumber(b.vehicleRate) : '-'}
-                          </td>
                           <td className="py-3 px-3 text-center font-mono font-bold text-ink">
                             {formatNumber(b.totalAmount)}
                           </td>
@@ -631,9 +596,6 @@ export default function TripBookingView() {
                           </td>
                           <td className="py-3 px-3 text-center font-mono font-bold text-slate-800">
                             {formatNumber(b.remainingAmount)}
-                          </td>
-                          <td className="py-3 px-3 text-slate-700 font-medium">
-                            {b.depositReceiver || '-'}
                           </td>
                           <td className="py-3 px-3 text-center">
                             {b.status === 'confirmed' ? (
@@ -653,9 +615,6 @@ export default function TripBookingView() {
                                 ملغي
                               </span>
                             )}
-                          </td>
-                          <td className="py-3 px-3 text-slate-500 max-w-[200px] truncate" title={b.notes}>
-                            {b.notes || '-'}
                           </td>
                           <td className="py-3 px-3 text-center whitespace-nowrap">
                             <div className="flex items-center justify-center gap-1">
@@ -715,11 +674,11 @@ export default function TripBookingView() {
                       </div>
                       <div className="text-[11px] text-slate-500">
                         العميل / الوسيط:{' '}
-                        <span className="text-slate-800 font-semibold">{b.clientName || 'عميل نقدي'}</span>
+                        <span className="text-slate-800 font-semibold">{b.clientName || '-'}</span>
                       </div>
                       <div className="flex flex-wrap gap-1">
-                        {b.assignedVehicles && b.assignedVehicles.length > 0 ? (
-                          b.assignedVehicles.map((v, i) => (
+                        {b.assignedVehicles?.some((v) => v.vehicleName || v.driverName) ? (
+                          b.assignedVehicles.filter((v) => v.vehicleName || v.driverName).map((v, i) => (
                             <span
                               key={i}
                               className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold ${
@@ -737,10 +696,6 @@ export default function TripBookingView() {
                       </div>
                       <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] pt-1">
                         <div className="flex items-center justify-between">
-                          <span className="text-slate-500">تشغيلة العربية</span>
-                          <span className="font-mono text-slate-700">{b.vehicleRate ? formatNumber(b.vehicleRate) : '-'}</span>
-                        </div>
-                        <div className="flex items-center justify-between">
                           <span className="text-slate-500">إجمالي التشغيلة</span>
                           <span className="font-mono font-bold text-ink">{formatNumber(b.totalAmount)}</span>
                         </div>
@@ -753,14 +708,6 @@ export default function TripBookingView() {
                           <span className="font-mono font-bold text-ink">{formatNumber(b.remainingAmount)}</span>
                         </div>
                       </div>
-                      <div className="text-[11px] text-slate-500">
-                        عدد العربيات: <span className="font-mono font-bold text-ink">{b.vehiclesCount}</span>
-                        <span className="mx-1">·</span>
-                        مستلم العربون: <span className="text-slate-700">{b.depositReceiver || '-'}</span>
-                      </div>
-                      {b.notes && (
-                        <div className="text-[11px] text-slate-500">ملاحظات: {b.notes}</div>
-                      )}
                       <div className="flex items-center gap-2 pt-0.5">
                         <button
                           onClick={() => handleEditBooking(b)}
@@ -944,7 +891,6 @@ export default function TripBookingView() {
                                     type="button"
                                     onClick={() => status?.booking && handleEditBooking(status.booking)}
                                     className="w-full px-2 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-100 text-rose-900 font-bold border border-slate-300 transition text-[11px] block truncate shadow-card cursor-pointer"
-                                    title={`محجوزة لـ: ${status?.route || ''} (اضغط للتعديل)`}
                                   >
                                     {status?.route || 'محجوزة'}
                                   </button>
@@ -953,7 +899,6 @@ export default function TripBookingView() {
                                     type="button"
                                     onClick={() => handleOpenAddModal(dateStr)}
                                     className="w-full px-2 py-1.5 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 border border-transparent hover:border-line font-semibold transition text-[11px] block cursor-pointer"
-                                    title={`العربية فاضية يوم ${dayName} ${formatDateDMY(dateStr)} - اضغط للحجز`}
                                   >
                                     فاضية
                                   </button>
@@ -979,7 +924,7 @@ export default function TripBookingView() {
           <div className="bg-white border border-line rounded-xl p-4 shadow-card flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <label className="text-xs font-bold text-slate-700 whitespace-nowrap">
-                اختر العميل أو الوسيط:
+                العميل:
               </label>
               <select
                 value={selectedClient}
@@ -1000,7 +945,7 @@ export default function TripBookingView() {
                 className="px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-card cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5 text-slate-700" />
-                <span>طباعة كشف حساب: {selectedClient}</span>
+                <span>طباعة</span>
               </button>
             )}
           </div>
@@ -1024,14 +969,9 @@ export default function TripBookingView() {
                       <tr className="bg-slate-100 text-slate-800 border-b border-line text-[11px] font-bold">
                         <th className="py-3 px-3 text-center w-12">م</th>
                         <th className="py-3 px-3">التاريخ</th>
-                        <th className="py-3 px-3 text-center">اليوم</th>
                         <th className="py-3 px-3">العربية والسائق</th>
                         <th className="py-3 px-3 font-bold">الوجهة</th>
                         <th className="py-3 px-3 text-center font-bold">التشغيلة</th>
-                        <th className="py-3 px-3 text-center text-slate-600">عهدة السواق</th>
-                        <th className="py-3 px-3 text-center font-bold text-ink">باقي التشغيلة</th>
-                        <th className="py-3 px-3 text-center">الحالة</th>
-                        <th className="py-3 px-3">ملاحظات</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -1055,28 +995,6 @@ export default function TripBookingView() {
                           <td className="py-3 px-3 text-center font-mono font-bold text-ink">
                             {formatNumber(item.operationAmount)} ج.م
                           </td>
-                          <td className="py-3 px-3 text-center font-mono text-slate-600">
-                            {formatNumber(item.driverAdvance)} ج.م
-                          </td>
-                          <td className="py-3 px-3 text-center font-mono font-bold text-ink">
-                            {formatNumber(item.remainingOperation)} ج.م
-                          </td>
-                          <td className="py-3 px-3 text-center">
-                            <button
-                              onClick={() => handleToggleClientSettlement(item.bookingId, item.status)}
-                              className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
-                                item.status === 'received'
-                                  ? 'bg-slate-100 text-emerald-900 border border-slate-300 hover:bg-slate-100'
-                                  : 'bg-amber-100 text-amber-900 border border-slate-300 hover:bg-brand-800'
-                              }`}
-                              title="حالة السداد"
-                            >
-                              {item.status === 'received' ? 'تم الاستلام' : 'لم يستلم'}
-                            </button>
-                          </td>
-                          <td className="py-3 px-3 text-slate-500 max-w-[200px] truncate">
-                            {item.notes || '-'}
-                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -1088,16 +1006,6 @@ export default function TripBookingView() {
                         <td className="py-3 px-3 text-center font-bold">
                           {formatNumber(currentClientStatement.totalOperationAmount)} ج.م
                         </td>
-                        <td className="py-3 px-3 text-center font-bold">
-                          {formatNumber(currentClientStatement.totalDriverAdvance)} ج.م
-                        </td>
-                        <td className="py-3 px-3 text-center font-bold">
-                          {formatNumber(
-                            currentClientStatement.totalOperationAmount - currentClientStatement.totalDriverAdvance
-                          )}{' '}
-                          ج.م
-                        </td>
-                        <td colSpan={2}></td>
                       </tr>
                     </tfoot>
                   </table>
@@ -1111,28 +1019,22 @@ export default function TripBookingView() {
                 </div>
                 <div className="p-4 space-y-3 text-xs sm:text-sm">
                   <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                    <span className="font-bold text-slate-700">التشغيلة كلها</span>
+                    <span className="font-bold text-slate-700">إجمالي التشغيلة</span>
                     <span className="font-bold text-ink">
                       {formatNumber(currentClientStatement.totalOperationAmount)} ج.م
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between py-1 border-b border-slate-100 text-slate-600">
-                    <span className="font-bold">عهدة السواق (-)</span>
-                    <span className="font-bold">
-                      - {formatNumber(currentClientStatement.totalDriverAdvance)} ج.م
-                    </span>
-                  </div>
 
                   <div className="flex items-center justify-between py-1 border-b border-slate-100 text-slate-800">
-                    <span className="font-bold">المستلم منه (-)</span>
+                    <span className="font-bold">العربون (-)</span>
                     <span className="font-bold">
-                      - {formatNumber(currentClientStatement.totalReceived)} ج.م
+                      - {formatNumber(currentClientStatement.totalDepositAmount)} ج.م
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between p-2.5 bg-slate-100/90 rounded-xl text-ink font-bold text-sm sm:text-base border border-slate-300">
-                    <span>المتبقي لينا عنده (=)</span>
+                    <span>المتبقي</span>
                     <span>{formatNumber(currentClientStatement.netRemainingBalance)} ج.م</span>
                   </div>
                 </div>
@@ -1151,7 +1053,7 @@ export default function TripBookingView() {
         <div className="space-y-4">
           <div className="bg-white border border-line rounded-xl p-4 shadow-card flex items-center justify-between">
             <h2 className="text-base font-bold text-ink">
-              سائقي وسيارات الرحلات الخارجية
+              سائقين خارجيين
             </h2>
             <button
               onClick={() => handleOpenAddModal()}
@@ -1178,11 +1080,6 @@ export default function TripBookingView() {
                       <h3 className="text-base font-bold text-ink">
                         {ext.driverName}
                       </h3>
-                      {ext.driverPhone && (
-                        <p className="text-xs font-mono text-slate-600 dir-ltr text-right">
-                          {ext.driverPhone}
-                        </p>
-                      )}
                     </div>
                     <button
                       onClick={() => handleDeleteExternalFleet(ext.id)}
@@ -1195,14 +1092,7 @@ export default function TripBookingView() {
 
                   <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
                     <span className="font-bold text-slate-800">{ext.vehicleName}</span>
-                    <span className="font-mono text-slate-500">{ext.plateNumber || 'بدون لوحة'}</span>
                   </div>
-
-                  {ext.notes && (
-                    <p className="text-[11px] text-slate-500 bg-canvas p-2 rounded-xl">
-                      {ext.notes}
-                    </p>
-                  )}
                 </div>
               ))
             )}

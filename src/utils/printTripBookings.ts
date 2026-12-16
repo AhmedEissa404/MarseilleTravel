@@ -5,7 +5,7 @@ import { formatDateDMY } from '../services/tripBookingService';
 import { SIGNATURE_AHMED_SVG_HTML } from '../components/icons/SignatureAhmed';
 import { formatCurrency, formatNumber } from './arabic';
 
-export function printTripBookingsTable(bookings: TripBooking[], title = 'جدول حجوزات وتشغيل الرحلات'): void {
+export function printTripBookingsTable(bookings: TripBooking[], title = 'حجوزات الرحلات'): void {
   const totalVehicles = bookings.reduce((sum, b) => sum + (b.vehiclesCount || 1), 0);
   const totalAmount = bookings.reduce((sum, b) => sum + toNumber(b.totalAmount), 0);
   const totalDeposit = bookings.reduce((sum, b) => sum + toNumber(b.depositAmount), 0);
@@ -13,37 +13,25 @@ export function printTripBookingsTable(bookings: TripBooking[], title = 'جدو�
 
   const rowsHtml = bookings
     .map((b, idx) => {
+      const namedVehicles = (b.assignedVehicles || []).filter((v) => v.vehicleName || v.driverName);
       const assignedText =
-        b.assignedVehicles && b.assignedVehicles.length > 0
-          ? b.assignedVehicles.map((v) => `${escapeHtml(v.vehicleName)} (${escapeHtml(v.driverName)})`).join(' ، ')
+        namedVehicles.length > 0
+          ? namedVehicles
+              .map((v) => (v.driverName ? `${escapeHtml(v.vehicleName)} (${escapeHtml(v.driverName)})` : escapeHtml(v.vehicleName)))
+              .join(' ، ')
           : '-';
-
-      const statusBadge =
-        b.status === 'confirmed'
-          ? '<span style="color:#047857;font-weight:bold;">مؤكد</span>'
-          : b.status === 'pending_deposit'
-          ? '<span style="color:#b45309;font-weight:bold;">ناقص</span>'
-          : b.status === 'completed'
-          ? '<span style="color:#1d4ed8;font-weight:bold;">منتهي</span>'
-          : '<span style="color:#b91c1c;font-weight:bold;">ملغي</span>';
 
       return `
         <tr style="border-bottom: 1px solid #cbd5e1; font-size: 11px;">
           <td style="padding: 6px 8px; text-align: center;">${idx + 1}</td>
           <td style="padding: 6px 8px; text-align: center; white-space: nowrap;">${formatDateDMY(b.tripStartDate)}</td>
           <td style="padding: 6px 8px; text-align: center; white-space: nowrap;">${formatDateDMY(b.tripEndDate)}</td>
-          <td style="padding: 6px 8px; text-align: center;">${escapeHtml(b.dayName || '')}</td>
           <td style="padding: 6px 8px; font-weight: bold; text-align: right;">${escapeHtml(b.route)}</td>
           <td style="padding: 6px 8px; text-align: right;">${escapeHtml(b.clientName || '-')}</td>
-          <td style="padding: 6px 8px; text-align: center; font-weight: bold;">${b.vehiclesCount}</td>
           <td style="padding: 6px 8px; text-align: right; font-size: 10px;">${assignedText}</td>
-          <td style="padding: 6px 8px; text-align: center;">${formatNumber(b.vehicleRate)}</td>
           <td style="padding: 6px 8px; text-align: center; font-weight: bold;">${formatNumber(b.totalAmount)}</td>
           <td style="padding: 6px 8px; text-align: center; color: #047857;">${formatNumber(b.depositAmount)}</td>
           <td style="padding: 6px 8px; text-align: center; color: #b91c1c; font-weight: bold;">${formatNumber(b.remainingAmount)}</td>
-          <td style="padding: 6px 8px; text-align: right; font-size: 10px;">${escapeHtml(b.depositReceiver || '-')}</td>
-          <td style="padding: 6px 8px; text-align: center;">${statusBadge}</td>
-          <td style="padding: 6px 8px; text-align: right; font-size: 10px;">${escapeHtml(b.notes || '-')}</td>
         </tr>
       `;
     })
@@ -180,18 +168,12 @@ export function printTripBookingsTable(bookings: TripBooking[], title = 'جدو�
               <th style="width: 25px;">م</th>
               <th>تاريخ الرحلة</th>
               <th>تاريخ الرجوع</th>
-              <th>اليوم</th>
               <th>خط السير / الوجهة</th>
               <th>العميل</th>
-              <th>عدد العربيات</th>
               <th>السيارات والسائقين</th>
-              <th>تشغيلة العربية</th>
               <th>إجمالي التشغيلة</th>
               <th>العربون</th>
               <th>المتبقي</th>
-              <th>طريقة العربون</th>
-              <th>الحالة</th>
-              <th>ملاحظات</th>
             </tr>
           </thead>
           <tbody>
@@ -200,13 +182,9 @@ export function printTripBookingsTable(bookings: TripBooking[], title = 'جدو�
           <tfoot>
             <tr class="footer-row">
               <td colspan="6" style="padding: 8px; text-align: center; font-weight: bold;">الإجمالي العام</td>
-              <td style="padding: 8px; text-align: center;">${totalVehicles}</td>
-              <td></td>
-              <td></td>
               <td style="padding: 8px; text-align: center;">${formatNumber(totalAmount)} ج.م</td>
               <td style="padding: 8px; text-align: center; color: #047857;">${formatNumber(totalDeposit)} ج.م</td>
               <td style="padding: 8px; text-align: center; color: #b91c1c;">${formatNumber(totalRemaining)} ج.م</td>
-              <td colspan="3"></td>
             </tr>
           </tfoot>
         </table>
@@ -228,11 +206,6 @@ export function printTripBookingsTable(bookings: TripBooking[], title = 'جدو�
 export function printClientStatement(stmt: ClientStatementSummary): void {
   const rowsHtml = stmt.items
     .map((item) => {
-      const statusBadge =
-        item.status === 'received'
-          ? '<span style="color:#047857;font-weight:bold;">تم الاستلام</span>'
-          : '<span style="color:#b45309;font-weight:bold;">لم يستلم</span>';
-
       return `
         <tr style="border-bottom: 1px solid #cbd5e1; font-size: 11px;">
           <td style="padding: 6px 8px; text-align: center;">${item.index}</td>
@@ -241,10 +214,6 @@ export function printClientStatement(stmt: ClientStatementSummary): void {
           <td style="padding: 6px 8px; text-align: right; font-weight: bold;">${escapeHtml(item.vehicleName)} ${item.driverName ? `(${escapeHtml(item.driverName)})` : ''}</td>
           <td style="padding: 6px 8px; text-align: right; font-weight: bold;">${escapeHtml(item.route)}</td>
           <td style="padding: 6px 8px; text-align: center; font-weight: bold;">${formatNumber(item.operationAmount)} ج.م</td>
-          <td style="padding: 6px 8px; text-align: center; color: #475569;">${formatNumber(item.driverAdvance)} ج.م</td>
-          <td style="padding: 6px 8px; text-align: center; font-weight: bold; color: #0f172a;">${formatNumber(item.remainingOperation)} ج.م</td>
-          <td style="padding: 6px 8px; text-align: center;">${statusBadge}</td>
-          <td style="padding: 6px 8px; text-align: right; font-size: 10px;">${escapeHtml(item.notes || '-')}</td>
         </tr>
       `;
     })
@@ -368,7 +337,7 @@ export function printClientStatement(stmt: ClientStatementSummary): void {
         <div class="header">
           <div>
             <div class="company-title">شركة مارسيليا تراڤيل لخدمات النقل</div>
-            <div class="sub-title">كشف حساب رحلات وسيط / عميل — التاريخ: ${new Date().toLocaleDateString('ar-EG')}</div>
+            <div class="sub-title">كشف حساب رحلات — ${new Date().toLocaleDateString('ar-EG')}</div>
           </div>
           <div style="text-align: left;">
             <img src="/marsilia-logo.jpg" alt="Logo" style="height: 55px; border-radius: 50%;">
@@ -385,14 +354,9 @@ export function printClientStatement(stmt: ClientStatementSummary): void {
             <tr>
               <th style="width: 28px;">م</th>
               <th>التاريخ</th>
-              <th>اليوم</th>
               <th>العربية</th>
               <th>الوجهة</th>
               <th>التشغيلة</th>
-              <th>عهدة السواق</th>
-              <th>باقي التشغيلة</th>
-              <th>الحالة</th>
-              <th>ملاحظات</th>
             </tr>
           </thead>
           <tbody>
@@ -402,9 +366,6 @@ export function printClientStatement(stmt: ClientStatementSummary): void {
             <tr style="background:#e2e8f0; font-weight:bold; font-size:12px;">
               <td colspan="5" style="padding: 8px; text-align: center;">الإجمالي</td>
               <td style="padding: 8px; text-align: center;">${formatNumber(stmt.totalOperationAmount)} ج.م</td>
-              <td style="padding: 8px; text-align: center;">${formatNumber(stmt.totalDriverAdvance)} ج.م</td>
-              <td style="padding: 8px; text-align: center;">${formatNumber(stmt.totalOperationAmount - stmt.totalDriverAdvance)} ج.م</td>
-              <td colspan="2"></td>
             </tr>
           </tfoot>
         </table>
@@ -414,19 +375,15 @@ export function printClientStatement(stmt: ClientStatementSummary): void {
           <div class="final-calc-header">الحساب النهائي</div>
           <table class="calc-table">
             <tr>
-              <td style="font-weight: 700; width: 50%;">التشغيلة كلها</td>
+              <td style="font-weight: 700; width: 50%;">إجمالي التشغيلة</td>
               <td style="text-align: left; font-weight: 800;">${formatNumber(stmt.totalOperationAmount)} ج.م</td>
             </tr>
             <tr>
-              <td style="font-weight: 700; color: #475569;">عهدة السواق (-)</td>
-              <td style="text-align: left; font-weight: 800; color: #475569;">- ${formatNumber(stmt.totalDriverAdvance)} ج.م</td>
+              <td style="font-weight: 700; color: #047857;">العربون (-)</td>
+              <td style="text-align: left; font-weight: 800; color: #047857;">- ${formatNumber(stmt.totalDepositAmount)} ج.م</td>
             </tr>
             <tr>
-              <td style="font-weight: 700; color: #047857;">المستلم منه (-)</td>
-              <td style="text-align: left; font-weight: 800; color: #047857;">- ${formatNumber(stmt.totalReceived)} ج.م</td>
-            </tr>
-            <tr>
-              <td style="color: #0f172a;">المتبقي لينا عنده (=)</td>
+              <td style="color: #0f172a;">المتبقي</td>
               <td style="text-align: left; color: #0f172a;">${formatNumber(stmt.netRemainingBalance)} ج.م</td>
             </tr>
           </table>
@@ -549,7 +506,6 @@ export function printFleetSchedule(
           <thead>
             <tr>
               <th style="width: 80px; border: 1px solid #0b2e4c;">التاريخ</th>
-              <th style="width: 60px; border: 1px solid #0b2e4c;">اليوم</th>
               ${tableHeaderThs}
             </tr>
           </thead>
