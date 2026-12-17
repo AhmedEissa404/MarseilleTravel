@@ -365,7 +365,8 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
     columns: externalTableColumns,
     rows: data.externalOwners,
     footerCells: externalTableFooters,
-    afterTableHtml: renderContractorCardsHtml(data.externalOwners),
+    // مربعات صافي حساب كل شخص متعلقة بطلب أحمد 2026-12-17 — الطباعة الجدول اللي فوق وبعده المصاريف والمقابلات بس
+    // afterTableHtml: renderContractorCardsHtml(data.externalOwners),
   };
 
   // =========================================================================
@@ -1062,7 +1063,8 @@ export async function printExternalContractorsSummaryReport(data: ExternalWeekly
     summaryCards,
     summaryPosition: 'top',
     tables: [tableConfig],
-    customBottomHtml: renderContractorCardsHtml(data.externalOwners),
+    // مربعات صافي حساب كل شخص متعلقة بطلب أحمد 2026-12-17
+    // customBottomHtml: renderContractorCardsHtml(data.externalOwners),
   });
 }
 
@@ -1305,6 +1307,8 @@ export async function printConsolidatedMonthlyReport(
     { content: `${toArabicDigits(stats.totalExternalAmount.toLocaleString('ar-EG'))} ج.م`, align: 'center' as const },
   ];
 
+  // مربعات صافي مستحقات كل شخص متعلقة بطلب أحمد 2026-12-17 — الطباعة الجدول اللي فوق وبعده المصاريف والمقابلات بس
+  /*
   // Cards underneath
   const cardsHtml = `
     <div class="contractors-cards-wrapper" style="margin-top: 10px; margin-bottom: 8px;">
@@ -1340,12 +1344,13 @@ export async function printConsolidatedMonthlyReport(
     </div>
   `;
 
+  */
   const table1: TableConfig = {
     title: 'كشف حساب سيارات الخارج المجمع',
     columns: contractorCols,
     rows: contractors,
     footerCells: contractorFooters,
-    afterTableHtml: cardsHtml,
+    // afterTableHtml: cardsHtml,
   };
 
   // Table 2: Consolidated Expenses Table
