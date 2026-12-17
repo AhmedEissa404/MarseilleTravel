@@ -1,4 +1,4 @@
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2, Download, Loader2 } from 'lucide-react';
 import { usePager } from '../services/usePager';
 import Pager from './Pager';
 import { notifyError, notifyInfo } from '../services/notify';
@@ -100,8 +100,8 @@ import {
   studentIdentityKey,
   type StudentCard,
 } from '../utils/studentCard';
-import { printStudentCards, type PrintableStudentCard } from '../utils/printStudentCards';
 import { buildPrintShopStudentZip, buildPrintShopZip, type PrintShopStudent } from '../utils/printShopExport';
+import type { PrintableStudentCard } from '../utils/printStudentCards';
 
 /** YYYY-MM-DD -> DD/MM/YYYY for the remaining-balances table. */
 function dmy(iso: string): string {
@@ -1543,61 +1543,6 @@ export default function StudentDispatchView() {
     );
   };
 
-  const handlePrintCard = async (st: StudentRegistration) => {
-    const card = activeCardFor(st);
-    if (!card || card.status !== 'active') {
-      notifyError('اصدر كارنيه ساري الأول قبل الطباعة.');
-      return;
-    }
-    try {
-      await printStudentCards([printableCard(st, card)]);
-    } catch (err: any) {
-      notifyError(arabicUserError(err, 'مش قادر أطبع الكارنيه. حاول تاني.'));
-    }
-  };
-
-  // Issue missing cards for the shown rows (active ones keep their token),
-  // then print the whole sheet.
-  const handleIssueAndPrintAllCards = async () => {
-    const rows = filteredLedgerRows;
-    if (rows.length === 0) {
-      notifyError('مفيش اشتراكات ظاهرة لعمل كارنيهات لها.');
-      return;
-    }
-    const students = uniqueStudentRows(rows);
-    const missing = students.filter((st) => !activeCardFor(st));
-    const ok = await confirmDialog({
-      title: 'كارنيهات الكل',
-      message: missing.length > 0
-        ? `هيتصدر كارنيه جديد لـ ${missing.length} طالب من غير كارنيه ساري، وبعدين تتطبع كارنيهات ${students.length} طالب الظاهرين.`
-        : `هتتطبع كارنيهات ${students.length} طالب الظاهرين.`,
-      confirmText: 'إصدار وطباعة',
-      destructive: false,
-    });
-    if (!ok) return;
-    setIsCardBusy(true);
-    try {
-      const next = new Map(studentCards);
-      for (const st of missing) {
-        next.set(st.id, await issueStudentCard(st.id, siblingIdsOf(st)));
-        syncLocalIdCardFlag(st, true);
-      }
-      setStudentCards(next);
-      const printable = students
-        .map((st) => {
-          const card = activeCardForStudent(st, registrations, next);
-          return card ? printableCard(st, card) : null;
-        })
-        .filter((item): item is PrintableStudentCard => item !== null);
-      await printStudentCards(printable);
-      notifyInfo(`اتعملت واتطبعت ${printable.length} كارنيه.`);
-    } catch (err: any) {
-      notifyError(arabicUserError(err, 'مش قادر أكمل إصدار الكارنيهات. حاول تاني.'));
-    } finally {
-      setIsCardBusy(false);
-    }
-  };
-
   // Print-shop package: the shop prints the cards, so it gets one ZIP with
   // the manifest sheet, a QR PNG and the personal photo per shown student.
   const handleExportPrintShop = async () => {
@@ -2322,13 +2267,6 @@ export default function StudentDispatchView() {
                 تصدير للمطبعة
               </button>
               <button
-                onClick={handleIssueAndPrintAllCards}
-                disabled={isCardBusy}
-                className="px-3 py-1.5 bg-white hover:bg-canvas text-ink rounded-xl text-xs font-bold border border-line disabled:opacity-60"
-              >
-                إصدار وطباعة الكارنيهات
-              </button>
-              <button
                 onClick={openAddStudent}
                 className="px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold"
               >
@@ -2397,24 +2335,24 @@ export default function StudentDispatchView() {
             </div>
           )}
 
-          <div className="hidden sm:block overflow-x-auto border border-line rounded-xl">
-            <table className="w-full text-right text-xs">
+          <div className="hidden sm:block overflow-hidden border border-line rounded-xl">
+            <table className="w-full table-fixed text-right text-[11px]">
               <thead className="bg-canvas border-b border-line text-slate-600 font-bold">
                 <tr>
-                  <th className="py-2 px-3 whitespace-nowrap">اسم الطالب</th>
-                  <th className="py-2 px-3 text-center whitespace-nowrap">التاريخ</th>
-                  <th className="py-2 px-3 whitespace-nowrap">الموبايل</th>
-                  <th className="py-2 px-3 whitespace-nowrap">الجامعة</th>
-                  <th className="py-2 px-3 whitespace-nowrap">النوع</th>
-                  <th className="py-2 px-3 whitespace-nowrap">البلد</th>
-                  <th className="py-2 px-3 text-center whitespace-nowrap">السعر</th>
-                  <th className="py-2 px-3 text-center whitespace-nowrap">المدفوع</th>
-                  <th className="py-2 px-3 text-center whitespace-nowrap">الباقي</th>
-                  <th className="py-2 px-3 text-center whitespace-nowrap">الحالة</th>
-                  <th className="py-2 px-3 whitespace-nowrap">طريقة الدفع</th>
-                  <th className="py-2 px-3 whitespace-nowrap">المصدر</th>
-                  <th className="py-2 px-3 text-center whitespace-nowrap">ID</th>
-                  <th className="py-2 px-3 text-center whitespace-nowrap">إجراءات</th>
+                  <th className="py-2 px-1.5 w-[17%]">اسم الطالب</th>
+                  <th className="py-2 px-1.5 text-center whitespace-nowrap">التاريخ</th>
+                  <th className="py-2 px-1.5 text-center whitespace-nowrap w-[10%]">الموبايل</th>
+                  <th className="py-2 px-1.5 w-[10%]">الجامعة</th>
+                  <th className="py-2 px-1.5 w-[6%]">النوع</th>
+                  <th className="py-2 px-1.5 w-[8%]">البلد</th>
+                  <th className="py-2 px-1.5 text-center whitespace-nowrap">السعر</th>
+                  <th className="py-2 px-1.5 text-center whitespace-nowrap">المدفوع</th>
+                  <th className="py-2 px-1.5 text-center whitespace-nowrap">الباقي</th>
+                  <th className="py-2 px-1.5 text-center whitespace-nowrap">الحالة</th>
+                  <th className="py-2 px-1.5 w-[8%]">طريقة الدفع</th>
+                  <th className="py-2 px-1.5 w-[7%]">المصدر</th>
+                  <th className="py-2 px-1.5 text-center whitespace-nowrap">ID</th>
+                  <th className="py-2 px-1.5 text-center whitespace-nowrap">إجراءات</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -2423,7 +2361,7 @@ export default function StudentDispatchView() {
                     const remaining = amounts.remaining;
                     return (
                       <tr key={st.id} className="hover:bg-canvas">
-                        <td className="py-2 px-3 font-bold text-ink whitespace-nowrap">
+                        <td className="py-2 px-1.5 font-bold text-ink break-words">
                           <span className="flex items-center gap-2">
                             {subscriptionPhotoUrl(st) ? (
                               <a href={subscriptionPhotoUrl(st)} target="_blank" rel="noreferrer" title="فتح الصورة الشخصية" className="shrink-0">
@@ -2435,55 +2373,47 @@ export default function StudentDispatchView() {
                             <span className="min-w-0">{st.studentName}</span>
                           </span>
                         </td>
-                        <td className="py-2 px-3 text-center tabular-nums whitespace-nowrap">
+                        <td className="py-2 px-1.5 text-center tabular-nums whitespace-nowrap">
                           {st.date || '-'}
                         </td>
-                        <td className="py-2 px-3 text-center tabular-nums whitespace-nowrap dir-ltr">
+                        <td className="py-2 px-1.5 text-center tabular-nums whitespace-nowrap dir-ltr">
                           {st.phone || '-'}
                         </td>
-                        <td className="py-2 px-3 whitespace-nowrap text-slate-700">{st.university}</td>
-                        <td className="py-2 px-3 whitespace-nowrap text-slate-600">{st.subscriptionType || '-'}</td>
-                        <td className="py-2 px-3 whitespace-nowrap text-slate-800">{st.station}</td>
-                        <td className="py-2 px-3 text-center tabular-nums whitespace-nowrap">
+                        <td className="py-2 px-1.5 break-words text-slate-700">{st.university}</td>
+                        <td className="py-2 px-1.5 break-words text-slate-600">{st.subscriptionType || '-'}</td>
+                        <td className="py-2 px-1.5 break-words text-slate-800">{st.station}</td>
+                        <td className="py-2 px-1.5 text-center tabular-nums whitespace-nowrap">
                           {moneyText(amounts.price)}
                         </td>
-                        <td className="py-2 px-3 text-center tabular-nums whitespace-nowrap">
+                        <td className="py-2 px-1.5 text-center tabular-nums whitespace-nowrap">
                           {moneyText(st.paid || 0)}
                         </td>
                         <td
-                          className={`py-2 px-3 text-center tabular-nums whitespace-nowrap font-bold ${
+                          className={`py-2 px-1.5 text-center tabular-nums whitespace-nowrap font-bold ${
                             remaining > 0 ? 'text-ink' : 'text-slate-400'
                           }`}
                         >
                           {moneyText(remaining)}
                         </td>
-                        <td className="py-2 px-3 text-center whitespace-nowrap">
+                        <td className="py-2 px-1.5 text-center whitespace-nowrap">
                           {SUBSCRIPTION_STATUS_LABEL[amounts.status]}
                         </td>
-                        <td className="py-2 px-3 whitespace-nowrap text-slate-600">{st.paymentMethod || '-'}</td>
-                        <td className="py-2 px-3 whitespace-nowrap text-slate-600">{st.sourceChannel || '-'}</td>
-                        <td className="py-2 px-3 text-center whitespace-nowrap">
+                        <td className="py-2 px-1.5 break-words text-slate-600">{st.paymentMethod || '-'}</td>
+                        <td className="py-2 px-1.5 break-words text-slate-600">{st.sourceChannel || '-'}</td>
+                        <td className="py-2 px-1.5 text-center whitespace-nowrap">
                           {renderIdCheckbox(st)}
                           {st.receiptUrl ? <a className="font-bold text-brand-700 px-1 text-2xs" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a> : null}
                         </td>
-                        <td className="py-2 px-3 text-center whitespace-nowrap">
+                        <td className="py-2 px-1.5 text-center whitespace-nowrap">
                           <button
                             onClick={() => handleDownloadPrintShopStudent(st)}
                             disabled={isCardBusy}
-                            className="text-brand-700 hover:text-brand-800 font-bold px-1 disabled:opacity-60"
+                            className="text-brand-700 hover:text-brand-800 px-1 inline-flex items-center disabled:opacity-60"
+                            title="تنزيل للمطبعة"
+                            aria-label="تنزيل للمطبعة"
                           >
-                            {printShopDownloadId === st.id ? 'جاري التنزيل...' : 'تنزيل للمطبعة'}
+                            {printShopDownloadId === st.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
                           </button>
-                          {activeCardFor(st) && (
-                            <button
-                              onClick={() => handlePrintCard(st)}
-                              disabled={isCardBusy}
-                              className="text-slate-600 hover:text-ink font-bold px-1 disabled:opacity-60"
-                              title="طباعة الكارنيه"
-                            >
-                              طباعة
-                            </button>
-                          )}
                           <button
                             onClick={() => openEditStudent(st)}
                             className="text-slate-500 hover:text-ink px-1 inline-flex items-center"
@@ -2578,12 +2508,9 @@ export default function StudentDispatchView() {
                     <span className="inline-flex items-center gap-2">ID: {renderIdCheckbox(st)}{st.receiptUrl ? <a className="font-bold text-brand-700" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a> : null}</span>
                   </div>
                   <div className="flex flex-wrap items-center justify-end gap-3 pt-0.5">
-                    <button onClick={() => handleDownloadPrintShopStudent(st)} disabled={isCardBusy} className="text-brand-700 font-bold px-1 cursor-pointer disabled:opacity-60">
-                      {printShopDownloadId === st.id ? 'جاري التنزيل...' : 'تنزيل للمطبعة'}
+                    <button onClick={() => handleDownloadPrintShopStudent(st)} disabled={isCardBusy} className="text-brand-700 px-1 cursor-pointer inline-flex items-center disabled:opacity-60" title="تنزيل للمطبعة" aria-label="تنزيل للمطبعة">
+                      {printShopDownloadId === st.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                     </button>
-                    {activeCardFor(st) && (
-                      <button onClick={() => handlePrintCard(st)} disabled={isCardBusy} className="text-slate-600 font-bold px-1 cursor-pointer disabled:opacity-60">طباعة الكارنيه</button>
-                    )}
                     <button onClick={() => openEditStudent(st)} className="text-slate-600 hover:text-ink px-1 cursor-pointer inline-flex items-center" title="تعديل" aria-label="تعديل">
                       <Pencil className="w-4 h-4" />
                     </button>
