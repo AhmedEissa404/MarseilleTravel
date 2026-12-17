@@ -2339,20 +2339,20 @@ export default function StudentDispatchView() {
             <table className="w-full table-fixed text-right text-[11px]">
               <thead className="bg-canvas border-b border-line text-slate-600 font-bold">
                 <tr>
-                  <th className="py-2 px-1.5 w-[18%]">اسم الطالب</th>
-                  <th className="py-2 px-1.5 text-center whitespace-nowrap">التاريخ</th>
-                  <th className="py-2 px-1.5 text-center whitespace-nowrap w-[10%]">الموبايل</th>
-                  <th className="py-2 px-1.5 w-[11%]">الجامعة</th>
-                  <th className="py-2 px-1.5 w-[6%]">النوع</th>
-                  <th className="py-2 px-1.5 w-[6%]">البلد</th>
-                  <th className="py-2 px-1.5 text-center whitespace-nowrap">السعر</th>
-                  <th className="py-2 px-1.5 text-center whitespace-nowrap">المدفوع</th>
-                  <th className="py-2 px-1.5 text-center whitespace-nowrap">الباقي</th>
-                  <th className="py-2 px-1.5 text-center whitespace-nowrap">الحالة</th>
-                  <th className="py-2 px-1.5 w-[8%]">طريقة الدفع</th>
-                  <th className="py-2 px-1.5 w-[7%]">المصدر</th>
-                  <th className="py-2 px-1.5 text-center whitespace-nowrap">ID</th>
-                  <th className="py-2 px-1.5 text-center whitespace-nowrap">إجراءات</th>
+                  <th className="py-2 px-1 w-[16%]">اسم الطالب</th>
+                  <th className="py-2 px-1 text-center whitespace-nowrap w-[7%]">التاريخ</th>
+                  <th className="py-2 px-1 text-center whitespace-nowrap w-[9%]">الموبايل</th>
+                  <th className="py-2 px-1 w-[10%]">الجامعة</th>
+                  <th className="py-2 px-1 text-center w-[5%]">النوع</th>
+                  <th className="py-2 px-1 text-center w-[6%]">البلد</th>
+                  <th className="py-2 px-1 text-center whitespace-nowrap w-[5.5%]">السعر</th>
+                  <th className="py-2 px-1 text-center whitespace-nowrap w-[5.5%]">المدفوع</th>
+                  <th className="py-2 px-1 text-center whitespace-nowrap w-[5.5%]">الباقي</th>
+                  <th className="py-2 px-1 text-center whitespace-nowrap w-[7%]">الحالة</th>
+                  <th className="py-2 px-1 w-[7%]">طريقة الدفع</th>
+                  <th className="py-2 px-1 w-[6%]">المصدر</th>
+                  <th className="py-2 px-1 text-center whitespace-nowrap w-[5%]">ID</th>
+                  <th className="py-2 px-1 text-center whitespace-nowrap w-[5.5%]">إجراءات</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -2380,8 +2380,8 @@ export default function StudentDispatchView() {
                           {st.phone || '-'}
                         </td>
                         <td className="py-2 px-1.5 break-words text-slate-700">{st.university}</td>
-                        <td className="py-2 px-1.5 break-words text-slate-600">{st.subscriptionType || '-'}</td>
-                        <td className="py-2 px-1.5 break-words text-slate-800">{st.station}</td>
+                        <td className="py-2 px-1 text-center break-words text-slate-600">{st.subscriptionType || '-'}</td>
+                        <td className="py-2 px-1 text-center break-words text-slate-800">{st.station}</td>
                         <td className="py-2 px-1.5 text-center tabular-nums whitespace-nowrap">
                           {moneyText(amounts.price)}
                         </td>

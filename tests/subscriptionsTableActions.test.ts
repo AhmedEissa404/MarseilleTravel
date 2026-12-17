@@ -19,5 +19,11 @@ test('subscriptions table fits without horizontal scroll', () => {
 });
 
 test('subscriptions table: town column spacing before price is normal', () => {
-  assert.match(view, /<th className="py-2 px-1\.5 w-\[6%\]">البلد<\/th>/);
+  // Every column width is explicit and sums to 100%, so table-fixed cannot
+  // hand the leftover width to unspecified columns and open a gap.
+  const header = view.match(/<th className="py-2 px-1 w-\[16%\]">اسم الطالب<\/th>[\s\S]*?<th className="py-2 px-1 text-center whitespace-nowrap w-\[5\.5%\]">إجراءات<\/th>/)?.[0] ?? '';
+  const widths = [...header.matchAll(/w-\[(\d+(?:\.\d+)?)%\]/g)].map((m) => Number(m[1]));
+  assert.equal(widths.length, 14);
+  assert.equal(widths.reduce((a, b) => a + b, 0), 100);
+  assert.match(view, /<th className="py-2 px-1 text-center w-\[6%\]">البلد<\/th>\s*<th className="py-2 px-1 text-center whitespace-nowrap w-\[5\.5%\]">السعر<\/th>/);
 });
