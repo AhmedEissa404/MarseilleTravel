@@ -2339,12 +2339,12 @@ export default function StudentDispatchView() {
             <table className="w-full table-fixed text-right text-[11px]">
               <thead className="bg-canvas border-b border-line text-slate-600 font-bold">
                 <tr>
-                  <th className="py-2 px-1.5 w-[17%]">اسم الطالب</th>
+                  <th className="py-2 px-1.5 w-[18%]">اسم الطالب</th>
                   <th className="py-2 px-1.5 text-center whitespace-nowrap">التاريخ</th>
                   <th className="py-2 px-1.5 text-center whitespace-nowrap w-[10%]">الموبايل</th>
-                  <th className="py-2 px-1.5 w-[10%]">الجامعة</th>
+                  <th className="py-2 px-1.5 w-[11%]">الجامعة</th>
                   <th className="py-2 px-1.5 w-[6%]">النوع</th>
-                  <th className="py-2 px-1.5 w-[8%]">البلد</th>
+                  <th className="py-2 px-1.5 w-[6%]">البلد</th>
                   <th className="py-2 px-1.5 text-center whitespace-nowrap">السعر</th>
                   <th className="py-2 px-1.5 text-center whitespace-nowrap">المدفوع</th>
                   <th className="py-2 px-1.5 text-center whitespace-nowrap">الباقي</th>
