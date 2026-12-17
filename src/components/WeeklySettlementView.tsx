@@ -448,7 +448,7 @@ export default function WeeklySettlementView({
           {
             label: netDueThursday < 0 ? 'الصافي (مطلوب من السائق)' : 'الصافي',
             value: netDueThursday < 0
-              ? `<span style="color: #dc2626; font-weight: 900;">-  ${formatCurrency(Math.abs(netDueThursday))}</span>`
+              ? `-  ${formatCurrency(Math.abs(netDueThursday))}`
               : formatCurrency(netDueThursday),
             highlight: true,
           },
@@ -463,7 +463,7 @@ export default function WeeklySettlementView({
                     { header: 'اليوم والتاريخ', align: 'center' as const, render: (op: any) => `${getArabicDayName(op.date)} ${op.date}` },
                     {
                       header: 'الجامعة / المكان',
-                      align: 'right' as const,
+                      align: 'center' as const,
                       render: (op: any) => {
                         if (isMaintenanceDay(op)) return 'صيانة';
                         if (isFuelOnlyDay(op)) return '-';
@@ -472,19 +472,19 @@ export default function WeeklySettlementView({
                     },
                     {
                       header: 'قبض السائق',
-                      align: 'left' as const,
+                      align: 'center' as const,
                       render: (op: any) =>
                         (isMaintenanceDay(op) || isFuelOnlyDay(op)) && !op.driver_amount ? '—' : formatCurrency(op.driver_amount),
                     },
                     {
                       header: 'الكارتة',
-                      align: 'left' as const,
+                      align: 'center' as const,
                       render: (op: any) =>
                         (isMaintenanceDay(op) || isFuelOnlyDay(op)) && !op.toll_amount ? '—' : formatCurrency(op.toll_amount),
                     },
                     {
                       header: 'الإجمالي (قبض + كارتة)',
-                      align: 'left' as const,
+                      align: 'center' as const,
                       render: (op: any) => {
                         const total = (Number(op.driver_amount) || 0) + (Number(op.toll_amount) || 0);
                         return (isMaintenanceDay(op) || isFuelOnlyDay(op)) && total === 0 ? '—' : formatCurrency(total);
@@ -493,16 +493,16 @@ export default function WeeklySettlementView({
                   ],
                   rows: universityOps,
                   footerCells: [
-                    { colSpan: 3, content: 'الإجمالي:', align: 'right' as const },
+                    { colSpan: 3, content: 'الإجمالي:', align: 'center' as const },
                     {
                       content: formatCurrency(universityOps.reduce((s: number, o: any) => s + (Number(o.driver_amount) || 0), 0)),
-                      align: 'left' as const,
+                      align: 'center' as const,
                     },
                     {
                       content: formatCurrency(universityOps.reduce((s: number, o: any) => s + (Number(o.toll_amount) || 0), 0)),
-                      align: 'left' as const,
+                      align: 'center' as const,
                     },
-                    { content: formatCurrency(totalUniversityWithTolls), align: 'left' as const },
+                    { content: formatCurrency(totalUniversityWithTolls), align: 'center' as const },
                   ],
                 },
               ]
@@ -516,7 +516,7 @@ export default function WeeklySettlementView({
                     { header: 'اليوم والتاريخ', align: 'center' as const, render: (op: any) => `${getArabicDayName(op.date)} ${op.date}` },
                     {
                       header: 'بيان المشوار',
-                      align: 'right' as const,
+                      align: 'center' as const,
                       render: (op: any) => {
                         if (isMaintenanceDay(op)) return 'صيانة';
                         if (isFuelOnlyDay(op)) return '-';
@@ -525,19 +525,19 @@ export default function WeeklySettlementView({
                     },
                     {
                       header: 'قبض السائق',
-                      align: 'left' as const,
+                      align: 'center' as const,
                       render: (op: any) =>
                         (isMaintenanceDay(op) || isFuelOnlyDay(op)) && !op.driver_amount ? '—' : formatCurrency(op.driver_amount),
                     },
                     {
                       header: 'الكارتة',
-                      align: 'left' as const,
+                      align: 'center' as const,
                       render: (op: any) =>
                         (isMaintenanceDay(op) || isFuelOnlyDay(op)) && !op.toll_amount ? '—' : formatCurrency(op.toll_amount),
                     },
                     {
                       header: 'الإجمالي',
-                      align: 'left' as const,
+                      align: 'center' as const,
                       render: (op: any) => {
                         const total = (Number(op.driver_amount) || 0) + (Number(op.toll_amount) || 0);
                         return (isMaintenanceDay(op) || isFuelOnlyDay(op)) && total === 0 ? '—' : formatCurrency(total);
@@ -546,10 +546,10 @@ export default function WeeklySettlementView({
                   ],
                   rows: tripOps,
                   footerCells: [
-                    { colSpan: 3, content: 'إجمالي المشاوير:', align: 'right' as const },
+                    { colSpan: 3, content: 'إجمالي المشاوير:', align: 'center' as const },
                     { content: '', align: 'center' as const },
                     { content: '', align: 'center' as const },
-                    { content: formatCurrency(totalTripsWithTolls), align: 'left' as const },
+                    { content: formatCurrency(totalTripsWithTolls), align: 'center' as const },
                   ],
                 },
               ]
@@ -561,13 +561,13 @@ export default function WeeklySettlementView({
                   columns: [
                     { header: 'م', width: '25px', align: 'center' as const, render: (_: any, i: number) => String(i + 1) },
                     { header: 'التاريخ', key: 'date', align: 'center' as const },
-                    { header: 'المصاريف', key: 'description', align: 'right' as const },
-                    { header: 'المبلغ ', align: 'left' as const, render: (e: any) => formatCurrency(e.amount) },
+                    { header: 'المصاريف', key: 'description', align: 'center' as const },
+                    { header: 'المبلغ ', align: 'center' as const, render: (e: any) => formatCurrency(e.amount) },
                   ],
                   rows: driverExpenses,
                   footerCells: [
-                    { colSpan: 3, content: 'إجمالي المصاريف :', align: 'right' as const },
-                    { content: formatCurrency(totalReimbursements), align: 'left' as const },
+                    { colSpan: 3, content: 'إجمالي المصاريف :', align: 'center' as const },
+                    { content: formatCurrency(totalReimbursements), align: 'center' as const },
                   ],
                 },
               ]
@@ -579,20 +579,20 @@ export default function WeeklySettlementView({
                   columns: [
                     { header: 'م', width: '25px', align: 'center' as const, render: (_: any, i: number) => String(i + 1) },
                     { header: 'التاريخ', key: 'date', align: 'center' as const },
-                    { header: 'السلفة ', key: 'notes', align: 'right' as const },
+                    { header: 'السلفة ', key: 'notes', align: 'center' as const },
                     { header: 'الحالة', align: 'center' as const, render: (p: any) => (p.is_repaid ? 'تم السداد' : 'لسه') },
                     {
                       header: 'مبلغ السلفة',
-                      align: 'left' as const,
+                      align: 'center' as const,
                       render: (p: any) => `<span style="color: #dc2626; font-weight: bold;">-  ${formatCurrency(p.amount)}</span>`,
                     },
                   ],
                   rows: deductedAdvances,
                   footerCells: [
-                    { colSpan: 4, content: 'إجمالي السلف المخصومة:', align: 'right' as const },
+                    { colSpan: 4, content: 'إجمالي السلف المخصومة:', align: 'center' as const },
                     {
-                      content: `<span style="color: #dc2626; font-weight: bold;">-  ${formatCurrency(totalAdvances)}</span>`,
-                      align: 'left' as const,
+                      content: `-  ${formatCurrency(totalAdvances)}`, negative: true,
+                      align: 'center' as const,
                     },
                   ],
                 },
@@ -642,7 +642,7 @@ export default function WeeklySettlementView({
           {
             label: activeTotalNetDue < 0 ? 'الصافي بعد الخصم (مطلوب من السائقين)' : 'الصافي بعد الخصم',
             value: activeTotalNetDue < 0
-              ? `<span style="color: #dc2626; font-weight: 900;">-  ${formatCurrency(Math.abs(activeTotalNetDue))}</span>`
+              ? `-  ${formatCurrency(Math.abs(activeTotalNetDue))}`
               : formatCurrency(activeTotalNetDue),
             highlight: true,
           },
@@ -652,21 +652,21 @@ export default function WeeklySettlementView({
             title: `حساب السائقين (${activeDriversToPrint.length} سائق)`,
             columns: [
               { header: 'م', width: '25px', align: 'center' as const, render: (_: any, i: number) => String(i + 1) },
-              { header: 'السائق', align: 'right' as const, render: (r: any) => r.driver.name },
-              { header: 'السيارة', align: 'right' as const, render: (r: any) => r.vehicle?.name || '—' },
-              { header: 'قبض السائق', align: 'left' as const, render: (r: any) => formatCurrency(r.totalPay) },
-              { header: 'الكارتة', align: 'left' as const, render: (r: any) => formatCurrency(r.totalTolls) },
-              { header: 'المصاريف', align: 'left' as const, render: (r: any) => formatCurrency(r.totalExpenses) },
-              { header: 'الإجمالي', align: 'left' as const, render: (r: any) => formatCurrency(r.grossDue) },
+              { header: 'السائق', align: 'center' as const, render: (r: any) => r.driver.name },
+              { header: 'السيارة', align: 'center' as const, render: (r: any) => r.vehicle?.name || '—' },
+              { header: 'قبض السائق', align: 'center' as const, render: (r: any) => formatCurrency(r.totalPay) },
+              { header: 'الكارتة', align: 'center' as const, render: (r: any) => formatCurrency(r.totalTolls) },
+              { header: 'المصاريف', align: 'center' as const, render: (r: any) => formatCurrency(r.totalExpenses) },
+              { header: 'الإجمالي', align: 'center' as const, render: (r: any) => formatCurrency(r.grossDue) },
               {
                 header: 'السلف',
-                align: 'left' as const,
+                align: 'center' as const,
                 render: (r: any) =>
                   r.advances > 0 ? `<span style="color: #dc2626; font-weight: bold;">-  ${formatCurrency(r.advances)}</span>` : '—',
               },
               {
                 header: 'الصافي ',
-                align: 'left' as const,
+                align: 'center' as const,
                 render: (r: any) =>
                   r.netDue < 0
                     ? `<span style="color: #dc2626; font-weight: 900;">-  ${formatCurrency(Math.abs(r.netDue))}</span>`
@@ -675,20 +675,21 @@ export default function WeeklySettlementView({
             ],
             rows: activeDriversToPrint,
             footerCells: [
-              { colSpan: 3, content: 'الإجمالي:', align: 'right' as const },
-              { content: formatCurrency(activeTotalPay), align: 'left' as const },
-              { content: formatCurrency(activeTotalTolls), align: 'left' as const },
-              { content: formatCurrency(activeTotalExpenses), align: 'left' as const },
-              { content: formatCurrency(activeTotalGross), align: 'left' as const },
+              { colSpan: 3, content: 'الإجمالي:', align: 'center' as const },
+              { content: formatCurrency(activeTotalPay), align: 'center' as const },
+              { content: formatCurrency(activeTotalTolls), align: 'center' as const },
+              { content: formatCurrency(activeTotalExpenses), align: 'center' as const },
+              { content: formatCurrency(activeTotalGross), align: 'center' as const },
               {
-                content: activeTotalAdvances > 0 ? `<span style="color: #dc2626; font-weight: bold;">-  ${formatCurrency(activeTotalAdvances)}</span>` : '—',
-                align: 'left' as const,
+                content: activeTotalAdvances > 0 ? `-  ${formatCurrency(activeTotalAdvances)}` : '—', negative: activeTotalAdvances > 0,
+                align: 'center' as const,
               },
               {
                 content: activeTotalNetDue < 0
-                  ? `<span style="color: #dc2626; font-weight: 900;">-  ${formatCurrency(Math.abs(activeTotalNetDue))}</span>`
+                  ? `-  ${formatCurrency(Math.abs(activeTotalNetDue))}`
                   : formatCurrency(activeTotalNetDue),
-                align: 'left' as const,
+                negative: activeTotalNetDue < 0,
+                align: 'center' as const,
               },
             ],
           },

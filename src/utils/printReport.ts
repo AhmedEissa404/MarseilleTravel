@@ -67,7 +67,7 @@ export interface TableConfig {
   title?: string;
   columns: TableColumn[];
   rows: any[];
-  footerCells?: { colSpan?: number; content: string; align?: 'right' | 'center' | 'left' }[];
+  footerCells?: { colSpan?: number; content: string; align?: 'right' | 'center' | 'left'; negative?: boolean }[];
   emptyMessage?: string;
   preserveOrder?: boolean;
   /** Bold column headers with normal (400) body and totals text. */
@@ -330,7 +330,7 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
             ${tbl.footerCells
           .map(
             (cell) => `
-              <td ${cell.colSpan ? `colspan="${Number(cell.colSpan) || 1}"` : ''} style="text-align: ${['right','center','left'].includes(cell.align || '') ? cell.align : 'right'}; font-weight: ${tbl.normalBodyWeight ? 400 : 900}; padding: 6px 6px; border: 1px solid #94a3b8; font-size: 10.5px; color: #000000;">
+              <td ${cell.colSpan ? `colspan="${Number(cell.colSpan) || 1}"` : ''} style="text-align: ${['right','center','left'].includes(cell.align || '') ? cell.align : 'right'}; font-weight: ${tbl.normalBodyWeight ? 400 : 900}; padding: 6px 6px; border: 1px solid #94a3b8; font-size: 10.5px; color: ${cell.negative ? '#dc2626' : '#000000'};">
                 ${escapeHtml(cell.content)}
               </td>
             `
@@ -556,6 +556,7 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
     /* SUMMARY CARDS - CALM & SMOOTH */
     .summary-grid {
       display: flex;
+      width: 100%;
       gap: 8px;
       margin-top: 10px;
       margin-bottom: 8px;
@@ -565,8 +566,8 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
     }
 
     .summary-card {
-      flex: 1;
-      min-width: 120px;
+      flex: 1 1 0;
+      min-width: 0;
       background: #f8fafc;
       border: 1px solid #cbd5e1;
       border-radius: 6px;
@@ -639,6 +640,7 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
     }
 
     .summary-label {
+      overflow-wrap: anywhere;
       font-size: 10px;
       font-weight: 500;
       color: #64748b;
@@ -646,6 +648,7 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
     }
 
     .summary-value {
+      overflow-wrap: anywhere;
       font-size: 12.5px;
       font-weight: 600;
       color: #0f172a;
