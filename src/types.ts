@@ -100,6 +100,10 @@ export interface DriverPayment {
   description?: string;
   notes?: string;
   settlement_id?: string;
+  /** «تم السداد»: repaid in cash or deducted by a weekly settlement. */
+  is_repaid?: boolean;
+  /** Settlement that deducted this advance, if any. */
+  deducted_settlement_id?: string;
   created_at?: string;
 }
 

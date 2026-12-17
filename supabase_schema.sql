@@ -469,6 +469,8 @@ create table if not exists public.driver_payments (
   description text default '',
   notes text default '',
   settlement_id text,
+  is_repaid boolean default false not null,
+  deducted_settlement_id text,
   created_at timestamptz default timezone('utc'::text, now())
 );
 create table if not exists public.weekly_settlements (
@@ -904,6 +906,8 @@ alter table public.driver_payments add column if not exists wallet_transaction_i
 alter table public.driver_payments add column if not exists description text default '';
 alter table public.driver_payments add column if not exists notes text default '';
 alter table public.driver_payments add column if not exists settlement_id text;
+alter table public.driver_payments add column if not exists is_repaid boolean default false not null;
+alter table public.driver_payments add column if not exists deducted_settlement_id text;
 alter table public.driver_payments add column if not exists created_at timestamptz default timezone('utc'::text, now());
 alter table public.weekly_settlements add column if not exists driver_id text default '';
 alter table public.weekly_settlements add column if not exists start_date date;
@@ -1334,6 +1338,9 @@ update public.driver_payments set wallet_transaction_id = null
 update public.driver_payments set settlement_id = null
  where settlement_id is not null and (btrim(settlement_id) = ''
     or not exists (select 1 from public.weekly_settlements s where s.id = driver_payments.settlement_id));
+update public.driver_payments set deducted_settlement_id = null
+ where deducted_settlement_id is not null and (btrim(deducted_settlement_id) = ''
+    or not exists (select 1 from public.weekly_settlements s where s.id = driver_payments.deducted_settlement_id));
 update public.hotel_work set driver_id = null
  where driver_id is not null and (btrim(driver_id) = ''
     or not exists (select 1 from public.drivers d where d.id = hotel_work.driver_id));
@@ -1427,6 +1434,8 @@ select public._add_constraint('driver_payments','driver_payments_wallet_fk',
   'foreign key (wallet_transaction_id) references public.wallet_transactions(id) on delete set null');
 select public._add_constraint('driver_payments','driver_payments_settlement_fk',
   'foreign key (settlement_id) references public.weekly_settlements(id) on delete set null');
+select public._add_constraint('driver_payments','driver_payments_deducted_settlement_fk',
+  'foreign key (deducted_settlement_id) references public.weekly_settlements(id) on delete set null');
 select public._add_constraint('hotel_work','hotel_work_driver_fk',
   'foreign key (driver_id) references public.drivers(id) on delete set null');
 select public._add_constraint('hotel_fuel','hotel_fuel_driver_fk',
@@ -1543,6 +1552,7 @@ create index if not exists idx_operations_vehicle_date on public.operations(vehi
 create index if not exists idx_driver_expenses_date_driver on public.driver_expenses(date desc, driver_id);
 create index if not exists idx_driver_payments_date_driver on public.driver_payments(date desc, driver_id);
 create index if not exists idx_driver_payments_settlement on public.driver_payments(settlement_id);
+create index if not exists idx_driver_payments_outstanding on public.driver_payments(driver_id, date) where is_repaid = false;
 create index if not exists idx_maintenance_date_vehicle on public.maintenance(date desc, vehicle_id);
 create index if not exists idx_wallet_date on public.wallet_transactions(date, created_at);
 create index if not exists idx_weekly_settlements_driver on public.weekly_settlements(driver_id, start_date);
@@ -2719,7 +2729,10 @@ end $$;
 --   gross    = sum(driver_amount + toll_amount) over the driver's
 --              operations in [start,end]
 --            + sum(amount) over non-rejected driver_expenses in range
---   advances = sum(driver_payments.amount) in range (after corrections)
+--   advances = sum of outstanding (not repaid) driver_payments dated up to
+--              p_end_date, whenever taken: an unpaid advance from an
+--              earlier week carries over and is deducted here, then marked
+--              repaid with deducted_settlement_id so it never deducts twice
 --   net      = gross - advances        (stored as net_paid, may be negative)
 --   carried  = max(-net, 0)            (positive = driver owes the company;
 --              inserted as a next-week advance so it is deducted then)
@@ -2814,7 +2827,8 @@ begin
       or not exists (select 1 from public.driver_payments p
                       where p.id = u.value ->> 'id'
                         and p.driver_id = p_driver_id
-                        and p.date between p_start_date and p_end_date);
+                        and p.date <= p_end_date
+                        and coalesce(p.is_repaid, false) = false);
   if v_bad > 0 then
     raise exception 'في دفعات مش بتاعة السواق أو الأسبوع ده، أو مبلغها سالب.';
   end if;
@@ -2839,7 +2853,8 @@ begin
      and coalesce(status,'') <> 'rejected';
   select coalesce(sum(amount), 0) into v_advances
     from public.driver_payments
-   where driver_id = p_driver_id and date between p_start_date and p_end_date;
+   where driver_id = p_driver_id and date <= p_end_date
+     and coalesce(is_repaid, false) = false;
   v_net := v_gross - v_advances;
   v_carried := greatest(-v_net, 0);
 
@@ -2869,14 +2884,21 @@ begin
      coalesce(public.current_email(),''), nullif(v_carried_payment_id,''),
      now(), now());
 
+  -- The advances just deducted are repaid by this settlement; marking them
+  -- keeps them out of every later week.
+  update public.driver_payments
+     set is_repaid = true, deducted_settlement_id = v_settlement_id
+   where driver_id = p_driver_id and date <= p_end_date
+     and coalesce(is_repaid, false) = false;
+
   if v_carried > 0 then
     insert into public.driver_payments
       (id, date, driver_id, amount, payment_method, description, notes,
-       settlement_id, created_at)
+       settlement_id, is_repaid, created_at)
     values
       (v_carried_payment_id, v_next, p_driver_id, v_carried, 'نقدي',
        'رصيد مرحّل من أسبوع ' || to_char(p_start_date,'DD/MM') || ' - ' || to_char(p_end_date,'DD/MM'),
-       coalesce(p_notes,''), v_settlement_id, now());
+       coalesce(p_notes,''), v_settlement_id, false, now());
   end if;
 
   select to_jsonb(s) into v_row from public.weekly_settlements s

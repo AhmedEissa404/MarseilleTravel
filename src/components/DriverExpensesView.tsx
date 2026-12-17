@@ -9,6 +9,7 @@ import {
   sumDueDriverExpenses,
 } from '../utils/driverExpenseStatus';
 import { DriverExpense, DriverPayment, Driver, Vehicle } from '../types';
+import { isAdvanceOutstanding } from '../utils/driverAdvances';
 import {
   getDriverExpenses,
   createDriverExpense,
@@ -228,6 +229,12 @@ export default function DriverExpensesView() {
       is_paid: nextPaid,
       status: nextPaid ? 'paid' : 'unpaid',
     });
+    await loadData();
+  };
+
+  const handleToggleAdvanceRepaid = async (pay: DriverPayment) => {
+    await updateDriverPayment(pay.id, { is_repaid: isAdvanceOutstanding(pay) });
+    window.dispatchEvent(new CustomEvent('marsilia-expenses-changed'));
     await loadData();
   };
 
@@ -481,6 +488,11 @@ export default function DriverExpensesView() {
                       render: (item: any) => item.notes || item.description || 'سلفة',
                     },
                     { header: 'المبلغ', align: 'left' as const, render: (item: any) => formatCurrency(item.amount) },
+                    {
+                      header: 'الحالة',
+                      align: 'center' as const,
+                      render: (item: any) => (item.is_repaid ? 'تم السداد' : 'لسه'),
+                    },
                   ],
                   rows: sortedAdvancesForPrint,
                   footerCells: [
@@ -909,13 +921,14 @@ export default function DriverExpensesView() {
                   <th className="py-2.5 px-3.5">اسم السائق</th>
                   <th className="py-2.5 px-3.5">السلفة</th>
                   <th className="py-2.5 px-3.5 text-ink">المبلغ</th>
+                  <th className="py-2.5 px-3.5 text-center">تم السداد</th>
                   <th className="py-2.5 px-3.5 text-center no-print">الإجراءات</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium">
                 {filteredPayments.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-10 text-center text-slate-400 text-xs">
+                    <td colSpan={6} className="py-10 text-center text-slate-400 text-xs">
                       لا توجد سلف مسجلة
                     </td>
                   </tr>
@@ -935,6 +948,17 @@ export default function DriverExpensesView() {
                         </td>
                         <td className="py-2.5 px-3.5 font-mono font-bold text-ink whitespace-nowrap">
                           {formatCurrency(pay.amount)}
+                        </td>
+                        <td className="py-2.5 px-3.5 text-center whitespace-nowrap">
+                          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={pay.is_repaid === true}
+                              onChange={() => handleToggleAdvanceRepaid(pay)}
+                              className="w-4 h-4 accent-emerald-600 cursor-pointer"
+                            />
+                            <span>{pay.is_repaid ? 'تم السداد' : 'لسه'}</span>
+                          </label>
                         </td>
                         <td className="py-2.5 px-3.5 text-center whitespace-nowrap no-print">
                           <div className="flex items-center justify-center gap-1">
@@ -981,6 +1005,15 @@ export default function DriverExpensesView() {
                       <span className="text-slate-700">{pay.notes || pay.description || 'سلفة نقدية'}</span>
                       <span className="font-mono text-slate-600 shrink-0">{formatArabicDate(pay.date)}</span>
                     </div>
+                    <label className="flex items-center gap-1.5 cursor-pointer text-xs">
+                      <input
+                        type="checkbox"
+                        checked={pay.is_repaid === true}
+                        onChange={() => handleToggleAdvanceRepaid(pay)}
+                        className="w-4 h-4 accent-emerald-600 cursor-pointer"
+                      />
+                      <span>{pay.is_repaid ? 'تم السداد' : 'لسه'}</span>
+                    </label>
                     <div className="flex items-center gap-2 pt-0.5 no-print">
                       <button
                         type="button"

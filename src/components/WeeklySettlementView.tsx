@@ -10,6 +10,7 @@ import {
 } from '../services/draft';
 import { toNumber } from '../utils/numbers';
 import { isDriverExpenseDue, sumDueDriverExpenses } from '../utils/driverExpenseStatus';
+import { advancesDeductedInWeek, sumAdvances } from '../utils/driverAdvances';
 import { toLocalDateString } from '../utils/dates';
 import {
   Driver,
@@ -174,15 +175,15 @@ export default function WeeklySettlementView({
     const [allOps, allExpenses, allPayments] = await Promise.all([
       getOperations({ start_date: startDate, end_date: endDate }),
       getDriverExpenses({ startDate, endDate }),
-      getDriverPayments({ startDate, endDate }),
+      // Advances carry over: every advance up to the end of the week, not
+      // only ones taken inside it — unpaid ones are deducted below.
+      getDriverPayments({ endDate }),
     ]);
 
     const filteredWeekExp = allExpenses.filter(
       (e) => e.date >= startDate && e.date <= endDate
     );
-    const filteredWeekPay = allPayments.filter(
-      (p) => p.date >= startDate && p.date <= endDate
-    );
+    const filteredWeekPay = allPayments.filter((p) => p.date <= endDate);
 
     setAllWeekOps(allOps);
     setAllWeekExpenses(filteredWeekExp);
@@ -268,7 +269,15 @@ export default function WeeklySettlementView({
 
   // إجمالي الكارتات والسلف
   const totalTolls = totalUniTolls + totalTripTolls;
-  const totalAdvances = driverPayments.reduce((sum, p) => sum + toNumber(p.amount), 0);
+  const deductedAdvances = advancesDeductedInWeek(
+    driverPayments,
+    selectedDriverId,
+    endDate,
+    settlements.find(
+      (s) => s.driver_id === selectedDriverId && s.start_date === startDate && s.end_date === endDate
+    )?.id
+  );
+  const totalAdvances = sumAdvances(deductedAdvances);
 
   // 4. مجموعهم
   const totalGrossDue = totalUniversityWithTolls + totalTripsWithTolls + totalReimbursements;
@@ -292,7 +301,7 @@ export default function WeeklySettlementView({
     (s) => s.start_date === startDate && s.end_date === endDate
   );
   const hasWeekWork =
-    driverOps.length > 0 || driverExpenses.length > 0 || driverPayments.length > 0;
+    driverOps.length > 0 || driverExpenses.length > 0 || deductedAdvances.length > 0;
 
   const handleApproveSettlement = async () => {
     if (!activeDriver) return;
@@ -331,7 +340,14 @@ export default function WeeklySettlementView({
   const managerDriversSummary = drivers.map((drv) => {
     const dOps = allWeekOps.filter((o) => o.driver_id === drv.id);
     const dExp = allWeekExpenses.filter((e) => e.driver_id === drv.id && isDriverExpenseDue(e));
-    const dPay = allWeekPayments.filter((p) => p.driver_id === drv.id);
+    const dPay = advancesDeductedInWeek(
+      allWeekPayments,
+      drv.id,
+      endDate,
+      settlements.find(
+        (s) => s.driver_id === drv.id && s.start_date === startDate && s.end_date === endDate
+      )?.id
+    );
 
     // Actual operations count excluding fuel-only and maintenance
     const actualDOps = dOps.filter(isActualOperation);
@@ -556,23 +572,24 @@ export default function WeeklySettlementView({
                 },
               ]
             : []),
-          ...(totalAdvances > 0 && driverPayments.length > 0
+          ...(totalAdvances > 0 && deductedAdvances.length > 0
             ? [
                 {
-                  title: `السلف النقدية  (${driverPayments.length} سلفة)`,
+                  title: `السلف النقدية  (${deductedAdvances.length} سلفة)`,
                   columns: [
                     { header: 'م', width: '25px', align: 'center' as const, render: (_: any, i: number) => String(i + 1) },
                     { header: 'التاريخ', key: 'date', align: 'center' as const },
                     { header: 'السلفة ', key: 'notes', align: 'right' as const },
+                    { header: 'الحالة', align: 'center' as const, render: (p: any) => (p.is_repaid ? 'تم السداد' : 'لسه') },
                     {
                       header: 'مبلغ السلفة',
                       align: 'left' as const,
                       render: (p: any) => `<span style="color: #dc2626; font-weight: bold;">-  ${formatCurrency(p.amount)}</span>`,
                     },
                   ],
-                  rows: driverPayments,
+                  rows: deductedAdvances,
                   footerCells: [
-                    { colSpan: 3, content: 'إجمالي السلف المخصومة:', align: 'right' as const },
+                    { colSpan: 4, content: 'إجمالي السلف المخصومة:', align: 'right' as const },
                     {
                       content: `<span style="color: #dc2626; font-weight: bold;">-  ${formatCurrency(totalAdvances)}</span>`,
                       align: 'left' as const,
@@ -1251,21 +1268,23 @@ export default function WeeklySettlementView({
                     <tr className="bg-canvas text-slate-600 border-b border-line text-[11px]">
                       <th className="py-2 px-3">التاريخ</th>
                       <th className="py-2 px-3">السلفة</th>
+                      <th className="py-2 px-3">الحالة</th>
                       <th className="py-2 px-3">المبلغ</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {driverPayments.length === 0 ? (
+                    {deductedAdvances.length === 0 ? (
                       <tr>
-                        <td colSpan={3} className="py-6 text-center text-slate-400">
+                        <td colSpan={4} className="py-6 text-center text-slate-400">
                           لا يوجد
                         </td>
                       </tr>
                     ) : (
-                      driverPayments.map((p) => (
+                      deductedAdvances.map((p) => (
                         <tr key={p.id}>
                           <td className="py-2 px-3 font-mono text-slate-600">{formatArabicDate(p.date)}</td>
-                          <td className="py-2 px-3 text-slate-600">{p.notes || 'سلفة'}</td>
+                          <td className="py-2 px-3 text-slate-600">{p.notes || p.description || 'سلفة'}</td>
+                          <td className="py-2 px-3 text-slate-600">{p.is_repaid ? 'تم السداد' : 'لسه'}</td>
                           <td className="py-2 px-3 font-mono font-bold text-slate-600">
                             -  {formatCurrency(p.amount)}
                           </td>

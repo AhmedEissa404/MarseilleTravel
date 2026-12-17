@@ -37,6 +37,7 @@ interface DriverStat {
   totalTripPay: number;
   totalExpenses: number;
   totalPaid: number;
+  outstandingAdvances: number;
   balanceDue: number;
 }
 
@@ -133,6 +134,9 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
 
       const driverPayments = allPayments.filter((p) => p.driver_id === d.id);
       const totalPaid = driverPayments.reduce((sum, p) => sum + toNumber(p.amount), 0);
+      const outstandingAdvances = driverPayments
+        .filter((p) => p.is_repaid !== true)
+        .reduce((sum, p) => sum + toNumber(p.amount), 0);
 
       const totalEntitled = totalUniversityPay + totalTripPay + totalExpenses;
       const balanceDue = totalEntitled - totalPaid;
@@ -145,6 +149,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
         totalTripPay,
         totalExpenses,
         totalPaid,
+        outstandingAdvances,
         balanceDue,
       };
     });
@@ -411,6 +416,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                   <th className="py-2.5 px-3 font-mono">المشاوير</th>
                   <th className="py-2.5 px-3 font-mono">المصاريف</th>
                   <th className="py-2.5 px-3 font-mono">المدفوع</th>
+                  <th className="py-2.5 px-3 font-mono">سلف لسه</th>
                   <th className="py-2.5 px-3 font-mono">المتبقي له</th>
                   <th className="py-2.5 px-3 text-center no-print">الإجراءات</th>
                 </tr>
@@ -487,6 +493,11 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                       {/* المدفوع */}
                       <td className="py-2.5 px-3 font-mono font-medium whitespace-nowrap text-slate-700">
                         {formatCurrency(item.totalPaid)}
+                      </td>
+
+                      {/* سلف لسه */}
+                      <td className="py-2.5 px-3 font-mono font-medium whitespace-nowrap text-slate-700">
+                        {formatCurrency(item.outstandingAdvances)}
                       </td>
 
                       {/* المتبقي المستحق له */}
@@ -586,6 +597,10 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
                     <div className="flex items-center justify-between">
                       <span className="text-slate-500">المدفوع</span>
                       <span className="font-mono text-slate-700">{formatCurrency(item.totalPaid)}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-500">سلف لسه</span>
+                      <span className="font-mono text-slate-700">{formatCurrency(item.outstandingAdvances)}</span>
                     </div>
                     <div className="flex items-center justify-between col-span-2 border-t border-slate-100 pt-1">
                       <span className="text-slate-500">المتبقي له</span>
