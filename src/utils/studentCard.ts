@@ -210,6 +210,7 @@ export interface StudentIdentityFields {
   id?: string | null;
   idCardDelivered?: boolean | null;
   id_card_delivered?: boolean | null;
+  registration_status?: string | null;
 }
 
 export function normalizeStudentIdentityName(value: unknown): string {
@@ -274,4 +275,36 @@ export function isStudentCardIssued<T extends StudentIdentityFields>(
   return duplicateStudentRows(row, rows).some(
     (sibling) => !!(sibling.idCardDelivered ?? sibling.id_card_delivered)
   );
+}
+
+/**
+ * Workbook import: students the sheet already marks «كارنيه طلع» must get a
+ * real active card, otherwise the checkbox/dashboard (which read
+ * student_cards) would show zero issued after import. One issue per student
+ * identity, skipping students who already hold an active card and students
+ * whose every row is withdrawn. Re-running the import completes any cards
+ * a previous run missed without issuing duplicates.
+ */
+export function planImportedCardIssues<T extends StudentIdentityFields>(
+  rows: T[],
+  cardsBySubscriptionId: Map<string, StudentCard>
+): { subscriptionId: string; siblingIds: string[] }[] {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    if (!row.id) continue;
+    const key = studentIdentityKey(row);
+    groups.set(key, [...(groups.get(key) || []), row]);
+  }
+  const plan: { subscriptionId: string; siblingIds: string[] }[] = [];
+  for (const group of groups.values()) {
+    const flagged = group.find((row) => !!(row.idCardDelivered ?? row.id_card_delivered));
+    if (!flagged?.id) continue;
+    if (group.every((row) => String(row.registration_status || '').includes('سحب'))) continue;
+    if (group.some((row) => row.id && cardsBySubscriptionId.get(row.id)?.status === 'active')) continue;
+    plan.push({
+      subscriptionId: flagged.id,
+      siblingIds: group.map((row) => row.id as string).filter((id) => id !== flagged.id),
+    });
+  }
+  return plan;
 }

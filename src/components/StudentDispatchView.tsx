@@ -96,6 +96,7 @@ import {
   activeCardForStudent,
   duplicateStudentRows,
   isStudentCardIssued,
+  planImportedCardIssues,
   studentIdentityKey,
   type StudentCard,
 } from '../utils/studentCard';
@@ -820,13 +821,16 @@ export default function StudentDispatchView() {
     if (!importPreview || !importSummary) return;
     const freshCount = importSummary.subs.fresh.length + importSummary.w.fresh.length
       + importSummary.ex.fresh.length + importSummary.debts.fresh.length + importSummary.form.fresh.length;
-    if (freshCount === 0) {
+    // Students the workbook marks «كارنيه طلع» get a real card on import;
+    // a re-import with no fresh rows still completes any missing cards.
+    const pendingCards = cardsUnavailable ? [] : planImportedCardIssues(rawSubscriptions, studentCards);
+    if (freshCount === 0 && pendingCards.length === 0) {
       setSyncNotice('كل صفوف الملف موجودة في الترم ده بالفعل، مفيش حاجة تتضاف.');
       return;
     }
     const ok = await confirmDialog({
       title: 'استيراد ملف الترم',
-      message: `هيتضاف ${freshCount} صف جديد ل${selectedTerm ? `${selectedTerm.name} ${selectedTerm.academic_year}` : 'الترم المختار'}، والمتكرر هيتساب.`,
+      message: `هيتضاف ${freshCount} صف جديد ل${selectedTerm ? `${selectedTerm.name} ${selectedTerm.academic_year}` : 'الترم المختار'}، والمتكرر هيتساب، وهيتصدر كارنيه لكل طالب معلّم في الملف إنه طلعله كارنيه.`,
       confirmText: 'استيراد',
       destructive: false,
     });
@@ -834,20 +838,38 @@ export default function StudentDispatchView() {
     setIsImporting(true);
     let added = 0;
     let failed = 0;
+    const createdSubs: StudentSubscription[] = [];
     const run = async (rows: unknown[], add: (row: any) => Promise<unknown>) => {
       for (const row of rows) {
         try { await add(row); added += 1; } catch { failed += 1; }
       }
     };
-    await run(importSummary.subs.fresh, (row) => addStudentSubscription(row));
+    await run(importSummary.subs.fresh, async (row) => {
+      createdSubs.push(await addStudentSubscription(row));
+    });
     await run(importSummary.w.fresh, (row) => addStudentWithdrawal(row));
     await run(importSummary.ex.fresh, (row) => addUniversityExpense(row));
     await run(importSummary.debts.fresh, (row) => addExternalDebt(row));
     await run(importSummary.form.fresh, (row) => addFormRegistration(row));
+    let cardsIssued = 0;
+    let cardsFailed = 0;
+    if (!cardsUnavailable) {
+      const plan = planImportedCardIssues([...rawSubscriptions, ...createdSubs], studentCards);
+      for (const item of plan) {
+        try {
+          await issueStudentCard(item.subscriptionId, item.siblingIds);
+          cardsIssued += 1;
+        } catch { cardsFailed += 1; }
+      }
+    }
     await loadLedger();
     setIsImporting(false);
     setImportPreview(null);
-    setSyncNotice(`خلص الاستيراد: اتضاف ${added} صف${failed > 0 ? `، وفشل ${failed}` : ''}.`);
+    setSyncNotice(
+      `خلص الاستيراد: اتضاف ${added} صف${failed > 0 ? `، وفشل ${failed}` : ''}` +
+      `${cardsIssued > 0 ? `، واتصدر ${cardsIssued} كارنيه` : ''}` +
+      `${cardsFailed > 0 ? `، وفشل إصدار ${cardsFailed} كارنيه` : ''}.`
+    );
   };
 
   const dashboard = useMemo(

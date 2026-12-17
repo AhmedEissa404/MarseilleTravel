@@ -204,3 +204,20 @@ test('duplicate rows share one active card; checkbox truth is the card', async (
   assert.equal(isStudentCardIssued(rows[2], rows, cards, true), false, 'revoked card beats a stale flag');
   assert.equal(isStudentCardIssued(rows[2], rows, cards, false), true, 'flag is the fallback only');
 });
+
+test('workbook import issues one real card per flagged student, skipping active/withdrawn', async () => {
+  const { planImportedCardIssues } = await import('../src/utils/studentCard.ts');
+  const rows = [
+    { id: 'a', student_name: 'طالب تجريبي', id_card_delivered: true },
+    { id: 'b', student_name: 'طالب تجريبي', id_card_delivered: false },
+    { id: 'c', student_name: 'طالب عنده كارنيه', id_card_delivered: true },
+    { id: 'd', student_name: 'طالب سحب', id_card_delivered: true, registration_status: 'سحب اشتراك' },
+    { id: 'e', student_name: 'طالب من غير كارنيه', id_card_delivered: false },
+  ];
+  const cards = new Map<string, any>([
+    ['c', { id: 'card-1', subscription_id: 'c', status: 'active' }],
+  ]);
+  assert.deepEqual(planImportedCardIssues(rows, cards), [
+    { subscriptionId: 'a', siblingIds: ['b'] },
+  ]);
+});
