@@ -370,7 +370,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
   };
 
   // =========================================================================
-  // Table 3: جدول مصاريف التشغيل الأسبوعية (تبدأ في الصفحة الثانية)
+  // Table 3: جدول مصاريف التشغيل الأسبوعية (يكمل بعد الجدول اللي فوق في نفس الصفحة)
   // تم تصغير عمود المصاريف وتكبير أعمدة الأيام لتكون مرنة ومريحة
   // =========================================================================
   const expenseOnlyRows = data.expenseRows.filter((r) => !isMeetingRow(r));
@@ -378,7 +378,6 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
 
   const table3Config: TableConfig = {
     title: 'مصاريف التشغيل الأسبوعية',
-    pageBreakBefore: true, // Forces expenses & meetings to start cleanly on Page 2!
     columns: [
       { header: 'م', width: '24px', align: 'center' as const, render: (_: any, i: number) => `<span style="font-size: 8.5px;">${toArabicDigits(i + 1)}</span>` },
       {
@@ -420,7 +419,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
   };
 
   // =========================================================================
-  // Table 4: جدول المقابلات الأسبوعية منفصلة (على الصفحة الثانية مع المصاريف)
+  // Table 4: جدول المقابلات الأسبوعية (يكمل بعد المصاريف)
   // تم تصغير عمود المقابلات وتكبير أعمدة الأيام لتكون مرنة ومريحة
   // =========================================================================
   const meetingOnlyRows = data.expenseRows.filter((r) => isMeetingRow(r));
@@ -428,7 +427,6 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
 
   const table4Config: TableConfig = {
     title: 'المقابلات',
-    pageBreakBefore: expenseOnlyRows.length === 0, // In case there are no expenses, meetings starts page 2
     columns: [
       { header: 'م', width: '24px', align: 'center' as const, render: (_: any, i: number) => `<span style="font-size: 8.5px;">${toArabicDigits(i + 1)}</span>` },
       {
@@ -469,7 +467,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
     ],
   };
 
-  // Compile final ordered list of tables: Table 1 on Page 1, Tables 3 & 4 on Page 2
+  // Compile final ordered list of tables: flow naturally, overflow to next page only if needed
   const tablesToPrint: TableConfig[] = [table1Config];
   if (expenseOnlyRows.length > 0) {
     tablesToPrint.push(table3Config);
@@ -1388,7 +1386,6 @@ export async function printConsolidatedMonthlyReport(
 
     tablesToPrint.push({
       title: 'مصاريف التشغيل المجمعة للفترة',
-      pageBreakBefore: true,
       columns: expCols,
       rows: expenseOnlyRows,
       footerCells: expFooters,
@@ -1428,7 +1425,6 @@ export async function printConsolidatedMonthlyReport(
 
     tablesToPrint.push({
       title: 'المقابلات المجمعة للفترة',
-      pageBreakBefore: expenseOnlyRows.length === 0,
       columns: meetCols,
       rows: meetingOnlyRows,
       footerCells: meetFooters,

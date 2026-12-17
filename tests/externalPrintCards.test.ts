@@ -16,4 +16,6 @@ test('external print keeps per-person net boxes commented out, tables stay', () 
   assert.match(source, /title: 'المقابلات'/);
   assert.match(source, /title: 'مصاريف التشغيل المجمعة للفترة'/);
   assert.match(source, /title: 'المقابلات المجمعة للفترة'/);
+  // Expenses/meetings flow after the top table on the same page; no forced page break.
+  assert.doesNotMatch(source, /pageBreakBefore/);
 });
