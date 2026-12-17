@@ -457,7 +457,6 @@ export default function WeeklySettlementView({
           ...(universityOps.length > 0
             ? [
                 {
-                  screenStyle: true,
                   title: `تشغيلات الجامعات (${actualUniversityOps.length} تشغيلة)`,
                   columns: [
                     { header: 'م', width: '25px', align: 'center' as const, render: (_: any, i: number) => String(i + 1) },
@@ -511,7 +510,6 @@ export default function WeeklySettlementView({
           ...(tripOps.length > 0
             ? [
                 {
-                  screenStyle: true,
                   title: `المشاوير والرحلات الخارجية (${actualTripOps.length} مشوار)`,
                   columns: [
                     { header: 'م', width: '25px', align: 'center' as const, render: (_: any, i: number) => String(i + 1) },
@@ -559,7 +557,6 @@ export default function WeeklySettlementView({
           ...(driverExpenses.length > 0
             ? [
                 {
-                  screenStyle: true,
                   title: `المصاريف  (${driverExpenses.length})`,
                   columns: [
                     { header: 'م', width: '25px', align: 'center' as const, render: (_: any, i: number) => String(i + 1) },
@@ -578,7 +575,6 @@ export default function WeeklySettlementView({
           ...(totalAdvances > 0 && deductedAdvances.length > 0
             ? [
                 {
-                  screenStyle: true,
                   title: `السلف النقدية  (${deductedAdvances.length} سلفة)`,
                   columns: [
                     { header: 'م', width: '25px', align: 'center' as const, render: (_: any, i: number) => String(i + 1) },
@@ -653,7 +649,6 @@ export default function WeeklySettlementView({
         ],
         tables: [
           {
-            screenStyle: true,
             title: `حساب السائقين (${activeDriversToPrint.length} سائق)`,
             columns: [
               { header: 'م', width: '25px', align: 'center' as const, render: (_: any, i: number) => String(i + 1) },

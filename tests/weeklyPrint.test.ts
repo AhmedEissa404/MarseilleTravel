@@ -40,16 +40,17 @@ test('weekly print paths center every table column and footer cell', () => {
   assert.doesNotMatch(printSource, /value: [^,]*<span/);
 });
 
-test('weekly print tables use the on-screen table style', () => {
+test('weekly print tables keep original style with Cairo writing font only', () => {
   const source = readFileSync(new URL('../src/components/WeeklySettlementView.tsx', import.meta.url), 'utf8');
-  const start = source.indexOf('const handleExportSinglePdf');
-  const end = source.indexOf('className="space-y-6', start);
-  assert.equal((source.slice(start, end).match(/screenStyle: true/g) || []).length, 5);
+  assert.doesNotMatch(source, /screenStyle/);
   const html = buildOfficialPrintHtml({
     title: 'حساب السائقين الاسبوعي',
-    tables: [{ screenStyle: true, columns: [{ header: 'السائق', align: 'center', render: () => 'سائق' }], rows: [{}] }],
+    tables: [{ columns: [{ header: 'السائق', align: 'center', render: () => 'سائق' }], rows: [{}] }],
   });
-  assert.match(html, /report-table report-table-screen/);
-  assert.match(html, /table\.report-table-screen td \{[^}]*font-size: 12px;/);
+  assert.doesNotMatch(html, /report-table-screen/);
+  assert.match(html, /table\.report-table \{\s+font-family: 'Cairo', system-ui, -apple-system, sans-serif;/);
+  // Original table look: full grid borders, slate header, 10px text.
+  assert.match(html, /table\.report-table th \{[^}]*background-color: #f1f5f9;[^}]*border: 1px solid #94a3b8;[^}]*font-size: 10px;/s);
+  assert.match(html, /table\.report-table td \{[^}]*border: 1px solid #cbd5e1;[^}]*font-size: 10px;/s);
   assert.doesNotMatch(html, /@media print \{\s+body \{\s+padding: 0;/);
 });

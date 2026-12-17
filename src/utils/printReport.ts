@@ -72,8 +72,6 @@ export interface TableConfig {
   preserveOrder?: boolean;
   /** Bold column headers with normal (400) body and totals text. */
   normalBodyWeight?: boolean;
-  /** Match the on-screen table: Cairo, calm colors, row dividers only. */
-  screenStyle?: boolean;
   afterTableHtml?: string;
   pageBreakBefore?: boolean;
 }
@@ -392,7 +390,7 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
       html += `
         <div class="table-container" ${tbl.pageBreakBefore ? 'style="page-break-before: always; break-before: page;"' : ''}>
           ${tableTitle}
-          <table class="report-table${tbl.normalBodyWeight ? ' report-table-normal-body' : ''}${tbl.screenStyle ? ' report-table-screen' : ''}">
+          <table class="report-table${tbl.normalBodyWeight ? ' report-table-normal-body' : ''}">
             ${thead}
             ${tbody}
           </table>
@@ -896,6 +894,7 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
     }
 
     table.report-table {
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
       width: 100%;
       border-collapse: collapse;
       font-size: 10px;
@@ -969,51 +968,6 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
     table.report-table.report-table-normal-body tr.table-total-row td,
     table.report-table-normal-body tbody tr.row-maintenance-crossed td {
       font-weight: 400 !important;
-    }
-
-    /* On-screen table style (weekly drivers): Cairo, 12px, medium body,
-       canvas header, hairline row dividers, no vertical grid. */
-    table.report-table-screen {
-      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
-      font-size: 12px;
-      font-variant-numeric: tabular-nums;
-    }
-    table.report-table-screen th {
-      background-color: #f4f6f9;
-      color: #334155;
-      font-weight: 700;
-      font-size: 11px;
-      padding: 10px 12px;
-      border: none;
-      border-bottom: 1px solid #dde4ec;
-      text-align: center;
-    }
-    table.report-table-screen td {
-      padding: 10px 12px;
-      border: none;
-      border-bottom: 1px solid #f1f5f9;
-      color: #334155 !important;
-      font-weight: 500;
-      font-size: 12px;
-      text-align: center;
-    }
-    table.report-table-screen tbody tr:nth-child(even) {
-      background-color: #ffffff;
-    }
-    table.report-table-screen tfoot tr,
-    table.report-table-screen tr.table-total-row {
-      background-color: #f4f6f9 !important;
-      border-top: 1px solid #dde4ec !important;
-    }
-    table.report-table-screen tfoot td,
-    table.report-table-screen tr.table-total-row td {
-      padding: 12px !important;
-      border: none !important;
-      border-top: 1px solid #dde4ec !important;
-      color: #1c2733;
-      font-weight: 700 !important;
-      font-size: 12px !important;
-      text-align: center;
     }
 
     /* SIGNATURES SECTION */
