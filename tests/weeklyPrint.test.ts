@@ -39,3 +39,17 @@ test('weekly print paths center every table column and footer cell', () => {
   assert.doesNotMatch(printSource, /content: `<span/);
   assert.doesNotMatch(printSource, /value: [^,]*<span/);
 });
+
+test('weekly print tables use the on-screen table style', () => {
+  const source = readFileSync(new URL('../src/components/WeeklySettlementView.tsx', import.meta.url), 'utf8');
+  const start = source.indexOf('const handleExportSinglePdf');
+  const end = source.indexOf('className="space-y-6', start);
+  assert.equal((source.slice(start, end).match(/screenStyle: true/g) || []).length, 5);
+  const html = buildOfficialPrintHtml({
+    title: 'حساب السائقين الاسبوعي',
+    tables: [{ screenStyle: true, columns: [{ header: 'السائق', align: 'center', render: () => 'سائق' }], rows: [{}] }],
+  });
+  assert.match(html, /report-table report-table-screen/);
+  assert.match(html, /table\.report-table-screen td \{[^}]*font-size: 12px;/);
+  assert.doesNotMatch(html, /@media print \{\s+body \{\s+padding: 0;/);
+});

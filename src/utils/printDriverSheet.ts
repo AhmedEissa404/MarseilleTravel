@@ -176,9 +176,6 @@ export async function printDriverSheets(
       background-color: #f8fafc;
     }
     @media print {
-      body {
-        padding: 0;
-      }
       .driver-sheet-page {
         page-break-after: always;
       }
