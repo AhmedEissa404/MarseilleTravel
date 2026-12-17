@@ -843,7 +843,7 @@ export default function SettingsView() {
   ];
 
   return (
-    <div className="space-y-6 pb-12 select-none" dir="rtl">
+    <div className="min-w-0 space-y-4 pb-12 sm:space-y-6" dir="rtl">
       <PageHeader
         title="الإعدادات"
       />
@@ -875,7 +875,7 @@ export default function SettingsView() {
 
         {/* Quick Storage Status Strip */}
       {settingsTab === 'data' && isAdmin && (<>
-        <div className="mt-5 pt-4 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+        <div className="grid grid-cols-1 gap-3 text-xs min-[480px]:grid-cols-3">
           <div className="bg-canvas rounded-xl p-2.5 border border-line/60">
             <span className="text-slate-400 block mb-0.5 font-medium">إجمالي السجلات المحلية</span>
             <span className="text-base font-bold text-slate-800">{counts.total} سجل</span>
@@ -895,7 +895,7 @@ export default function SettingsView() {
         </div>
       </>)}
 
-      {isAdmin && <AutoBackupCard isAdmin={isAdmin} />}
+      {settingsTab === 'backup' && isAdmin && <AutoBackupCard isAdmin={isAdmin} />}
 
       {/* SECTION: DEVICE CACHE (نسخة الجهاز من السحابة) */}
       {settingsTab === 'data' && isAdmin && (<>
@@ -906,7 +906,7 @@ export default function SettingsView() {
               <h2 className="text-base sm:text-lg font-bold text-ink">كاش الجهاز</h2>
             </div>
                       </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex w-full flex-wrap items-center gap-2 shrink-0 sm:w-auto">
             <button
               type="button"
               onClick={handleOpenClearCache}
@@ -960,7 +960,7 @@ export default function SettingsView() {
             )}
 
             <div className="overflow-x-auto rounded-xl border border-line">
-              <table className="w-full text-right text-xs">
+              <table className="w-full min-w-[560px] text-right text-xs">
                 <thead className="bg-canvas text-slate-600 font-bold">
                   <tr>
                     <th className="py-2 px-3">القسم</th>
@@ -1032,11 +1032,11 @@ export default function SettingsView() {
             </div>
                       </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex w-full flex-wrap items-center gap-2 shrink-0 sm:w-auto">
             <span className="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl border border-line bg-canvas">
               {isSupabaseActive ? (
                 <>
-                  <span className="w-2.5 h-2.5 rounded-full bg-canvas0 animate-pulse" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
                   <span className="text-slate-800">متصل بـ Supabase</span>
                 </>
               ) : (
@@ -1107,12 +1107,12 @@ export default function SettingsView() {
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-col gap-3 pt-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="submit"
                 disabled={isTestingSupabase}
-                className="px-4 py-2 bg-brand-700 hover:bg-brand-800 active:bg-slate-950 text-white rounded-xl text-xs font-bold transition shadow-card cursor-pointer flex items-center gap-2 disabled:opacity-50"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-2.5 text-xs font-bold text-white shadow-card transition hover:bg-brand-800 active:bg-slate-950 cursor-pointer disabled:opacity-50 sm:w-auto"
               >
                 {isTestingSupabase ? (
                   <>
@@ -1132,7 +1132,7 @@ export default function SettingsView() {
                   type="button"
                   onClick={handleSyncToSupabaseNow}
                   disabled={isSyncingToSupabase}
-                  className="px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold transition shadow-card cursor-pointer flex items-center gap-2 disabled:opacity-50"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-2.5 text-xs font-bold text-white shadow-card transition hover:bg-brand-800 cursor-pointer disabled:opacity-50 sm:w-auto"
                 >
                   {isSyncingToSupabase ? (
                     <>
@@ -1292,7 +1292,7 @@ export default function SettingsView() {
                       </div>
 
           {/* Connection status badge / sign-in button */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex w-full flex-wrap items-center gap-2 shrink-0 sm:w-auto">
             {currentUser ? (
               <div className="flex items-center gap-3 bg-canvas border border-line/90 rounded-xl px-3 py-1.5 text-xs">
                 <div className="flex items-center gap-2">
@@ -1350,7 +1350,7 @@ export default function SettingsView() {
         <div className="mt-4 p-3.5 rounded-xl bg-canvas/70 border border-line/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
           <div className="flex items-start sm:items-center gap-2.5 text-ink">
             <span className="font-semibold">حساب المزامنة المعتمد:</span>
-            <span className="font-mono font-bold text-slate-800 bg-white px-2 py-0.5 rounded border border-line">
+            <span className="min-w-0 break-all font-mono font-bold text-slate-800 bg-white px-2 py-0.5 rounded border border-line" dir="ltr">
               {OWNER_EMAIL}
             </span>
           </div>
@@ -1479,18 +1479,18 @@ export default function SettingsView() {
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <input
                 type="month"
                 value={driveSelectedMonth}
                 onChange={(e) => setDriveSelectedMonth(e.target.value)}
-                className="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white text-slate-800 font-mono outline-none focus:border-slate-300"
+                className="w-full min-w-0 flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white text-slate-800 font-mono outline-none focus:border-slate-300"
               />
               <button
                 type="button"
                 onClick={() => handleArchiveMonthToDrive(driveSelectedMonth)}
                 disabled={isArchivingToDrive}
-                className="flex items-center gap-1.5 px-4 py-2 bg-slate-800 hover:bg-brand-800 active:bg-brand-800 text-white rounded-xl text-xs font-bold transition cursor-pointer shadow-card disabled:opacity-50 shrink-0"
+                className="flex w-full items-center justify-center gap-1.5 px-4 py-2.5 bg-slate-800 hover:bg-brand-800 active:bg-brand-800 text-white rounded-xl text-xs font-bold transition cursor-pointer shadow-card disabled:opacity-50 shrink-0 sm:w-auto"
               >
                 {isArchivingToDrive ? (
                   <>
@@ -1635,7 +1635,7 @@ export default function SettingsView() {
                       </div>
 
           {/* Action Buttons for Export (JSON preview & download, copy JSON removed) */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
             <button
               type="button"
               onClick={handleTogglePreview}
@@ -1770,7 +1770,7 @@ export default function SettingsView() {
             </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+          <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 lg:grid-cols-4">
             {/* Card: All System */}
             <div
               onClick={() => setSelectedExportSection('all')}
@@ -1843,7 +1843,7 @@ export default function SettingsView() {
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-xs block truncate">{sec.name}</span>
+                    <span className="font-bold text-xs block break-words">{sec.name}</span>
                     {isSelected && (
                       <span className="text-2xs px-1.5 py-0.2 rounded bg-white/20 text-white font-bold">محدد</span>
                     )}
@@ -1892,7 +1892,7 @@ export default function SettingsView() {
 
       {/* SECTION 2: IMPORT & RESTORE BACKUP */}
       {settingsTab === 'backup' && isAdmin && (<>
-      <div className="bg-white rounded-xl border border-line/80 shadow-card p-6">
+      <div className="bg-white rounded-xl border border-line/80 shadow-card p-5 sm:p-6">
         <div className="flex items-start gap-3 pb-4 border-b border-slate-100">
           <div>
             <h2 className="text-base font-bold text-ink flex items-center gap-2">
@@ -1972,7 +1972,7 @@ export default function SettingsView() {
                   <span className="font-bold text-ink">تفاصيل النسخة المرفوعة: </span>
                   <span className="text-ink">تاريخ التصدير ({importPreview.date}) — إجمالي {importPreview.counts.total} سجل</span>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                   <label className="flex items-center gap-1.5 cursor-pointer font-bold text-slate-700">
                     <input
                       type="radio"
@@ -1999,7 +1999,7 @@ export default function SettingsView() {
               </div>
 
               {/* Counts inside file */}
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-[11px]">
+              <div className="grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-3 lg:grid-cols-6">
                 <div className="bg-white p-2 rounded-xl border border-line">
                   <span className="text-slate-400 block">الجامعة</span>
                   <span className="font-bold font-mono text-slate-800">{importPreview.counts.universities}</span>
@@ -2045,20 +2045,20 @@ export default function SettingsView() {
 
       {/* SECTION 3: SYSTEM PREFERENCES & FUEL SETTINGS */}
       {settingsTab === 'ops' && (<>
-      <div className="bg-white rounded-xl border border-line/80 shadow-card p-6">
+      <div className="bg-white rounded-xl border border-line/80 shadow-card p-5 sm:p-6">
         <div className="flex items-start gap-3 pb-4 border-b border-slate-100">
           <div>
             <h2 className="text-base font-bold text-ink">إعدادات التشغيل العامة</h2>
                       </div>
         </div>
 
-        <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="mt-5 grid grid-cols-1 gap-5 lg:max-w-2xl">
           {/* Fuel Price Setting */}
           <div className="p-4 rounded-xl bg-canvas border border-line/70">
             <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
               <span>سعر لتر السولار الافتراضي (جنيه)</span>
             </label>
-                        <div className="flex items-center gap-2 max-w-xs">
+                        <div className="flex flex-wrap items-center gap-2 sm:max-w-xs">
               <PriceDraftInput
                 value={Number(fuelPrice) || 0}
                 step="0.5"
@@ -2097,7 +2097,7 @@ export default function SettingsView() {
               setShowClearModal(true);
               setClearFeedback(null);
             }}
-            className="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-brand-800 hover:bg-brand-800 active:bg-brand-800 transition cursor-pointer shadow-card shrink-0 self-start sm:self-center flex items-center gap-2"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-800 px-4 py-2.5 text-xs font-bold text-white shadow-card transition hover:bg-brand-800 active:bg-brand-800 cursor-pointer shrink-0 sm:w-auto sm:self-center"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>مسح وتصفير البيانات القديمة</span>
@@ -2175,7 +2175,7 @@ export default function SettingsView() {
           dir="rtl"
         >
           <div
-            className="bg-white rounded-xl max-w-lg w-full p-6 shadow-sm border border-line transform transition-all animate-in zoom-in-95 duration-200 space-y-5"
+            className="max-h-[90dvh] w-full max-w-lg space-y-5 overflow-y-auto rounded-xl border border-line bg-white p-5 shadow-sm transform transition-all animate-in zoom-in-95 duration-200 sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-150">
@@ -2283,7 +2283,7 @@ export default function SettingsView() {
               )}
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:items-center sm:justify-end sm:gap-3">
               <button
                 type="button"
                 onClick={() => setShowClearModal(false)}

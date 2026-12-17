@@ -8,7 +8,7 @@ const teamAccess = readFileSync(new URL('../src/components/TeamAccessCard.tsx', 
 
 test('AutoBackupCard is admin-only in Settings (render and handlers)', () => {
   // Settings never renders it for a non-admin.
-  assert.match(settings, /\{isAdmin && <AutoBackupCard isAdmin=\{isAdmin\} \/>\}/);
+  assert.match(settings, /\{settingsTab === 'backup' && isAdmin && <AutoBackupCard isAdmin=\{isAdmin\} \/>\}/);
   assert.ok(!/^\s*<AutoBackupCard \/>/m.test(settings));
   // The card itself defaults to non-admin, renders nothing, and every
   // download/restore/list path refuses to run.

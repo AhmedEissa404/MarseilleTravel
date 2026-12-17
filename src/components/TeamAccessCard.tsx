@@ -62,7 +62,7 @@ function SectionPicker({
       {ACCESS_SECTION_GROUPS.map((group) => (
         <div key={group.title}>
           <div className="text-[11px] font-bold text-slate-400 mb-1.5">{group.title}</div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-1 gap-1.5 min-[480px]:grid-cols-2 lg:grid-cols-3">
             {group.sections.map((section) => {
               const on = selected.includes(section.id);
               return (
@@ -83,7 +83,7 @@ function SectionPicker({
                   >
                     {on && <Check className="w-3 h-3" />}
                   </span>
-                  <span className="truncate">{section.label}</span>
+                  <span className="min-w-0 break-words">{section.label}</span>
                 </button>
               );
             })}
@@ -260,7 +260,7 @@ export default function TeamAccessCard() {
                 {row.display_name ? (
                   <span className="text-sm font-bold text-ink truncate">{row.display_name}</span>
                 ) : null}
-                <span className="text-sm font-bold text-ink truncate" dir="ltr">
+                <span className="min-w-0 break-all text-sm font-bold text-ink" dir="ltr">
                   {row.email}
                 </span>
               </>
@@ -292,7 +292,7 @@ export default function TeamAccessCard() {
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
           {!isOwner && (
             <>
               <button
@@ -339,7 +339,7 @@ export default function TeamAccessCard() {
 
   return (
     <div className="bg-white border border-line/90 rounded-xl p-4 sm:p-5 shadow-card space-y-4" dir="rtl">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-sm sm:text-base font-bold text-ink">
             <span>الإيميلات والشاشات اللي تفتح</span>
@@ -441,9 +441,9 @@ export default function TeamAccessCard() {
                 ) : null}
               </div>
               {isOwner ? (
-                <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                <div className="flex w-full flex-wrap items-center gap-2 shrink-0 sm:w-auto">
                   {liveCode ? (
-                    <span className="flex items-center gap-2 rounded-xl border border-line bg-white px-3 py-1.5">
+                    <span className="flex flex-1 items-center justify-between gap-2 rounded-xl border border-line bg-white px-3 py-1.5 sm:flex-none sm:justify-start">
                       <span className="text-lg font-extrabold tracking-[0.3em] text-ink" dir="ltr">{liveCode}</span>
                       <span className="text-[11px] font-bold text-slate-500" dir="ltr">{formatCountdown(secondsLeft)}</span>
                     </span>

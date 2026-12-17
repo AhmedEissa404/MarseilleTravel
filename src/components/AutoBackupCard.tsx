@@ -127,7 +127,7 @@ export default function AutoBackupCard({ isAdmin = false }: { isAdmin?: boolean 
 
       {items.length > 0 && (
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full min-w-[620px] text-xs">
             <thead>
               <tr className="text-slate-400 font-bold text-[11px]">
                 <th className="text-right py-1.5 px-2">اليوم</th>
@@ -156,7 +156,7 @@ export default function AutoBackupCard({ isAdmin = false }: { isAdmin?: boolean 
                   </td>
                   <td className="py-2 px-2">
                     {confirmDate === item.date ? (
-                      <div className="flex flex-col gap-1.5">
+                      <div className="flex min-w-[220px] flex-col gap-1.5">
                         <span className="text-[11px] text-slate-600 leading-relaxed">
                           السجلات اللي في النسخة دي هترجع فوق اللي موجود. مش هيمسح حاجة اتسجلت بعدها.
                         </span>

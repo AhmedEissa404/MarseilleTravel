@@ -44,7 +44,7 @@ export default function SupervisorScanLogCard() {
 
   return (
     <div className="bg-white border border-line/90 rounded-xl p-4 sm:p-5 shadow-card space-y-4" dir="rtl">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <h2 className="text-sm sm:text-base font-bold text-ink">سجل اسكانات المشرفين</h2>
         <input
           type="date"
@@ -52,7 +52,7 @@ export default function SupervisorScanLogCard() {
           max={todayCairo()}
           onChange={(e) => setDate(e.target.value || todayCairo())}
           aria-label="اليوم"
-          className="px-2.5 py-1.5 border border-line rounded-md bg-canvas outline-none focus:border-slate-300 focus:bg-white text-xs font-mono"
+          className="w-full px-2.5 py-2 border border-line rounded-md bg-canvas outline-none focus:border-slate-300 focus:bg-white text-xs font-mono sm:w-auto"
         />
       </div>
 
@@ -66,7 +66,7 @@ export default function SupervisorScanLogCard() {
         <div className="py-4 text-center text-xs font-semibold text-slate-400">مفيش اسكانات في اليوم ده.</div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full min-w-[640px] text-xs">
             <thead>
               <tr className="border-b border-line text-slate-500">
                 <th className="py-2 px-2 text-right font-bold">الوقت</th>
@@ -90,7 +90,7 @@ export default function SupervisorScanLogCard() {
                   <td className="py-2 px-2">
                     <span className="font-bold text-ink">{row.supervisorName || row.supervisorEmail}</span>
                     {row.supervisorName ? (
-                      <span className="block text-[11px] text-slate-500" dir="ltr">{row.supervisorEmail}</span>
+                      <span className="block break-all text-[11px] text-slate-500" dir="ltr">{row.supervisorEmail}</span>
                     ) : null}
                   </td>
                   <td className="py-2 px-2 font-semibold">{row.studentName || 'كارنيه غير معروف'}</td>
