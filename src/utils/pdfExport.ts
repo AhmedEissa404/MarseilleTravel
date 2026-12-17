@@ -69,7 +69,7 @@ export async function exportElementToPdf(
   <style>
     @page {
       size: A4 portrait;
-      margin: 12mm 10mm 14mm 10mm;
+      margin: 0;
     }
     * {
       box-sizing: border-box;
@@ -84,7 +84,7 @@ export async function exportElementToPdf(
       line-height: 1.35;
       font-size: 11px;
       margin: 0;
-      padding: 10px;
+      padding: calc(12mm + 10px) calc(10mm + 10px) calc(14mm + 10px) calc(10mm + 10px);
     }
     .report-header {
       text-align: center;

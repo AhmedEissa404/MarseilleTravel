@@ -136,7 +136,7 @@
 @media print {
   @page {
     size: A4 landscape;
-    margin: 8mm;
+    margin: 0;
   }
 
   .no-print {
@@ -184,6 +184,7 @@
   }
 
   body {
+    padding: 8mm;
     background: #ffffff !important;
     color: #000000 !important;
     font-family: 'Almarai', 'Tajawal', 'Cairo', system-ui, -apple-system, sans-serif !important;

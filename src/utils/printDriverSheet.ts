@@ -46,7 +46,7 @@ export function buildDriverSheetHtml(
     .join('');
 
   return `
-    <div class="driver-sheet-page" style="page-break-after: always; padding: 6px 12px 14px 12px;">
+    <div class="driver-sheet-page" style="page-break-after: always; padding: calc(8mm + 6px) calc(10mm + 12px) calc(10mm + 14px) calc(10mm + 12px);">
       <!-- Header -->
       <div style="text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 10px;">
         <div style="display: flex; justify-content: center; align-items: center; margin-bottom: 6px;">
@@ -148,7 +148,7 @@ export async function printDriverSheets(
   <style>
     @page {
       size: A4 portrait;
-      margin: 8mm 10mm 10mm 10mm;
+      margin: 0;
     }
     * {
       box-sizing: border-box;

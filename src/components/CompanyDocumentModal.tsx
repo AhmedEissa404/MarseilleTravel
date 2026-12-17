@@ -394,7 +394,7 @@ export default function CompanyDocumentModal({
   <style>
     @page {
       size: A4 portrait;
-      margin: 7mm 12mm 12mm 12mm;
+      margin: 0;
     }
     
     * {
@@ -412,7 +412,7 @@ export default function CompanyDocumentModal({
       color: #0f172a;
       line-height: ${lineHeight};
       font-size: ${baseFontSize}px;
-      padding: 4px 10px 10px 10px;
+      padding: calc(7mm + 4px) calc(12mm + 10px) calc(12mm + 10px) calc(12mm + 10px);
       position: relative;
       min-height: calc(100vh - 20mm);
       box-sizing: border-box;

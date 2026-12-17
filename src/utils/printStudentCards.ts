@@ -69,10 +69,10 @@ export async function printStudentCards(cards: PrintableStudentCard[]): Promise<
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
-    @page { size: A4 portrait; margin: 10mm; }
+    @page { size: A4 portrait; margin: 0; }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     body { font-family: ${REPORT_FONT_FAMILY}; direction: rtl; background: #ffffff; color: #0f172a; }
-    .sheet { display: flex; flex-wrap: wrap; gap: 6mm; justify-content: center; }
+    .sheet { padding: 10mm; display: flex; flex-wrap: wrap; gap: 6mm; justify-content: center; }
   </style>
 </head>
 <body>

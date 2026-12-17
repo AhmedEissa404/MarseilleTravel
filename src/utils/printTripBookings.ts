@@ -47,7 +47,7 @@ export function printTripBookingsTable(bookings: TripBooking[], title = 'حجو�
         <style>
           @page {
             size: A4 landscape;
-            margin: 10mm;
+            margin: 0;
           }
           body {
             font-family: 'Cairo', system-ui, -apple-system, sans-serif;
@@ -229,7 +229,7 @@ export function printClientStatement(stmt: ClientStatementSummary): void {
         <style>
           @page {
             size: A4 portrait;
-            margin: 12mm;
+            margin: 0;
           }
           body {
             font-family: 'Cairo', system-ui, -apple-system, sans-serif;
@@ -454,7 +454,7 @@ export function printFleetSchedule(
         <style>
           @page {
             size: A4 landscape;
-            margin: 8mm;
+            margin: 0;
           }
           body {
             font-family: 'Cairo', system-ui, -apple-system, sans-serif;

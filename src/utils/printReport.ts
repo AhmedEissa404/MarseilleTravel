@@ -444,7 +444,7 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
   <style>
     @page {
       size: A4 ${pageOrientation === 'landscape' ? 'landscape' : 'portrait'};
-      margin: 7mm 10mm 12mm 10mm;
+      margin: 0;
     }
     ${customCss.replace(/<\/(style|script)/gi, '').replace(/expression\s*\(/gi, '').replace(/javascript:/gi, '')}
     
@@ -463,7 +463,7 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
       color: #0f172a;
       line-height: 1.35;
       font-size: 11px;
-      padding: 4px 10px 10px 10px;
+      padding: calc(7mm + 4px) calc(10mm + 10px) calc(12mm + 10px) calc(10mm + 10px);
     }
 
     /* CENTERED CIRCULAR LOGO & HEADER */
@@ -1484,7 +1484,7 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
   <style>
     @page {
       size: A4 portrait;
-      margin: 8mm 10mm 12mm 10mm;
+      margin: 0;
     }
     * {
       box-sizing: border-box;
@@ -1500,7 +1500,7 @@ export async function printExactSummaryReport(opts: ExactSummaryReportOptions): 
       color: #0f172a;
       line-height: 1.35;
       font-size: 11px;
-      padding: 4px;
+      padding: calc(8mm + 4px) calc(10mm + 4px) calc(12mm + 4px) calc(10mm + 4px);
     }
 
     /* HEADER */

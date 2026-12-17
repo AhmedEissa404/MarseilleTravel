@@ -492,9 +492,6 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
     customBottomHtml: '',
     customCss: `
       @media print {
-        @page {
-          margin: 8mm 10mm 10mm 10mm;
-        }
         .meta-bar {
           max-width: 100% !important;
           width: 100% !important;
