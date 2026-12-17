@@ -14,6 +14,7 @@ import {
 import {
   isSupervisorUsernameEmail,
   supervisorLoginEmail,
+  supervisorAuthErrorMessage,
   supervisorUsernameAvailabilityState,
   supervisorUsernameFromEmail,
   supervisorUsernameToEmail,
@@ -48,17 +49,6 @@ import AppFooter from './AppFooter';
 type Phase = 'loading' | 'signedOut' | 'denied' | 'pending' | 'rejected' | 'ready' | 'configError';
 type AuthMode = 'login' | 'signup';
 
-function arabicAuthError(raw: string): string {
-  const message = (raw || '').toLowerCase();
-  if (message.includes('invalid login credentials')) return 'اسم المستخدم أو كلمة المرور غير صحيحة.';
-  if (message.includes('already registered') || message.includes('already exists')) return 'الاسم ده موجود بالفعل.';
-  if (message.includes('password') && (message.includes('least') || message.includes('weak') || message.includes('short'))) return 'كلمة المرور قصيرة أو ضعيفة.';
-  if (message.includes('signups not allowed') || message.includes('signup is disabled')) return 'إنشاء الحسابات مقفول حاليًا. تواصل مع صاحب المنظومة.';
-  if (message.includes('rate limit') || message.includes('too many')) return 'محاولات كتير في وقت قصير. استنى دقيقة وحاول تاني.';
-  if (message.includes('failed to fetch') || message.includes('network')) return 'مفيش اتصال بالنت. اتأكد من الشبكة وحاول تاني.';
-  return 'تعذر تسجيل الدخول. اتأكد من اسم المستخدم وكلمة المرور وحاول تاني.';
-}
-
 function formatPaymentDate(value: string): string {
   const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (!match) return '—';
@@ -92,6 +82,7 @@ export default function SupervisorView() {
   const streamRef = useRef<MediaStream | null>(null);
   const scanTimerRef = useRef<number | null>(null);
   const busyRef = useRef(false);
+  const resolvingRef = useRef<{ email: string; promise: Promise<void> } | null>(null);
 
   const stopCamera = useCallback(() => {
     if (scanTimerRef.current !== null) {
@@ -177,7 +168,7 @@ export default function SupervisorView() {
   useEffect(() => stopCamera, [stopCamera]);
 
   // Session + permission gate.
-  const resolveSession = useCallback(
+  const resolveSessionInner = useCallback(
     async (sessionEmail: string | null) => {
       if (!sessionEmail) {
         setSupervisorEmail('');
@@ -199,7 +190,7 @@ export default function SupervisorView() {
         setPhase('rejected');
         return;
       }
-      if (!access.ok && access.reason === 'no-row' && isSupervisorUsernameEmail(sessionEmail)) {
+      if (!access.ok && (access.reason === 'no-row' || access.reason === 'offline' || access.reason === 'error') && isSupervisorUsernameEmail(sessionEmail)) {
         // Fresh username account: file the pending request (the database
         // creates only this account's own row + activation code).
         const requested = await requestSupervisorAccess();
@@ -224,6 +215,22 @@ export default function SupervisorView() {
       setPhase('denied');
     },
     [refreshRecent]
+  );
+
+  // The auth listener and an explicit post-signup resolve can fire for
+  // the same session at once; share one in-flight resolve per email so
+  // the pending request is filed once and the phase lands reliably.
+  const resolveSession = useCallback(
+    (sessionEmail: string | null): Promise<void> => {
+      const key = sessionEmail ? normalizeEmail(sessionEmail) : '';
+      if (resolvingRef.current?.email === key) return resolvingRef.current.promise;
+      const promise = resolveSessionInner(sessionEmail).finally(() => {
+        if (resolvingRef.current?.promise === promise) resolvingRef.current = null;
+      });
+      resolvingRef.current = { email: key, promise };
+      return promise;
+    },
+    [resolveSessionInner]
   );
 
   useEffect(() => {
@@ -277,9 +284,9 @@ export default function SupervisorView() {
         email: supervisorLoginEmail(identifier),
         password,
       });
-      if (signInError) setError(arabicAuthError(signInError.message));
+      if (signInError) setError(supervisorAuthErrorMessage(signInError.message));
     } catch (err: any) {
-      setError(arabicAuthError(err?.message || ''));
+      setError(supervisorAuthErrorMessage(err?.message || ''));
     } finally {
       setIsSigningIn(false);
     }
@@ -306,19 +313,22 @@ export default function SupervisorView() {
         options: { data: { username: usernameCheck.username } },
       });
       if (signUpError) {
-        setError(arabicAuthError(signUpError.message));
+        setError(supervisorAuthErrorMessage(signUpError.message));
       } else if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
         setError('الاسم ده موجود بالفعل.');
         setUsernameState('taken');
       } else if (!data.session) {
-        setError('تعذر إنشاء الحساب. تواصل مع صاحب المنظومة.');
+        // No session back means Confirm email is still ON in Supabase;
+        // username accounts have no inbox, so it must be OFF.
+        setError(supervisorAuthErrorMessage('email not confirmed'));
       } else {
         setPhase('loading');
+        // Resolve explicitly instead of relying only on the auth
+        // listener, so signup always lands on the activation-code page.
+        await resolveSession(data.session.user?.email ?? supervisorUsernameToEmail(usernameCheck.username));
       }
-      // With a session, the auth listener files the pending request and
-      // lands on the activation-code screen.
     } catch (err: any) {
-      setError(arabicAuthError(err?.message || ''));
+      setError(supervisorAuthErrorMessage(err?.message || ''));
     } finally {
       setIsSigningIn(false);
     }
@@ -419,16 +429,12 @@ export default function SupervisorView() {
               <div className="rounded-lg border border-danger-700/20 bg-danger-50 px-3.5 py-3 text-sm text-danger-700" role="alert">{error}</div>
             ) : null}
             <Field label="اسم المستخدم" htmlFor="supervisor-username">
-              <div className="relative">
-                <input id="supervisor-username" type="text" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required className={`${inputClass} pe-10`} dir="ltr" />
-                {usernameState === 'available' && (
-                  <span className="absolute inset-y-0 end-3 flex items-center text-emerald-600" aria-label="متاح">
-                    <Check className="h-5 w-5" strokeWidth={3} />
-                  </span>
-                )}
-              </div>
-              {username.trim() !== '' && !usernameCheck.ok ? (
-                <p className="mt-1.5 text-sm font-bold text-danger-700" role="alert">{usernameCheck.message}</p>
+              <input id="supervisor-username" type="text" value={username} onChange={(e) => { setUsername(e.target.value); setError(''); }} autoComplete="username" required className={inputClass} dir="ltr" />
+              {usernameState === 'available' ? (
+                <p className="mt-1.5 flex items-center gap-1.5 text-sm font-bold" dir="ltr">
+                  <span>{username.trim()}</span>
+                  <Check className="h-5 w-5 text-emerald-600" strokeWidth={3} aria-label="متاح" />
+                </p>
               ) : usernameState === 'taken' ? (
                 <p className="mt-1.5 text-sm font-bold text-danger-700" role="alert">الاسم ده موجود بالفعل.</p>
               ) : null}
@@ -436,7 +442,7 @@ export default function SupervisorView() {
             <Field label="كلمة المرور" htmlFor="supervisor-signup-password">
               <input id="supervisor-signup-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={10} required className={inputClass} dir="ltr" />
             </Field>
-            <Button type="submit" variant="primary" size="lg" disabled={isSigningIn || !usernameCheck.ok || usernameState === 'taken' || usernameState === 'checking'} className="w-full">
+            <Button type="submit" variant="primary" size="lg" disabled={isSigningIn || usernameState === 'taken' || usernameState === 'checking'} className="w-full">
               {isSigningIn ? 'جاري الإنشاء…' : 'إنشاء حساب'}
             </Button>
             <Button type="button" variant="secondary" size="lg" disabled={isSigningIn} className="w-full" onClick={() => { setError(''); setAuthMode('login'); }}>
@@ -486,7 +492,7 @@ export default function SupervisorView() {
 
         {phase === 'denied' && (
           <div className="mt-8 rounded-2xl border border-line bg-surface p-5 text-center shadow-card">
-            <p className="text-lg font-extrabold text-danger-700">الحساب ده مش مشرف</p>
+            <p className="text-lg font-extrabold text-danger-700">{error || 'الحساب ده مش مشرف'}</p>
             <p className="mt-2 text-sm text-muted" dir="ltr">{supervisorEmail}</p>
             <Button type="button" variant="secondary" size="lg" onClick={handleSignOut} className="mt-4 w-full">
               تسجيل الخروج

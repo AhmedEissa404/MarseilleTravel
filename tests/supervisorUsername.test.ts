@@ -4,7 +4,9 @@ import {
   activationCodeSecondsLeft,
   formatCountdown,
   isSupervisorUsernameEmail,
+  supervisorAuthErrorMessage,
   supervisorLoginEmail,
+  supervisorSetupErrorMessage,
   supervisorUsernameAvailabilityState,
   supervisorUsernameFromEmail,
   supervisorUsernameToEmail,
@@ -55,4 +57,17 @@ test('activation code countdown: 360 seconds, then expired', () => {
   assert.equal(formatCountdown(360), '6:00');
   assert.equal(formatCountdown(65), '1:05');
   assert.equal(formatCountdown(0), '0:00');
+});
+
+test('supervisor auth errors: unconfirmed email is named, bad credentials stay generic', () => {
+  assert.match(supervisorAuthErrorMessage('Email not confirmed'), /Confirm email/);
+  assert.match(supervisorAuthErrorMessage('Invalid login credentials'), /غير صحيحة/);
+});
+
+test('supervisor setup error: missing RPC before schema reset is named', () => {
+  assert.match(
+    supervisorSetupErrorMessage('Could not find the function public.request_supervisor_access in the schema cache') || '',
+    /السكيما/,
+  );
+  assert.equal(supervisorSetupErrorMessage('network failure'), null);
 });

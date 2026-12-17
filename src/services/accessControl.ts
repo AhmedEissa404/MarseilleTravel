@@ -1,5 +1,6 @@
 import { getSupabase } from './supabase';
 import { arabicUserError, logUserError } from './notify';
+import { supervisorSetupErrorMessage } from '../utils/supervisorUsername';
 
 /**
  * Per-person access control.
@@ -470,13 +471,15 @@ export async function requestSupervisorAccess(): Promise<{
     const { data, error } = await client.rpc('request_supervisor_access');
     if (error) {
       logUserError('access.request-supervisor', error);
-      return { ok: false, status: null, message: arabicUserError(error, 'تعذر إنشاء الحساب. حاول تاني.') };
+      const setup = supervisorSetupErrorMessage(`${error.code || ''} ${error.message || ''}`);
+      return { ok: false, status: null, message: setup || arabicUserError(error, 'تعذر إنشاء الحساب. حاول تاني.') };
     }
     const status = data === 'pending' || data === 'approved' || data === 'rejected' ? data : null;
     return { ok: status !== null, status, message: status ? '' : 'تعذر إنشاء الحساب. حاول تاني.' };
   } catch (err: any) {
     logUserError('access.request-supervisor', err);
-    return { ok: false, status: null, message: arabicUserError(err, 'تعذر إنشاء الحساب. حاول تاني.') };
+    const setup = supervisorSetupErrorMessage(err?.message || '');
+    return { ok: false, status: null, message: setup || arabicUserError(err, 'تعذر إنشاء الحساب. حاول تاني.') };
   }
 }
 

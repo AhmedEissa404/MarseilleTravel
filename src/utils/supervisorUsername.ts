@@ -86,3 +86,36 @@ export function formatCountdown(totalSeconds: number): string {
   const minutes = Math.floor(seconds / 60);
   return `${minutes}:${String(seconds % 60).padStart(2, '0')}`;
 }
+
+/** Arabic message for a supervisor Auth failure. */
+export function supervisorAuthErrorMessage(raw: string): string {
+  const message = (raw || '').toLowerCase();
+  if (message.includes('email not confirmed') || message.includes('email_not_confirmed')) {
+    return 'الحساب لسه مش مفعّل. اقفل Confirm email في Supabase وحاول تاني.';
+  }
+  if (message.includes('invalid login credentials')) return 'اسم المستخدم أو كلمة المرور غير صحيحة.';
+  if (message.includes('already registered') || message.includes('already exists')) return 'الاسم ده موجود بالفعل.';
+  if (message.includes('password') && (message.includes('least') || message.includes('weak') || message.includes('short'))) return 'كلمة المرور قصيرة أو ضعيفة.';
+  if (message.includes('signups not allowed') || message.includes('signup is disabled')) return 'إنشاء الحسابات مقفول حاليًا. تواصل مع صاحب المنظومة.';
+  if (message.includes('rate limit') || message.includes('too many')) return 'محاولات كتير في وقت قصير. استنى دقيقة وحاول تاني.';
+  if (message.includes('failed to fetch') || message.includes('network')) return 'مفيش اتصال بالنت. اتأكد من الشبكة وحاول تاني.';
+  return 'تعذر تسجيل الدخول. اتأكد من اسم المستخدم وكلمة المرور وحاول تاني.';
+}
+
+/**
+ * The pending-request RPC only exists after the full schema has run.
+ * Before that, PostgREST/Postgres report a missing function; surface a
+ * short setup message instead of a generic login failure.
+ */
+export function supervisorSetupErrorMessage(raw: string): string | null {
+  const message = (raw || '').toLowerCase();
+  if (
+    message.includes('request_supervisor_access') ||
+    message.includes('could not find the function') ||
+    message.includes('function public.') && message.includes('does not exist') ||
+    message.includes('schema cache')
+  ) {
+    return 'إعداد قاعدة البيانات لسه مخلصش. شغّل ملف السكيما الأول وحاول تاني.';
+  }
+  return null;
+}
