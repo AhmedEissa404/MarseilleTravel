@@ -1,0 +1,31 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  REGISTER_FORM_EMBED_URL,
+  REGISTER_FORM_URL,
+  isRegisterPath,
+} from '../src/utils/registerForm.ts';
+
+test('register path matches only /register', () => {
+  assert.equal(isRegisterPath('/register'), true);
+  assert.equal(isRegisterPath('/register/'), true);
+  assert.equal(isRegisterPath('/registerx'), false);
+  assert.equal(isRegisterPath('/'), false);
+  assert.equal(isRegisterPath('/supervisor'), false);
+});
+
+test('embedded form stays on Google Forms', () => {
+  assert.match(
+    REGISTER_FORM_EMBED_URL,
+    /^https:\/\/docs\.google\.com\/forms\/d\/e\/[\w-]+\/viewform\?embedded=true$/,
+  );
+  assert.equal(REGISTER_FORM_URL, 'https://forms.gle/WiwQg75gb8uwsXA17');
+});
+
+test('hosting CSP allows framing the Google form', () => {
+  for (const file of ['public/_headers', 'netlify.toml', 'vercel.json']) {
+    const content = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+    assert.match(content, /frame-src 'self' https:\/\/accounts\.google\.com https:\/\/docs\.google\.com/, file);
+  }
+});

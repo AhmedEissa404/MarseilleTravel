@@ -19,6 +19,8 @@ import AppFooter from './components/AppFooter';
 import PageErrorBoundary from './components/PageErrorBoundary';
 import VerifyCardView from './components/VerifyCardView';
 import SupervisorView from './components/SupervisorView';
+import RegisterView from './components/RegisterView';
+import { isRegisterPath } from './utils/registerForm';
 import { cardTokenFromPath, isSupervisorPath, isVerifyPath } from './utils/studentCard';
 
 // Every section is its own chunk: the app used to ship one 2.5 MB file, so opening
@@ -479,6 +481,11 @@ export default function App() {
   // main shell, so a supervisor account never opens the operations app.
   if (typeof window !== 'undefined' && isSupervisorPath(window.location.pathname)) {
     return <SupervisorView />;
+  }
+  // Public student registration: branded shell around the Google form, so
+  // uploads and responses stay on Google and never load this site.
+  if (typeof window !== 'undefined' && isRegisterPath(window.location.pathname)) {
+    return <RegisterView />;
   }
   return (
     <AccessProvider>
