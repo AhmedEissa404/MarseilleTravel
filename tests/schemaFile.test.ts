@@ -179,7 +179,7 @@ test('supervisor username registration: owner-held 6-digit code, 360s, scan log 
   }
   // Codes live in a locked table: RLS forced, no policy, no grants.
   assert.match(schema, /create table if not exists public\.supervisor_activation_codes/);
-  assert.ok(schema.includes("'supervisor_activation_codes','audit_log']"));
+  assert.ok(schema.includes("'supervisor_activation_codes','audit_log','registration_settings']"));
   assert.match(schema, /revoke all on public\.supervisor_activation_codes from public, anon, authenticated;/);
   assert.ok(!/create policy[^;]*supervisor_activation_codes/.test(schema));
   assert.ok(!/grant[^;]*on public\.supervisor_activation_codes/.test(schema));

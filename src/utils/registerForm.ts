@@ -14,3 +14,23 @@ export const REGISTER_FORM_URL = 'https://forms.gle/WiwQg75gb8uwsXA17';
 export function isRegisterPath(pathname: string): boolean {
   return /^\/register\/?$/.test(String(pathname || ''));
 }
+
+/** Accept only Google Forms links; return embed + open URLs, else null. */
+export function normalizeRegisterFormUrl(raw: string): { embedUrl: string; openUrl: string } | null {
+  const value = String(raw || '').trim();
+  let url: URL;
+  try { url = new URL(value); } catch { return null; }
+  if (url.protocol !== 'https:') return null;
+  if (url.hostname === 'forms.gle') {
+    if (!/^\/[\w-]+$/.test(url.pathname)) return null;
+    return { embedUrl: value, openUrl: value };
+  }
+  if (url.hostname === 'docs.google.com' && /^\/forms\/d\/(e\/)?[\w-]+\/viewform$/.test(url.pathname)) {
+    const embed = new URL(url.toString());
+    embed.searchParams.set('embedded', 'true');
+    const open = new URL(url.toString());
+    open.searchParams.delete('embedded');
+    return { embedUrl: embed.toString(), openUrl: open.toString() };
+  }
+  return null;
+}

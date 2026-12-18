@@ -16,6 +16,7 @@ import {
 } from '../services/database';
 import AutoBackupCard from './AutoBackupCard';
 import PriceDraftInput from './PriceDraftInput';
+import RegistrationFormSettingsCard from './RegistrationFormSettingsCard';
 import { getSystemPricing, saveSystemPricing } from '../services/systemPricing';
 import {
   isSupabaseConfigured,
@@ -2075,6 +2076,7 @@ export default function SettingsView() {
             </div>
           </div>
 
+          {isAdmin && <RegistrationFormSettingsCard />}
         </div>
       </div>
       </>)}

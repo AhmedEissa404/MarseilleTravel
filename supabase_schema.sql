@@ -566,6 +566,15 @@ create table if not exists public.fuel_station_settings (
   oil_price_small_jerrican numeric default 0,
   updated_at timestamptz default timezone('utc'::text, now())
 );
+create table if not exists public.registration_settings (
+  id text primary key default 'default',
+  form_url text default 'https://forms.gle/WiwQg75gb8uwsXA17' not null,
+  updated_at timestamptz default timezone('utc'::text, now())
+);
+insert into public.registration_settings (id, form_url)
+values ('default', 'https://forms.gle/WiwQg75gb8uwsXA17')
+on conflict (id) do nothing;
+
 create table if not exists public.fuel_station_payments (
   id text primary key default gen_random_uuid()::text,
   date date not null,
@@ -2486,7 +2495,7 @@ begin
     'trip_external_fleet','student_subscriptions','academic_terms',
     'student_withdrawals','university_expenses','external_debts',
     'form_registrations','student_cards','card_scans','sync_logs','app_users',
-    'supervisor_activation_codes','audit_log']
+    'supervisor_activation_codes','audit_log','registration_settings']
   loop
     execute format('alter table public.%I enable row level security', t);
     execute format('alter table public.%I force row level security', t);
@@ -2642,6 +2651,16 @@ to authenticated;
 grant select, insert on public.sync_logs to authenticated;
 grant select on public.audit_log to authenticated;
 grant select on public.card_scans to authenticated;
+-- Registration form link: public read of this single row only, admin writes.
+create policy registration_settings_select on public.registration_settings
+  for select to anon, authenticated using (id = 'default');
+create policy registration_settings_insert on public.registration_settings
+  for insert to authenticated with check (public.is_admin());
+create policy registration_settings_update on public.registration_settings
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+revoke all on public.registration_settings from public, anon, authenticated;
+grant select on public.registration_settings to anon, authenticated;
+grant insert, update on public.registration_settings to authenticated;
 
 revoke execute on function public._add_constraint(text,text,text) from public, anon, authenticated;
 revoke execute on function public.audit_row_change() from public, anon, authenticated;

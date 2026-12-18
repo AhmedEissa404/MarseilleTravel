@@ -29,3 +29,17 @@ test('hosting CSP allows framing the Google form', () => {
     assert.match(content, /frame-src 'self' https:\/\/accounts\.google\.com https:\/\/docs\.google\.com/, file);
   }
 });
+
+import { normalizeRegisterFormUrl } from '../src/utils/registerForm.ts';
+
+test('editable form link accepts only Google Forms links', () => {
+  assert.deepEqual(normalizeRegisterFormUrl('https://forms.gle/AbC123'), {
+    embedUrl: 'https://forms.gle/AbC123', openUrl: 'https://forms.gle/AbC123',
+  });
+  const docs = normalizeRegisterFormUrl('https://docs.google.com/forms/d/e/XYZ_123/viewform');
+  assert.match(docs!.embedUrl, /embedded=true/);
+  assert.doesNotMatch(docs!.openUrl, /embedded/);
+  assert.equal(normalizeRegisterFormUrl('https://example.com/form'), null);
+  assert.equal(normalizeRegisterFormUrl('http://forms.gle/AbC123'), null);
+  assert.equal(normalizeRegisterFormUrl(''), null);
+});
