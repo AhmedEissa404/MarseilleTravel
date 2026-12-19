@@ -2690,23 +2690,31 @@ create policy weekly_settlements_update on public.weekly_settlements
 create policy weekly_settlements_delete on public.weekly_settlements
   for delete to authenticated using (public.is_admin());
 
--- Student ledger: owner only, not even other admins (app rule).
-create policy student_subscriptions_owner on public.student_subscriptions
-  for all to authenticated using (public.is_owner()) with check (public.is_owner());
+-- Student ledger: owner writes; the manager (مدير) reads for his dedicated
+-- whole-company reports. Nobody else, not even other admins.
+create policy student_subscriptions_select on public.student_subscriptions
+  for select to authenticated using (public.is_owner() or public.is_manager());
+create policy student_subscriptions_insert on public.student_subscriptions
+  for insert to authenticated with check (public.is_owner());
+create policy student_subscriptions_update on public.student_subscriptions
+  for update to authenticated using (public.is_owner()) with check (public.is_owner());
+create policy student_subscriptions_delete on public.student_subscriptions
+  for delete to authenticated using (public.is_owner());
 
--- University subscriptions section: every table owner-only, same rule.
-create policy academic_terms_owner on public.academic_terms
-  for all to authenticated using (public.is_owner()) with check (public.is_owner());
-create policy student_withdrawals_owner on public.student_withdrawals
-  for all to authenticated using (public.is_owner()) with check (public.is_owner());
-create policy university_expenses_owner on public.university_expenses
-  for all to authenticated using (public.is_owner()) with check (public.is_owner());
-create policy external_debts_owner on public.external_debts
-  for all to authenticated using (public.is_owner()) with check (public.is_owner());
-create policy form_registrations_owner on public.form_registrations
-  for all to authenticated using (public.is_owner()) with check (public.is_owner());
-create policy student_cards_owner on public.student_cards
-  for all to authenticated using (public.is_owner()) with check (public.is_owner());
+-- University subscriptions section: same rule on every table.
+do $$
+declare t text;
+begin
+  foreach t in array array['academic_terms','student_withdrawals',
+    'university_expenses','external_debts','form_registrations','student_cards']
+  loop
+    execute format('create policy %I on public.%I for select to authenticated using (public.is_owner() or public.is_manager())', t || '_select', t);
+    execute format('create policy %I on public.%I for insert to authenticated with check (public.is_owner())', t || '_insert', t);
+    execute format('create policy %I on public.%I for update to authenticated using (public.is_owner()) with check (public.is_owner())', t || '_update', t);
+    execute format('create policy %I on public.%I for delete to authenticated using (public.is_owner())', t || '_delete', t);
+  end loop;
+end $$;
+
 -- Scans are written only by the security-definer verify RPC; owner reads.
 create policy card_scans_owner_select on public.card_scans
   for select to authenticated

@@ -63,14 +63,22 @@ test('site is installable as an app', () => {
   assert.match(index, /rel="manifest"/);
 });
 
-test('manager sees reports only, read-only in schema', () => {
+test('manager gets his own whole-company reports, read-only in schema', () => {
   const access = readFileSync(new URL('../src/services/accessControl.ts', import.meta.url), 'utf8');
-  assert.match(access, /row\.role === 'manager'\) return new Set\(\['home', 'reports'\]\)/);
+  assert.match(access, /row\.role === 'manager'\) return new Set\(\['home'\]\)/);
   const schema = readFileSync(new URL('../supabase_schema.sql', import.meta.url), 'utf8');
   assert.match(schema, /when public\.is_manager\(\) then p_section = 'reports'/);
-  assert.match(schema, /role in \(''admin'',''staff'',''manager''\)/);
-  const reports = readFileSync(new URL('../src/components/ReportsView.tsx', import.meta.url), 'utf8');
-  assert.match(reports, /readOnly=\{readOnly\}/);
+  assert.match(schema, /student_subscriptions_select[\s\S]*?is_owner\(\) or public\.is_manager\(\)/);
+  assert.match(schema, /student_subscriptions_insert[\s\S]*?with check \(public\.is_owner\(\)\)/);
+  const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  assert.match(app, /access\.isManager \? \(\s*<ManagerReportsView \/>/);
+  const view = readFileSync(new URL('../src/components/ManagerReportsView.tsx', import.meta.url), 'utf8');
+  for (const label of ['اشتراكات الجامعة', 'تشغيل مارسيليا', 'سيارات الخارج', 'المقابلات',
+    'حجز الرحلات', 'مصاريف السائقين', 'الحسابات الأسبوعية', 'المحفظة',
+    'حساب البنزينة', 'الفنادق', 'الصيانة', 'السائقين والسيارات']) {
+    assert.ok(view.includes(label), label);
+  }
+  assert.equal(/placeholder=/.test(view), false);
 });
 
 test('no dark text on navy backgrounds', () => {

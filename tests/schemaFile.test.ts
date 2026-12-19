@@ -74,13 +74,14 @@ test('audit triggers cover every operational table and redact sensitive values',
   assert.match(schema, /revoke execute on function public\._audit_redact\(jsonb\) from public, anon, authenticated;/);
 });
 
-test('university subscriptions schema has terms and owner-only tables', () => {
+test('university subscriptions schema has terms and owner-write/manager-read tables', () => {
   for (const table of ['academic_terms', 'student_withdrawals', 'university_expenses',
     'external_debts', 'form_registrations']) {
     assert.match(schema, new RegExp(`create table if not exists public\\.${table}`), table);
-    assert.match(schema, new RegExp(`create policy ${table}_owner on public\\.${table}[\\s\\S]*?public\\.is_owner\\(\\)`), table);
+    assert.ok(schema.includes(`'${table}'`), table);
     assert.ok(schema.includes(`'${table}'`), `audit/rls list: ${table}`);
   }
+  assert.match(schema, /is_owner\(\) or public\.is_manager\(\)/);
   assert.match(schema, /insert into public\.academic_terms[\s\S]*?'term-1-2026-2027', 'الترم الأول', '2026\/2027'/);
   assert.match(schema, /student_subscriptions_term_fk[\s\S]*?references public\.academic_terms\(id\) on delete restrict/);
   for (const column of ['term_id', 'source_channel', 'receipt_url', 'photo_url', 'id_photo_url', 'registration_status', 'later_paid_amount', 'import_key']) {

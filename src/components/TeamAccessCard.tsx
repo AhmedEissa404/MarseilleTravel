@@ -192,7 +192,7 @@ export default function TeamAccessCard() {
         return;
       }
     }
-    const result = await saveAppUser({ email: draft.email, sections: draft.isManager ? ['reports'] : draft.sections });
+    const result = await saveAppUser({ email: draft.email, sections: draft.isManager ? [] : draft.sections });
     if (result.ok && isOwner && !draft.isNew) {
       const mgr = await ownerSetManager(draft.email, draft.isManager);
       if (!mgr.ok) { setSaving(false); flash('bad', mgr.message); return; }

@@ -43,6 +43,7 @@ const StudentDispatchView = lazy(() => import('./components/StudentDispatchView'
 const TripBookingView = lazy(() => import('./components/TripBookingView'));
 const CompanyDocumentModal = lazy(() => import('./components/CompanyDocumentModal'));
 const ManagerDashboardView = lazy(() => import('./components/ManagerDashboardView'));
+const ManagerReportsView = lazy(() => import('./components/ManagerReportsView'));
 const SupabaseConnectModal = lazy(() => import('./components/SupabaseConnectModal'));
 
 function SectionLoading() {
@@ -319,6 +320,7 @@ function AppShell() {
                 <ScanBarcode className="h-[18px] w-[18px]" aria-hidden />
               </IconButton>
             ) : null}
+            {!access.isManager ? (
             <IconButton
               label="بحث"
               onClick={() => setIsSearchOpen(true)}
@@ -326,6 +328,7 @@ function AppShell() {
             >
               <Search className="h-[18px] w-[18px]" aria-hidden />
             </IconButton>
+            ) : null}
             {access.can('settings') ? (
               <IconButton
                 label="الإعدادات"
@@ -355,7 +358,9 @@ function AppShell() {
             <PageErrorBoundary resetKey={activeSection}>
             <Suspense fallback={<SectionLoading />}>
             {activeSection === 'home' &&
-              (access.isAdmin ? (
+              (access.isManager ? (
+                <ManagerReportsView />
+              ) : access.isAdmin ? (
                 <ManagerDashboardView
                   onNavigate={(sec) => {
                     changeSection(sec);

@@ -146,7 +146,7 @@ export function sectionsForAccess(row: AppUserRow | null): Set<string> {
   }
   // Manager (مدير): reports for the whole company, read-only. Nothing else
   // opens, whatever sections the row carries.
-  if (row.role === 'manager') return new Set(['home', 'reports']);
+  if (row.role === 'manager') return new Set(['home']);
   const granted = new Set<string>(['home', ...(row.sections || [])]);
   if (row.role === 'admin') {
     ALL_SECTION_IDS.forEach((id) => granted.add(id));
@@ -710,7 +710,7 @@ export async function ownerSetManager(email: string, isManager: boolean): Promis
   if (isOwnerEmail(target)) return { ok: false, message: 'صاحب المنظومة مش بيتعدل من هنا.' };
   try {
     const { error } = await client.from('app_users')
-      .update(isManager ? { role: 'manager', sections: ['reports'] } : { role: 'staff' })
+      .update(isManager ? { role: 'manager', sections: [] } : { role: 'staff' })
       .eq('email', target);
     if (error) {
       logUserError('access.manager', error);

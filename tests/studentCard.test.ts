@@ -111,12 +111,12 @@ test('duplicate scan warning inside 12 hours only', () => {
   assert.equal(isDuplicateScan('not-a-date', now), false);
 });
 
-test('schema: card tables owner-only, verify RPC is the only anon grant', () => {
+test('schema: card tables owner-write/manager-read, verify RPC is the only anon grant', () => {
   const schema = readFileSync(new URL('../supabase_schema.sql', import.meta.url), 'utf8');
   assert.match(schema, /create table if not exists public\.student_cards/);
   assert.match(schema, /create table if not exists public\.card_scans/);
   assert.match(schema, /student_cards_one_active_per_subscription/);
-  assert.match(schema, /create policy student_cards_owner on public\.student_cards[\s\S]*?public\.is_owner\(\)/);
+  assert.match(schema, /'student_cards'[\s\S]*?is_owner\(\) or public\.is_manager\(\)/);
   assert.match(schema, /create policy card_scans_owner_select on public\.card_scans[\s\S]*?public\.is_owner\(\)/);
   assert.match(schema, /grant execute on function public\.verify_student_card\(text\) to anon, authenticated;/);
   assert.ok(!/grant execute on function public\.issue_student_card[^;]*\banon\b/.test(schema));
