@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { BadgeCheck, BadgeX, CalendarDays, Camera, CameraOff, Check, GraduationCap, LogOut, MapPin, Phone, ScanLine } from 'lucide-react';
+import { BadgeCheck, BadgeX, CalendarDays, Camera, CameraOff, GraduationCap, LogOut, MapPin, Phone, ScanLine } from 'lucide-react';
 import { getSupabase, isSupabaseConfigured } from '../services/supabase';
 import {
   canAccessSupervisor,
@@ -36,6 +36,7 @@ import { studentPhotoInitials, studentPhotoUrlCandidates } from '../utils/studen
 import { Button, Field, inputClass } from './ui/primitives';
 import { marsiliaLogo } from '../assets/images';
 import AppFooter from './AppFooter';
+import UsernameAvailability from './UsernameAvailability';
 
 /**
  * Supervisor landing page (/supervisor). Unlike the public /verify page,
@@ -406,7 +407,7 @@ export default function SupervisorView() {
         {phase === 'signedOut' && authMode === 'login' && (
           <form onSubmit={handleSignIn} className="mt-8 space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-card">
             {error ? (
-              <div className="rounded-lg border border-danger-700/20 bg-danger-50 px-3.5 py-3 text-sm text-danger-700" role="alert">{error}</div>
+              <div className="rounded-lg border border-danger-700/20 bg-danger-50 px-3.5 py-3 text-sm font-normal text-danger-700" role="alert">{error}</div>
             ) : null}
             <Field label="اسم المستخدم أو الإيميل" htmlFor="supervisor-identifier">
               <input id="supervisor-identifier" type="text" value={identifier} onChange={(e) => setIdentifier(e.target.value)} autoComplete="username" required className={inputClass} dir="ltr" />
@@ -426,18 +427,11 @@ export default function SupervisorView() {
         {phase === 'signedOut' && authMode === 'signup' && (
           <form onSubmit={handleSignUp} className="mt-8 space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-card">
             {error ? (
-              <div className="rounded-lg border border-danger-700/20 bg-danger-50 px-3.5 py-3 text-sm text-danger-700" role="alert">{error}</div>
+              <div className="rounded-lg border border-danger-700/20 bg-danger-50 px-3.5 py-3 text-sm font-normal text-danger-700" role="alert">{error}</div>
             ) : null}
             <Field label="اسم المستخدم" htmlFor="supervisor-username">
               <input id="supervisor-username" type="text" value={username} onChange={(e) => { setUsername(e.target.value); setError(''); }} autoComplete="username" required className={inputClass} dir="ltr" />
-              {usernameState === 'available' ? (
-                <p className="mt-1.5 flex items-center gap-1.5 text-sm font-bold" dir="ltr">
-                  <span>{username.trim()}</span>
-                  <Check className="h-5 w-5 text-emerald-600" strokeWidth={3} aria-label="متاح" />
-                </p>
-              ) : usernameState === 'taken' ? (
-                <p className="mt-1.5 text-sm font-bold text-danger-700" role="alert">الاسم ده موجود بالفعل.</p>
-              ) : null}
+              <UsernameAvailability username={username} state={usernameState} />
             </Field>
             <Field label="كلمة المرور" htmlFor="supervisor-signup-password">
               <input id="supervisor-signup-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={10} required className={inputClass} dir="ltr" />
@@ -458,7 +452,7 @@ export default function SupervisorView() {
               {supervisorUsernameFromEmail(supervisorEmail) || supervisorEmail}
             </p>
             {activationError ? (
-              <div className="rounded-lg border border-danger-700/20 bg-danger-50 px-3.5 py-3 text-sm text-danger-700" role="alert">{activationError}</div>
+              <div className="rounded-lg border border-danger-700/20 bg-danger-50 px-3.5 py-3 text-sm font-normal text-danger-700" role="alert">{activationError}</div>
             ) : null}
             {activationNotice ? (
               <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm font-bold text-emerald-700" role="status">{activationNotice}</div>

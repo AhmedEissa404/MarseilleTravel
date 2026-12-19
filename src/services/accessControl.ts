@@ -114,6 +114,7 @@ export interface AppUserRow {
   active: boolean;
   approval_status?: ApprovalStatus;
   username?: string | null;
+  account_type?: 'user' | 'supervisor';
   user_id: string | null;
   display_name: string | null;
   note: string | null;
@@ -460,7 +461,7 @@ export async function supervisorUsernameAvailable(username: string): Promise<boo
  * username from the account address and creates only its own pending row
  * plus a 6-digit activation code the owner reads in Settings.
  */
-export async function requestSupervisorAccess(): Promise<{
+export async function requestUserAccess(accountType: 'user' | 'supervisor' = 'user'): Promise<{
   ok: boolean;
   status: SupervisorRequestStatus | null;
   message: string;
@@ -468,7 +469,12 @@ export async function requestSupervisorAccess(): Promise<{
   const client = getSupabase();
   if (!client) return { ok: false, status: null, message: 'المنظومة غير مربوطة بقاعدة البيانات.' };
   try {
-    const { data, error } = await client.rpc('request_supervisor_access');
+    let { data, error } = await client.rpc('request_user_access', { p_account_type: accountType });
+    if (error && accountType === 'supervisor' && /request_user_access|schema cache|does not exist/i.test(error.message || '')) {
+      // Before the username-accounts migration, supervisor requests still
+      // go through the original RPC.
+      ({ data, error } = await client.rpc('request_supervisor_access'));
+    }
     if (error) {
       logUserError('access.request-supervisor', error);
       const setup = supervisorSetupErrorMessage(`${error.code || ''} ${error.message || ''}`);
@@ -549,6 +555,8 @@ export interface PendingSupervisorCode {
   expiresAt: string | null;
   attempts: number;
   createdAt: string | null;
+  accountType: 'user' | 'supervisor';
+  sections: string[];
 }
 
 /** Owner-only: pending supervisor requests with their live codes. */
@@ -572,6 +580,8 @@ export async function listPendingSupervisorCodes(): Promise<{
       expiresAt: row?.expires_at ? String(row.expires_at) : null,
       attempts: Number(row?.attempts || 0),
       createdAt: row?.created_at ? String(row.created_at) : null,
+      accountType: row?.account_type === 'supervisor' ? ('supervisor' as const) : ('user' as const),
+      sections: Array.isArray(row?.sections) ? row.sections.map(String) : [],
     }));
     return { ok: true, rows, message: '' };
   } catch (err: any) {
@@ -632,5 +642,59 @@ export async function inviteAppUser(email: string): Promise<{ ok: boolean; messa
       ok: false,
       message: 'الإيميل اتسجل، لكن لينك الدعوة محتاج تفعيل مرة واحدة من لوحة Supabase.',
     };
+  }
+}
+
+export async function requestSupervisorAccess() {
+  return requestUserAccess('supervisor');
+}
+
+/** Owner assigns screens to a pending account before activation. */
+export async function ownerSetPendingSections(email: string, sections: string[]): Promise<{ ok: boolean; message: string }> {
+  const client = getSupabase();
+  if (!client) return { ok: false, message: 'المنظومة غير مربوطة بقاعدة البيانات.' };
+  try {
+    const { error } = await client.rpc('owner_set_pending_sections', {
+      p_email: normalizeEmail(email),
+      p_sections: sections,
+    });
+    if (error) return { ok: false, message: arabicUserError(error, 'تعذر حفظ الصلاحيات. حاول تاني.') };
+    return { ok: true, message: 'تم الحفظ.' };
+  } catch (err: any) {
+    return { ok: false, message: arabicUserError(err, 'تعذر حفظ الصلاحيات. حاول تاني.') };
+  }
+}
+
+/** Owner gives an existing email account a username for main-site sign-in. */
+export async function ownerSetUsername(email: string, username: string): Promise<{ ok: boolean; message: string }> {
+  const client = getSupabase();
+  if (!client) return { ok: false, message: 'المنظومة غير مربوطة بقاعدة البيانات.' };
+  try {
+    const { error } = await client.rpc('owner_set_username', {
+      p_email: normalizeEmail(email),
+      p_username: username.trim().toLowerCase(),
+    });
+    if (error) {
+      if (/موجود بالفعل/.test(error.message || '')) return { ok: false, message: 'الاسم ده موجود بالفعل.' };
+      return { ok: false, message: arabicUserError(error, 'تعذر حفظ اسم المستخدم. حاول تاني.') };
+    }
+    return { ok: true, message: 'تم الحفظ.' };
+  } catch (err: any) {
+    return { ok: false, message: arabicUserError(err, 'تعذر حفظ اسم المستخدم. حاول تاني.') };
+  }
+}
+
+/** Username -> sign-in address (synthetic, or the real address of an alias account). */
+export async function resolveUsernameLogin(username: string): Promise<string> {
+  const clean = username.trim().toLowerCase();
+  const fallback = `${clean}@supervisor.marseilletravel.local`;
+  const client = getSupabase();
+  if (!client) return fallback;
+  try {
+    const { data, error } = await client.rpc('resolve_username_login', { p_username: clean });
+    if (error || typeof data !== 'string' || !data.includes('@')) return fallback;
+    return data;
+  } catch {
+    return fallback;
   }
 }

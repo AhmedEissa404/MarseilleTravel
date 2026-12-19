@@ -186,7 +186,7 @@ test('supervisor username registration: owner-held 6-digit code, 360s, scan log 
   // Availability is the only anon-callable piece and returns a boolean.
   const available = schema.slice(
     schema.indexOf('create or replace function public.supervisor_username_available'),
-    schema.indexOf('create or replace function public.request_supervisor_access')
+    schema.indexOf('create or replace function public.request_user_access')
   );
   assert.match(available, /returns boolean/);
   assert.match(available, /auth\.users/);
@@ -194,12 +194,15 @@ test('supervisor username registration: owner-held 6-digit code, 360s, scan log 
   // Request derives the username from the synthetic address and only ever
   // creates a pending row plus a 360-second code.
   const request = schema.slice(
-    schema.indexOf('create or replace function public.request_supervisor_access'),
+    schema.indexOf('create or replace function public.request_user_access'),
     schema.indexOf('create or replace function public.verify_supervisor_activation_code')
   );
   assert.match(request, /security definer/);
   assert.match(request, /supervisor\\.marseilletravel\\.local/);
-  assert.match(request, /'staff', array\['supervisor'\], false, 'pending'/);
+  assert.match(request, /case when v_type = 'supervisor' then array\['supervisor'\] else '\{\}'::text\[\] end/);
+  assert.match(request, /request_user_access\('supervisor'\)/);
+  assert.match(request, /owner_set_pending_sections/);
+  assert.match(request, /owner_set_username/);
   assert.match(request, /interval '360 seconds'/);
   assert.ok(!/approval_status = 'approved', active = true/.test(request));
   // Verify: expiry server-side, 5 attempts invalidate, approval supervisor-only.
@@ -211,7 +214,8 @@ test('supervisor username registration: owner-held 6-digit code, 360s, scan log 
   assert.match(verify, /attempts >= 5/);
   assert.match(verify, /attempts = attempts \+ 1/);
   assert.match(verify, /approval_status = 'approved', active = true/);
-  assert.match(verify, /sections = array\['supervisor'\]/);
+  assert.ok(!/sections = array\['supervisor'\]/.test(verify));
+  assert.match(verify, /student_dispatch/);
   assert.match(verify, /delete from public\.supervisor_activation_codes/);
   // Renew: own pending account or owner, 30-second cooldown, 360s validity.
   const renew = schema.slice(
@@ -250,6 +254,9 @@ test('supervisor username registration: owner-held 6-digit code, 360s, scan log 
   assert.match(log, /duplicate_warning/);
   for (const fn of [
     'request_supervisor_access()',
+    'request_user_access(text)',
+    'owner_set_pending_sections(text, text[])',
+    'owner_set_username(text, text)',
     'verify_supervisor_activation_code(text)',
     'renew_supervisor_activation_code(text)',
     'owner_supervisor_activation_codes()',

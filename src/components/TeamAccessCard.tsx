@@ -3,6 +3,8 @@ import {
   ACCESS_SECTION_GROUPS,
   inviteAppUser,
   listPendingSupervisorCodes,
+  ownerSetPendingSections,
+  ownerSetUsername,
   rejectSupervisorRequest,
   renewSupervisorActivationCode,
   isOwnerEmail,
@@ -28,6 +30,7 @@ import { useAccess } from '../context/AccessContext';
 
 interface Draft {
   email: string;
+  username: string;
   sections: string[];
   isNew: boolean;
 }
@@ -159,12 +162,12 @@ export default function TeamAccessCard() {
   };
 
   const startNew = () => {
-    setDraft({ email: '', sections: [], isNew: true });
+    setDraft({ email: '', username: '', sections: [], isNew: true });
     setNotice(null);
   };
 
   const startEdit = (row: AppUserRow) => {
-    setDraft({ email: row.email, sections: [...(row.sections || [])], isNew: false });
+    setDraft({ email: row.email, username: row.username || '', sections: [...(row.sections || [])], isNew: false });
     setNotice(null);
   };
 
@@ -179,6 +182,14 @@ export default function TeamAccessCard() {
   const handleSave = async () => {
     if (!draft) return;
     setSaving(true);
+    if (!draft.isNew && draft.username.trim()) {
+      const named = await ownerSetUsername(draft.email, draft.username);
+      if (!named.ok) {
+        setSaving(false);
+        flash('bad', named.message);
+        return;
+      }
+    }
     const result = await saveAppUser({ email: draft.email, sections: draft.sections });
     setSaving(false);
     if (!result.ok) {
@@ -211,6 +222,17 @@ export default function TeamAccessCard() {
     }
     flash('ok', row.active ? 'تم إيقاف الحساب.' : 'تم تشغيل الحساب.');
     await load();
+  };
+
+  const handlePendingSection = async (row: AppUserRow, id: string) => {
+    const current = row.sections || [];
+    const next = current.includes(id) ? current.filter((x) => x !== id) : [...current, id];
+    setRows((rowsNow) => rowsNow.map((r) => (r.email === row.email ? { ...r, sections: next } : r)));
+    const result = await ownerSetPendingSections(row.email, next);
+    if (!result.ok) {
+      flash('bad', result.message);
+      await load();
+    }
   };
 
   const handleReject = async (row: AppUserRow) => {
@@ -388,6 +410,19 @@ export default function TeamAccessCard() {
             />
           </div>
 
+          {!draft.isNew && isOwner && (
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1.5">اسم المستخدم</label>
+              <input
+                type="text"
+                value={draft.username}
+                onChange={(e) => setDraft({ ...draft, username: e.target.value })}
+                dir="ltr"
+                className="w-full px-3 py-2 bg-white border border-line focus:border-line rounded-xl text-sm text-slate-800 outline-none"
+              />
+            </div>
+          )}
+
           <div>
             <div className="text-[11px] font-bold text-slate-600 mb-1.5">الشاشات اللي تفتح</div>
             <SectionPicker selected={draft.sections} onToggle={toggleSection} />
@@ -415,7 +450,7 @@ export default function TeamAccessCard() {
 
       {!isLoading && pendingRows.length > 0 && (
         <div className="space-y-2">
-          <h3 className="text-xs font-extrabold text-ink">طلبات المشرفين ({pendingRows.length})</h3>
+          <h3 className="text-xs font-extrabold text-ink">طلبات الحسابات ({pendingRows.length})</h3>
           {pendingRows.map((row) => {
             const codeRow = pendingCodes.find((entry) => entry.email === row.email);
             const secondsLeft = activationCodeSecondsLeft(codeRow?.expiresAt, nowMs);
@@ -439,6 +474,11 @@ export default function TeamAccessCard() {
                     {new Date(row.created_at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' })}
                   </div>
                 ) : null}
+                {isOwner && (
+                  <div className="pt-2">
+                    <SectionPicker selected={row.sections || []} onToggle={(id) => void handlePendingSection(row, id)} />
+                  </div>
+                )}
               </div>
               {isOwner ? (
                 <div className="flex w-full flex-wrap items-center gap-2 shrink-0 sm:w-auto">

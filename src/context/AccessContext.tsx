@@ -24,6 +24,7 @@ import {
   loadMyAccess,
   normalizeEmail,
   OWNER_EMAIL,
+  requestUserAccess,
   sectionsForAccess,
   touchLastSeen,
   type AppUserRow,
@@ -38,12 +39,13 @@ import {
  * from Supabase (`app_users`), and the database enforces it independently.
  */
 
-export type AccessStatus = 'loading' | 'signedOut' | 'ready' | 'denied' | 'local' | 'configError';
+export type AccessStatus = 'loading' | 'signedOut' | 'ready' | 'denied' | 'pending' | 'rejected' | 'local' | 'configError';
 
 export interface AccessContextValue {
   status: AccessStatus;
   email: string | null;
   displayName: string | null;
+  username: string | null;
   isAdmin: boolean;
   sections: Set<string>;
   can: (section: string) => boolean;
@@ -187,7 +189,49 @@ export function AccessProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      if (result.reason === 'inactive' || result.reason === 'no-row' || result.reason === 'pending' || result.reason === 'rejected') {
+      if (result.reason === 'no-row' && target.endsWith('@supervisor.marseilletravel.local')) {
+        // Fresh username account from the main sign-up: file its pending
+        // request (no screens until the owner grants them + code entry).
+        const requested = await requestUserAccess('user');
+        if (token !== readToken.current) return;
+        if (requested.ok) {
+          const again = await loadMyAccess(target);
+          if (token !== readToken.current) return;
+          if (again.ok) {
+            applyRow(target, again.row, again.source);
+            return;
+          }
+          if (again.reason === 'pending' || again.reason === 'rejected') {
+            setWriteQueueOwner(null);
+            await purgeDevice();
+            lastEmailRef.current = target;
+            setEmail(target);
+            setRow(again.row || null);
+            setStatus(again.reason);
+            setMessage(again.message);
+            return;
+          }
+        } else {
+          setEmail(target);
+          setRow(null);
+          setStatus('denied');
+          setMessage(requested.message);
+          return;
+        }
+      }
+
+      if (result.reason === 'pending' || result.reason === 'rejected') {
+        setWriteQueueOwner(null);
+        await purgeDevice();
+        lastEmailRef.current = target;
+        setEmail(target);
+        setRow(result.row || null);
+        setStatus(result.reason);
+        setMessage(result.message);
+        return;
+      }
+
+      if (result.reason === 'inactive' || result.reason === 'no-row') {
         // This account may not open the system: leave no operational data
         // behind for it. A network failure ('offline'/'error') does not
         // purge, so a flaky connection cannot wipe a working device.
@@ -334,6 +378,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
       status,
       email,
       displayName: row?.display_name || null,
+      username: row?.username || null,
       isAdmin,
       sections,
       can,

@@ -810,6 +810,8 @@ create table if not exists public.app_users (
   approval_status text default 'approved' not null
     check (approval_status in ('pending','approved','rejected')),
   username text,
+  account_type text default 'user' not null
+    check (account_type in ('user','supervisor')),
   user_id uuid,
   display_name text,
   note text,
@@ -1148,6 +1150,7 @@ alter table public.app_users add column if not exists sections text[] default '{
 alter table public.app_users add column if not exists active boolean default true;
 alter table public.app_users add column if not exists approval_status text default 'approved';
 alter table public.app_users add column if not exists username text;
+alter table public.app_users add column if not exists account_type text default 'user';
 alter table public.app_users add column if not exists user_id uuid;
 alter table public.app_users add column if not exists display_name text;
 alter table public.app_users add column if not exists note text;
@@ -1534,6 +1537,8 @@ select public._add_constraint('app_users','app_users_approval_status_valid',
   'check (approval_status in (''pending'',''approved'',''rejected''))');
 select public._add_constraint('app_users','app_users_pending_inactive',
   'check (approval_status = ''approved'' or active = false)');
+select public._add_constraint('app_users','app_users_account_type_valid',
+  'check (account_type in (''user'',''supervisor'')) not valid');
 select public._add_constraint('app_users','app_users_username_valid',
   'check (username is null or (username = lower(username) and username ~ ''^[a-z0-9]{4,30}$'' and username ~ ''[a-z]'' and username ~ ''[0-9]'')) not valid');
 select public._add_constraint('app_users','app_users_email_lower',
@@ -1999,13 +2004,14 @@ begin
   return true;
 end $$;
 
-create or replace function public.request_supervisor_access()
+create or replace function public.request_user_access(p_account_type text default 'user')
 returns text
 language plpgsql security definer set search_path = public as $$
 declare
   v_email text := public.current_email();
   v_username text;
   v_row public.app_users;
+  v_type text := case when p_account_type = 'supervisor' then 'supervisor' else 'user' end;
 begin
   if v_email is null then
     raise exception 'لازم تسجل دخول الأول.';
@@ -2014,7 +2020,7 @@ begin
     return 'approved';
   end if;
   if v_email !~ '^[a-z0-9]{4,30}@supervisor\.marseilletravel\.local$' then
-    raise exception 'إنشاء حساب المشرف باسم مستخدم بس.';
+    raise exception 'إنشاء الحساب باسم مستخدم بس.';
   end if;
   v_username := split_part(v_email, '@', 1);
   if v_username !~ '[a-z]' or v_username !~ '[0-9]' then
@@ -2033,12 +2039,95 @@ begin
     return v_row.approval_status;
   end if;
   insert into public.app_users
-    (email, role, sections, active, approval_status, username, display_name)
+    (email, role, sections, active, approval_status, username, account_type, display_name)
   values
-    (v_email, 'staff', array['supervisor'], false, 'pending', v_username, v_username);
+    (v_email, 'staff',
+     case when v_type = 'supervisor' then array['supervisor'] else '{}'::text[] end,
+     false, 'pending', v_username, v_type, v_username);
   insert into public.supervisor_activation_codes (email, code, expires_at)
   values (v_email, public._supervisor_activation_code(), now() + interval '360 seconds');
   return 'pending';
+end $$;
+
+create or replace function public.request_supervisor_access()
+returns text
+language sql security definer set search_path = public as $$
+  select public.request_user_access('supervisor')
+$$;
+
+-- Owner assigns screens to a pending account before activation. The
+-- account stays pending/inactive; only the activation code approves it.
+create or replace function public.owner_set_pending_sections(p_email text, p_sections text[])
+returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  v_email text := lower(btrim(coalesce(p_email, '')));
+  v_sections text[];
+begin
+  if not public.is_owner() then
+    raise exception 'تحديد صلاحيات الحسابات الجديدة لصاحب المنظومة بس.';
+  end if;
+  select coalesce(array_agg(distinct x), '{}'::text[]) into v_sections
+    from unnest(coalesce(p_sections, '{}'::text[])) as x
+   where x = any (array['universities','trip_booking','external_weekly','driver_expenses','weekly_settlements','wallet','fuel_station','drivers','maintenance','hotels','reports','settings','supervisor']);
+  update public.app_users set sections = v_sections
+   where email = v_email and approval_status = 'pending';
+  if not found then
+    raise exception 'الطلب ده مش موجود أو اتحسم خلاص.';
+  end if;
+  return 'saved';
+end $$;
+
+-- Owner gives an existing email account a username so its owner can sign
+-- in by username on the main site like everyone else.
+create or replace function public.owner_set_username(p_email text, p_username text)
+returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  v_email text := lower(btrim(coalesce(p_email, '')));
+  v_username text := lower(btrim(coalesce(p_username, '')));
+  v_row public.app_users;
+begin
+  if not public.is_owner() then
+    raise exception 'تحديد اسم المستخدم لصاحب المنظومة بس.';
+  end if;
+  if v_email = 'marseilletravel.a@gmail.com' then
+    raise exception 'صاحب المنظومة بيدخل بالإيميل.';
+  end if;
+  select * into v_row from public.app_users where email = v_email for update;
+  if not found then
+    raise exception 'الحساب ده مش موجود.';
+  end if;
+  if v_row.username is not null and v_row.username <> v_username then
+    raise exception 'اسم المستخدم مش بيتغير.';
+  end if;
+  if not public.supervisor_username_available(v_username) then
+    -- Available check also sees this row itself when re-saving same name.
+    if v_row.username is distinct from v_username then
+      raise exception 'الاسم ده موجود بالفعل.';
+    end if;
+  end if;
+  update public.app_users set username = v_username where email = v_email;
+  return 'saved';
+end $$;
+
+-- Username sign-in resolution: approved/active alias accounts resolve to
+-- their real address; everyone else resolves to the synthetic address, so
+-- the reply never confirms whether a pending/rejected username exists.
+create or replace function public.resolve_username_login(p_username text)
+returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  v_username text := lower(btrim(coalesce(p_username, '')));
+  v_email text;
+begin
+  if v_username !~ '^[a-z0-9]{4,30}$' then
+    return v_username || '@supervisor.marseilletravel.local';
+  end if;
+  select email into v_email from public.app_users
+   where lower(coalesce(username, '')) = v_username
+     and approval_status = 'approved' and active;
+  return coalesce(v_email, v_username || '@supervisor.marseilletravel.local');
 end $$;
 
 -- The supervisor enters the code the owner gave him. Returns a status
@@ -2082,7 +2171,9 @@ begin
   perform set_config('marsille.activation_verified', '1', true);
   update public.app_users
      set approval_status = 'approved', active = true, role = 'staff',
-         sections = array['supervisor']
+         sections = coalesce((
+           select array_agg(x) from unnest(sections) as x
+            where x <> 'student_dispatch' and x <> 'audit_log'), '{}'::text[])
    where email = v_email;
   delete from public.supervisor_activation_codes where email = v_email;
   return 'approved';
@@ -2142,6 +2233,8 @@ begin
     from (
       select u.email,
              coalesce(u.username, split_part(u.email, '@', 1)) as username,
+             u.account_type,
+             u.sections,
              case when c.expires_at > now() then c.code else null end as code,
              c.expires_at,
              coalesce(c.attempts, 0) as attempts,
@@ -2277,7 +2370,7 @@ begin
     raise exception 'الموافقة على طلبات المشرفين لصاحب المنظومة بس.';
   end if;
   if old.username is not null and new.username is distinct from old.username
-     and public.current_email() is not null then
+     and public.current_email() is not null and not public.is_owner() then
     raise exception 'اسم المستخدم مش بيتغير.';
   end if;
   if old.role = 'admin' and old.active and old.approval_status = 'approved'
@@ -2694,12 +2787,20 @@ revoke execute on function public._supervisor_activation_code() from public, ano
 revoke execute on function public.supervisor_username_available(text) from public;
 grant execute on function public.supervisor_username_available(text) to anon, authenticated;
 revoke execute on function public.request_supervisor_access() from public, anon;
+revoke execute on function public.request_user_access(text) from public, anon;
+revoke execute on function public.owner_set_pending_sections(text, text[]) from public, anon;
+revoke execute on function public.owner_set_username(text, text) from public, anon;
+revoke execute on function public.resolve_username_login(text) from public;
 revoke execute on function public.verify_supervisor_activation_code(text) from public, anon;
 revoke execute on function public.renew_supervisor_activation_code(text) from public, anon;
 revoke execute on function public.owner_supervisor_activation_codes() from public, anon;
 revoke execute on function public.reject_supervisor_request(text) from public, anon;
 revoke execute on function public.supervisor_scan_log(date) from public, anon;
 grant execute on function public.request_supervisor_access() to authenticated;
+grant execute on function public.request_user_access(text) to authenticated;
+grant execute on function public.owner_set_pending_sections(text, text[]) to authenticated;
+grant execute on function public.owner_set_username(text, text) to authenticated;
+grant execute on function public.resolve_username_login(text) to anon, authenticated;
 grant execute on function public.verify_supervisor_activation_code(text) to authenticated;
 grant execute on function public.renew_supervisor_activation_code(text) to authenticated;
 grant execute on function public.owner_supervisor_activation_codes() to authenticated;

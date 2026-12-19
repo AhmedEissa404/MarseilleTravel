@@ -234,7 +234,7 @@ function AppShell() {
     return <ConfigErrorScreen />;
   }
 
-  if (access.status === 'signedOut') {
+  if (access.status === 'signedOut' || access.status === 'pending' || access.status === 'rejected') {
     return <Login />;
   }
 
