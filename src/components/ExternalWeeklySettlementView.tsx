@@ -3,30 +3,14 @@ import { toLocalDateString } from '../utils/dates';
 import {
   Printer,
   Plus,
-  Calendar,
-  Archive,
   CheckCircle2,
   Trash2,
-  Car as CarIcon,
   X,
   Edit2,
-  FileText,
   RotateCcw,
-  Sparkles,
-  ChevronDown,
-  Building2,
-  Receipt,
-  DollarSign,
-  AlertCircle,
-  Clock,
-  Layers,
-  ArrowRight,
   PenLine,
-  CalendarRange,
-  Filter,
   CheckSquare,
   Square,
-  History,
 } from 'lucide-react';
 import { notifyError, arabicSaveError } from '../services/notify';
 import {
@@ -957,7 +941,6 @@ export default function ExternalWeeklySettlementView() {
             </h1>
             <div className="flex flex-wrap items-center gap-2 mt-0.5">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-xl">
-                <Calendar className="w-3.5 h-3.5 text-slate-500" />
                 {data.period || 'أسبوع التشغيل السبت إلى الخميس'}
               </span>
               {cloudStatus === 'saving' && (
@@ -979,7 +962,6 @@ export default function ExternalWeeklySettlementView() {
                   : 'text-slate-600 hover:text-ink'
               }`}
             >
-              <Calendar className="w-3.5 h-3.5" />
               <span>أسبوع محدد</span>
             </button>
             <button
@@ -991,7 +973,6 @@ export default function ExternalWeeklySettlementView() {
                   : 'text-slate-600 hover:text-ink'
               }`}
             >
-              <Layers className="w-3.5 h-3.5" />
               <span>تجميع شهر كامل / فترات</span>
               {allAvailableWeeks.length > 0 && (
                 <span className="px-1.5 py-0.2 rounded bg-white/20 text-[11px] font-mono">
@@ -1008,7 +989,6 @@ export default function ExternalWeeklySettlementView() {
             <div className="flex flex-wrap items-center gap-2.5">
               {/* Start Date Picker (تاريخ أول الأسبوع) */}
               <div className="flex items-center gap-2 bg-canvas border border-line rounded-xl px-3 py-1.5 text-xs shadow-card">
-                <CalendarRange className="w-3.5 h-3.5 text-slate-600" />
                 <span className="text-slate-700 font-bold whitespace-nowrap">تاريخ أول الأسبوع:</span>
                 <input
                   type="date"
@@ -1021,7 +1001,6 @@ export default function ExternalWeeklySettlementView() {
 
               {/* Archive / Past Weeks Selector */}
               <div className="flex items-center gap-1.5 bg-canvas border border-line rounded-xl px-3 py-1.5 text-xs shadow-card">
-                <History className="w-3.5 h-3.5 text-slate-600" />
                 <span className="text-slate-600 font-bold">الأسبوع المعروض:</span>
                 <select
                   value={selectedWeekId}
@@ -1057,7 +1036,6 @@ export default function ExternalWeeklySettlementView() {
         {viewMode === 'single_week' && savedWeekGroups.length > 0 && (
           <div className="p-3 bg-white border border-line/90 rounded-xl space-y-2">
             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
-              <Archive className="w-3.5 h-3.5 text-slate-500" />
               <span>الأسابيع المحفوظة</span>
               <span className="text-slate-400 font-bold">({toArabicDigits(savedWeekGroups.length)})</span>
                           </div>
@@ -1138,7 +1116,6 @@ export default function ExternalWeeklySettlementView() {
         {viewMode === 'single_week' && selectedWeekId !== 'current' && (
           <div className="p-3 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl text-xs font-bold flex items-center justify-between animate-fadeIn">
             <div className="flex items-center gap-2">
-              <Archive className="w-4 h-4 text-slate-700 shrink-0" />
               <span>
                 أسبوع محفوظ في الأرشيف: <strong>{data.period}</strong>
               </span>
@@ -1157,7 +1134,6 @@ export default function ExternalWeeklySettlementView() {
         {newWeekToast && (
           <div className="p-3 bg-canvas border border-line text-slate-800 rounded-xl text-xs font-bold flex items-center justify-between animate-fadeIn">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-slate-600" />
               <span>{newWeekToast}</span>
             </div>
             <button onClick={() => setNewWeekToast(null)} className="text-slate-800 hover:text-emerald-900 text-xs">
@@ -1755,9 +1731,6 @@ export default function ExternalWeeklySettlementView() {
           <div className="bg-white p-4 sm:p-5 rounded-xl border border-line shadow-card space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-brand-800 text-white rounded-xl">
-                  <Layers className="w-5 h-5" />
-                </div>
                 <div>
                   <h2 className="text-base font-bold text-ink">
                     تجميع وتصفية تقارير الأسابيع والشهور
@@ -1788,7 +1761,6 @@ export default function ExternalWeeklySettlementView() {
             {/* Filter Row */}
             <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-slate-100">
               <div className="flex items-center gap-2 bg-canvas border border-line rounded-xl px-3 py-1.5 text-xs">
-                <Filter className="w-3.5 h-3.5 text-slate-500" />
                 <span className="text-slate-700 font-bold">تصفية بالشهر:</span>
                 <select
                   value={selectedMonth}
@@ -1814,7 +1786,6 @@ export default function ExternalWeeklySettlementView() {
                 onClick={handleSelectAllFilteredWeeks}
                 className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold cursor-pointer transition flex items-center gap-1.5"
               >
-                <CheckSquare className="w-3.5 h-3.5 text-slate-600" />
                 <span>تحديد / إلغاء تحديد كافة أسابيع التصفية</span>
               </button>
 
@@ -1860,7 +1831,6 @@ export default function ExternalWeeklySettlementView() {
           {/* Content If Consolidated Summary Available */}
           {!consolidatedSummary || consolidatedSummary.weeksCount === 0 ? (
             <div className="p-8 text-center bg-white rounded-xl border border-line">
-              <AlertCircle className="w-10 h-10 text-slate-400 mx-auto mb-2" />
               <h3 className="text-sm font-bold text-slate-800">لا توجد أسابيع محددة للتجميع</h3>
               <p className="text-xs text-slate-500 font-bold mt-1">
                 اختر أسبوع
@@ -1874,7 +1844,6 @@ export default function ExternalWeeklySettlementView() {
                 <div className="bg-white p-4 rounded-xl border border-line shadow-card">
                   <div className="flex items-center justify-between text-slate-500 text-xs font-bold mb-1">
                     <span>المقاولين</span>
-                    <CarIcon className="w-4 h-4 text-slate-700" />
                   </div>
                   <div className="text-xl font-bold text-ink font-mono">
                     {formatCurrency(consolidatedSummary.stats.totalExternalAmount)}
@@ -1888,7 +1857,6 @@ export default function ExternalWeeklySettlementView() {
                 <div className="bg-white p-4 rounded-xl border border-line shadow-card">
                   <div className="flex items-center justify-between text-slate-500 text-xs font-bold mb-1">
                     <span>تشغيل مارسيليا</span>
-                    <Building2 className="w-4 h-4 text-ink" />
                   </div>
                   <div className="text-xl font-bold text-ink font-mono">
                     {formatCurrency(consolidatedSummary.stats.totalMarsiliaAmount)}
@@ -1902,7 +1870,6 @@ export default function ExternalWeeklySettlementView() {
                 <div className="bg-white p-4 rounded-xl border border-line shadow-card">
                   <div className="flex items-center justify-between text-slate-500 text-xs font-bold mb-1">
                     <span>المصاريف</span>
-                    <Receipt className="w-4 h-4 text-slate-600" />
                   </div>
                   <div className="text-xl font-bold text-ink font-mono">
                     {formatCurrency(consolidatedSummary.stats.totalExpensesOnly)}
@@ -1913,7 +1880,6 @@ export default function ExternalWeeklySettlementView() {
                 <div className="bg-white p-4 rounded-xl border border-line shadow-card">
                   <div className="flex items-center justify-between text-slate-500 text-xs font-bold mb-1">
                     <span>المقابلات</span>
-                    <Receipt className="w-4 h-4 text-slate-600" />
                   </div>
                   <div className="text-xl font-bold text-ink font-mono">
                     {formatCurrency(consolidatedSummary.stats.totalMeetingsOnly)}
@@ -1932,7 +1898,6 @@ export default function ExternalWeeklySettlementView() {
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
-                  <CarIcon className="w-3.5 h-3.5" />
                   <span>كشف حساب المقاولين المجمع ({toArabicDigits(consolidatedSummary.contractors.length)})</span>
                 </button>
 
@@ -1945,7 +1910,6 @@ export default function ExternalWeeklySettlementView() {
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
-                  <Receipt className="w-3.5 h-3.5" />
                   <span>المصاريف والمقابلات المجمعة ({toArabicDigits(consolidatedSummary.expenses.length)})</span>
                 </button>
 
@@ -1958,7 +1922,6 @@ export default function ExternalWeeklySettlementView() {
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
-                  <Building2 className="w-3.5 h-3.5" />
                   <span>تشغيل مارسيليا المجمع ({toArabicDigits(consolidatedSummary.marsiliaCars.length)})</span>
                 </button>
               </div>
