@@ -7,7 +7,7 @@ import {
   ConsolidatedWeeklySummary,
   ConsolidatedContractorSummary,
 } from '../types/externalWeeklySettlement';
-import { printOfficialReport, SummaryCard, TableConfig } from './printReport';
+import { printOfficialReport, buildOfficialPrintHtml, SummaryCard, TableConfig } from './printReport';
 import { toArabicDigits, formatDateArabic, getTodayString, formatCurrency } from '../utils/arabic';
 import {
   getMarsiliaCarsFromData,
@@ -46,7 +46,7 @@ export function buildContractorTableConfig(
   });
 
   return {
-    title: `كشف حساب اسبوعي لـ: ${owner.ownerName}  |  عدد السيارات: ${toArabicDigits(owner.totalCars)} سيارة  |  سعر اليوم: ${toArabicDigits(owner.ratePerDay.toLocaleString('ar-EG'))} ج.م  |  الإجمالي: ${toArabicDigits(owner.totalAmount.toLocaleString('ar-EG'))} ج.م`,
+    title: `كشف حساب اسبوعي لـ: ${owner.ownerName}  |  عدد السيارات: ${toArabicDigits(owner.totalCars)} سيارة  |  سعر اليوم: ${toArabicDigits(owner.ratePerDay.toLocaleString('ar-EG'))} ج.م  |  الصافي : ${toArabicDigits(owner.totalAmount.toLocaleString('ar-EG'))} ج.م`,
     preserveOrder: true,
     columns: [
       { header: 'م', width: '32px', align: 'center' as const, render: (_: any, i: number) => toArabicDigits(i + 1) },
@@ -56,7 +56,7 @@ export function buildContractorTableConfig(
       { header: 'عدد السيارات', width: '75px', align: 'center' as const, render: (r: any) => `<strong>${toArabicDigits(r.count)}</strong>` },
       { header: 'سعر اليوم', width: '85px', align: 'center' as const, render: (r: any) => `${toArabicDigits(r.rate.toLocaleString('ar-EG'))} ج.م` },
       {
-        header: 'الإجمالي',
+        header: 'الصافي',
         width: '105px',
         align: 'center' as const,
         render: (r: any) => `<strong style="color: #000000; font-size: 11px; font-weight: 800;">${toArabicDigits(r.cost.toLocaleString('ar-EG'))} ج.م</strong>`,
@@ -87,7 +87,7 @@ export function renderContractorCardsHtml(owners: ExternalOwnerSummary[]): strin
   return `
     <div class="contractors-cards-wrapper" style="margin-top: 10px; margin-bottom: 8px; page-break-inside: auto !important; break-inside: auto !important;">
       <div style="font-size: 11px; font-weight: 800; color: #0f172a; margin-bottom: 7px; padding-right: 6px; border-right: 3px solid #0f172a;">
-       إجمالي حساب كل شخص (${toArabicDigits(validOwners.length)})
+       صافي حساب كل شخص (${toArabicDigits(validOwners.length)})
       </div>
       <div class="contractors-cards-grid" style="display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; width: 100%;">
         ${validOwners
@@ -118,7 +118,7 @@ export function renderContractorCardsHtml(owners: ExternalOwnerSummary[]): strin
               </div>
             </div>
             <div style="border-top: 1.5px solid #0f172a; padding-top: 3px; margin-top: 5px; display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 9.5px; font-weight: 800; color: #475569;">الإجمالي:</span>
+              <span style="font-size: 9.5px; font-weight: 800; color: #475569;">الصافي :</span>
               <strong style="color: #0f172a; font-size: 11.5px; font-weight: 900;">${toArabicDigits(o.totalAmount.toLocaleString('ar-EG'))} ج.م</strong>
             </div>
           </div>
@@ -182,7 +182,7 @@ export function renderAllContractors2x2Html(data: ExternalWeeklyData): string {
                   <span><strong>عدد السيارات:</strong> <span style="font-weight: 800; color: #000000;">${toArabicDigits(owner.totalCars)}</span> سيارة</span>
                   <span><strong>سعر اليوم:</strong> <span style="font-weight: 800; color: #000000;">${toArabicDigits(owner.ratePerDay.toLocaleString('ar-EG'))}</span> ج.م</span>
                   <span style="font-size: 11px; font-weight: 900; color: #000000; background: #f1f5f9; border: 1.5px solid #0f172a; padding: 2px 8px; border-radius: 4px;">
-                    الإجمالي: ${toArabicDigits(owner.totalAmount.toLocaleString('ar-EG'))} ج.م
+                    الصافي: ${toArabicDigits(owner.totalAmount.toLocaleString('ar-EG'))} ج.م
                   </span>
                 </div>
               </div>
@@ -335,7 +335,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
       },
     })),
     {
-      header: 'الإجمالي',
+      header: 'الصافي',
       width: '90px',
       align: 'center' as const,
       render: (r: ExternalOwnerSummary) =>
@@ -365,12 +365,11 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
     columns: externalTableColumns,
     rows: data.externalOwners,
     footerCells: externalTableFooters,
-    // مربعات إجمالي حساب كل شخص متعلقة بطلب أحمد 2026-12-17 — الطباعة الجدول اللي فوق وبعده المصاريف والمقابلات بس
-    // afterTableHtml: renderContractorCardsHtml(data.externalOwners),
+    afterTableHtml: renderContractorCardsHtml(data.externalOwners),
   };
 
   // =========================================================================
-  // Table 3: جدول مصاريف التشغيل الأسبوعية (يكمل بعد الجدول اللي فوق في نفس الصفحة)
+  // Table 3: جدول مصاريف التشغيل الأسبوعية (تبدأ في الصفحة الثانية)
   // تم تصغير عمود المصاريف وتكبير أعمدة الأيام لتكون مرنة ومريحة
   // =========================================================================
   const expenseOnlyRows = data.expenseRows.filter((r) => !isMeetingRow(r));
@@ -378,6 +377,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
 
   const table3Config: TableConfig = {
     title: 'مصاريف التشغيل الأسبوعية',
+    pageBreakBefore: true, // Forces expenses & meetings to start cleanly on Page 2!
     columns: [
       { header: 'م', width: '24px', align: 'center' as const, render: (_: any, i: number) => `<span style="font-size: 8.5px;">${toArabicDigits(i + 1)}</span>` },
       {
@@ -419,7 +419,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
   };
 
   // =========================================================================
-  // Table 4: جدول المقابلات الأسبوعية (يكمل بعد المصاريف)
+  // Table 4: جدول المقابلات الأسبوعية منفصلة (على الصفحة الثانية مع المصاريف)
   // تم تصغير عمود المقابلات وتكبير أعمدة الأيام لتكون مرنة ومريحة
   // =========================================================================
   const meetingOnlyRows = data.expenseRows.filter((r) => isMeetingRow(r));
@@ -427,6 +427,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
 
   const table4Config: TableConfig = {
     title: 'المقابلات',
+    pageBreakBefore: true, // In case there are no expenses, meetings starts page 2
     columns: [
       { header: 'م', width: '24px', align: 'center' as const, render: (_: any, i: number) => `<span style="font-size: 8.5px;">${toArabicDigits(i + 1)}</span>` },
       {
@@ -467,7 +468,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
     ],
   };
 
-  // Compile final ordered list of tables: flow naturally, overflow to next page only if needed
+  // Compile final ordered list of tables: Table 1 on Page 1, Tables 3 & 4 on Page 2
   const tablesToPrint: TableConfig[] = [table1Config];
   if (expenseOnlyRows.length > 0) {
     tablesToPrint.push(table3Config);
@@ -478,7 +479,8 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
 
   // Top header metadata bar: Only period, date, external cars total, expenses, and meetings (NO grand total, NO contractors count, NO cars count)
   const metaItems = [
-    { label: 'حساب السيارات الخارجية', value: `${toArabicDigits(stats.totalExternalAmount.toLocaleString('ar-EG'))} ج.م` },
+    { label: 'تشغيل مارسيليا', value: `${toArabicDigits((stats.totalMarsiliaAmount || 0).toLocaleString('ar-EG'))} ج.م` },
+    { label: 'المقاولين', value: `${toArabicDigits(stats.totalExternalAmount.toLocaleString('ar-EG'))} ج.م` },
     { label: 'المصاريف', value: `${toArabicDigits(expenseOnlyTotal.toLocaleString('ar-EG'))} ج.م` },
     { label: 'المقابلات', value: `${toArabicDigits(meetingOnlyTotal.toLocaleString('ar-EG'))} ج.م` },
   ];
@@ -492,6 +494,9 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
     customBottomHtml: '',
     customCss: `
       @media print {
+        @page {
+          margin: 8mm 10mm 10mm 10mm;
+        }
         .meta-bar {
           max-width: 100% !important;
           width: 100% !important;
@@ -684,7 +689,7 @@ export async function printMarsiliaMatrixReport(
       })),
       {
         header: 'الإجمالي',
-        width: '90px',
+        width: '14%',
         align: 'center' as const,
         render: (r: any) => {
           if (r.type === 'count') {
@@ -894,7 +899,7 @@ export async function printContractorIndividualStatement(
 ): Promise<void> {
   const summaryCards: SummaryCard[] = [
     {
-      label: 'الإجمالي',
+      label: 'الصافي',
       value: `${toArabicDigits(owner.totalAmount.toLocaleString('ar-EG'))} ج.م`,
       highlight: true,
     },
@@ -939,7 +944,7 @@ export async function printExternalContractorsSummaryReport(data: ExternalWeekly
       label: 'إجمالي مستحقات سيارات الخارج',
       value: `${toArabicDigits(stats.totalExternalAmount.toLocaleString('ar-EG'))} ج.م`,
       highlight: true,
-      subValue: 'مستحق السداد لأصحاب السيارات',
+      subValue: 'صافي مستحق السداد لأصحاب السيارات',
     },
     {
       label: 'سيارات الخارج (أصحاب السيارات)',
@@ -1020,7 +1025,7 @@ export async function printExternalContractorsSummaryReport(data: ExternalWeekly
       },
     })),
     {
-      header: 'الإجمالي',
+      header: 'الصافي',
       width: '90px',
       align: 'center' as const,
       render: (r: ExternalOwnerSummary) =>
@@ -1058,8 +1063,7 @@ export async function printExternalContractorsSummaryReport(data: ExternalWeekly
     summaryCards,
     summaryPosition: 'top',
     tables: [tableConfig],
-    // مربعات إجمالي حساب كل شخص متعلقة بطلب أحمد 2026-12-17
-    // customBottomHtml: renderContractorCardsHtml(data.externalOwners),
+    customBottomHtml: renderContractorCardsHtml(data.externalOwners),
   });
 }
 
@@ -1095,7 +1099,7 @@ export async function printExternalExpensesReport(data: ExternalWeeklyData): Pro
       { header: 'م', width: '30px', align: 'center' as const, render: (_: any, i: number) => toArabicDigits(i + 1) },
       {
         header: 'البند / مصاريف / مقابلات',
-        width: '140px',
+        width: '17%',
         align: 'right' as const,
         render: (r: any) => {
           const isMeeting = /مقابل/.test(r.description || '');
@@ -1223,9 +1227,9 @@ export async function printExternalLinesReport(data: ExternalWeeklyData): Promis
 /**
  * Prints Consolidated Multi-Week / Monthly Report for External Cars, Expenses, and Meetings
  */
-export async function printConsolidatedMonthlyReport(
+export function buildConsolidatedMonthlyReportHtml(
   consolidated: ConsolidatedWeeklySummary
-): Promise<void> {
+): string {
   const { stats, contractors, expenses, weeksList, periodTitle } = consolidated;
 
   const expenseOnlyRows = expenses.filter((r) => !r.isMeeting);
@@ -1237,13 +1241,13 @@ export async function printConsolidatedMonthlyReport(
   const contractorCols = [
     {
       header: 'م',
-      width: '26px',
+      width: '3%',
       align: 'center' as const,
       render: (_: any, i: number) => `<span style="font-size: 9px; font-weight: 700; color: #475569;">${toArabicDigits(i + 1)}</span>`,
     },
     {
       header: 'الاسم',
-      width: '140px',
+      width: '17%',
       align: 'right' as const,
       render: (r: ConsolidatedContractorSummary) => `
         <strong style="color: #000000; font-size: 10.5px; font-weight: 800; display: block;">${escapeHtml(r.ownerName)}</strong>
@@ -1252,7 +1256,7 @@ export async function printConsolidatedMonthlyReport(
     },
     {
       header: 'سعر اليوم',
-      width: '70px',
+      width: '9%',
       align: 'center' as const,
       render: (r: ConsolidatedContractorSummary) =>
         r.ratePerDay > 0
@@ -1261,14 +1265,14 @@ export async function printConsolidatedMonthlyReport(
     },
     {
       header: 'إجمالي السيارات',
-      width: '75px',
+      width: '9%',
       align: 'center' as const,
       render: (r: ConsolidatedContractorSummary) =>
         `<strong style="font-size: 10px; color: #000000;">${toArabicDigits(r.totalCars)} سيارة</strong>`,
     },
     ...weeksList.map((w, wIdx) => ({
-      header: `<div style="font-size: 8.5px; font-weight: 800; line-height: 1.1;">أسبوع ${toArabicDigits(wIdx + 1)}</div><div style="font-size: 7px; color: #64748b;">${escapeHtml(w.period || '')}</div>`,
-      width: '65px',
+      header: `<div style="font-size: 8.5px; font-weight: 800; line-height: 1.1;">أسبوع ${toArabicDigits(wIdx + 1)}</div><div style="font-size: 7px; color: #cbd5e1;">${escapeHtml(w.period || '')}</div>`,
+      width: `${Math.max(7, 49 / Math.max(1, weeksList.length))}%`,
       align: 'center' as const,
       render: (r: ConsolidatedContractorSummary) => {
         const item = r.weeklyBreakdown.find((b) => b.weekId === w.id);
@@ -1277,8 +1281,8 @@ export async function printConsolidatedMonthlyReport(
       },
     })),
     {
-      header: 'الإجمالي',
-      width: '100px',
+      header: 'إجمالي المقاول',
+      width: '13%',
       align: 'center' as const,
       render: (r: ConsolidatedContractorSummary) =>
         `<strong style="color: #000000; font-size: 11px; font-weight: 900;">${toArabicDigits(r.totalAmount.toLocaleString('ar-EG'))} ج.م</strong>`,
@@ -1302,8 +1306,6 @@ export async function printConsolidatedMonthlyReport(
     { content: `${toArabicDigits(stats.totalExternalAmount.toLocaleString('ar-EG'))} ج.م`, align: 'center' as const },
   ];
 
-  // مربعات إجمالي مستحقات كل شخص متعلقة بطلب أحمد 2026-12-17 — الطباعة الجدول اللي فوق وبعده المصاريف والمقابلات بس
-  /*
   // Cards underneath
   const cardsHtml = `
     <div class="contractors-cards-wrapper" style="margin-top: 10px; margin-bottom: 8px;">
@@ -1339,13 +1341,12 @@ export async function printConsolidatedMonthlyReport(
     </div>
   `;
 
-  */
   const table1: TableConfig = {
     title: 'كشف حساب سيارات الخارج المجمع',
     columns: contractorCols,
     rows: contractors,
     footerCells: contractorFooters,
-    // afterTableHtml: cardsHtml,
+    afterTableHtml: cardsHtml,
   };
 
   // Table 2: Consolidated Expenses Table
@@ -1353,11 +1354,11 @@ export async function printConsolidatedMonthlyReport(
 
   if (expenseOnlyRows.length > 0) {
     const expCols = [
-      { header: 'م', width: '26px', align: 'center' as const, render: (_: any, i: number) => `<span style="font-size: 8.5px;">${toArabicDigits(i + 1)}</span>` },
-      { header: 'المصروف', width: '150px', align: 'right' as const, render: (r: any) => `<strong style="font-size: 9.5px; color: #000000;">${escapeHtml(r.description)}</strong>` },
+      { header: 'م', width: '4%', align: 'center' as const, render: (_: any, i: number) => `<span style="font-size: 8.5px;">${toArabicDigits(i + 1)}</span>` },
+      { header: 'المصروف', width: '24%', align: 'right' as const, render: (r: any) => `<strong style="font-size: 9.5px; color: #000000;">${escapeHtml(r.description)}</strong>` },
       ...weeksList.map((w, wIdx) => ({
         header: `<div style="font-size: 8.5px; font-weight: 800;">أسبوع ${toArabicDigits(wIdx + 1)}</div>`,
-        width: '75px',
+        width: '9%',
         align: 'center' as const,
         render: (r: any) => {
           const amt = r.weeklyAmounts?.[w.id] || 0;
@@ -1366,7 +1367,7 @@ export async function printConsolidatedMonthlyReport(
       })),
       {
         header: 'الإجمالي',
-        width: '90px',
+        width: '14%',
         align: 'center' as const,
         render: (r: any) => `<strong style="font-size: 10px; font-weight: 800;">${toArabicDigits(r.totalAmount.toLocaleString('ar-EG'))} ج.م</strong>`,
       },
@@ -1383,6 +1384,7 @@ export async function printConsolidatedMonthlyReport(
 
     tablesToPrint.push({
       title: 'مصاريف التشغيل المجمعة للفترة',
+      pageBreakBefore: true,
       columns: expCols,
       rows: expenseOnlyRows,
       footerCells: expFooters,
@@ -1392,11 +1394,11 @@ export async function printConsolidatedMonthlyReport(
   // Table 3: Consolidated Meetings Table
   if (meetingOnlyRows.length > 0) {
     const meetCols = [
-      { header: 'م', width: '26px', align: 'center' as const, render: (_: any, i: number) => `<span style="font-size: 8.5px;">${toArabicDigits(i + 1)}</span>` },
-      { header: 'المقابلة', width: '150px', align: 'right' as const, render: (r: any) => `<strong style="font-size: 9.5px; color: #000000;">${escapeHtml(r.description)}</strong>` },
+      { header: 'م', width: '4%', align: 'center' as const, render: (_: any, i: number) => `<span style="font-size: 8.5px;">${toArabicDigits(i + 1)}</span>` },
+      { header: 'المقابلة', width: '24%', align: 'right' as const, render: (r: any) => `<strong style="font-size: 9.5px; color: #000000;">${escapeHtml(r.description)}</strong>` },
       ...weeksList.map((w, wIdx) => ({
         header: `<div style="font-size: 8.5px; font-weight: 800;">أسبوع ${toArabicDigits(wIdx + 1)}</div>`,
-        width: '75px',
+        width: '9%',
         align: 'center' as const,
         render: (r: any) => {
           const amt = r.weeklyAmounts?.[w.id] || 0;
@@ -1405,7 +1407,7 @@ export async function printConsolidatedMonthlyReport(
       })),
       {
         header: 'الإجمالي',
-        width: '90px',
+        width: '14%',
         align: 'center' as const,
         render: (r: any) => `<strong style="font-size: 10px; font-weight: 800;">${toArabicDigits(r.totalAmount.toLocaleString('ar-EG'))} ج.م</strong>`,
       },
@@ -1422,6 +1424,7 @@ export async function printConsolidatedMonthlyReport(
 
     tablesToPrint.push({
       title: 'المقابلات المجمعة للفترة',
+      pageBreakBefore: true,
       columns: meetCols,
       rows: meetingOnlyRows,
       footerCells: meetFooters,
@@ -1429,20 +1432,41 @@ export async function printConsolidatedMonthlyReport(
   }
 
   const metaItems = [
-    { label: 'حساب السيارات الخارجية', value: `${toArabicDigits(stats.totalExternalAmount.toLocaleString('ar-EG'))} ج.م` },
+    { label: 'تشغيل مارسيليا', value: `${toArabicDigits((stats.totalMarsiliaAmount || 0).toLocaleString('ar-EG'))} ج.م` },
+    { label: 'المقاولين', value: `${toArabicDigits(stats.totalExternalAmount.toLocaleString('ar-EG'))} ج.م` },
     { label: 'المصاريف', value: `${toArabicDigits(expenseOnlyTotal.toLocaleString('ar-EG'))} ج.م` },
     { label: 'المقابلات', value: `${toArabicDigits(meetingOnlyTotal.toLocaleString('ar-EG'))} ج.م` },
     { label: 'عدد الأسابيع المجمعة', value: `${toArabicDigits(weeksList.length)} أسابيع` },
   ];
 
-  await printOfficialReport({
+  return buildOfficialPrintHtml({
     title: 'كشف حساب وتشغيل سيارات الخارج المجمع',
     period: periodTitle,
     metaItems,
     summaryCards: [],
     tables: tablesToPrint,
     customBottomHtml: '',
+    pageOrientation: 'landscape',
+    customCss: `
+      @page { size: A4 landscape; margin: 0 !important; }
+      @media print { body { padding: 8mm 10mm 10mm 10mm !important; } }
+      table.report-table { width: 100% !important; max-width: 100% !important; table-layout: fixed !important; }
+      table.report-table th { background-color: #0f2a4a !important; color: #ffffff !important; white-space: normal !important; word-break: break-word; overflow-wrap: anywhere; }
+      table.report-table th * { color: #ffffff !important; }
+      table.report-table td { white-space: normal !important; word-break: break-word; overflow-wrap: anywhere; }
+      table.report-table thead { display: table-header-group !important; }
+      table.report-table tr { page-break-inside: avoid !important; break-inside: avoid !important; }
+      .table-container { page-break-inside: auto !important; }
+      .contractors-cards-wrapper { page-break-inside: auto !important; }
+    `,
   });
+}
+
+export async function printConsolidatedMonthlyReport(
+  consolidated: ConsolidatedWeeklySummary
+): Promise<void> {
+  const { printHtmlViaIframe } = await import('./printReport');
+  await printHtmlViaIframe(buildConsolidatedMonthlyReportHtml(consolidated));
 }
 
 
