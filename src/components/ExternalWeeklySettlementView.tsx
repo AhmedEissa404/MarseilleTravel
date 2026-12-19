@@ -904,7 +904,7 @@ export default function ExternalWeeklySettlementView() {
   return (
     <div className="w-full space-y-6 pb-12 select-none" dir="rtl">
       {weekConflict && (
-        <div className="rounded-xl border border-slate-300 bg-amber-50 p-4 space-y-2 text-amber-900">
+        <div className="rounded-xl border border-line-strong bg-warning-50 p-4 space-y-2 text-warning-700">
           <div className="font-bold text-sm">فيه نسخة أحدث من الكشف ده على السحابة</div>
           <div className="text-xs leading-6">
             {weekConflict.remoteUpdatedAt
@@ -916,7 +916,7 @@ export default function ExternalWeeklySettlementView() {
             <button
               type="button"
               onClick={handleUseCloudWeek}
-              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300 hover:bg-slate-100 transition cursor-pointer"
+              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-surface border border-line-strong hover:bg-canvas transition cursor-pointer"
             >
               استخدم نسخة السحابة
             </button>
@@ -932,7 +932,7 @@ export default function ExternalWeeklySettlementView() {
       )}
 
       {/* 1. TOP HEADER & WEEK CONTROL BAR */}
-      <div className="bg-white border border-line/90 rounded-xl p-4 sm:p-5 shadow-card space-y-4">
+      <div className="bg-surface border border-line/90 rounded-xl p-5 sm:p-6 shadow-card space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           {/* Title & Period */}
           <div className="space-y-1">
@@ -940,7 +940,7 @@ export default function ExternalWeeklySettlementView() {
               {data.title || 'حساب وتشغيل سيارات الخارج'}
             </h1>
             <div className="flex flex-wrap items-center gap-2 mt-0.5">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-xl">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-soft bg-canvas px-2.5 py-1 rounded-xl">
                 {data.period || 'أسبوع التشغيل السبت إلى الخميس'}
               </span>
               {cloudStatus === 'saving' && (
@@ -952,14 +952,14 @@ export default function ExternalWeeklySettlementView() {
           </div>
 
           {/* View Mode Switcher: Single Week vs Consolidated Month */}
-          <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl border border-line">
+          <div className="flex items-center gap-1.5 p-1 bg-canvas rounded-xl border border-line">
             <button
               type="button"
               onClick={() => setViewMode('single_week')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
                 viewMode === 'single_week'
-                  ? 'bg-white text-ink shadow-card'
-                  : 'text-slate-600 hover:text-ink'
+                  ? 'bg-surface text-ink shadow-card'
+                  : 'text-ink-soft hover:text-ink'
               }`}
             >
               <span>أسبوع محدد</span>
@@ -970,12 +970,12 @@ export default function ExternalWeeklySettlementView() {
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
                 viewMode === 'consolidated_month'
                   ? 'bg-brand-800 text-white shadow-card'
-                  : 'text-slate-600 hover:text-ink'
+                  : 'text-ink-soft hover:text-ink'
               }`}
             >
               <span>تجميع شهر كامل / فترات</span>
               {allAvailableWeeks.length > 0 && (
-                <span className="px-1.5 py-0.2 rounded bg-white/20 text-[11px] font-mono">
+                <span className="px-1.5 py-0.2 rounded bg-surface/20 text-[11px] tabular-nums">
                   {toArabicDigits(allAvailableWeeks.length)}
                 </span>
               )}
@@ -985,11 +985,11 @@ export default function ExternalWeeklySettlementView() {
 
         {/* Controls specific to Single Week mode */}
         {viewMode === 'single_week' && (
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-line">
             <div className="flex flex-wrap items-center gap-2.5">
               {/* Start Date Picker (تاريخ أول الأسبوع) */}
               <div className="flex items-center gap-2 bg-canvas border border-line rounded-xl px-3 py-1.5 text-xs shadow-card">
-                <span className="text-slate-700 font-bold whitespace-nowrap">تاريخ أول الأسبوع:</span>
+                <span className="text-ink-soft font-bold whitespace-nowrap">تاريخ أول الأسبوع:</span>
                 <input
                   type="date"
                   value={data.startDate || ''}
@@ -1001,7 +1001,7 @@ export default function ExternalWeeklySettlementView() {
 
               {/* Archive / Past Weeks Selector */}
               <div className="flex items-center gap-1.5 bg-canvas border border-line rounded-xl px-3 py-1.5 text-xs shadow-card">
-                <span className="text-slate-600 font-bold">الأسبوع المعروض:</span>
+                <span className="text-ink-soft font-bold">الأسبوع المعروض:</span>
                 <select
                   value={selectedWeekId}
                   onChange={(e) => handleSelectArchivedWeek(e.target.value)}
@@ -1034,10 +1034,10 @@ export default function ExternalWeeklySettlementView() {
 
         {/* Saved weeks: one chip per week, labelled with its own dates */}
         {viewMode === 'single_week' && savedWeekGroups.length > 0 && (
-          <div className="p-3 bg-white border border-line/90 rounded-xl space-y-2">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+          <div className="p-3 bg-surface border border-line/90 rounded-xl space-y-2">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-ink-soft">
               <span>الأسابيع المحفوظة</span>
-              <span className="text-slate-400 font-bold">({toArabicDigits(savedWeekGroups.length)})</span>
+              <span className="text-faint font-bold">({toArabicDigits(savedWeekGroups.length)})</span>
                           </div>
             <div className="flex flex-wrap gap-1.5">
               {savedWeekGroups.map((w) => {
@@ -1056,11 +1056,11 @@ export default function ExternalWeeklySettlementView() {
                       className={`px-3 py-1.5 pl-7 rounded-xl text-[11px] font-bold cursor-pointer flex flex-col items-start gap-0.5 ${
                         isActive
                           ? 'bg-brand-800 text-white'
-                          : 'bg-canvas text-slate-800 hover:bg-slate-100'
+                          : 'bg-canvas text-ink hover:bg-canvas'
                       }`}
                     >
                       <span className="font-bold">{weekLabel}</span>
-                      <span className={isActive ? 'text-white/70' : 'text-slate-500'}>
+                      <span className={isActive ? 'text-white/70' : 'text-muted'}>
                         {toArabicDigits(w.totalCars)} سيارة · {formatCurrency(w.grandTotal)}
                       </span>
                     </button>
@@ -1073,8 +1073,8 @@ export default function ExternalWeeklySettlementView() {
                       title="حذف الأسبوع من الأرشيف"
                       className={`absolute top-1 left-1 p-0.5 rounded-md cursor-pointer transition ${
                         isActive
-                          ? 'text-white/70 hover:text-white hover:bg-white/10'
-                          : 'text-slate-400 hover:text-rose-600 hover:bg-slate-100'
+                          ? 'text-white/70 hover:text-white hover:bg-surface/10'
+                          : 'text-faint hover:text-danger-700 hover:bg-canvas'
                       }`}
                     >
                       <Trash2 className="w-3 h-3" />
@@ -1089,7 +1089,7 @@ export default function ExternalWeeklySettlementView() {
                 <button
                   type="button"
                   onClick={() => setShowDeletedWeeks((v) => !v)}
-                  className="text-[11px] font-bold text-slate-600 hover:text-ink cursor-pointer"
+                  className="text-[11px] font-bold text-ink-soft hover:text-ink cursor-pointer"
                 >
                   الأسابيع المحذوفة ({toArabicDigits(groupSavedWeeksByRange(deletedWeeks).length)})
                 </button>
@@ -1100,7 +1100,7 @@ export default function ExternalWeeklySettlementView() {
                         key={w.id}
                         type="button"
                         onClick={() => handleRestoreWeek(w.id)}
-                        className="px-2.5 py-1 rounded-xl border border-line bg-white text-[11px] font-bold text-slate-700 hover:bg-canvas cursor-pointer"
+                        className="px-2.5 py-1 rounded-xl border border-line bg-surface text-[11px] font-bold text-ink-soft hover:bg-canvas cursor-pointer"
                       >
                         استرجاع {formatDateRangeLabel(w.startDate, w.endDate) || w.period}
                       </button>
@@ -1114,7 +1114,7 @@ export default function ExternalWeeklySettlementView() {
 
         {/* Warning banner when an archived past week is selected */}
         {viewMode === 'single_week' && selectedWeekId !== 'current' && (
-          <div className="p-3 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl text-xs font-bold flex items-center justify-between animate-fadeIn">
+          <div className="p-3 bg-warning-50 border border-line text-warning-700 rounded-xl text-xs font-bold flex items-center justify-between animate-fadeIn">
             <div className="flex items-center gap-2">
               <span>
                 أسبوع محفوظ في الأرشيف: <strong>{data.period}</strong>
@@ -1132,11 +1132,11 @@ export default function ExternalWeeklySettlementView() {
 
         {/* Success Toast */}
         {newWeekToast && (
-          <div className="p-3 bg-canvas border border-line text-slate-800 rounded-xl text-xs font-bold flex items-center justify-between animate-fadeIn">
+          <div className="p-3 bg-canvas border border-line text-ink rounded-xl text-xs font-bold flex items-center justify-between animate-fadeIn">
             <div className="flex items-center gap-2">
               <span>{newWeekToast}</span>
             </div>
-            <button onClick={() => setNewWeekToast(null)} className="text-slate-800 hover:text-emerald-900 text-xs">
+            <button onClick={() => setNewWeekToast(null)} className="text-ink hover:text-emerald-900 text-xs">
               ×
             </button>
           </div>
@@ -1144,14 +1144,14 @@ export default function ExternalWeeklySettlementView() {
 
         {/* NAVIGATION TABS (Shown in single week mode) */}
         {viewMode === 'single_week' && (
-          <div className="flex items-center gap-2 pt-3 border-t border-slate-100 overflow-x-auto">
+          <div className="flex items-center gap-2 pt-3 border-t border-line overflow-x-auto">
             <button
               type="button"
               onClick={() => setActiveTab('dashboard')}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
                 activeTab === 'dashboard'
                   ? 'bg-brand-800 text-white shadow-card'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-ink'
+                  : 'bg-canvas text-ink-soft hover:bg-canvas-deep hover:text-ink'
               }`}
             >
               <span>لوحة التحكم</span>
@@ -1163,11 +1163,11 @@ export default function ExternalWeeklySettlementView() {
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
                 activeTab === 'external_and_expenses'
                   ? 'bg-brand-800 text-white shadow-card'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-ink'
+                  : 'bg-canvas text-ink-soft hover:bg-canvas-deep hover:text-ink'
               }`}
             >
               <span>حساب السيارات والمصاريف والمقابلات</span>
-              <span className="px-1.5 py-0.2 rounded-md bg-white/20 text-[11px] font-mono">
+              <span className="px-1.5 py-0.2 rounded-md bg-surface/20 text-[11px] tabular-nums">
                 {externalContractors.length}
               </span>
             </button>
@@ -1178,11 +1178,11 @@ export default function ExternalWeeklySettlementView() {
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
                 activeTab === 'marsilia_fleet'
                   ? 'bg-brand-800 text-white shadow-card'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-ink'
+                  : 'bg-canvas text-ink-soft hover:bg-canvas-deep hover:text-ink'
               }`}
             >
               <span>حساب مارسيليا</span>
-              <span className="px-1.5 py-0.2 rounded-md bg-white/20 text-[11px] font-mono font-bold">
+              <span className="px-1.5 py-0.2 rounded-md bg-surface/20 text-[11px] tabular-nums font-bold">
                 {marsiliaCars.length} سيارات
               </span>
             </button>
@@ -1196,14 +1196,14 @@ export default function ExternalWeeklySettlementView() {
       {viewMode === 'single_week' && activeTab === 'dashboard' && (
         <div className="space-y-6 animate-fadeIn">
           {/* Top Dashboard Actions Bar: SEPARATE BUTTONS FOR EXTERNAL & MARSEILLE */}
-          <div className="flex items-center justify-end gap-3 bg-white p-3 px-4 rounded-xl border border-line shadow-card">
+          <div className="flex items-center justify-end gap-3 bg-surface p-3 px-4 rounded-xl border border-line shadow-card">
             <div className="flex items-center gap-2">
               {/* Individual Contractor Statement Print Button (كشف حساب) */}
               <button
                 type="button"
                 onClick={handlePrintStatementsReport}
                 disabled={isPrinting}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-ink rounded-xl text-xs font-bold cursor-pointer transition border border-line shadow-card"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-canvas hover:bg-canvas-deep text-ink rounded-xl text-xs font-bold cursor-pointer transition border border-line shadow-card"
                 title="طباعة"
               >
                <Printer className="w-3.5 h-3.5" />
@@ -1238,16 +1238,16 @@ export default function ExternalWeeklySettlementView() {
           </div>
 
           {/* 5 FINANCIAL SUMMARY CARDS */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Card 1: External Cars Total */}
-            <div className="bg-white border border-line rounded-xl p-4 shadow-card flex flex-col justify-between">
-              <span className="text-xs font-bold text-slate-500">المقاولين</span>
+            <div className="bg-surface border border-line rounded-xl p-5 shadow-card flex flex-col justify-between">
+              <span className="text-xs font-bold text-muted">المقاولين</span>
               <div className="my-1.5">
-                <span className="text-xl sm:text-2xl font-bold text-ink font-mono">
+                <span className="text-2xl font-bold text-ink tabular-nums">
                   {formatCurrency(summary.totalExternalAmount)}
                 </span>
               </div>
-              <span className="text-[11px] text-slate-500 font-medium border-t border-slate-100 pt-1 mt-1">
+              <span className="text-[11px] text-muted font-medium border-t border-line pt-1 mt-1">
                 {externalContractors.length} مقاول
               </span>
             </div>
@@ -1255,39 +1255,39 @@ export default function ExternalWeeklySettlementView() {
             {/* Card 2: Marseille Fleet Runs & Total (Completely Separate) */}
             <div
               onClick={() => setActiveTab('marsilia_fleet')}
-              className="bg-white border border-line rounded-xl p-4 shadow-card flex flex-col justify-between cursor-pointer hover:border-slate-400 hover:bg-canvas transition"
+              className="bg-surface border border-line rounded-xl p-5 shadow-card flex flex-col justify-between cursor-pointer hover:border-line-strong hover:bg-canvas transition"
               title="تشغيل مارسيليا"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-500">تشغيل مارسيليا</span>
+                <span className="text-xs font-bold text-muted">تشغيل مارسيليا</span>
               
               </div>
               <div className="my-1.5">
-                <span className="text-xl sm:text-2xl font-bold text-ink font-mono">
+                <span className="text-2xl font-bold text-ink tabular-nums">
                   {formatCurrency(marsiliaMatrixSummary.grandTotalAmount)}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-[11px] text-slate-500 font-medium border-t border-slate-100 pt-1 mt-1">
+              <div className="flex items-center justify-between text-[11px] text-muted font-medium border-t border-line pt-1 mt-1">
                 <span>{marsiliaMatrixSummary.totalCarsCount} تشغيلة | {marsiliaCars.length} سيارات</span>
                
               </div>
             </div>
 
             {/* Card 3: Expenses */}
-            <div className="bg-white border border-line rounded-xl p-4 shadow-card flex flex-col justify-between">
-              <span className="text-xs font-bold text-slate-500">المصاريف</span>
+            <div className="bg-surface border border-line rounded-xl p-5 shadow-card flex flex-col justify-between">
+              <span className="text-xs font-bold text-muted">المصاريف</span>
               <div className="my-1.5">
-                <span className="text-xl sm:text-2xl font-bold text-ink font-mono">
+                <span className="text-2xl font-bold text-ink tabular-nums">
                   {formatCurrency(summary.totalExpensesOnly)}
                 </span>
               </div>
             </div>
 
             {/* Card 4: Meetings */}
-            <div className="bg-white border border-line rounded-xl p-4 shadow-card flex flex-col justify-between">
-              <span className="text-xs font-bold text-slate-500">المقابلات</span>
+            <div className="bg-surface border border-line rounded-xl p-5 shadow-card flex flex-col justify-between">
+              <span className="text-xs font-bold text-muted">المقابلات</span>
               <div className="my-1.5">
-                <span className="text-xl sm:text-2xl font-bold text-ink font-mono">
+                <span className="text-2xl font-bold text-ink tabular-nums">
                   {formatCurrency(summary.totalMeetingsOnly)}
                 </span>
               </div>
@@ -1295,7 +1295,7 @@ export default function ExternalWeeklySettlementView() {
           </div>
 
           {/* DASHBOARD TABLE 1: SUMMARY OF EXTERNAL CONTRACTORS */}
-          <div className="bg-white border border-line rounded-xl overflow-hidden shadow-card">
+          <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-card">
             <div className="p-4 bg-canvas/75 border-b border-line flex items-center justify-between">
               <div className="flex items-center gap-2">
                
@@ -1303,7 +1303,7 @@ export default function ExternalWeeklySettlementView() {
                  السيارات الخارجية
                 </h3>
               </div>
-              <span className="text-xs font-bold text-slate-500">
+              <span className="text-xs font-bold text-muted">
                 {externalContractors.length} 
               </span>
             </div>
@@ -1311,7 +1311,7 @@ export default function ExternalWeeklySettlementView() {
             <div className="overflow-x-auto">
               <table className="w-full text-right border-collapse text-xs">
                 <thead>
-                  <tr className="bg-slate-100 text-slate-700 font-bold border-b border-line text-[11px]">
+                  <tr className="bg-canvas text-ink-soft font-bold border-b border-line text-[11px]">
                     <th className="py-2.5 px-3 text-center w-10">م</th>
                     <th className="py-2.5 px-3">الاسم</th>
                     <th className="py-2.5 px-2.5 text-center">سعر اليوم</th>
@@ -1319,19 +1319,19 @@ export default function ExternalWeeklySettlementView() {
                         عدد السيارات
                     </th>
                     {days.map((d) => (
-                      <th key={d.key} className="py-2.5 px-2 text-center text-slate-600 font-bold">
+                      <th key={d.key} className="py-2.5 px-2 text-center text-ink-soft font-bold">
                         {d.dayName}
-                        {d.dateLabel && <span className="block text-[10px] text-slate-400">{d.dateLabel}</span>}
+                        {d.dateLabel && <span className="block text-[10px] text-faint">{d.dateLabel}</span>}
                       </th>
                     ))}
                     <th className="py-2.5 px-3 text-left font-bold text-ink">الإجمالي</th>
                     <th className="py-2.5 px-2.5 text-center w-24">كشف حساب</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 font-medium">
+                <tbody className="divide-y divide-line font-medium">
                   {externalContractors.length === 0 ? (
                     <tr>
-                      <td colSpan={6 + days.length} className="py-10 text-center text-slate-400 text-xs">
+                      <td colSpan={6 + days.length} className="py-10 text-center text-faint text-xs">
                         مفيش مقاولين في الأسبوع ده.
                       </td>
                     </tr>
@@ -1340,49 +1340,49 @@ export default function ExternalWeeklySettlementView() {
                       const calc = calculateOwnerTotals(owner, days);
                       return (
                         <tr key={owner.id} className="hover:bg-canvas/70 transition">
-                          <td className="py-2.5 px-3 text-center font-mono text-slate-400 text-[11px]">
+                          <td className="py-2.5 px-3 text-center tabular-nums text-faint text-[11px]">
                             {idx + 1}
                           </td>
                           <td className="py-2.5 px-3 font-bold text-ink">
                             <div>{owner.ownerName}</div>
                             {owner.cars.length > 0 && (
-                              <div className="text-[11px] text-slate-500 font-normal">
+                              <div className="text-[11px] text-muted font-normal">
                                 {owner.cars.map((c) => c.name).join(' ، ')}
                               </div>
                             )}
                           </td>
-                          <td className="py-2.5 px-2.5 text-center font-mono font-bold text-slate-700">
+                          <td className="py-2.5 px-2.5 text-center tabular-nums font-bold text-ink-soft">
                             <input
                               type="number"
                               value={owner.ratePerDay || ''}
                               onChange={(e) => handleUpdateOwnerRate(owner.id, Number(e.target.value))}
-                              className="w-20 px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono font-bold text-xs text-ink text-center outline-none focus:border-brand-600 transition"
+                              className="w-20 px-1.5 py-0.5 bg-surface border border-line-strong rounded tabular-nums font-bold text-xs text-ink text-center outline-none focus:border-brand-600 transition"
                               title="تعديل سعر اليوم مباشرة"
                             />
                           </td>
                           {/* Car count: accurately sums up the runs (e.g. 5 cars x 5 days = 25 cars!) */}
-                          <td className="py-2.5 px-2.5 text-center font-mono font-bold text-ink bg-canvas/80">
-                            {calc.totalCars} <span className="text-[11px] font-normal text-slate-500">سيارة</span>
+                          <td className="py-2.5 px-2.5 text-center tabular-nums font-bold text-ink bg-canvas/80">
+                            {calc.totalCars} <span className="text-[11px] font-normal text-muted">سيارة</span>
                           </td>
                           {days.map((d) => (
-                            <td key={d.key} className="py-2.5 px-2 text-center font-mono text-xs">
+                            <td key={d.key} className="py-2.5 px-2 text-center tabular-nums text-xs">
                               {calc.dailyCounts[d.key] > 0 ? (
                                 <span className="font-bold text-ink text-xs">
                                   {calc.dailyCounts[d.key]}
                                 </span>
                               ) : (
-                                <span className="text-slate-300">—</span>
+                                <span className="text-faint">—</span>
                               )}
                             </td>
                           ))}
-                          <td className="py-2.5 px-3 text-left font-mono font-bold text-ink">
+                          <td className="py-2.5 px-3 text-left tabular-nums font-bold text-ink">
                             {formatCurrency(calc.totalAmount)}
                           </td>
                           <td className="py-2.5 px-2.5 text-center">
                             <button
                               type="button"
                               onClick={() => handlePrintSingleContractor(owner)}
-                              className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded text-[11px] font-bold cursor-pointer transition border border-line"
+                              className="px-2 py-1 bg-canvas hover:bg-canvas-deep text-ink rounded text-[11px] font-bold cursor-pointer transition border border-line"
                               title={`طباعة كشف حساب فردي لـ ${owner.ownerName}`}
                             >
                               طباعة
@@ -1395,19 +1395,19 @@ export default function ExternalWeeklySettlementView() {
                 </tbody>
                 {externalContractors.length > 0 && (
                   <tfoot>
-                    <tr className="bg-slate-100/90 font-bold border-t-2 border-slate-300 text-ink text-xs">
+                    <tr className="bg-canvas/90 font-bold border-t-2 border-line-strong text-ink text-xs">
                       <td colSpan={3} className="py-2.5 px-3 text-right">
                         الإجمالي
                       </td>
-                      <td className="py-2.5 px-2.5 text-center font-mono font-bold">
+                      <td className="py-2.5 px-2.5 text-center tabular-nums font-bold">
                         {summary.totalExternalCars} سيارة
                       </td>
                       {days.map((d) => (
-                        <td key={d.key} className="py-2.5 px-2 text-center font-mono font-bold">
+                        <td key={d.key} className="py-2.5 px-2 text-center tabular-nums font-bold">
                           {summary.dailyGrandCounts[d.key] || 0}
                         </td>
                       ))}
-                      <td className="py-2.5 px-3 text-left font-mono font-bold text-sm">
+                      <td className="py-2.5 px-3 text-left tabular-nums font-bold text-sm">
                         {formatCurrency(summary.totalExternalAmount)}
                       </td>
                       <td></td>
@@ -1420,8 +1420,8 @@ export default function ExternalWeeklySettlementView() {
 
           {/* DASHBOARD TABLE 2: CONTRACTOR INDIVIDUAL CARDS (إجمالي حساب كل مقاول) */}
           {externalContractors.length > 0 && (
-            <div className="bg-white border border-line rounded-xl p-4 shadow-card space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+            <div className="bg-surface border border-line rounded-xl p-5 shadow-card space-y-3">
+              <div className="flex items-center justify-between border-b border-line pb-2">
                 <h3 className="text-xs sm:text-sm font-bold text-ink flex items-center gap-2">
                   
                   <span>إجمالي كل مقاول</span>
@@ -1435,7 +1435,7 @@ export default function ExternalWeeklySettlementView() {
                   return (
                     <div
                       key={owner.id}
-                      className="border border-slate-300 rounded-xl p-3 bg-white hover:border-brand-700 transition flex flex-col justify-between"
+                      className="border border-line-strong rounded-xl p-3 bg-surface hover:border-brand-700 transition flex flex-col justify-between"
                     >
                       <div>
                         <div className="flex items-center justify-between border-b border-line pb-1.5 mb-2">
@@ -1445,7 +1445,7 @@ export default function ExternalWeeklySettlementView() {
                           <button
                             type="button"
                             onClick={() => handlePrintSingleContractor(owner)}
-                            className="text-[11px] text-slate-600 hover:text-ink font-bold underline"
+                            className="text-[11px] text-ink-soft hover:text-ink font-bold underline"
                           >
                             كشف حساب
                           </button>
@@ -1453,21 +1453,21 @@ export default function ExternalWeeklySettlementView() {
 
                         <div className="space-y-1 text-xs">
                           {/* Total cars count: accurately shows 25 cars if 5 cars x 5 days */}
-                          <div className="flex justify-between text-slate-600">
+                          <div className="flex justify-between text-ink-soft">
                             <span>السيارات:</span>
-                            <span className="font-mono font-bold text-ink">
+                            <span className="tabular-nums font-bold text-ink">
                               {calc.totalCars} سيارة
                             </span>
                           </div>
-                          <div className="flex justify-between text-slate-600">
+                          <div className="flex justify-between text-ink-soft">
                             <span>الأيام:</span>
-                            <span className="font-mono font-bold text-ink">
+                            <span className="tabular-nums font-bold text-ink">
                               {calc.totalDays} أيام
                             </span>
                           </div>
-                          <div className="flex justify-between text-slate-600">
+                          <div className="flex justify-between text-ink-soft">
                             <span>سعر اليوم:</span>
-                            <span className="font-mono font-bold text-ink">
+                            <span className="tabular-nums font-bold text-ink">
                               {formatCurrency(owner.ratePerDay)}
                             </span>
                           </div>
@@ -1475,8 +1475,8 @@ export default function ExternalWeeklySettlementView() {
                       </div>
 
                       <div className="border-t border-line pt-2 mt-2.5 flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-slate-600">الإجمالي:</span>
-                        <span className="font-mono font-bold text-sm text-ink">
+                        <span className="text-[11px] font-bold text-ink-soft">الإجمالي:</span>
+                        <span className="tabular-nums font-bold text-sm text-ink">
                           {formatCurrency(calc.totalAmount)}
                         </span>
                       </div>
@@ -1490,7 +1490,7 @@ export default function ExternalWeeklySettlementView() {
           {/* The Marseille matrix has its own tab, so the dashboard keeps the
               summary card above it instead of drawing the same table twice. */}
           {false && (
-<div className="bg-white border border-line rounded-xl overflow-hidden shadow-card">
+<div className="bg-surface border border-line rounded-xl overflow-hidden shadow-card">
             <div className="p-4 bg-canvas/70 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
@@ -1520,51 +1520,51 @@ export default function ExternalWeeklySettlementView() {
 
             {/* Top Summary Table from the reference image */}
             <div className="p-4 bg-canvas border-b border-line overflow-x-auto">
-              <table className="w-full text-center border-collapse border border-slate-300 text-xs">
+              <table className="w-full text-center border-collapse border border-line-strong text-xs">
                 <thead>
-                  <tr className="bg-slate-800 text-white font-bold text-[11px]">
+                  <tr className="bg-brand-900 text-white font-bold text-[11px]">
                     <th className="py-2 px-3 text-right border border-slate-700">البيان</th>
                     {days.map((d) => (
                       <th key={d.key} className="py-2 px-2 border border-slate-700">
                         {d.dayName}
-                        {d.dateLabel && <span className="block text-[10px] font-normal text-slate-300">{d.dateLabel}</span>}
+                        {d.dateLabel && <span className="block text-[10px] font-normal text-faint">{d.dateLabel}</span>}
                       </th>
                     ))}
                     <th className="py-2 px-3 border border-slate-700 bg-brand-800 text-white">الإجمالي</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr className="bg-white hover:bg-canvas font-bold">
+                  <tr className="bg-surface hover:bg-canvas font-bold">
                     <td className="py-2 px-3 text-right font-bold text-ink border border-line">
                       عدد العربيات
                     </td>
                     {days.map((d) => (
-                      <td key={d.key} className="py-2 px-2 border border-line font-mono font-bold text-ink">
+                      <td key={d.key} className="py-2 px-2 border border-line tabular-nums font-bold text-ink">
                         {marsiliaMatrixSummary.dayCarsCount[d.key] > 0 ? (
-                          <span className="inline-block px-2 py-0.5 bg-slate-200 text-slate-800 rounded font-bold">
+                          <span className="inline-block px-2 py-0.5 bg-slate-200 text-ink rounded font-bold">
                             {marsiliaMatrixSummary.dayCarsCount[d.key]}
                           </span>
                         ) : (
-                          <span className="text-slate-300">-</span>
+                          <span className="text-faint">-</span>
                         )}
                       </td>
                     ))}
-                    <td className="py-2 px-3 border border-line font-mono font-bold text-sm text-ink bg-canvas/70">
+                    <td className="py-2 px-3 border border-line tabular-nums font-bold text-sm text-ink bg-canvas/70">
                       {marsiliaMatrixSummary.totalCarsCount}
                     </td>
                   </tr>
-                  <tr className="bg-white hover:bg-canvas font-bold">
+                  <tr className="bg-surface hover:bg-canvas font-bold">
                     <td className="py-2 px-3 text-right font-bold text-ink border border-line">
                       التشغيلة
                     </td>
                     {days.map((d) => (
-                      <td key={d.key} className="py-2 px-2 border border-line font-mono font-bold text-ink">
+                      <td key={d.key} className="py-2 px-2 border border-line tabular-nums font-bold text-ink">
                         {marsiliaMatrixSummary.dayAmounts[d.key] > 0
                           ? formatCurrency(marsiliaMatrixSummary.dayAmounts[d.key])
                           : '-'}
                       </td>
                     ))}
-                    <td className="py-2 px-3 border border-line font-mono font-bold text-sm text-slate-800 bg-canvas/70">
+                    <td className="py-2 px-3 border border-line tabular-nums font-bold text-sm text-ink bg-canvas/70">
                       {formatCurrency(marsiliaMatrixSummary.grandTotalAmount)}
                     </td>
                   </tr>
@@ -1576,13 +1576,13 @@ export default function ExternalWeeklySettlementView() {
             <div className="overflow-x-auto">
               <table className="w-full text-right border-collapse text-xs">
                 <thead>
-                  <tr className="bg-slate-100 text-slate-700 font-bold border-b border-line text-[11px]">
+                  <tr className="bg-canvas text-ink-soft font-bold border-b border-line text-[11px]">
                     <th className="py-2.5 px-3 text-center w-10">م</th>
                     <th className="py-2.5 px-3">العربية</th>
                     <th className="py-2.5 px-3">السواق</th>
                     <th className="py-2.5 px-2.5 text-center">سعر التشغيلة</th>
                     {days.map((d) => (
-                      <th key={d.key} className="py-2.5 px-2 text-center text-slate-600 font-bold">
+                      <th key={d.key} className="py-2.5 px-2 text-center text-ink-soft font-bold">
                         {d.dayName}
                       </th>
                     ))}
@@ -1590,44 +1590,44 @@ export default function ExternalWeeklySettlementView() {
                     <th className="py-2.5 px-3 text-left font-bold text-ink">الإجمالي</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 font-medium">
+                <tbody className="divide-y divide-line font-medium">
                   {marsiliaCars.map((car, idx) => {
                     const activeDays = car.activeDays || [];
                     const rate = car.ratePerDay || 0;
                     const carTotal = activeDays.length * rate;
                     return (
                       <tr key={car.id} className="hover:bg-canvas/70 transition">
-                        <td className="py-2 px-3 text-center font-mono text-slate-400 text-[11px]">
+                        <td className="py-2 px-3 text-center tabular-nums text-faint text-[11px]">
                           {idx + 1}
                         </td>
                         <td className="py-2 px-3 font-bold text-ink">{car.name}</td>
-                        <td className="py-2 px-3 text-slate-700 font-semibold">{car.driverName || '-'}</td>
-                        <td className="py-2 px-2.5 text-center font-mono font-bold text-slate-700">
+                        <td className="py-2 px-3 text-ink-soft font-semibold">{car.driverName || '-'}</td>
+                        <td className="py-2 px-2.5 text-center tabular-nums font-bold text-ink-soft">
                           {formatCurrency(rate)}
                         </td>
                         {days.map((d) => {
                           const isActive = activeDays.includes(d.key);
                           const note = car.dayNotes?.[d.key];
                           return (
-                            <td key={d.key} className="py-2 px-1 text-center font-mono">
+                            <td key={d.key} className="py-2 px-1 text-center tabular-nums">
                               {note ? (
-                                <span className="inline-block px-1.5 py-0.5 bg-amber-100 text-amber-900 border border-slate-300 rounded text-[11px] font-bold">
+                                <span className="inline-block px-1.5 py-0.5 bg-amber-100 text-warning-700 border border-line-strong rounded text-[11px] font-bold">
                                   {note}
                                 </span>
                               ) : isActive ? (
-                                <span className="inline-block w-6 h-6 leading-6 bg-slate-100 text-slate-800 rounded font-bold text-xs">
+                                <span className="inline-block w-6 h-6 leading-6 bg-canvas text-ink rounded font-bold text-xs">
                                   ✓
                                 </span>
                               ) : (
-                                <span className="text-slate-300">-</span>
+                                <span className="text-faint">-</span>
                               )}
                             </td>
                           );
                         })}
-                        <td className="py-2 px-2.5 text-center font-mono font-bold text-slate-800 bg-canvas/40">
+                        <td className="py-2 px-2.5 text-center tabular-nums font-bold text-ink bg-canvas/40">
                           {activeDays.length}
                         </td>
-                        <td className="py-2 px-3 text-left font-mono font-bold text-ink">
+                        <td className="py-2 px-3 text-left tabular-nums font-bold text-ink">
                           {formatCurrency(carTotal)}
                         </td>
                       </tr>
@@ -1640,14 +1640,14 @@ export default function ExternalWeeklySettlementView() {
                       الإجمالي
                     </td>
                     {days.map((d) => (
-                      <td key={d.key} className="py-2.5 px-1 text-center font-mono font-bold text-slate-200">
+                      <td key={d.key} className="py-2.5 px-1 text-center tabular-nums font-bold text-slate-200">
                         {marsiliaMatrixSummary.dayCarsCount[d.key] || '-'}
                       </td>
                     ))}
-                    <td className="py-2.5 px-2.5 text-center font-mono font-bold text-slate-700 text-sm">
+                    <td className="py-2.5 px-2.5 text-center tabular-nums font-bold text-ink-soft text-sm">
                       {marsiliaMatrixSummary.totalCarsCount}
                     </td>
-                    <td className="py-2.5 px-3 text-left font-mono font-bold text-sm text-emerald-300">
+                    <td className="py-2.5 px-3 text-left tabular-nums font-bold text-sm text-emerald-300">
                       {formatCurrency(marsiliaMatrixSummary.grandTotalAmount)}
                     </td>
                   </tr>
@@ -1660,14 +1660,14 @@ export default function ExternalWeeklySettlementView() {
 
           {/* DASHBOARD TABLE 4: EXPENSES & MEETINGS SUMMARY */}
           {((data.expensesList || []).length > 0 || (data.meetingsList || []).length > 0) && (
-            <div className="bg-white border border-line rounded-xl overflow-hidden shadow-card">
+            <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-card">
               <div className="p-4 bg-canvas/75 border-b border-line flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <h3 className="text-xs sm:text-sm font-bold text-ink">
                    المصاريف والمقابلات 
                   </h3>
                 </div>
-                <div className="text-xs font-mono font-bold text-ink">
+                <div className="text-xs tabular-nums font-bold text-ink">
                   إجمالي: {formatCurrency(summary.totalExpenses)}
                 </div>
               </div>
@@ -1675,7 +1675,7 @@ export default function ExternalWeeklySettlementView() {
               <div className="overflow-x-auto">
                 <table className="w-full text-right border-collapse text-xs">
                   <thead>
-                    <tr className="bg-slate-100 text-slate-700 font-bold border-b border-line text-[11px]">
+                    <tr className="bg-canvas text-ink-soft font-bold border-b border-line text-[11px]">
                       <th className="py-2 px-3 text-center w-10">م</th>
                       <th className="py-2 px-3 text-center w-28">اليوم</th>
                       <th className="py-2 px-3">المصاريف</th>
@@ -1683,16 +1683,16 @@ export default function ExternalWeeklySettlementView() {
                       <th className="py-2 px-3 text-left font-bold w-32">المبلغ</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 font-medium">
+                  <tbody className="divide-y divide-line font-medium">
                     {[
                       ...(data.expensesList || []).map((e) => ({ ...e, isMeeting: false })),
                       ...(data.meetingsList || []).map((m) => ({ ...m, isMeeting: true })),
                     ].map((item, idx) => (
                       <tr key={item.id} className="hover:bg-canvas/70 transition">
-                        <td className="py-2 px-3 text-center font-mono text-slate-400 text-[11px]">
+                        <td className="py-2 px-3 text-center tabular-nums text-faint text-[11px]">
                           {idx + 1}
                         </td>
-                        <td className="py-2 px-3 text-center font-bold text-slate-700">
+                        <td className="py-2 px-3 text-center font-bold text-ink-soft">
                           {item.dayName}
                         </td>
                         <td className="py-2 px-3 font-bold text-ink">
@@ -1702,14 +1702,14 @@ export default function ExternalWeeklySettlementView() {
                           <span
                             className={`px-2 py-0.5 rounded text-[11px] font-bold ${
                               item.isMeeting
-                                ? 'bg-amber-100 text-amber-900 border border-slate-300'
-                                : 'bg-slate-100 text-slate-800 border border-line'
+                                ? 'bg-amber-100 text-warning-700 border border-line-strong'
+                                : 'bg-canvas text-ink border border-line'
                             }`}
                           >
                             {item.isMeeting ? 'مقابلة' : 'مصاريف'}
                           </span>
                         </td>
-                        <td className="py-2 px-3 text-left font-mono font-bold text-ink">
+                        <td className="py-2 px-3 text-left tabular-nums font-bold text-ink">
                           {formatCurrency(item.amount)}
                         </td>
                       </tr>
@@ -1728,7 +1728,7 @@ export default function ExternalWeeklySettlementView() {
       {viewMode === 'consolidated_month' && (
         <div className="space-y-6 animate-fadeIn">
           {/* Month Filter and Weeks Selection Bar */}
-          <div className="bg-white p-4 sm:p-5 rounded-xl border border-line shadow-card space-y-4">
+          <div className="bg-surface p-4 sm:p-5 rounded-xl border border-line shadow-card space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div>
@@ -1750,7 +1750,7 @@ export default function ExternalWeeklySettlementView() {
                   <Printer className="w-4 h-4" />
                   <span>طباعة كشف الشهر المجمع</span>
                   {consolidatedSummary && consolidatedSummary.weeksCount > 0 && (
-                    <span className="px-1.5 py-0.5 rounded-md bg-white/20 text-[11px] font-mono">
+                    <span className="px-1.5 py-0.5 rounded-md bg-surface/20 text-[11px] tabular-nums">
                       {toArabicDigits(consolidatedSummary.weeksCount)} أسابيع
                     </span>
                   )}
@@ -1759,9 +1759,9 @@ export default function ExternalWeeklySettlementView() {
             </div>
 
             {/* Filter Row */}
-            <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-slate-100">
+            <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-line">
               <div className="flex items-center gap-2 bg-canvas border border-line rounded-xl px-3 py-1.5 text-xs">
-                <span className="text-slate-700 font-bold">تصفية بالشهر:</span>
+                <span className="text-ink-soft font-bold">تصفية بالشهر:</span>
                 <select
                   value={selectedMonth}
                   onChange={(e) => handleSelectMonth(e.target.value)}
@@ -1784,12 +1784,12 @@ export default function ExternalWeeklySettlementView() {
               <button
                 type="button"
                 onClick={handleSelectAllFilteredWeeks}
-                className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold cursor-pointer transition flex items-center gap-1.5"
+                className="px-3 py-1.5 bg-canvas hover:bg-canvas-deep text-ink rounded-xl text-xs font-bold cursor-pointer transition flex items-center gap-1.5"
               >
                 <span>تحديد / إلغاء تحديد كافة أسابيع التصفية</span>
               </button>
 
-              <span className="text-xs font-bold text-slate-500 mr-auto">
+              <span className="text-xs font-bold text-muted mr-auto">
                 تم تحديد: {toArabicDigits(consolidatedWeeksData.length)} من إجمالي {toArabicDigits(filteredWeeksByMonth.length)} أسبوع
               </span>
             </div>
@@ -1806,18 +1806,18 @@ export default function ExternalWeeklySettlementView() {
                     className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
                       isSelected
                         ? 'bg-brand-800 border-brand-700 text-white shadow-card'
-                        : 'bg-white border-line text-slate-700 hover:border-slate-300'
+                        : 'bg-surface border-line text-ink-soft hover:border-line-strong'
                     }`}
                   >
                     {isSelected ? (
                       <CheckSquare className="w-3.5 h-3.5 text-white" />
                     ) : (
-                      <Square className="w-3.5 h-3.5 text-slate-400" />
+                      <Square className="w-3.5 h-3.5 text-faint" />
                     )}
                     <span>{w.period || w.title}</span>
                     <span
-                      className={`text-[11px] font-mono px-1.5 py-0.5 rounded-md ${
-                        isSelected ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                      className={`text-[11px] tabular-nums px-1.5 py-0.5 rounded-md ${
+                        isSelected ? 'bg-surface/20 text-white' : 'bg-canvas text-ink-soft'
                       }`}
                     >
                       {toArabicDigits(w.totalCars)} سيارة
@@ -1830,58 +1830,58 @@ export default function ExternalWeeklySettlementView() {
 
           {/* Content If Consolidated Summary Available */}
           {!consolidatedSummary || consolidatedSummary.weeksCount === 0 ? (
-            <div className="p-8 text-center bg-white rounded-xl border border-line">
-              <h3 className="text-sm font-bold text-slate-800">لا توجد أسابيع محددة للتجميع</h3>
-              <p className="text-xs text-slate-500 font-bold mt-1">
+            <div className="p-8 text-center bg-surface rounded-xl border border-line">
+              <h3 className="text-sm font-bold text-ink">لا توجد أسابيع محددة للتجميع</h3>
+              <p className="text-xs text-muted font-bold mt-1">
                 اختر أسبوع
               </p>
             </div>
           ) : (
             <>
               {/* 5 Financial Metric Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Card 1: External Cars */}
-                <div className="bg-white p-4 rounded-xl border border-line shadow-card">
-                  <div className="flex items-center justify-between text-slate-500 text-xs font-bold mb-1">
+                <div className="bg-surface p-5 rounded-xl border border-line shadow-card">
+                  <div className="flex items-center justify-between text-muted text-xs font-bold mb-1">
                     <span>المقاولين</span>
                   </div>
-                  <div className="text-xl font-bold text-ink font-mono">
+                  <div className="text-2xl font-bold text-ink tabular-nums">
                     {formatCurrency(consolidatedSummary.stats.totalExternalAmount)}
                   </div>
-                  <div className="text-[11px] text-slate-500 font-bold mt-1">
+                  <div className="text-[11px] text-muted font-bold mt-1">
                     {toArabicDigits(consolidatedSummary.stats.totalExternalCars)} سيارة تشغيل
                   </div>
                 </div>
 
                 {/* Card 2: Marseille Fleet */}
-                <div className="bg-white p-4 rounded-xl border border-line shadow-card">
-                  <div className="flex items-center justify-between text-slate-500 text-xs font-bold mb-1">
+                <div className="bg-surface p-5 rounded-xl border border-line shadow-card">
+                  <div className="flex items-center justify-between text-muted text-xs font-bold mb-1">
                     <span>تشغيل مارسيليا</span>
                   </div>
-                  <div className="text-xl font-bold text-ink font-mono">
+                  <div className="text-2xl font-bold text-ink tabular-nums">
                     {formatCurrency(consolidatedSummary.stats.totalMarsiliaAmount)}
                   </div>
-                  <div className="text-[11px] text-slate-500 font-bold mt-1">
+                  <div className="text-[11px] text-muted font-bold mt-1">
                     {toArabicDigits(consolidatedSummary.stats.totalMarsiliaCars)} سيارة تشغيل
                   </div>
                 </div>
 
                 {/* Card 3: Expenses */}
-                <div className="bg-white p-4 rounded-xl border border-line shadow-card">
-                  <div className="flex items-center justify-between text-slate-500 text-xs font-bold mb-1">
+                <div className="bg-surface p-5 rounded-xl border border-line shadow-card">
+                  <div className="flex items-center justify-between text-muted text-xs font-bold mb-1">
                     <span>المصاريف</span>
                   </div>
-                  <div className="text-xl font-bold text-ink font-mono">
+                  <div className="text-2xl font-bold text-ink tabular-nums">
                     {formatCurrency(consolidatedSummary.stats.totalExpensesOnly)}
                   </div>
                 </div>
 
                 {/* Card 4: Meetings */}
-                <div className="bg-white p-4 rounded-xl border border-line shadow-card">
-                  <div className="flex items-center justify-between text-slate-500 text-xs font-bold mb-1">
+                <div className="bg-surface p-5 rounded-xl border border-line shadow-card">
+                  <div className="flex items-center justify-between text-muted text-xs font-bold mb-1">
                     <span>المقابلات</span>
                   </div>
-                  <div className="text-xl font-bold text-ink font-mono">
+                  <div className="text-2xl font-bold text-ink tabular-nums">
                     {formatCurrency(consolidatedSummary.stats.totalMeetingsOnly)}
                   </div>
                 </div>
@@ -1895,7 +1895,7 @@ export default function ExternalWeeklySettlementView() {
                   className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 ${
                     consolidatedMonthTab === 'contractors'
                       ? 'bg-brand-800 text-white shadow-card'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      : 'bg-canvas text-ink-soft hover:bg-canvas-deep'
                   }`}
                 >
                   <span>كشف حساب المقاولين المجمع ({toArabicDigits(consolidatedSummary.contractors.length)})</span>
@@ -1907,7 +1907,7 @@ export default function ExternalWeeklySettlementView() {
                   className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 ${
                     consolidatedMonthTab === 'expenses_and_meetings'
                       ? 'bg-brand-800 text-white shadow-card'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      : 'bg-canvas text-ink-soft hover:bg-canvas-deep'
                   }`}
                 >
                   <span>المصاريف والمقابلات المجمعة ({toArabicDigits(consolidatedSummary.expenses.length)})</span>
@@ -1919,7 +1919,7 @@ export default function ExternalWeeklySettlementView() {
                   className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 ${
                     consolidatedMonthTab === 'marsilia'
                       ? 'bg-brand-800 text-white shadow-card'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      : 'bg-canvas text-ink-soft hover:bg-canvas-deep'
                   }`}
                 >
                   <span>تشغيل مارسيليا المجمع ({toArabicDigits(consolidatedSummary.marsiliaCars.length)})</span>
@@ -1930,7 +1930,7 @@ export default function ExternalWeeklySettlementView() {
               {consolidatedMonthTab === 'contractors' && (
                 <div className="space-y-6">
                   {/* Master Contractors Table */}
-                  <div className="bg-white rounded-xl border border-line shadow-card overflow-hidden">
+                  <div className="bg-surface rounded-xl border border-line shadow-card overflow-hidden">
                     <div className="p-4 bg-canvas border-b border-line flex items-center justify-between">
                       <div>
                         <h3 className="text-sm font-bold text-ink">
@@ -1942,7 +1942,7 @@ export default function ExternalWeeklySettlementView() {
                     <div className="overflow-x-auto">
                       <table className="w-full text-right border-collapse text-xs">
                         <thead>
-                          <tr className="bg-slate-100 text-slate-800 border-b border-line font-bold">
+                          <tr className="bg-canvas text-ink border-b border-line font-bold">
                             <th className="py-3 px-3 w-12 text-center border-l border-line">م</th>
                             <th className="py-3 px-4 border-l border-line">اسم المقاول</th>
                             <th className="py-3 px-3 text-center border-l border-line">سعر اليوم</th>
@@ -1951,37 +1951,37 @@ export default function ExternalWeeklySettlementView() {
                             <th className="py-3 px-4 text-left">إجمالي المستحق</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 font-bold text-slate-800">
+                        <tbody className="divide-y divide-line font-bold text-ink">
                           {consolidatedSummary.contractors.map((c, idx) => (
                             <tr key={c.ownerName} className="hover:bg-canvas/70 transition">
-                              <td className="py-3 px-3 text-center font-mono text-slate-500 border-l border-slate-100">
+                              <td className="py-3 px-3 text-center tabular-nums text-muted border-l border-line">
                                 {idx + 1}
                               </td>
-                              <td className="py-3 px-4 font-bold text-ink border-l border-slate-100">
+                              <td className="py-3 px-4 font-bold text-ink border-l border-line">
                                 {c.ownerName}
                               </td>
-                              <td className="py-3 px-3 text-center font-mono border-l border-slate-100">
+                              <td className="py-3 px-3 text-center tabular-nums border-l border-line">
                                 {formatCurrency(c.ratePerDay)}
                               </td>
-                              <td className="py-3 px-3 text-center font-mono font-bold text-ink border-l border-slate-100">
+                              <td className="py-3 px-3 text-center tabular-nums font-bold text-ink border-l border-line">
                                 {toArabicDigits(c.totalCars)}
                               </td>
-                              <td className="py-3 px-4 border-l border-slate-100">
+                              <td className="py-3 px-4 border-l border-line">
                                 <div className="flex flex-wrap gap-1.5">
                                   {c.weeklyBreakdown.map((b) => (
                                     <span
                                       key={b.weekId}
-                                      className="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-100 border border-line rounded-md text-[11px]"
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 bg-canvas border border-line rounded-md text-[11px]"
                                     >
-                                      <span className="text-slate-600">{b.period}:</span>
-                                      <span className="font-mono font-bold text-ink">
+                                      <span className="text-ink-soft">{b.period}:</span>
+                                      <span className="tabular-nums font-bold text-ink">
                                         {toArabicDigits(b.carsCount)} سيارة ({formatCurrency(b.amount)})
                                       </span>
                                     </span>
                                   ))}
                                 </div>
                               </td>
-                              <td className="py-3 px-4 text-left font-mono font-bold text-ink text-sm">
+                              <td className="py-3 px-4 text-left tabular-nums font-bold text-ink text-sm">
                                 {formatCurrency(c.totalAmount)}
                               </td>
                             </tr>
@@ -1992,11 +1992,11 @@ export default function ExternalWeeklySettlementView() {
                             <td colSpan={3} className="py-3 px-4 text-right border-l border-slate-800">
                               الإجمالي العام للمقاولين
                             </td>
-                            <td className="py-3 px-3 text-center font-mono text-white border-l border-slate-800 text-sm">
+                            <td className="py-3 px-3 text-center tabular-nums text-white border-l border-slate-800 text-sm">
                               {toArabicDigits(consolidatedSummary.stats.totalExternalCars)}
                             </td>
                             <td className="border-l border-slate-800"></td>
-                            <td className="py-3 px-4 text-left font-mono text-emerald-300 text-sm">
+                            <td className="py-3 px-4 text-left tabular-nums text-emerald-300 text-sm">
                               {formatCurrency(consolidatedSummary.stats.totalExternalAmount)}
                             </td>
                           </tr>
@@ -2014,30 +2014,30 @@ export default function ExternalWeeklySettlementView() {
                       {consolidatedSummary.contractors.map((c) => (
                         <div
                           key={c.ownerName}
-                          className="bg-white border border-line rounded-xl p-4 shadow-card space-y-3"
+                          className="bg-surface border border-line rounded-xl p-5 shadow-card space-y-3"
                         >
-                          <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                          <div className="flex items-center justify-between pb-2 border-b border-line">
                             <div>
                               <div className="font-bold text-sm text-ink">{c.ownerName}</div>
-                              <div className="text-[11px] font-bold text-slate-500">
+                              <div className="text-[11px] font-bold text-muted">
                                 سعر اليوم: {formatCurrency(c.ratePerDay)}
                               </div>
                             </div>
-                            <div className="text-left font-mono">
-                              <span className="inline-block bg-slate-100 text-slate-800 text-xs font-bold px-2 py-0.5 rounded-md">
+                            <div className="text-left tabular-nums">
+                              <span className="inline-block bg-canvas text-ink text-xs font-bold px-2 py-0.5 rounded-md">
                                 {toArabicDigits(c.totalCars)} سيارة
                               </span>
                             </div>
                           </div>
 
-                          <div className="space-y-1.5 text-xs font-bold text-slate-700">
+                          <div className="space-y-1.5 text-xs font-bold text-ink-soft">
                             <div className="flex justify-between">
                               <span>إجمالي المستحق للفترة:</span>
-                              <span className="font-mono font-bold">{formatCurrency(c.totalAmount)}</span>
+                              <span className="tabular-nums font-bold">{formatCurrency(c.totalAmount)}</span>
                             </div>
-                            <div className="flex justify-between pt-2 border-t border-slate-100 text-ink text-sm font-bold">
+                            <div className="flex justify-between pt-2 border-t border-line text-ink text-sm font-bold">
                               <span>إجمالي المستحق:</span>
-                              <span className="font-mono text-slate-600 font-bold">
+                              <span className="tabular-nums text-ink-soft font-bold">
                                 {formatCurrency(c.totalAmount)}
                               </span>
                             </div>
@@ -2051,14 +2051,14 @@ export default function ExternalWeeklySettlementView() {
 
               {/* Sub-tab 2: Expenses & Meetings */}
               {consolidatedMonthTab === 'expenses_and_meetings' && (
-                <div className="bg-white rounded-xl border border-line shadow-card overflow-hidden">
+                <div className="bg-surface rounded-xl border border-line shadow-card overflow-hidden">
                   <div className="p-4 bg-canvas border-b border-line flex items-center justify-between">
                     <div>
                       <h3 className="text-sm font-bold text-ink">
                         المصاريف والمقابلات المجمعة للفترة
                       </h3>
                                           </div>
-                    <div className="text-xs font-bold text-slate-600 font-mono">
+                    <div className="text-xs font-bold text-ink-soft tabular-nums">
                       الإجمالي: {formatCurrency(consolidatedSummary.stats.totalExpenses)}
                     </div>
                   </div>
@@ -2066,7 +2066,7 @@ export default function ExternalWeeklySettlementView() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-right border-collapse text-xs">
                       <thead>
-                        <tr className="bg-slate-100 text-slate-800 border-b border-line font-bold">
+                        <tr className="bg-canvas text-ink border-b border-line font-bold">
                           <th className="py-3 px-3 w-12 text-center border-l border-line">م</th>
                           <th className="py-3 px-4 border-l border-line">البند / البيان</th>
                           <th className="py-3 px-3 text-center border-l border-line">النوع</th>
@@ -2074,27 +2074,27 @@ export default function ExternalWeeklySettlementView() {
                           <th className="py-3 px-4 text-left">إجمالي البند</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 font-bold text-slate-800">
+                      <tbody className="divide-y divide-line font-bold text-ink">
                         {consolidatedSummary.expenses.map((e, idx) => (
                           <tr key={`${e.isMeeting ? 'm' : 'e'}_${e.description}_${idx}`} className="hover:bg-canvas/70 transition">
-                            <td className="py-3 px-3 text-center font-mono text-slate-500 border-l border-slate-100">
+                            <td className="py-3 px-3 text-center tabular-nums text-muted border-l border-line">
                               {idx + 1}
                             </td>
-                            <td className="py-3 px-4 font-bold text-ink border-l border-slate-100">
+                            <td className="py-3 px-4 font-bold text-ink border-l border-line">
                               {e.description}
                             </td>
-                            <td className="py-3 px-3 text-center border-l border-slate-100">
+                            <td className="py-3 px-3 text-center border-l border-line">
                               <span
                                 className={`inline-block px-2 py-0.5 rounded-md text-[11px] font-bold ${
                                   e.isMeeting
-                                    ? 'bg-amber-100 text-amber-900'
-                                    : 'bg-slate-100 text-rose-900'
+                                    ? 'bg-amber-100 text-warning-700'
+                                    : 'bg-canvas text-rose-900'
                                 }`}
                               >
                                 {e.isMeeting ? 'مقابلة' : 'مصروف'}
                               </span>
                             </td>
-                            <td className="py-3 px-4 border-l border-slate-100">
+                            <td className="py-3 px-4 border-l border-line">
                               <div className="flex flex-wrap gap-1.5">
                                 {consolidatedSummary.weeksList.map((w) => {
                                   const amt = e.weeklyAmounts[w.id] || 0;
@@ -2102,10 +2102,10 @@ export default function ExternalWeeklySettlementView() {
                                   return (
                                     <span
                                       key={w.id}
-                                      className="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-100 border border-line rounded-md text-[11px]"
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 bg-canvas border border-line rounded-md text-[11px]"
                                     >
-                                      <span className="text-slate-600">{w.period}:</span>
-                                      <span className="font-mono font-bold text-ink">
+                                      <span className="text-ink-soft">{w.period}:</span>
+                                      <span className="tabular-nums font-bold text-ink">
                                         {formatCurrency(amt)}
                                       </span>
                                     </span>
@@ -2113,7 +2113,7 @@ export default function ExternalWeeklySettlementView() {
                                 })}
                               </div>
                             </td>
-                            <td className="py-3 px-4 text-left font-mono font-bold text-ink text-sm">
+                            <td className="py-3 px-4 text-left tabular-nums font-bold text-ink text-sm">
                               {formatCurrency(e.totalAmount)}
                             </td>
                           </tr>
@@ -2124,7 +2124,7 @@ export default function ExternalWeeklySettlementView() {
                           <td colSpan={4} className="py-3 px-4 text-right border-l border-slate-800">
                             إجمالي المصاريف والمقابلات المجمعة
                           </td>
-                          <td className="py-3 px-4 text-left font-mono text-slate-400 text-sm">
+                          <td className="py-3 px-4 text-left tabular-nums text-faint text-sm">
                             {formatCurrency(consolidatedSummary.stats.totalExpenses)}
                           </td>
                         </tr>
@@ -2136,14 +2136,14 @@ export default function ExternalWeeklySettlementView() {
 
               {/* Sub-tab 3: Marseille Fleet */}
               {consolidatedMonthTab === 'marsilia' && (
-                <div className="bg-white rounded-xl border border-line shadow-card overflow-hidden">
+                <div className="bg-surface rounded-xl border border-line shadow-card overflow-hidden">
                   <div className="p-4 bg-canvas border-b border-line flex items-center justify-between">
                     <div>
                       <h3 className="text-sm font-bold text-ink">
                         تشغيل أسطول مارسيليا المجمع للفترة
                       </h3>
                                           </div>
-                    <div className="text-xs font-bold text-ink font-mono">
+                    <div className="text-xs font-bold text-ink tabular-nums">
                       إجمالي السيارات: {toArabicDigits(consolidatedSummary.stats.totalMarsiliaCars)} | المبلغ: {formatCurrency(consolidatedSummary.stats.totalMarsiliaAmount)}
                     </div>
                   </div>
@@ -2151,7 +2151,7 @@ export default function ExternalWeeklySettlementView() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-right border-collapse text-xs">
                       <thead>
-                        <tr className="bg-slate-100 text-slate-800 border-b border-line font-bold">
+                        <tr className="bg-canvas text-ink border-b border-line font-bold">
                           <th className="py-3 px-3 w-12 text-center border-l border-line">م</th>
                           <th className="py-3 px-4 border-l border-line">اسم السيارة / السائق</th>
                           <th className="py-3 px-3 text-center border-l border-line">سعر اليوم</th>
@@ -2159,25 +2159,25 @@ export default function ExternalWeeklySettlementView() {
                           <th className="py-3 px-4 text-left">إجمالي المبلغ</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 font-bold text-slate-800">
+                      <tbody className="divide-y divide-line font-bold text-ink">
                         {consolidatedSummary.marsiliaCars.map((c, idx) => (
                           <tr key={c.name} className="hover:bg-canvas/70 transition">
-                            <td className="py-3 px-3 text-center font-mono text-slate-500 border-l border-slate-100">
+                            <td className="py-3 px-3 text-center tabular-nums text-muted border-l border-line">
                               {idx + 1}
                             </td>
-                            <td className="py-3 px-4 font-bold text-ink border-l border-slate-100">
+                            <td className="py-3 px-4 font-bold text-ink border-l border-line">
                               <div>{c.name}</div>
                               {c.driverName && (
-                                <div className="text-[11px] text-slate-500 font-bold">{c.driverName}</div>
+                                <div className="text-[11px] text-muted font-bold">{c.driverName}</div>
                               )}
                             </td>
-                            <td className="py-3 px-3 text-center font-mono border-l border-slate-100">
+                            <td className="py-3 px-3 text-center tabular-nums border-l border-line">
                               {formatCurrency(c.ratePerDay)}
                             </td>
-                            <td className="py-3 px-3 text-center font-mono font-bold text-ink border-l border-slate-100">
+                            <td className="py-3 px-3 text-center tabular-nums font-bold text-ink border-l border-line">
                               {toArabicDigits(c.totalRuns)}
                             </td>
-                            <td className="py-3 px-4 text-left font-mono font-bold text-ink text-sm">
+                            <td className="py-3 px-4 text-left tabular-nums font-bold text-ink text-sm">
                               {formatCurrency(c.totalAmount)}
                             </td>
                           </tr>
@@ -2188,10 +2188,10 @@ export default function ExternalWeeklySettlementView() {
                           <td colSpan={3} className="py-3 px-4 text-right border-l border-slate-800">
                             إجمالي تشغيل أسطول مارسيليا
                           </td>
-                          <td className="py-3 px-3 text-center font-mono text-white border-l border-slate-800 text-sm">
+                          <td className="py-3 px-3 text-center tabular-nums text-white border-l border-slate-800 text-sm">
                             {toArabicDigits(consolidatedSummary.stats.totalMarsiliaCars)}
                           </td>
-                          <td className="py-3 px-4 text-left font-mono text-slate-300 text-sm">
+                          <td className="py-3 px-4 text-left tabular-nums text-faint text-sm">
                             {formatCurrency(consolidatedSummary.stats.totalMarsiliaAmount)}
                           </td>
                         </tr>
@@ -2223,7 +2223,7 @@ export default function ExternalWeeklySettlementView() {
           {/* LIST OF CONTRACTORS WITH INLINE INTERACTIVE DAYS CHECKERS */}
           <div className="space-y-4">
             {externalContractors.length === 0 ? (
-              <div className="bg-white border border-line rounded-xl p-6 text-center text-slate-500 text-xs">
+              <div className="bg-surface border border-line rounded-xl p-6 text-center text-muted text-xs">
                 مفيش مقاولين في الأسبوع ده.
               </div>
             ) : (
@@ -2232,33 +2232,33 @@ export default function ExternalWeeklySettlementView() {
                 return (
                   <div
                     key={owner.id}
-                    className="bg-white border border-line rounded-xl p-4 sm:p-5 shadow-card space-y-3"
+                    className="bg-surface border border-line rounded-xl p-4 sm:p-5 shadow-card space-y-3"
                   >
                     {/* Contractor Header */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line pb-3">
                       <div className="flex flex-wrap items-center gap-3">
-                        <div className="flex items-center gap-1.5 bg-slate-100 border border-line px-3 py-1.5 rounded-xl">
-                          <span className="text-[11px] font-bold text-slate-600">سعر اليوم:</span>
+                        <div className="flex items-center gap-1.5 bg-canvas border border-line px-3 py-1.5 rounded-xl">
+                          <span className="text-[11px] font-bold text-ink-soft">سعر اليوم:</span>
                           <input
                             type="number"
                             value={owner.ratePerDay || ''}
                             onChange={(e) => handleUpdateOwnerRate(owner.id, Number(e.target.value))}
-                            className="w-20 px-1.5 py-0.5 bg-white border border-slate-300 rounded font-mono font-bold text-xs text-ink text-center outline-none focus:border-brand-600 transition"
+                            className="w-20 px-1.5 py-0.5 bg-surface border border-line-strong rounded tabular-nums font-bold text-xs text-ink text-center outline-none focus:border-brand-600 transition"
                             title="تعديل سعر اليوم للمقاول مباشرة"
                           />
-                          <span className="text-[11px] font-bold text-slate-600">ج.م</span>
+                          <span className="text-[11px] font-bold text-ink-soft">ج.م</span>
                         </div>
                         <div>
                           <h3 className="text-sm sm:text-base font-bold text-ink">
                             {owner.ownerName}
                           </h3>
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-0.5">
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-muted mt-0.5">
                             {/* Shows accurately 25 cars if 5 cars x 5 days */}
-                            <span>عدد السيارات : <strong className="text-ink font-mono">{calc.totalCars} سيارة</strong></span>
+                            <span>عدد السيارات : <strong className="text-ink tabular-nums">{calc.totalCars} سيارة</strong></span>
                             <span>•</span>
-                            <span>أيام العمل : <strong className="text-ink font-mono">{calc.totalDays} يوم</strong></span>
+                            <span>أيام العمل : <strong className="text-ink tabular-nums">{calc.totalDays} يوم</strong></span>
                             <span>•</span>
-                            <span> الإجمالي:  <strong className="text-ink font-mono text-sm">{formatCurrency(calc.totalAmount)}</strong></span>
+                            <span> الإجمالي:  <strong className="text-ink tabular-nums text-sm">{formatCurrency(calc.totalAmount)}</strong></span>
                           </div>
                         </div>
                       </div>
@@ -2268,7 +2268,7 @@ export default function ExternalWeeklySettlementView() {
                         <button
                           type="button"
                           onClick={() => setOpenOwners((prev) => ({ ...prev, [owner.id]: !prev[owner.id] }))}
-                          className="px-2.5 py-1 bg-white border border-line hover:bg-canvas text-slate-700 rounded-xl text-xs font-bold transition cursor-pointer"
+                          className="px-2.5 py-1 bg-surface border border-line hover:bg-canvas text-ink-soft rounded-xl text-xs font-bold transition cursor-pointer"
                           title="إظهار أو إخفاء تفاصيل سيارات المقاول"
                         >
                           <span>{openOwners[owner.id] ? 'إخفاء السيارات' : `عرض السيارات (${owner.cars.length})`}</span>
@@ -2276,7 +2276,7 @@ export default function ExternalWeeklySettlementView() {
                         <button
                           type="button"
                           onClick={() => handleAddCarToContractor(owner.id)}
-                          className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1"
+                          className="px-2.5 py-1 bg-canvas hover:bg-canvas-deep text-ink rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1"
                           title="إضافة سيارة أخرى لنفس المقاول"
                         >
                           <Plus className="w-3 h-3" />
@@ -2285,7 +2285,7 @@ export default function ExternalWeeklySettlementView() {
                         <button
                           type="button"
                           onClick={() => handleOpenEditOwner(owner)}
-                          className="p-1.5 hover:bg-slate-100 text-slate-600 hover:text-ink rounded-xl transition cursor-pointer"
+                          className="p-1.5 hover:bg-canvas text-ink-soft hover:text-ink rounded-xl transition cursor-pointer"
                           title="تعديل المقاول"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
@@ -2299,7 +2299,7 @@ export default function ExternalWeeklySettlementView() {
                               title: `المقاول: ${owner.ownerName}`,
                             })
                           }
-                          className="p-1.5 hover:bg-slate-100 text-slate-400 hover:text-slate-600 rounded-xl transition cursor-pointer"
+                          className="p-1.5 hover:bg-canvas text-faint hover:text-ink-soft rounded-xl transition cursor-pointer"
                           title="حذف المقاول"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -2319,13 +2319,13 @@ export default function ExternalWeeklySettlementView() {
                             className="bg-canvas/80 border border-line/80 rounded-xl p-2.5 sm:p-3 flex flex-col md:flex-row md:items-center justify-between gap-3"
                           >
                             <div className="flex items-center gap-2 min-w-[140px]">
-                              <span className="w-5 h-5 rounded-full bg-slate-200 text-slate-700 font-mono font-bold text-[11px] flex items-center justify-center shrink-0">
+                              <span className="w-5 h-5 rounded-full bg-slate-200 text-ink-soft tabular-nums font-bold text-[11px] flex items-center justify-center shrink-0">
                                 {cIdx + 1}
                               </span>
                               <span className="font-bold text-xs text-ink truncate">
                                 {car.name}
                               </span>
-                              <span className="text-[11px] text-slate-500 font-mono font-bold">
+                              <span className="text-[11px] text-muted tabular-nums font-bold">
                                 ({activeDays.length} يوم)
                               </span>
                             </div>
@@ -2342,7 +2342,7 @@ export default function ExternalWeeklySettlementView() {
                                     className={`px-2.5 py-1 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1 select-none ${
                                       isActive
                                         ? 'bg-brand-800 text-white shadow-card'
-                                        : 'bg-white border border-slate-300 text-slate-600 hover:border-slate-800'
+                                        : 'bg-surface border border-line-strong text-ink-soft hover:border-slate-800'
                                     }`}
                                   >
                                     <span>{d.dayName}</span>
@@ -2354,7 +2354,7 @@ export default function ExternalWeeklySettlementView() {
 
                             {/* Subtotal and Delete Car Button */}
                             <div className="flex items-center justify-end gap-2.5">
-                                                            <span className="text-xs font-mono font-bold text-ink bg-slate-100 border border-line px-2 py-1 rounded-md min-w-[70px] text-center">
+                                                            <span className="text-xs tabular-nums font-bold text-ink bg-canvas border border-line px-2 py-1 rounded-md min-w-[70px] text-center">
                                 {formatCurrency(carSubtotal)}
                               </span>
                               <button
@@ -2367,7 +2367,7 @@ export default function ExternalWeeklySettlementView() {
                                     title: `السيارة: ${car.name}`,
                                   })
                                 }
-                                className="text-slate-400 hover:text-slate-600 text-xs p-1 rounded cursor-pointer transition"
+                                className="text-faint hover:text-ink-soft text-xs p-1 rounded cursor-pointer transition"
                                 title="حذف هذه السيارة"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -2383,8 +2383,8 @@ export default function ExternalWeeklySettlementView() {
             )}
           </div>
 
-          <div className="bg-white border border-line rounded-xl p-4 sm:p-5 shadow-card space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div className="bg-surface border border-line rounded-xl p-5 sm:p-6 shadow-card space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line pb-3">
               <div>
                 <h2 className="text-sm sm:text-base font-bold text-ink flex items-center gap-2">
               
@@ -2407,7 +2407,7 @@ export default function ExternalWeeklySettlementView() {
                 <button
                   type="button"
                   onClick={() => handleAddMatrixRow('meeting')}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 rounded-xl text-xs font-bold cursor-pointer transition shadow-card"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 bg-surface border border-line-strong hover:bg-canvas text-ink rounded-xl text-xs font-bold cursor-pointer transition shadow-card"
                   title="إضافة مقابلة جديدة"
                 >
                   <Plus className="w-3.5 h-3.5" />
@@ -2418,39 +2418,39 @@ export default function ExternalWeeklySettlementView() {
 
             {/* Quick Template Chips for Rapid Entry */}
             {/* <div className="flex flex-wrap items-center gap-2 bg-canvas/80 p-2.5 rounded-xl border border-line/80 text-xs">
-              <span className="text-[11px] font-bold text-slate-500">إضافة سريعة:</span>
+              <span className="text-[11px] font-bold text-muted">إضافة سريعة:</span>
               <button
                 type="button"
                 onClick={() => handleAddMatrixRow('expense', 'كارتة')}
-                className="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-800 border border-line rounded-xl text-xs font-bold transition cursor-pointer"
+                className="px-2.5 py-1 bg-surface hover:bg-canvas text-ink border border-line rounded-xl text-xs font-bold transition cursor-pointer"
               >
                 + كارتة
               </button>
               <button
                 type="button"
                 onClick={() => handleAddMatrixRow('meeting', 'مقابلة حورس')}
-                className="px-2.5 py-1 bg-white hover:bg-amber-50 text-amber-900 border border-slate-300 rounded-xl text-xs font-bold transition cursor-pointer"
+                className="px-2.5 py-1 bg-surface hover:bg-warning-50 text-warning-700 border border-line-strong rounded-xl text-xs font-bold transition cursor-pointer"
               >
                 + مقابلة حورس
               </button>
               <button
                 type="button"
                 onClick={() => handleAddMatrixRow('expense', 'بنزين إضافي')}
-                className="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-800 border border-line rounded-xl text-xs font-bold transition cursor-pointer"
+                className="px-2.5 py-1 bg-surface hover:bg-canvas text-ink border border-line rounded-xl text-xs font-bold transition cursor-pointer"
               >
                 + بنزين إضافي
               </button>
               <button
                 type="button"
                 onClick={() => handleAddMatrixRow('expense', 'زيت / غسيل')}
-                className="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-800 border border-line rounded-xl text-xs font-bold transition cursor-pointer"
+                className="px-2.5 py-1 bg-surface hover:bg-canvas text-ink border border-line rounded-xl text-xs font-bold transition cursor-pointer"
               >
                 + زيت / غسيل
               </button>
               <button
                 type="button"
                 onClick={() => handleAddMatrixRow('expense', 'أخرى')}
-                className="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-800 border border-line rounded-xl text-xs font-bold transition cursor-pointer"
+                className="px-2.5 py-1 bg-surface hover:bg-canvas text-ink border border-line rounded-xl text-xs font-bold transition cursor-pointer"
               >
                 + بند آخر
               </button>
@@ -2460,24 +2460,24 @@ export default function ExternalWeeklySettlementView() {
             <div className="overflow-x-auto border border-line rounded-xl">
               <table className="w-full text-right border-collapse text-xs">
                 <thead>
-                  <tr className="bg-slate-100 text-slate-700 font-bold border-b border-line text-[11px]">
+                  <tr className="bg-canvas text-ink-soft font-bold border-b border-line text-[11px]">
                     <th className="py-2.5 px-2 text-center w-8">م</th>
                     <th className="py-2.5 px-2 text-center w-20">النوع</th>
                     <th className="py-2.5 px-3 min-w-[150px]">المصاريف والمقابلات</th>
                     {days.map((d) => (
-                      <th key={d.key} className="py-2.5 px-2 text-center w-24 text-slate-700 font-bold border-r border-line">
+                      <th key={d.key} className="py-2.5 px-2 text-center w-24 text-ink-soft font-bold border-r border-line">
                         <div>{d.dayName}</div>
-                        {d.dateLabel && <div className="text-[11px] text-slate-400 font-normal">{d.dateLabel}</div>}
+                        {d.dateLabel && <div className="text-[11px] text-faint font-normal">{d.dateLabel}</div>}
                       </th>
                     ))}
                     <th className="py-2.5 px-3 text-center w-28 font-bold text-ink border-r border-line">الإجمالي</th>
                     <th className="py-2.5 px-2 text-center w-12 border-r border-line">حذف</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 font-medium">
+                <tbody className="divide-y divide-line font-medium">
                   {matrixItems.length === 0 ? (
                     <tr>
-                      <td colSpan={5 + days.length} className="py-10 text-center text-slate-400 text-xs">
+                      <td colSpan={5 + days.length} className="py-10 text-center text-faint text-xs">
                         مفيش مصاريف ولا مقابلات في الأسبوع ده.
                       </td>
                     </tr>
@@ -2488,10 +2488,10 @@ export default function ExternalWeeklySettlementView() {
                         <tr
                           key={item.id}
                           className={`hover:bg-canvas/80 transition ${
-                            isMeeting ? 'bg-amber-50/20' : ''
+                            isMeeting ? 'bg-warning-50/20' : ''
                           }`}
                         >
-                          <td className="py-2 px-2 text-center font-mono text-slate-400 text-[11px]">
+                          <td className="py-2 px-2 text-center tabular-nums text-faint text-[11px]">
                             {idx + 1}
                           </td>
                           <td className="py-2 px-2 text-center">
@@ -2500,8 +2500,8 @@ export default function ExternalWeeklySettlementView() {
                               onClick={() => handleToggleMatrixType(item.id)}
                               className={`px-2 py-0.5 rounded text-[11px] font-bold cursor-pointer transition select-none ${
                                 isMeeting
-                                  ? 'bg-amber-100 text-amber-900 border border-slate-300 hover:bg-brand-800'
-                                  : 'bg-slate-100 text-slate-800 border border-slate-300 hover:bg-slate-200'
+                                  ? 'bg-amber-100 text-warning-700 border border-line-strong hover:bg-brand-800'
+                                  : 'bg-canvas text-ink border border-line-strong hover:bg-canvas-deep'
                               }`}
                               title="مصاريف / مقابلة"
                             >
@@ -2513,7 +2513,7 @@ export default function ExternalWeeklySettlementView() {
                               type="text"
                               value={item.description}
                               onChange={(e) => handleUpdateMatrixDescription(item.id, e.target.value)}
-                              className={`w-full px-2 py-1 text-xs rounded border border-transparent hover:border-slate-300 focus:border-brand-600 focus:bg-white bg-transparent font-bold outline-none transition ${
+                              className={`w-full px-2 py-1 text-xs rounded border border-transparent hover:border-line-strong focus:border-brand-600 focus:bg-surface bg-transparent font-bold outline-none transition ${
                                 isMeeting ? 'text-amber-950' : 'text-ink'
                               }`}
                              
@@ -2522,7 +2522,7 @@ export default function ExternalWeeklySettlementView() {
                           {days.map((d) => {
                             const amt = item.dailyAmounts?.[d.key] || 0;
                             return (
-                              <td key={d.key} className="py-1.5 px-1.5 text-center border-r border-slate-100">
+                              <td key={d.key} className="py-1.5 px-1.5 text-center border-r border-line">
                                 <input
                                   type="number"
                                   value={amt > 0 ? amt : ''}
@@ -2533,25 +2533,25 @@ export default function ExternalWeeklySettlementView() {
                                       e.target.value === '' ? 0 : Number(e.target.value)
                                     )
                                   }
-                                  className={`w-full text-center px-1 py-1 text-xs rounded font-mono font-bold border border-transparent hover:border-slate-300 focus:border-brand-600 focus:bg-white outline-none transition ${
+                                  className={`w-full text-center px-1 py-1 text-xs rounded tabular-nums font-bold border border-transparent hover:border-line-strong focus:border-brand-600 focus:bg-surface outline-none transition ${
                                     amt > 0
                                       ? isMeeting
-                                        ? 'text-amber-900 font-bold bg-amber-50'
-                                        : 'text-ink font-bold bg-slate-100/90'
-                                      : 'text-slate-300 bg-transparent'
+                                        ? 'text-warning-700 font-bold bg-warning-50'
+                                        : 'text-ink font-bold bg-canvas/90'
+                                      : 'text-faint bg-transparent'
                                   }`}
                                 />
                               </td>
                             );
                           })}
-                          <td className="py-2 px-3 text-center font-mono font-bold text-xs text-ink bg-canvas border-r border-line">
+                          <td className="py-2 px-3 text-center tabular-nums font-bold text-xs text-ink bg-canvas border-r border-line">
                             {formatCurrency(item.totalAmount || 0)}
                           </td>
                           <td className="py-2 px-2 text-center border-r border-line">
                             <button
                               type="button"
                               onClick={() => handleDeleteMatrixRow(item.id)}
-                              className="text-slate-400 hover:text-slate-600 p-1 rounded transition cursor-pointer"
+                              className="text-faint hover:text-ink-soft p-1 rounded transition cursor-pointer"
                               title="حذف هذا البند"
                             >
                               <Trash2 className="w-3.5 h-3.5 mx-auto" />
@@ -2563,37 +2563,37 @@ export default function ExternalWeeklySettlementView() {
                   )}
                 </tbody>
                 {matrixItems.length > 0 && (
-                  <tfoot className="border-t-2 border-slate-300 text-xs">
+                  <tfoot className="border-t-2 border-line-strong text-xs">
                     {/* Row 1: إجمالي المصاريف */}
-                    <tr className="bg-canvas font-bold text-slate-800">
+                    <tr className="bg-canvas font-bold text-ink">
                       <td colSpan={3} className="py-2 px-3 text-right">
                         إجمالي المصاريف
                       </td>
                       {days.map((d) => (
-                        <td key={d.key} className="py-2 px-1 text-center font-mono font-bold text-slate-800 border-r border-line">
+                        <td key={d.key} className="py-2 px-1 text-center tabular-nums font-bold text-ink border-r border-line">
                           {dayExpenseSums[d.key] > 0 ? formatCurrency(dayExpenseSums[d.key]) : '-'}
                         </td>
                       ))}
-                      <td className="py-2 px-3 text-center font-mono font-bold text-ink bg-slate-100 border-r border-line">
+                      <td className="py-2 px-3 text-center tabular-nums font-bold text-ink bg-canvas border-r border-line">
                         {formatCurrency(summary.totalExpensesOnly)}
                       </td>
                       <td className="border-r border-line"></td>
                     </tr>
 
                     {/* Row 2: إجمالي المقابلات */}
-                    <tr className="bg-amber-50/60 font-bold text-amber-950">
+                    <tr className="bg-warning-50/60 font-bold text-amber-950">
                       <td colSpan={3} className="py-2 px-3 text-right">
                         إجمالي المقابلات
                       </td>
                       {days.map((d) => (
-                        <td key={d.key} className="py-2 px-1 text-center font-mono font-bold text-amber-900 border-r border-amber-200/60">
+                        <td key={d.key} className="py-2 px-1 text-center tabular-nums font-bold text-warning-700 border-r border-line/60">
                           {dayMeetingSums[d.key] > 0 ? formatCurrency(dayMeetingSums[d.key]) : '-'}
                         </td>
                       ))}
-                      <td className="py-2 px-3 text-center font-mono font-bold text-amber-950 bg-amber-100/70 border-r border-amber-200">
+                      <td className="py-2 px-3 text-center tabular-nums font-bold text-amber-950 bg-amber-100/70 border-r border-line">
                         {formatCurrency(summary.totalMeetingsOnly)}
                       </td>
-                      <td className="border-r border-amber-200"></td>
+                      <td className="border-r border-line"></td>
                     </tr>
 
                     {/* Row 3: الناتج الإجمالي */}
@@ -2602,11 +2602,11 @@ export default function ExternalWeeklySettlementView() {
                        الإجمالي (المصاريف + المقابلات)
                       </td>
                       {days.map((d) => (
-                        <td key={d.key} className="py-2.5 px-1 text-center font-mono font-bold text-slate-100 border-r border-slate-700">
+                        <td key={d.key} className="py-2.5 px-1 text-center tabular-nums font-bold text-slate-100 border-r border-slate-700">
                           {dayGrandSums[d.key] > 0 ? formatCurrency(dayGrandSums[d.key]) : '-'}
                         </td>
                       ))}
-                      <td className="py-2.5 px-3 text-center font-mono font-bold text-sm text-slate-700 border-r border-slate-700">
+                      <td className="py-2.5 px-3 text-center tabular-nums font-bold text-sm text-ink-soft border-r border-slate-700">
                         {formatCurrency(summary.totalExpenses)}
                       </td>
                       <td className="border-r border-slate-700"></td>
@@ -2625,7 +2625,7 @@ export default function ExternalWeeklySettlementView() {
       {viewMode === 'single_week' && activeTab === 'marsilia_fleet' && (
         <div className="space-y-6 animate-fadeIn">
           {/* Header Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-line shadow-card">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface p-5 rounded-xl border border-line shadow-card">
             <div>
               <div className="flex items-center gap-2">
                
@@ -2634,7 +2634,7 @@ export default function ExternalWeeklySettlementView() {
                 </h2>
                
               </div>
-              <p className="text-xs font-bold text-slate-500 mt-1">
+              <p className="text-xs font-bold text-muted mt-1">
                 من {days[0]?.dayName} {days[0]?.dateLabel || ''} إلى {days[days.length - 1]?.dayName} {days[days.length - 1]?.dateLabel || ''}
               </p>
             </div>
@@ -2663,19 +2663,19 @@ export default function ExternalWeeklySettlementView() {
           </div>
 
           {/* TABLE 1: TOP SUMMARY TABLE (عدد العربيات + التشغيلة) */}
-          <div className="bg-white border-2 border-slate-700 rounded-xl overflow-hidden shadow-card">
-            <div className="bg-slate-800 text-white p-2.5 text-center font-bold text-xs sm:text-sm">
+          <div className="bg-surface border-2 border-slate-700 rounded-xl overflow-hidden shadow-card">
+            <div className="bg-brand-900 text-white p-2.5 text-center font-bold text-xs sm:text-sm">
                تشغيل مارسيليا
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-center border-collapse text-xs">
                 <thead>
-                  <tr className="bg-canvas text-slate-500 font-bold border-b border-slate-300 text-[11px]">
-                    <th className="py-2.5 px-4 text-right border-l border-slate-300 w-36">البيان</th>
+                  <tr className="bg-canvas text-muted font-bold border-b border-line-strong text-[11px]">
+                    <th className="py-2.5 px-4 text-right border-l border-line-strong w-36">البيان</th>
                     {days.map((d) => (
-                      <th key={d.key} className="py-2.5 px-2 border-l border-slate-300 min-w-[70px]">
+                      <th key={d.key} className="py-2.5 px-2 border-l border-line-strong min-w-[70px]">
                         <div>{d.dayName}</div>
-                        {d.dateLabel && <div className="text-[11px] text-slate-500 font-normal">{d.dateLabel}</div>}
+                        {d.dateLabel && <div className="text-[11px] text-muted font-normal">{d.dateLabel}</div>}
                       </th>
                     ))}
                     <th className="py-2.5 px-4 font-bold bg-slate-200 text-ink min-w-[90px]">الإجمالي</th>
@@ -2683,39 +2683,39 @@ export default function ExternalWeeklySettlementView() {
                 </thead>
                 <tbody className="divide-y divide-line font-bold">
                   {/* Row 1: عدد العربيات */}
-                  <tr className="bg-white hover:bg-canvas/80">
+                  <tr className="bg-surface hover:bg-canvas/80">
                     <td className="py-2.5 px-4 text-right font-bold text-ink border-l border-line">
                       عدد العربيات
                     </td>
                     {days.map((d) => (
-                      <td key={d.key} className="py-2.5 px-2 border-l border-line font-mono font-bold text-ink text-sm">
+                      <td key={d.key} className="py-2.5 px-2 border-l border-line tabular-nums font-bold text-ink text-sm">
                         {marsiliaMatrixSummary.dayCarsCount[d.key] > 0 ? (
-                          <span className="inline-block px-2.5 py-0.5 bg-slate-200 text-slate-800 rounded font-bold">
+                          <span className="inline-block px-2.5 py-0.5 bg-slate-200 text-ink rounded font-bold">
                             {marsiliaMatrixSummary.dayCarsCount[d.key]}
                           </span>
                         ) : (
-                          <span className="text-slate-300">-</span>
+                          <span className="text-faint">-</span>
                         )}
                       </td>
                     ))}
-                    <td className="py-2.5 px-4 font-mono font-bold text-base text-ink bg-canvas/80">
+                    <td className="py-2.5 px-4 tabular-nums font-bold text-base text-ink bg-canvas/80">
                       {marsiliaMatrixSummary.totalCarsCount}
                     </td>
                   </tr>
 
                   {/* Row 2: التشغيلة */}
-                  <tr className="bg-white hover:bg-canvas/80">
+                  <tr className="bg-surface hover:bg-canvas/80">
                     <td className="py-2.5 px-4 text-right font-bold text-ink border-l border-line">
                       التشغيلة
                     </td>
                     {days.map((d) => (
-                      <td key={d.key} className="py-2.5 px-2 border-l border-line font-mono font-bold text-ink text-xs">
+                      <td key={d.key} className="py-2.5 px-2 border-l border-line tabular-nums font-bold text-ink text-xs">
                         {marsiliaMatrixSummary.dayAmounts[d.key] > 0
                           ? formatCurrency(marsiliaMatrixSummary.dayAmounts[d.key])
                           : '-'}
                       </td>
                     ))}
-                    <td className="py-2.5 px-4 font-mono font-bold text-base text-slate-800 bg-canvas/80">
+                    <td className="py-2.5 px-4 tabular-nums font-bold text-base text-ink bg-canvas/80">
                       {formatCurrency(marsiliaMatrixSummary.grandTotalAmount)}
                     </td>
                   </tr>
@@ -2725,7 +2725,7 @@ export default function ExternalWeeklySettlementView() {
           </div>
 
           {/* TABLE 2: MAIN MATRIX TABLE ("حساب كل عربية في الأسبوع") */}
-          <div className="bg-white border-2 border-slate-700 rounded-xl overflow-hidden shadow-card">
+          <div className="bg-surface border-2 border-slate-700 rounded-xl overflow-hidden shadow-card">
             <div className="bg-brand-800 text-white p-3 text-center font-bold text-sm flex items-center justify-between px-4">
               <span>حساب كل عربية في الأسبوع</span>
               
@@ -2734,7 +2734,7 @@ export default function ExternalWeeklySettlementView() {
             <div className="overflow-x-auto">
               <table className="w-full text-right border-collapse text-xs">
                 <thead>
-                  <tr className="bg-canvas text-slate-500 font-bold border-b-2 border-slate-300 text-[11px]">
+                  <tr className="bg-canvas text-muted font-bold border-b-2 border-line-strong text-[11px]">
                     <th className="py-3 px-3 text-center w-10 border-l border-line">م</th>
                     <th className="py-3 px-3 border-l border-line min-w-[140px]">العربية</th>
                     <th className="py-3 px-3 border-l border-line min-w-[120px]">السواق</th>
@@ -2742,7 +2742,7 @@ export default function ExternalWeeklySettlementView() {
                     {days.map((d) => (
                       <th key={d.key} className="py-3 px-2 text-center border-l border-line min-w-[65px]">
                         <div>{d.dayName}</div>
-                        {d.dateLabel && <div className="text-[10px] font-normal text-slate-500">{d.dateLabel}</div>}
+                        {d.dateLabel && <div className="text-[10px] font-normal text-muted">{d.dateLabel}</div>}
                       </th>
                     ))}
                     <th className="py-3 px-3 text-center border-l border-line font-bold min-w-[75px]">عدد الأيام</th>
@@ -2753,7 +2753,7 @@ export default function ExternalWeeklySettlementView() {
                 <tbody className="divide-y divide-line font-medium">
                   {marsiliaCars.length === 0 ? (
                     <tr>
-                      <td colSpan={8 + days.length} className="py-10 text-center text-slate-400 text-xs">
+                      <td colSpan={8 + days.length} className="py-10 text-center text-faint text-xs">
                         مفيش عربيات مسجلة في الأسبوع ده.
                       </td>
                     </tr>
@@ -2765,7 +2765,7 @@ export default function ExternalWeeklySettlementView() {
 
                       return (
                         <tr key={car.id} className="hover:bg-canvas/80 transition">
-                          <td className="py-2.5 px-3 text-center font-mono text-slate-400 border-l border-line">
+                          <td className="py-2.5 px-3 text-center tabular-nums text-faint border-l border-line">
                             {idx + 1}
                           </td>
 
@@ -2776,7 +2776,7 @@ export default function ExternalWeeklySettlementView() {
                               value={car.name}
                               onChange={(e) => handleUpdateMarsiliaCarField(car.id, 'name', e.target.value)}
                              
-                              className="w-full px-2 py-1 bg-transparent hover:bg-white focus:bg-white border border-transparent hover:border-slate-300 focus:border-slate-800 rounded font-bold text-ink text-xs transition outline-none"
+                              className="w-full px-2 py-1 bg-transparent hover:bg-surface focus:bg-surface border border-transparent hover:border-line-strong focus:border-slate-800 rounded font-bold text-ink text-xs transition outline-none"
                             />
                           </td>
 
@@ -2787,7 +2787,7 @@ export default function ExternalWeeklySettlementView() {
                               value={car.driverName || ''}
                               onChange={(e) => handleUpdateMarsiliaCarField(car.id, 'driverName', e.target.value)}
                             
-                              className="w-full px-2 py-1 bg-transparent hover:bg-white focus:bg-white border border-transparent hover:border-slate-300 focus:border-slate-800 rounded font-medium text-slate-800 text-xs transition outline-none"
+                              className="w-full px-2 py-1 bg-transparent hover:bg-surface focus:bg-surface border border-transparent hover:border-line-strong focus:border-slate-800 rounded font-medium text-ink text-xs transition outline-none"
                             />
                           </td>
 
@@ -2799,7 +2799,7 @@ export default function ExternalWeeklySettlementView() {
                               onChange={(e) =>
                                 handleUpdateMarsiliaCarField(car.id, 'ratePerDay', Number(e.target.value))
                               }
-                              className="w-20 px-1.5 py-1 text-center bg-transparent hover:bg-white focus:bg-white border border-transparent hover:border-slate-300 focus:border-slate-800 rounded font-mono font-bold text-ink text-xs transition outline-none"
+                              className="w-20 px-1.5 py-1 text-center bg-transparent hover:bg-surface focus:bg-surface border border-transparent hover:border-line-strong focus:border-slate-800 rounded tabular-nums font-bold text-ink text-xs transition outline-none"
                             />
                           </td>
 
@@ -2813,10 +2813,10 @@ export default function ExternalWeeklySettlementView() {
                                 key={d.key}
                                 className={`py-1.5 px-1 border-l border-line text-center select-none transition ${
                                   dayNote
-                                    ? 'bg-amber-50 hover:bg-amber-100/80'
+                                    ? 'bg-warning-50 hover:bg-amber-100/80'
                                     : isActive
-                                    ? 'bg-canvas/70 hover:bg-slate-100/70'
-                                    : 'hover:bg-slate-100'
+                                    ? 'bg-canvas/70 hover:bg-canvas/70'
+                                    : 'hover:bg-canvas'
                                 }`}
                               >
                                 <div className="flex items-center justify-center gap-0.5">
@@ -2825,10 +2825,10 @@ export default function ExternalWeeklySettlementView() {
                                     onClick={() => handleToggleMarsiliaCarDay(car.id, d.key)}
                                     className={`px-2 py-1 rounded text-xs font-bold cursor-pointer transition min-w-[28px] ${
                                       dayNote
-                                        ? 'bg-brand-800 text-white font-bold border border-slate-300 shadow-card'
+                                        ? 'bg-brand-800 text-white font-bold border border-line-strong shadow-card'
                                         : isActive
-                                        ? 'text-slate-800 font-bold text-sm'
-                                        : 'text-slate-300 hover:text-slate-600'
+                                        ? 'text-ink font-bold text-sm'
+                                        : 'text-faint hover:text-ink-soft'
                                     }`}
                                     title={dayNote ? `ملاحظة: ${dayNote}` : isActive ? 'حاضر' : 'غير حاضر'}
                                   >
@@ -2839,7 +2839,7 @@ export default function ExternalWeeklySettlementView() {
                                   <button
                                     type="button"
                                     onClick={() => handleOpenDayNoteModal(car.id, d.key, d.dayName, car.name)}
-                                    className="p-0.5 text-slate-400 hover:text-slate-800 transition cursor-pointer"
+                                    className="p-0.5 text-faint hover:text-ink transition cursor-pointer"
                                     title="تعديل ملاحظة / اسم سائق بديل لهذا اليوم"
                                   >
                                     <PenLine className="w-2.5 h-2.5 opacity-60 hover:opacity-100" />
@@ -2850,12 +2850,12 @@ export default function ExternalWeeklySettlementView() {
                           })}
 
                           {/* Days Count */}
-                          <td className="py-2.5 px-3 text-center border-l border-line font-mono font-bold text-ink bg-canvas/80 text-sm">
+                          <td className="py-2.5 px-3 text-center border-l border-line tabular-nums font-bold text-ink bg-canvas/80 text-sm">
                             {activeDays.length}
                           </td>
 
                           {/* Total Amount */}
-                          <td className="py-2.5 px-3 text-left border-l border-line font-mono font-bold text-ink">
+                          <td className="py-2.5 px-3 text-left border-l border-line tabular-nums font-bold text-ink">
                             {formatCurrency(totalAmount)}
                           </td>
 
@@ -2864,7 +2864,7 @@ export default function ExternalWeeklySettlementView() {
                             <button
                               type="button"
                               onClick={() => handleDeleteMarsiliaCar(car.id)}
-                              className="text-slate-400 hover:text-slate-600 p-1 rounded cursor-pointer transition"
+                              className="text-faint hover:text-ink-soft p-1 rounded cursor-pointer transition"
                               title="حذف سيارة من الأسطول"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -2884,17 +2884,17 @@ export default function ExternalWeeklySettlementView() {
                       {days.map((d) => (
                         <td
                           key={d.key}
-                          className="py-3 px-1 text-center font-mono font-bold text-slate-200 border-l border-slate-800 text-sm"
+                          className="py-3 px-1 text-center tabular-nums font-bold text-slate-200 border-l border-slate-800 text-sm"
                         >
                           {marsiliaMatrixSummary.dayCarsCount[d.key] > 0
                             ? marsiliaMatrixSummary.dayCarsCount[d.key]
                             : '-'}
                         </td>
                       ))}
-                      <td className="py-3 px-3 text-center font-mono font-bold text-slate-700 border-l border-slate-800 text-sm">
+                      <td className="py-3 px-3 text-center tabular-nums font-bold text-ink-soft border-l border-slate-800 text-sm">
                         {marsiliaMatrixSummary.totalCarsCount}
                       </td>
-                      <td className="py-3 px-3 text-left font-mono font-bold text-sm text-emerald-300 border-l border-slate-800">
+                      <td className="py-3 px-3 text-left tabular-nums font-bold text-sm text-emerald-300 border-l border-slate-800">
                         {formatCurrency(marsiliaMatrixSummary.grandTotalAmount)}
                       </td>
                       <td></td>
@@ -2912,7 +2912,7 @@ export default function ExternalWeeklySettlementView() {
       {/* ===================================================================== */}
       {isOwnerModalOpen && (
         <div className="fixed inset-0 z-50 bg-brand-800/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl w-full max-w-lg shadow-sm overflow-hidden animate-scaleUp">
+          <div className="bg-surface rounded-xl w-full max-w-lg shadow-sm overflow-hidden animate-scaleUp">
             <div className="p-4 bg-canvas border-b border-line flex items-center justify-between">
               <h3 className="font-bold text-sm text-ink">
                 {editingOwnerId ? 'تعديل  ' : 'إضافة'}
@@ -2920,7 +2920,7 @@ export default function ExternalWeeklySettlementView() {
               <button
                 type="button"
                 onClick={() => setIsOwnerModalOpen(false)}
-                className="text-slate-400 hover:text-slate-700"
+                className="text-faint hover:text-ink-soft"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2928,19 +2928,19 @@ export default function ExternalWeeklySettlementView() {
 
             <form onSubmit={handleSaveOwnerModal} className="p-4 sm:p-5 space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">الاسم</label>
+                <label className="block text-xs font-bold text-ink-soft mb-1">الاسم</label>
                 <input
                   type="text"
                   
                   value={formOwnerName}
                   onChange={(e) => setFormOwnerName(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-bold text-ink outline-none focus:border-brand-600"
+                  className="w-full px-3 py-2 border border-line-strong rounded-xl text-xs font-bold text-ink outline-none focus:border-brand-600"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-ink-soft mb-1">
              سعر اليوم
                 </label>
                 <input
@@ -2948,7 +2948,7 @@ export default function ExternalWeeklySettlementView() {
              
                   value={formDefaultRate}
                   onChange={(e) => setFormDefaultRate(Number(e.target.value))}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono font-bold text-ink outline-none focus:border-brand-600"
+                  className="w-full px-3 py-2 border border-line-strong rounded-xl text-xs tabular-nums font-bold text-ink outline-none focus:border-brand-600"
                   required
                 />
               </div>
@@ -2956,7 +2956,7 @@ export default function ExternalWeeklySettlementView() {
               {/* Cars list for this contractor */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-bold text-slate-700">السيارات </label>
+                  <label className="text-xs font-bold text-ink-soft">السيارات </label>
                   <button
                     type="button"
                     onClick={() =>
@@ -2989,12 +2989,12 @@ export default function ExternalWeeklySettlementView() {
                           next[i].name = e.target.value;
                           setFormCars(next);
                         }}
-                        className="flex-1 px-2.5 py-1.5 border border-slate-300 rounded-xl text-xs font-bold text-ink outline-none focus:border-brand-600"
+                        className="flex-1 px-2.5 py-1.5 border border-line-strong rounded-xl text-xs font-bold text-ink outline-none focus:border-brand-600"
                       />
                       <button
                         type="button"
                         onClick={() => setFormCars(formCars.filter((_, idx) => idx !== i))}
-                        className="text-slate-400 hover:text-slate-600 p-1"
+                        className="text-faint hover:text-ink-soft p-1"
                         disabled={formCars.length <= 1}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -3005,20 +3005,20 @@ export default function ExternalWeeklySettlementView() {
               </div>
 
               {/* <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">ملاحظات</label>
+                <label className="block text-xs font-bold text-ink-soft mb-1">ملاحظات</label>
                 <input
                   type="text"
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs text-ink outline-none focus:border-brand-600"
+                  className="w-full px-3 py-2 border border-line-strong rounded-xl text-xs text-ink outline-none focus:border-brand-600"
                 />
               </div> */}
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-line">
                 <button
                   type="button"
                   onClick={() => setIsOwnerModalOpen(false)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition cursor-pointer"
+                  className="px-4 py-2 bg-canvas hover:bg-canvas-deep text-ink-soft rounded-xl text-xs font-bold transition cursor-pointer"
                 >
                   إلغاء
                 </button>
@@ -3039,18 +3039,18 @@ export default function ExternalWeeklySettlementView() {
       {/* ===================================================================== */}
       {dayNoteModal && dayNoteModal.isOpen && (
         <div className="fixed inset-0 z-50 bg-brand-800/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl w-full max-w-sm shadow-sm overflow-hidden animate-scaleUp">
+          <div className="bg-surface rounded-xl w-full max-w-sm shadow-sm overflow-hidden animate-scaleUp">
             <div className="p-4 bg-canvas border-b border-line flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-sm text-ink">سائق بديل</h3>
-                <p className="text-[11px] text-slate-500 font-bold mt-0.5">
+                <p className="text-[11px] text-muted font-bold mt-0.5">
                   {dayNoteModal.carName} — يوم {dayNoteModal.dayName}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setDayNoteModal(null)}
-                className="text-slate-400 hover:text-slate-700"
+                className="text-faint hover:text-ink-soft"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -3058,7 +3058,7 @@ export default function ExternalWeeklySettlementView() {
 
             <form onSubmit={handleSaveDayNoteModal} className="p-4 sm:p-5 space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-ink-soft mb-1">
                   اسم السائق
                 </label>
                 <input
@@ -3068,19 +3068,19 @@ export default function ExternalWeeklySettlementView() {
                     setDayNoteModal({ ...dayNoteModal, noteText: e.target.value })
                   }
                
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-bold text-ink outline-none focus:border-brand-600"
+                  className="w-full px-3 py-2 border border-line-strong rounded-xl text-xs font-bold text-ink outline-none focus:border-brand-600"
                   autoFocus
                 />
                 
               </div>
 
-              <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
+              <div className="flex items-center justify-between gap-2 pt-3 border-t border-line">
                 <button
                   type="button"
                   onClick={() => {
                     setDayNoteModal({ ...dayNoteModal, noteText: '' });
                   }}
-                  className="px-3 py-2 bg-canvas hover:bg-slate-100 text-slate-800 rounded-xl text-xs font-bold transition cursor-pointer"
+                  className="px-3 py-2 bg-canvas hover:bg-canvas text-ink rounded-xl text-xs font-bold transition cursor-pointer"
                 >
                   حذف 
                 </button>
@@ -3089,7 +3089,7 @@ export default function ExternalWeeklySettlementView() {
                   <button
                     type="button"
                     onClick={() => setDayNoteModal(null)}
-                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition cursor-pointer"
+                    className="px-4 py-2 bg-canvas hover:bg-canvas-deep text-ink-soft rounded-xl text-xs font-bold transition cursor-pointer"
                   >
                     إلغاء
                   </button>
@@ -3111,7 +3111,7 @@ export default function ExternalWeeklySettlementView() {
       {/* ===================================================================== */}
       {isNewWeekModalOpen && (
         <div className="fixed inset-0 z-50 bg-brand-800/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl w-full max-w-md shadow-sm overflow-hidden animate-scaleUp">
+          <div className="bg-surface rounded-xl w-full max-w-md shadow-sm overflow-hidden animate-scaleUp">
             <div className="p-4 bg-canvas border-b border-line flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-sm text-ink">بدء أسبوع عمل جديد</h3>
@@ -3119,7 +3119,7 @@ export default function ExternalWeeklySettlementView() {
               <button
                 type="button"
                 onClick={() => setIsNewWeekModalOpen(false)}
-                className="text-slate-400 hover:text-slate-700"
+                className="text-faint hover:text-ink-soft"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -3128,21 +3128,21 @@ export default function ExternalWeeklySettlementView() {
             <div className="p-4 sm:p-5 space-y-4">
               {/* Start Date Picker */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-ink-soft mb-1">
                   تاريخ بداية الأسبوع (يوم السبت)
                 </label>
                 <input
                   type="date"
                   value={newWeekStartDate}
                   onChange={(e) => setNewWeekStartDate(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-bold text-ink outline-none focus:border-brand-600"
+                  className="w-full px-3 py-2 border border-line-strong rounded-xl text-xs font-bold text-ink outline-none focus:border-brand-600"
                   required
                 />
               </div>
 
               {/* Mode Selection */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-2">
+                <label className="block text-xs font-bold text-ink-soft mb-2">
                   خيارات تجهيز الأسبوع:
                 </label>
                 <div className="space-y-2">
@@ -3180,11 +3180,11 @@ export default function ExternalWeeklySettlementView() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-line">
                 <button
                   type="button"
                   onClick={() => setIsNewWeekModalOpen(false)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition cursor-pointer"
+                  className="px-4 py-2 bg-canvas hover:bg-canvas-deep text-ink-soft rounded-xl text-xs font-bold transition cursor-pointer"
                 >
                   إلغاء
                 </button>

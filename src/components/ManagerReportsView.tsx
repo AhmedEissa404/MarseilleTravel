@@ -74,9 +74,9 @@ const sum = <T,>(rows: T[], f: (r: T) => number) => rows.reduce((s, r) => s + f(
 
 function Stat({ label, value, navy }: { label: string; value: string; navy?: boolean }) {
   return (
-    <div className={`rounded-2xl border p-4 ${navy ? 'border-brand-900 bg-brand-900 text-white' : 'border-line bg-surface'}`}>
-      <p className={`text-xs font-semibold ${navy ? 'text-white/80' : 'text-muted'}`}>{label}</p>
-      <p className={`mt-1 text-xl font-extrabold tabular-nums ${navy ? 'text-white' : 'text-ink'}`}>{value}</p>
+    <div className={`rounded-xl border p-5 ${navy ? 'border-brand-900 bg-brand-900 text-white' : 'border-line bg-surface'}`}>
+      <p className={`text-[13px] font-semibold ${navy ? 'text-white/80' : 'text-muted'}`}>{label}</p>
+      <p className={`mt-2 text-2xl font-bold tabular-nums ${navy ? 'text-white' : 'text-ink'}`}>{value}</p>
     </div>
   );
 }
@@ -84,18 +84,18 @@ function Stat({ label, value, navy }: { label: string; value: string; navy?: boo
 function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) {
   if (!rows.length) return <p className="py-8 text-center text-sm text-muted">لا توجد بيانات</p>;
   return (
-    <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+    <div className="overflow-x-auto rounded-xl shadow-card border border-line bg-surface">
       <table className="w-full min-w-[640px] text-sm">
         <thead>
           <tr className="bg-brand-900 text-white">
-            {head.map((h) => <th key={h} className="px-3 py-2.5 text-right font-bold text-white">{h}</th>)}
+            {head.map((h) => <th key={h} className="px-4 py-3 text-right text-[13px] font-semibold text-white">{h}</th>)}
           </tr>
         </thead>
         <tbody>
           {rows.slice(0, 200).map((row, i) => (
-            <tr key={i} className="border-t border-line">
+            <tr key={i} className="border-t border-line transition-colors hover:bg-canvas">
               {row.map((cell, j) => (
-                <td key={j} className="px-3 py-2 tabular-nums text-ink">{cell}</td>
+                <td key={j} className="px-4 py-2.5 tabular-nums text-ink">{cell}</td>
               ))}
             </tr>
           ))}
@@ -234,9 +234,9 @@ export default function ManagerReportsView() {
   if (loading) return <p className="py-16 text-center text-sm text-muted">جاري التحميل</p>;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-end gap-3">
-        <h1 className="text-2xl font-extrabold text-ink">تقارير المدير</h1>
+        <h1 className="text-2xl font-bold text-ink">تقارير المدير</h1>
         <div className="ms-auto flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => applyPreset('week')}
             className={`rounded-lg px-4 py-2 text-sm font-bold ${preset === 'week' ? 'bg-brand-900 text-white' : 'border border-line bg-surface text-ink'}`}>الأسبوع الحالي</button>
@@ -254,14 +254,14 @@ export default function ManagerReportsView() {
       </div>
 
       {!tab ? (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {cards.map((card, i) => (
             <button key={card.id} type="button" onClick={() => setTab(card.id)}
-              className={`rounded-3xl p-5 text-right shadow-card transition-transform hover:-translate-y-0.5 ${
+              className={`rounded-xl p-6 text-right shadow-card transition-colors hover:border-line-strong ${
                 i % 3 === 0 ? 'bg-brand-900 text-white' : 'border border-line bg-surface text-ink'}`}>
               <span className={`text-sm font-bold ${i % 3 === 0 ? 'text-white/85' : 'text-muted'}`}>{card.label}</span>
-              <span className={`mt-2 block text-3xl font-extrabold tabular-nums ${i % 3 === 0 ? 'text-white' : 'text-brand-900'}`}>{card.value}</span>
-              <span className={`mt-2 block text-xs ${i % 3 === 0 ? 'text-white/75' : 'text-muted'}`}>{card.sub}</span>
+              <span className={`mt-3 block text-[28px] leading-tight font-bold tabular-nums ${i % 3 === 0 ? 'text-white' : 'text-brand-900'}`}>{card.value}</span>
+              <span className={`mt-2 block text-[13px] leading-relaxed ${i % 3 === 0 ? 'text-white/75' : 'text-muted'}`}>{card.sub}</span>
             </button>
           ))}
         </div>
@@ -270,7 +270,7 @@ export default function ManagerReportsView() {
           <div className="flex flex-wrap gap-1.5">
             {TABS.map((t) => (
               <button key={t.id} type="button" onClick={() => setTab(t.id)}
-                className={`rounded-full px-4 py-2 text-sm font-bold ${
+                className={`rounded-lg px-4 py-2 text-sm font-semibold ${
                   tab === t.id ? 'bg-brand-900 text-white' : 'border border-line bg-surface text-ink'}`}>
                 {t.label}
               </button>
@@ -280,14 +280,14 @@ export default function ManagerReportsView() {
           </div>
 
           {tab === 'university' && (
-            <div className="space-y-4">
+            <div className="space-y-5">
               {data.terms.length > 1 ? (
                 <select value={activeTerm} onChange={(e) => setTermId(e.target.value)} aria-label="الترم"
                   className="rounded-lg border border-line bg-surface px-3 py-2 text-sm font-bold text-ink">
                   {data.terms.map((t) => <option key={t.id} value={t.id}>{t.name} {t.academic_year}</option>)}
                 </select>
               ) : null}
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Stat navy label="صافي الاشتراكات" value={money(uni.totals.net)} />
                 <Stat label="إجمالي المدفوع" value={money(uni.totals.paid)} />
                 <Stat label="الباقي" value={`${money(uni.totals.remaining)} · ${formatNumber(uni.totals.owingStudents)} طالب`} />
@@ -311,8 +311,8 @@ export default function ManagerReportsView() {
           )}
 
           {tab === 'operations' && (
-            <div className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Stat navy label="إجمالي التشغيل" value={money(sum(ops, (o) => n(o.operation_amount)))} />
                 <Stat label="جامعة" value={`${formatNumber(uniOps.length)} · ${money(sum(uniOps, (o) => n(o.operation_amount)))}`} />
                 <Stat label="مشاوير" value={`${formatNumber(tripOps.length)} · ${money(sum(tripOps, (o) => n(o.operation_amount)))}`} />
@@ -336,8 +336,8 @@ export default function ManagerReportsView() {
           )}
 
           {tab === 'external' && (
-            <div className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Stat navy label="تشغيل مارسيليا" value={money(sum(externalTotals, (w) => w.s.totalMarsiliaAmount))} />
                 <Stat label="المقاولين" value={money(sum(externalTotals, (w) => w.s.totalExternalAmount))} />
                 <Stat label="المصاريف" value={money(sum(externalTotals, (w) => w.s.totalExpensesOnly))} />
@@ -358,8 +358,8 @@ export default function ManagerReportsView() {
           )}
 
           {tab === 'trips' && (
-            <div className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Stat navy label="إجمالي الرحلات" value={money(sum(trips, (t) => n(t.totalAmount)))} />
                 <Stat label="الرحلات" value={formatNumber(trips.length)} />
                 <Stat label="العربون" value={money(sum(trips, (t) => n(t.depositAmount)))} />
@@ -373,8 +373,8 @@ export default function ManagerReportsView() {
           )}
 
           {tab === 'driver_expenses' && (
-            <div className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Stat navy label="مصاريف السائقين" value={money(sum(dExp, (e) => n(e.amount)))} />
                 <Stat label="لسه متسددتش" value={money(sum(dExp.filter((e) => !e.is_paid && e.status !== 'paid'), (e) => n(e.amount)))} />
                 <Stat label="السلف" value={money(sum(advances, (p) => n(p.amount)))} />
@@ -397,8 +397,8 @@ export default function ManagerReportsView() {
           )}
 
           {tab === 'weekly' && (
-            <div className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Stat navy label="صافي المدفوع" value={money(sum(settlements, (s) => n(s.net_paid)))} />
                 <Stat label="التصفيات" value={formatNumber(settlements.length)} />
                 <Stat label="المستحق" value={money(sum(settlements, (s) => n(s.gross_due)))} />
@@ -412,8 +412,8 @@ export default function ManagerReportsView() {
           )}
 
           {tab === 'wallet' && (
-            <div className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Stat navy label="رصيد المحفظة" value={money(walletBalance)} />
                 <Stat label="داخل" value={money(sum(walletRows.filter(isCreditWalletTx), (w) => n(w.amount)))} />
                 <Stat label="خارج" value={money(sum(walletRows.filter((w) => !isCreditWalletTx(w)), (w) => n(w.amount)))} />
@@ -427,8 +427,8 @@ export default function ManagerReportsView() {
           )}
 
           {tab === 'fuel' && (
-            <div className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Stat navy label="المتبقي علينا للبنزينة" value={money(fuelBalance.remainingDue)} />
                 <Stat label="الرصيد السابق" value={money(n(data.fuelSettings?.opening_balance))} />
                 <Stat label="الدفعات" value={money(sum(data.fuelPayments.filter((p) => inPeriod(p.date)), (p) => n(p.amount)))} />
@@ -446,8 +446,8 @@ export default function ManagerReportsView() {
           )}
 
           {tab === 'hotels' && (
-            <div className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Stat navy label="إجمالي شغل الفنادق" value={money(sum(hotelWork, (h) => n(h.total_amount)))} />
                 <Stat label="المدفوع" value={money(sum(hotelWork, (h) => n(h.paid_amount)))} />
                 <Stat label="الباقي" value={money(sum(hotelWork, (h) => n(h.remaining_amount)))} />
@@ -469,8 +469,8 @@ export default function ManagerReportsView() {
           )}
 
           {tab === 'maintenance' && (
-            <div className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Stat navy label="إجمالي الصيانة" value={money(sum(maintenance, (m) => n(m.amount)))} />
                 <Stat label="عمليات الصيانة" value={formatNumber(maintenance.length)} />
               </div>
@@ -486,8 +486,8 @@ export default function ManagerReportsView() {
           )}
 
           {tab === 'fleet' && (
-            <div className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Stat navy label="السيارات" value={formatNumber(data.vehicles.length)} />
                 <Stat label="السائقين" value={formatNumber(data.drivers.length)} />
               </div>
