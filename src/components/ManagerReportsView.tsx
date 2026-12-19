@@ -220,7 +220,7 @@ export default function ManagerReportsView() {
   const cards: { id: TabId; label: string; value: string; sub: string }[] = [
     { id: 'university', label: 'اشتراكات الجامعة', value: money(uni.totals.net), sub: `صافي · ${formatNumber(uni.totals.students)} طالب · باقي ${money(uni.totals.remaining)}` },
     { id: 'operations', label: 'تشغيل مارسيليا', value: money(sum(ops, (o) => n(o.operation_amount))), sub: `${formatNumber(ops.length)} تشغيلة · صافي ${money(opsNet)}` },
-    { id: 'external', label: 'سيارات الخارج', value: money(sum(externalTotals, (w) => w.s.grandTotalWithExpenses)), sub: `مصاريف ${money(sum(externalTotals, (w) => w.s.totalExpensesOnly))} · مقابلات ${money(sum(externalTotals, (w) => w.s.totalMeetingsOnly))}` },
+    { id: 'external', label: 'سيارات الخارج', value: money(sum(externalTotals, (w) => w.s.totalExternalAmount)), sub: `تشغيل مارسيليا ${money(sum(externalTotals, (w) => w.s.totalMarsiliaAmount))} · مصاريف ${money(sum(externalTotals, (w) => w.s.totalExpensesOnly))} · مقابلات ${money(sum(externalTotals, (w) => w.s.totalMeetingsOnly))}` },
     { id: 'trips', label: 'حجز الرحلات', value: money(sum(trips, (t) => n(t.totalAmount))), sub: `${formatNumber(trips.length)} رحلة · باقي ${money(sum(trips, (t) => tripRemainingAmount(t)))}` },
     { id: 'driver_expenses', label: 'مصاريف السائقين', value: money(sum(dExp, (e) => n(e.amount))), sub: `سلف لسه ${money(sum(data.payments.filter((p) => !p.is_repaid), (p) => n(p.amount)))}` },
     { id: 'weekly', label: 'الحسابات الأسبوعية', value: money(sum(settlements, (s) => n(s.net_paid))), sub: `${formatNumber(settlements.length)} تصفية` },
@@ -338,17 +338,16 @@ export default function ManagerReportsView() {
           {tab === 'external' && (
             <div className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <Stat navy label="الإجمالي بالمصاريف والمقابلات" value={money(sum(externalTotals, (w) => w.s.grandTotalWithExpenses))} />
-                <Stat label="سيارات الخارج" value={money(sum(externalTotals, (w) => w.s.totalExternalAmount))} />
-                <Stat label="سيارات مارسيليا" value={money(sum(externalTotals, (w) => w.s.totalMarsiliaAmount))} />
+                <Stat navy label="تشغيل مارسيليا" value={money(sum(externalTotals, (w) => w.s.totalMarsiliaAmount))} />
+                <Stat label="المقاولين" value={money(sum(externalTotals, (w) => w.s.totalExternalAmount))} />
                 <Stat label="المصاريف" value={money(sum(externalTotals, (w) => w.s.totalExpensesOnly))} />
                 <Stat label="المقابلات" value={money(sum(externalTotals, (w) => w.s.totalMeetingsOnly))} />
                 <Stat label="الأسابيع" value={formatNumber(externalTotals.length)} />
               </div>
-              <Table head={['الأسبوع', 'الفترة', 'السيارات', 'التشغيل', 'المصاريف', 'المقابلات', 'الإجمالي']}
+              <Table head={['الأسبوع', 'الفترة', 'السيارات', 'تشغيل مارسيليا', 'المقاولين', 'المصاريف', 'المقابلات']}
                 rows={externalTotals.map((w) => [w.title, w.period, formatNumber(w.s.totalCars),
-                  money(w.s.grandTotalAmount), money(w.s.totalExpensesOnly),
-                  money(w.s.totalMeetingsOnly), money(w.s.grandTotalWithExpenses)])} />
+                  money(w.s.totalMarsiliaAmount), money(w.s.totalExternalAmount),
+                  money(w.s.totalExpensesOnly), money(w.s.totalMeetingsOnly)])} />
               <Table head={['الأسبوع', 'البند', 'النوع', 'المبلغ']}
                 rows={externalAll.flatMap((w) => [
                   ...(w.data.expenses || []).map((e) => [w.title, e.description, e.isMeeting ? 'مقابلة' : 'مصروف', money(n(e.totalAmount))]),

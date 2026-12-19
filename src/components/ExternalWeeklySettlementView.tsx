@@ -1262,10 +1262,10 @@ export default function ExternalWeeklySettlementView() {
           </div>
 
           {/* 5 FINANCIAL SUMMARY CARDS */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             {/* Card 1: External Cars Total */}
             <div className="bg-white border border-line rounded-xl p-4 shadow-card flex flex-col justify-between">
-              <span className="text-xs font-bold text-slate-500">حساب السيارات الخارجية</span>
+              <span className="text-xs font-bold text-slate-500">المقاولين</span>
               <div className="my-1.5">
                 <span className="text-xl sm:text-2xl font-bold text-ink font-mono">
                   {formatCurrency(summary.totalExternalAmount)}
@@ -1297,42 +1297,25 @@ export default function ExternalWeeklySettlementView() {
               </div>
             </div>
 
-            {/* Card 3: Expenses & Meetings */}
+            {/* Card 3: Expenses */}
             <div className="bg-white border border-line rounded-xl p-4 shadow-card flex flex-col justify-between">
-              <span className="text-xs font-bold text-slate-500">المصاريف والمقابلات</span>
+              <span className="text-xs font-bold text-slate-500">المصاريف</span>
               <div className="my-1.5">
                 <span className="text-xl sm:text-2xl font-bold text-ink font-mono">
-                  {formatCurrency(summary.totalExpenses)}
+                  {formatCurrency(summary.totalExpensesOnly)}
                 </span>
-              </div>
-              <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold border-t border-slate-100 pt-1 mt-1">
-                <span>مصاريف: {formatCurrency(summary.totalExpensesOnly)}</span>
-                <span>مقابلات: {formatCurrency(summary.totalMeetingsOnly)}</span>
               </div>
             </div>
 
-            {/* Card 4: Total Car Runs for External Cars */}
+            {/* Card 4: Meetings */}
             <div className="bg-white border border-line rounded-xl p-4 shadow-card flex flex-col justify-between">
-              <span className="text-xs font-bold text-slate-500">إجمالي سيارات الخارج</span>
+              <span className="text-xs font-bold text-slate-500">المقابلات</span>
               <div className="my-1.5">
                 <span className="text-xl sm:text-2xl font-bold text-ink font-mono">
-                  {summary.totalExternalCars} <span className="text-xs font-bold text-slate-500">تشغيلة</span>
+                  {formatCurrency(summary.totalMeetingsOnly)}
                 </span>
               </div>
-              <span className="text-[11px] text-slate-500 font-medium">
-                في الأسبوع بالكامل
-              </span>
             </div>
-
-            {/* Card 5: Grand Total (Tsfya) - Strictly External + Expenses */}
-            <div className="bg-brand-800 text-white rounded-xl p-4 shadow-card flex flex-col justify-between text-right">
-              <span className="text-xs font-bold text-slate-300">شغل الاسبوع</span>
-              <div className="my-1.5">
-                <span className="text-xl sm:text-2xl font-bold text-white font-mono">
-                  {formatCurrency(summary.grandTotalWithExpenses)}
-                </span>
-              </div>
-                          </div>
           </div>
 
           {/* DASHBOARD TABLE 1: SUMMARY OF EXTERNAL CONTRACTORS */}
@@ -1365,7 +1348,7 @@ export default function ExternalWeeklySettlementView() {
                         {d.dateLabel && <span className="block text-[10px] text-slate-400">{d.dateLabel}</span>}
                       </th>
                     ))}
-                    <th className="py-2.5 px-3 text-left font-bold text-ink">الصافي</th>
+                    <th className="py-2.5 px-3 text-left font-bold text-ink">الإجمالي</th>
                     <th className="py-2.5 px-2.5 text-center w-24">كشف حساب</th>
                   </tr>
                 </thead>
@@ -1459,13 +1442,13 @@ export default function ExternalWeeklySettlementView() {
             </div>
           </div>
 
-          {/* DASHBOARD TABLE 2: CONTRACTOR INDIVIDUAL CARDS (صافي حساب كل مقاول) */}
+          {/* DASHBOARD TABLE 2: CONTRACTOR INDIVIDUAL CARDS (إجمالي حساب كل مقاول) */}
           {externalContractors.length > 0 && (
             <div className="bg-white border border-line rounded-xl p-4 shadow-card space-y-3">
               <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                 <h3 className="text-xs sm:text-sm font-bold text-ink flex items-center gap-2">
                   
-                  <span> صافي الحساب</span>
+                  <span>إجمالي كل مقاول</span>
                 </h3>
               
               </div>
@@ -1516,7 +1499,7 @@ export default function ExternalWeeklySettlementView() {
                       </div>
 
                       <div className="border-t border-line pt-2 mt-2.5 flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-slate-600">الصافي :</span>
+                        <span className="text-[11px] font-bold text-slate-600">الإجمالي:</span>
                         <span className="font-mono font-bold text-sm text-ink">
                           {formatCurrency(calc.totalAmount)}
                         </span>
@@ -1886,11 +1869,11 @@ export default function ExternalWeeklySettlementView() {
           ) : (
             <>
               {/* 5 Financial Metric Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 {/* Card 1: External Cars */}
                 <div className="bg-white p-4 rounded-xl border border-line shadow-card">
                   <div className="flex items-center justify-between text-slate-500 text-xs font-bold mb-1">
-                    <span>حساب المقاولين الخارجيين</span>
+                    <span>المقاولين</span>
                     <CarIcon className="w-4 h-4 text-slate-700" />
                   </div>
                   <div className="text-xl font-bold text-ink font-mono">
@@ -1904,7 +1887,7 @@ export default function ExternalWeeklySettlementView() {
                 {/* Card 2: Marseille Fleet */}
                 <div className="bg-white p-4 rounded-xl border border-line shadow-card">
                   <div className="flex items-center justify-between text-slate-500 text-xs font-bold mb-1">
-                    <span>تشغيل أسطول مارسيليا</span>
+                    <span>تشغيل مارسيليا</span>
                     <Building2 className="w-4 h-4 text-ink" />
                   </div>
                   <div className="text-xl font-bold text-ink font-mono">
@@ -1915,45 +1898,25 @@ export default function ExternalWeeklySettlementView() {
                   </div>
                 </div>
 
-                {/* Card 3: Expenses and Meetings */}
+                {/* Card 3: Expenses */}
                 <div className="bg-white p-4 rounded-xl border border-line shadow-card">
                   <div className="flex items-center justify-between text-slate-500 text-xs font-bold mb-1">
-                    <span>المصاريف والمقابلات</span>
+                    <span>المصاريف</span>
                     <Receipt className="w-4 h-4 text-slate-600" />
                   </div>
-                  <div className="text-xl font-bold text-slate-600 font-mono">
-                    {formatCurrency(consolidatedSummary.stats.totalExpenses)}
-                  </div>
-                  <div className="text-[11px] text-slate-500 font-bold mt-1">
-                    مصاريف: {formatCurrency(consolidatedSummary.stats.totalExpensesOnly)} | مقابلات: {formatCurrency(consolidatedSummary.stats.totalMeetingsOnly)}
+                  <div className="text-xl font-bold text-ink font-mono">
+                    {formatCurrency(consolidatedSummary.stats.totalExpensesOnly)}
                   </div>
                 </div>
 
-                {/* Card 4: Grand Gross Total Cars */}
+                {/* Card 4: Meetings */}
                 <div className="bg-white p-4 rounded-xl border border-line shadow-card">
                   <div className="flex items-center justify-between text-slate-500 text-xs font-bold mb-1">
-                    <span>إجمالي تشغيل السيارات</span>
-                    <DollarSign className="w-4 h-4 text-slate-700" />
+                    <span>المقابلات</span>
+                    <Receipt className="w-4 h-4 text-slate-600" />
                   </div>
                   <div className="text-xl font-bold text-ink font-mono">
-                    {formatCurrency(consolidatedSummary.stats.totalCarsAmount)}
-                  </div>
-                  <div className="text-[11px] text-slate-500 font-bold mt-1">
-                    إجمالي {toArabicDigits(consolidatedSummary.stats.totalExternalCars + consolidatedSummary.stats.totalMarsiliaCars)} سيارة
-                  </div>
-                </div>
-
-                {/* Card 5: Net Payout After Expenses */}
-                <div className="bg-white p-4 rounded-xl border border-slate-300 shadow-card bg-canvas/20">
-                  <div className="flex items-center justify-between text-slate-800 text-xs font-bold mb-1">
-                    <span>الصافي العام بعد المصاريف</span>
-                    <Sparkles className="w-4 h-4 text-slate-600" />
-                  </div>
-                  <div className="text-xl font-bold text-slate-800 font-mono">
-                    {formatCurrency(consolidatedSummary.stats.grandTotalWithExpenses)}
-                  </div>
-                  <div className="text-[11px] text-slate-600 font-bold mt-1">
-                    عن {toArabicDigits(consolidatedSummary.weeksCount)} أسابيع
+                    {formatCurrency(consolidatedSummary.stats.totalMeetingsOnly)}
                   </div>
                 </div>
               </div>
@@ -2082,7 +2045,7 @@ export default function ExternalWeeklySettlementView() {
                   {/* Contractor Payout Summary Cards */}
                   <div>
                     <h3 className="text-sm font-bold text-ink mb-3">
-                      كروت صافي مستحقات كل مقاول للفترة المجمعة
+                      كروت إجمالي مستحقات كل مقاول للفترة المجمعة
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                       {consolidatedSummary.contractors.map((c) => (
@@ -2110,7 +2073,7 @@ export default function ExternalWeeklySettlementView() {
                               <span className="font-mono font-bold">{formatCurrency(c.totalAmount)}</span>
                             </div>
                             <div className="flex justify-between pt-2 border-t border-slate-100 text-ink text-sm font-bold">
-                              <span>الصافي المستحق:</span>
+                              <span>إجمالي المستحق:</span>
                               <span className="font-mono text-slate-600 font-bold">
                                 {formatCurrency(c.totalAmount)}
                               </span>
@@ -2332,7 +2295,7 @@ export default function ExternalWeeklySettlementView() {
                             <span>•</span>
                             <span>أيام العمل : <strong className="text-ink font-mono">{calc.totalDays} يوم</strong></span>
                             <span>•</span>
-                            <span> الصافي :  <strong className="text-ink font-mono text-sm">{formatCurrency(calc.totalAmount)}</strong></span>
+                            <span> الإجمالي:  <strong className="text-ink font-mono text-sm">{formatCurrency(calc.totalAmount)}</strong></span>
                           </div>
                         </div>
                       </div>

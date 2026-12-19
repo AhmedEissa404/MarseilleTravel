@@ -46,7 +46,7 @@ export function buildContractorTableConfig(
   });
 
   return {
-    title: `كشف حساب اسبوعي لـ: ${owner.ownerName}  |  عدد السيارات: ${toArabicDigits(owner.totalCars)} سيارة  |  سعر اليوم: ${toArabicDigits(owner.ratePerDay.toLocaleString('ar-EG'))} ج.م  |  الصافي : ${toArabicDigits(owner.totalAmount.toLocaleString('ar-EG'))} ج.م`,
+    title: `كشف حساب اسبوعي لـ: ${owner.ownerName}  |  عدد السيارات: ${toArabicDigits(owner.totalCars)} سيارة  |  سعر اليوم: ${toArabicDigits(owner.ratePerDay.toLocaleString('ar-EG'))} ج.م  |  الإجمالي: ${toArabicDigits(owner.totalAmount.toLocaleString('ar-EG'))} ج.م`,
     preserveOrder: true,
     columns: [
       { header: 'م', width: '32px', align: 'center' as const, render: (_: any, i: number) => toArabicDigits(i + 1) },
@@ -56,7 +56,7 @@ export function buildContractorTableConfig(
       { header: 'عدد السيارات', width: '75px', align: 'center' as const, render: (r: any) => `<strong>${toArabicDigits(r.count)}</strong>` },
       { header: 'سعر اليوم', width: '85px', align: 'center' as const, render: (r: any) => `${toArabicDigits(r.rate.toLocaleString('ar-EG'))} ج.م` },
       {
-        header: 'الصافي',
+        header: 'الإجمالي',
         width: '105px',
         align: 'center' as const,
         render: (r: any) => `<strong style="color: #000000; font-size: 11px; font-weight: 800;">${toArabicDigits(r.cost.toLocaleString('ar-EG'))} ج.م</strong>`,
@@ -87,7 +87,7 @@ export function renderContractorCardsHtml(owners: ExternalOwnerSummary[]): strin
   return `
     <div class="contractors-cards-wrapper" style="margin-top: 10px; margin-bottom: 8px; page-break-inside: auto !important; break-inside: auto !important;">
       <div style="font-size: 11px; font-weight: 800; color: #0f172a; margin-bottom: 7px; padding-right: 6px; border-right: 3px solid #0f172a;">
-       صافي حساب كل شخص (${toArabicDigits(validOwners.length)})
+       إجمالي حساب كل شخص (${toArabicDigits(validOwners.length)})
       </div>
       <div class="contractors-cards-grid" style="display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; width: 100%;">
         ${validOwners
@@ -118,7 +118,7 @@ export function renderContractorCardsHtml(owners: ExternalOwnerSummary[]): strin
               </div>
             </div>
             <div style="border-top: 1.5px solid #0f172a; padding-top: 3px; margin-top: 5px; display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 9.5px; font-weight: 800; color: #475569;">الصافي :</span>
+              <span style="font-size: 9.5px; font-weight: 800; color: #475569;">الإجمالي:</span>
               <strong style="color: #0f172a; font-size: 11.5px; font-weight: 900;">${toArabicDigits(o.totalAmount.toLocaleString('ar-EG'))} ج.م</strong>
             </div>
           </div>
@@ -182,7 +182,7 @@ export function renderAllContractors2x2Html(data: ExternalWeeklyData): string {
                   <span><strong>عدد السيارات:</strong> <span style="font-weight: 800; color: #000000;">${toArabicDigits(owner.totalCars)}</span> سيارة</span>
                   <span><strong>سعر اليوم:</strong> <span style="font-weight: 800; color: #000000;">${toArabicDigits(owner.ratePerDay.toLocaleString('ar-EG'))}</span> ج.م</span>
                   <span style="font-size: 11px; font-weight: 900; color: #000000; background: #f1f5f9; border: 1.5px solid #0f172a; padding: 2px 8px; border-radius: 4px;">
-                    الصافي: ${toArabicDigits(owner.totalAmount.toLocaleString('ar-EG'))} ج.م
+                    الإجمالي: ${toArabicDigits(owner.totalAmount.toLocaleString('ar-EG'))} ج.م
                   </span>
                 </div>
               </div>
@@ -335,7 +335,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
       },
     })),
     {
-      header: 'الصافي',
+      header: 'الإجمالي',
       width: '90px',
       align: 'center' as const,
       render: (r: ExternalOwnerSummary) =>
@@ -365,7 +365,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
     columns: externalTableColumns,
     rows: data.externalOwners,
     footerCells: externalTableFooters,
-    // مربعات صافي حساب كل شخص متعلقة بطلب أحمد 2026-12-17 — الطباعة الجدول اللي فوق وبعده المصاريف والمقابلات بس
+    // مربعات إجمالي حساب كل شخص متعلقة بطلب أحمد 2026-12-17 — الطباعة الجدول اللي فوق وبعده المصاريف والمقابلات بس
     // afterTableHtml: renderContractorCardsHtml(data.externalOwners),
   };
 
@@ -894,7 +894,7 @@ export async function printContractorIndividualStatement(
 ): Promise<void> {
   const summaryCards: SummaryCard[] = [
     {
-      label: 'الصافي',
+      label: 'الإجمالي',
       value: `${toArabicDigits(owner.totalAmount.toLocaleString('ar-EG'))} ج.م`,
       highlight: true,
     },
@@ -939,7 +939,7 @@ export async function printExternalContractorsSummaryReport(data: ExternalWeekly
       label: 'إجمالي مستحقات سيارات الخارج',
       value: `${toArabicDigits(stats.totalExternalAmount.toLocaleString('ar-EG'))} ج.م`,
       highlight: true,
-      subValue: 'صافي مستحق السداد لأصحاب السيارات',
+      subValue: 'مستحق السداد لأصحاب السيارات',
     },
     {
       label: 'سيارات الخارج (أصحاب السيارات)',
@@ -1020,7 +1020,7 @@ export async function printExternalContractorsSummaryReport(data: ExternalWeekly
       },
     })),
     {
-      header: 'الصافي',
+      header: 'الإجمالي',
       width: '90px',
       align: 'center' as const,
       render: (r: ExternalOwnerSummary) =>
@@ -1058,7 +1058,7 @@ export async function printExternalContractorsSummaryReport(data: ExternalWeekly
     summaryCards,
     summaryPosition: 'top',
     tables: [tableConfig],
-    // مربعات صافي حساب كل شخص متعلقة بطلب أحمد 2026-12-17
+    // مربعات إجمالي حساب كل شخص متعلقة بطلب أحمد 2026-12-17
     // customBottomHtml: renderContractorCardsHtml(data.externalOwners),
   });
 }
@@ -1277,7 +1277,7 @@ export async function printConsolidatedMonthlyReport(
       },
     })),
     {
-      header: 'الصافي الإجمالي',
+      header: 'الإجمالي',
       width: '100px',
       align: 'center' as const,
       render: (r: ConsolidatedContractorSummary) =>
@@ -1302,13 +1302,13 @@ export async function printConsolidatedMonthlyReport(
     { content: `${toArabicDigits(stats.totalExternalAmount.toLocaleString('ar-EG'))} ج.م`, align: 'center' as const },
   ];
 
-  // مربعات صافي مستحقات كل شخص متعلقة بطلب أحمد 2026-12-17 — الطباعة الجدول اللي فوق وبعده المصاريف والمقابلات بس
+  // مربعات إجمالي مستحقات كل شخص متعلقة بطلب أحمد 2026-12-17 — الطباعة الجدول اللي فوق وبعده المصاريف والمقابلات بس
   /*
   // Cards underneath
   const cardsHtml = `
     <div class="contractors-cards-wrapper" style="margin-top: 10px; margin-bottom: 8px;">
       <div style="font-size: 11px; font-weight: 800; color: #0f172a; margin-bottom: 7px; padding-right: 6px; border-right: 3px solid #0f172a;">
-        صافي مستحقات كل شخص عن كامل الفترة (${toArabicDigits(contractors.length)})
+        إجمالي مستحقات كل شخص عن كامل الفترة (${toArabicDigits(contractors.length)})
       </div>
       <div style="display: flex; flex-wrap: wrap; gap: 6px; width: 100%;">
         ${contractors
@@ -1330,7 +1330,7 @@ export async function printConsolidatedMonthlyReport(
               </div>
             </div>
             <div style="border-top: 1.5px solid #0f172a; padding-top: 3px; margin-top: 5px; display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 9.5px; font-weight: 800; color: #475569;">الصافي الإجمالي:</span>
+              <span style="font-size: 9.5px; font-weight: 800; color: #475569;">الإجمالي:</span>
               <strong style="color: #0f172a; font-size: 11.5px; font-weight: 900;">${toArabicDigits(o.totalAmount.toLocaleString('ar-EG'))} ج.م</strong>
             </div>
           </div>
