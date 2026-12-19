@@ -249,3 +249,10 @@
   .uni-subs [role="dialog"] > div, .uni-subs .fixed.inset-0 > div { max-height: calc(100dvh - 2rem); overflow-y: auto; width: 100%; }
   .uni-subs .grid { min-width: 0; }
 }
+@media (max-width: 639px) {
+  .uni-subs .p-4 { padding: 0.75rem; }
+  .uni-subs .px-4 { padding-inline: 0.75rem; }
+  .uni-subs th, .uni-subs td { padding-inline: 0.375rem; overflow-wrap: anywhere; }
+  .uni-subs .tabular-nums { overflow-wrap: anywhere; }
+  .uni-subs h1 { font-size: 1.125rem; }
+}
