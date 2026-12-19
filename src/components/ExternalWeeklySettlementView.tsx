@@ -2066,7 +2066,7 @@ export default function ExternalWeeklySettlementView() {
                             <td colSpan={3} className="py-3 px-4 text-right border-l border-slate-800">
                               الإجمالي العام للمقاولين
                             </td>
-                            <td className="py-3 px-3 text-center font-mono text-slate-700 border-l border-slate-800 text-sm">
+                            <td className="py-3 px-3 text-center font-mono text-white border-l border-slate-800 text-sm">
                               {toArabicDigits(consolidatedSummary.stats.totalExternalCars)}
                             </td>
                             <td className="border-l border-slate-800"></td>
@@ -2262,7 +2262,7 @@ export default function ExternalWeeklySettlementView() {
                           <td colSpan={3} className="py-3 px-4 text-right border-l border-slate-800">
                             إجمالي تشغيل أسطول مارسيليا
                           </td>
-                          <td className="py-3 px-3 text-center font-mono text-slate-700 border-l border-slate-800 text-sm">
+                          <td className="py-3 px-3 text-center font-mono text-white border-l border-slate-800 text-sm">
                             {toArabicDigits(consolidatedSummary.stats.totalMarsiliaCars)}
                           </td>
                           <td className="py-3 px-4 text-left font-mono text-slate-300 text-sm">

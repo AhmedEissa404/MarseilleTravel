@@ -88,3 +88,9 @@ test('no dark text on navy backgrounds', () => {
     assert.equal(/bg-(brand|slate)-[789]00(?!\/[0-6]0)[^'"]*text-(ink|slate-[6789]00|amber-950)/.test(src), false, f);
   }
 });
+
+test('white table-header text sits on navy, not the light canvas rule', () => {
+  const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  assert.equal(/main table thead th \{[^}]*background: var\(--color-canvas\)/.test(css), false);
+  assert.match(css, /main table thead \{\s*background: var\(--color-canvas\);/);
+});

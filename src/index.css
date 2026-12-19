@@ -105,8 +105,15 @@
   /* Calm table voice on screen for every screen, migrated or not.
      Print keeps its own coloured templates (see @media print below). */
   @media screen {
-    main table thead th {
+    main table thead {
       background: var(--color-canvas);
+    }
+    main table thead tr[class*='bg-brand-'] th,
+    main table thead tr[class*='bg-slate-8'] th,
+    main table thead tr[class*='bg-slate-9'] th {
+      color: #ffffff;
+    }
+    main table thead th {
       color: var(--color-ink-soft);
       font-weight: 600;
       border-bottom: 1px solid var(--color-line-strong);
