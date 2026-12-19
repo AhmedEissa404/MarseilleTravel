@@ -16,6 +16,7 @@ import { loadSystemPricingFromCloud } from './services/systemPricing';
 import { Settings, Menu, Search, LogOut, ChevronLeft, ScanBarcode } from 'lucide-react';
 import GlobalSearch from './components/GlobalSearch';
 import AppFooter from './components/AppFooter';
+import InstallAppButton from './components/InstallAppButton';
 import PageErrorBoundary from './components/PageErrorBoundary';
 import VerifyCardView from './components/VerifyCardView';
 import SupervisorView from './components/SupervisorView';
@@ -309,6 +310,7 @@ function AppShell() {
           </div>
 
           <div className="flex items-center gap-1.5">
+            <InstallAppButton />
             {access.can('supervisor') ? (
               <IconButton
                 label="مسح كارنيهات الطلاب"

@@ -50,3 +50,15 @@ test('student registration link shown with copy in settings and form tab', () =>
   assert.match(card, /<StudentRegistrationLink \/>/);
   assert.match(view, /<StudentRegistrationLink \/>/);
 });
+
+test('site is installable as an app', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../public/manifest.webmanifest', import.meta.url), 'utf8'));
+  assert.equal(manifest.name, 'مارسيليا ترافيل');
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.start_url, '/');
+  assert.ok(manifest.icons.some((i: any) => i.sizes === '512x512' && i.purpose === 'maskable'));
+  const sw = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
+  assert.match(sw, /isStaticAsset/);
+  const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(index, /rel="manifest"/);
+});
