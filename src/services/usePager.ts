@@ -35,10 +35,10 @@ export interface Pager<T> {
  * the next visit — agree. `initialSize` still applies until a preference
  * has been saved for this identity.
  */
-export function usePager<T>(list: T[], initialSize: PageSize = 50): Pager<T> {
+export function usePager<T>(list: T[], initialSize: PageSize = 50, fixedSize = false): Pager<T> {
   const [page, setPageState] = useState(1);
   const [size, setSizeState] = useState<PageSize>(() =>
-    hasTablePrefs() ? readTablePrefs().pageSize : initialSize
+    fixedSize ? initialSize : hasTablePrefs() ? readTablePrefs().pageSize : initialSize
   );
   const [density, setDensityState] = useState<TableDensity>(() => readTablePrefs().density);
   const total = list.length;
@@ -58,7 +58,7 @@ export function usePager<T>(list: T[], initialSize: PageSize = 50): Pager<T> {
   useEffect(() => {
     const onPrefs = () => {
       const prefs = readTablePrefs();
-      setSizeState(prefs.pageSize);
+      if (!fixedSize) setSizeState(prefs.pageSize);
       setDensityState(prefs.density);
     };
     window.addEventListener(TABLE_PREFS_EVENT, onPrefs);

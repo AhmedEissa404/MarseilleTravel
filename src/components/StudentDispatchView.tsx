@@ -1661,7 +1661,7 @@ export default function StudentDispatchView() {
         .some((value) => normalizeText(value).includes(needle) || value.includes(term));
     });
   }, [registrations, searchTerm, ledgerFilters]);
-  const ledgerPager = usePager(filteredLedgerRows);
+  const ledgerPager = usePager(filteredLedgerRows, 50, true);
   const shownLedgerRows = ledgerPager.items;
 
   // A new search starts from the first page again.
@@ -1670,7 +1670,7 @@ export default function StudentDispatchView() {
   }, [searchTerm]);
 
   return (
-    <div className="space-y-5 pb-16 text-slate-800" dir="rtl">
+    <div className="uni-subs space-y-3 sm:space-y-5 pb-16 text-slate-800" dir="rtl">
       {/* Section header: term first, everything below is scoped to it. */}
       <div className="bg-white rounded-xl p-4 border border-line shadow-card space-y-3">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
@@ -2528,7 +2528,7 @@ export default function StudentDispatchView() {
               );
             })}
           </div>
-          <Pager pager={ledgerPager} />
+          <Pager pager={ledgerPager} simple />
         </div>
       )}
 

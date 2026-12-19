@@ -232,3 +232,20 @@
 .free-doc-editable table tr:nth-child(even) {
   background-color: #f8fafc !important;
 }
+
+/* University subscriptions: phone layout (desktop unchanged) */
+@media (max-width: 639px) {
+  .uni-subs { max-width: 100%; overflow-x: clip; }
+  .uni-subs *, .uni-subs *::before, .uni-subs *::after { box-sizing: border-box; min-width: 0; }
+  .uni-subs section, .uni-subs > div { max-width: 100%; }
+  .uni-subs input, .uni-subs select, .uni-subs textarea { max-width: 100%; font-size: 16px; }
+  .uni-subs button { max-width: 100%; }
+  .uni-subs table { max-width: 100%; }
+  .uni-subs .overflow-x-auto { -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+  .uni-subs img { max-width: 100%; }
+}
+
+@media (max-width: 639px) {
+  .uni-subs [role="dialog"] > div, .uni-subs .fixed.inset-0 > div { max-height: calc(100dvh - 2rem); overflow-y: auto; width: 100%; }
+  .uni-subs .grid { min-width: 0; }
+}

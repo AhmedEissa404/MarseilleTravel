@@ -7,7 +7,7 @@ import type { TableDensity } from '../services/tablePrefs';
  * preferences, so the bar appears once a list is long enough to be worth
  * adjusting (more than 10 rows), not only once it spills past a page.
  */
-export default function Pager<T>({ pager }: { pager: PagerState<T> }) {
+export default function Pager<T>({ pager, simple = false }: { pager: PagerState<T>; simple?: boolean }) {
   if (pager.total <= 10) return null;
   const from = pager.offset + 1;
   const to = Math.min(pager.total, pager.offset + pager.size);
@@ -42,7 +42,7 @@ export default function Pager<T>({ pager }: { pager: PagerState<T> }) {
         >
           التالي
         </button>
-        <select
+        {!simple && (<select
           value={pager.size}
           onChange={(e) => pager.setSize(Number(e.target.value) as 50 | 100)}
           className="min-h-10 mr-2 px-2 py-1 border border-line rounded-md bg-surface text-xs text-ink-soft cursor-pointer"
@@ -50,8 +50,8 @@ export default function Pager<T>({ pager }: { pager: PagerState<T> }) {
         >
           <option value={50}>50 في الصفحة</option>
           <option value={100}>100 في الصفحة</option>
-        </select>
-        <div
+        </select>)}
+        {!simple && (<div
           className="mr-2 flex items-center gap-0.5 rounded-md border border-line bg-surface p-0.5"
           role="group"
           aria-label="كثافة الصفوف"
@@ -72,7 +72,7 @@ export default function Pager<T>({ pager }: { pager: PagerState<T> }) {
           >
             مضغوطة
           </button>
-        </div>
+        </div>)}
       </div>
     </div>
   );
