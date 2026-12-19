@@ -62,3 +62,13 @@ test('site is installable as an app', () => {
   const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(index, /rel="manifest"/);
 });
+
+test('manager sees reports only, read-only in schema', () => {
+  const access = readFileSync(new URL('../src/services/accessControl.ts', import.meta.url), 'utf8');
+  assert.match(access, /row\.role === 'manager'\) return new Set\(\['home', 'reports'\]\)/);
+  const schema = readFileSync(new URL('../supabase_schema.sql', import.meta.url), 'utf8');
+  assert.match(schema, /when public\.is_manager\(\) then p_section = 'reports'/);
+  assert.match(schema, /role in \(''admin'',''staff'',''manager''\)/);
+  const reports = readFileSync(new URL('../src/components/ReportsView.tsx', import.meta.url), 'utf8');
+  assert.match(reports, /readOnly=\{readOnly\}/);
+});

@@ -103,7 +103,7 @@ export function sectionLabel(id: string): string {
   return id;
 }
 
-export type AppUserRole = 'admin' | 'staff';
+export type AppUserRole = 'admin' | 'staff' | 'manager';
 
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
 
@@ -144,6 +144,9 @@ export function sectionsForAccess(row: AppUserRow | null): Set<string> {
   if (row.approval_status === 'pending' || row.approval_status === 'rejected' || !row.active) {
     return new Set(['home']);
   }
+  // Manager (مدير): reports for the whole company, read-only. Nothing else
+  // opens, whatever sections the row carries.
+  if (row.role === 'manager') return new Set(['home', 'reports']);
   const granted = new Set<string>(['home', ...(row.sections || [])]);
   if (row.role === 'admin') {
     ALL_SECTION_IDS.forEach((id) => granted.add(id));
@@ -177,7 +180,7 @@ export function readAccessCache(): AccessCacheEntry | null {
     const parsed = JSON.parse(raw) as AccessCacheEntry;
     if (!parsed || typeof parsed.email !== 'string' || !Array.isArray(parsed.sections)) return null;
     if (typeof parsed.savedAt !== 'number' || parsed.savedAt > Date.now()) return null;
-    if (parsed.role !== 'admin' && parsed.role !== 'staff') return null;
+    if (parsed.role !== 'admin' && parsed.role !== 'staff' && parsed.role !== 'manager') return null;
     // Only sections the app actually knows; a tampered cache cannot invent
     // owner-only screens (sectionsForAccess strips those for non-owners too).
     parsed.sections = parsed.sections.filter(
@@ -223,7 +226,7 @@ export type LoadAccessResult =
 function rowFromCache(entry: AccessCacheEntry): AppUserRow {
   return {
     email: entry.email,
-    role: entry.role === 'admin' ? 'admin' : 'staff',
+    role: entry.role === 'admin' || entry.role === 'manager' ? entry.role : 'staff',
     sections: entry.sections || [],
     active: true,
     user_id: null,
@@ -696,5 +699,26 @@ export async function resolveUsernameLogin(username: string): Promise<string> {
     return data;
   } catch {
     return fallback;
+  }
+}
+
+/** Owner marks/unmarks an account as manager (مدير): reports, read-only. */
+export async function ownerSetManager(email: string, isManager: boolean): Promise<{ ok: boolean; message: string }> {
+  const client = getSupabase();
+  if (!client) return { ok: false, message: 'المنظومة غير مربوطة بقاعدة البيانات.' };
+  const target = normalizeEmail(email);
+  if (isOwnerEmail(target)) return { ok: false, message: 'صاحب المنظومة مش بيتعدل من هنا.' };
+  try {
+    const { error } = await client.from('app_users')
+      .update(isManager ? { role: 'manager', sections: ['reports'] } : { role: 'staff' })
+      .eq('email', target);
+    if (error) {
+      logUserError('access.manager', error);
+      return { ok: false, message: arabicUserError(error, 'تعذر الحفظ. حاول تاني.') };
+    }
+    return { ok: true, message: 'تم الحفظ.' };
+  } catch (err: any) {
+    logUserError('access.manager', err);
+    return { ok: false, message: arabicUserError(err, 'تعذر الحفظ. حاول تاني.') };
   }
 }

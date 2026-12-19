@@ -56,6 +56,7 @@ import { isDriverExpenseDue, sumDueDriverExpenses } from '../utils/driverExpense
 import { isCreditWalletTx, walletTotals } from '../services/walletLedger';
 import MarsiliaLogo from './MarsiliaLogo';
 import PriceDraftInput from './PriceDraftInput';
+import { useAccess } from '../context/AccessContext';
 import PageErrorBoundary from './PageErrorBoundary';
 import SignatureAhmed from './icons/SignatureAhmed';
 import { Printer } from 'lucide-react';
@@ -95,6 +96,8 @@ export interface ReportsViewProps {
 const SHOW_SUMMARY_TAB = false;
 
 export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
+  const access = useAccess();
+  const readOnly = access.isManager;
   const now = new Date();
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth() + 1; // 1-indexed
@@ -1701,7 +1704,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               {!showRates ? (
                 <button
                   type="button"
-                  onClick={() => setShowRates(true)}
+                  onClick={() => { if (!readOnly) setShowRates(true); }}
                   className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border border-line bg-canvas text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
                   title="تعديل أسعار السولار والدخان والزيوت"
                 >
@@ -1709,14 +1712,14 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                   <span className="font-mono text-ink">{fuelPricePerLiter} + {smokePricePerLiter} = {(fuelPricePerLiter + smokePricePerLiter).toFixed(2)} ج.م/ل</span>
                   <span className="text-slate-300">|</span>
                   <span className="font-mono text-slate-700">جركن {oilPricePerCan}/{oilPriceSmallCan}</span>
-                  <span className="text-ink underline underline-offset-2">تعديل</span>
+                  {!readOnly && <span className="text-ink underline underline-offset-2">تعديل</span>}
                 </button>
               ) : (<>
               <span className="text-slate-500 font-bold">الأسعار :</span>
 
               <div className="flex items-center gap-1.5 bg-canvas px-2.5 py-1 rounded-xl border border-line">
                 <span className="text-slate-600 font-medium">  لتر السولار : </span>
-                <PriceDraftInput
+                <PriceDraftInput readOnly={readOnly}
                   value={fuelPricePerLiter}
                   onCommit={handleFuelPriceChange}
                   className="w-14 px-1.5 py-0.5 bg-white border border-slate-300 rounded text-center text-xs font-mono font-bold text-ink outline-hidden"
@@ -1726,7 +1729,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
               <div className="flex items-center gap-1.5 bg-canvas px-2.5 py-1 rounded-xl border border-line">
                 <span className="text-slate-600 font-medium">دخان لكل لتر : </span>
-                <PriceDraftInput
+                <PriceDraftInput readOnly={readOnly}
                   value={smokePricePerLiter}
                   onCommit={handleSmokePricePerLiterChange}
                   className="w-14 px-1.5 py-0.5 bg-white border border-slate-300 rounded text-center text-xs font-mono font-bold text-ink outline-hidden"
@@ -1743,7 +1746,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
               <div className="flex items-center gap-1.5 bg-canvas px-2.5 py-1 rounded-xl border border-line">
                 <span className="text-slate-600 font-medium"> چركن الزيت (20لتر) :</span>
-                <PriceDraftInput
+                <PriceDraftInput readOnly={readOnly}
                   value={oilPricePerCan}
                   onCommit={handleOilPriceChange}
                   className="w-16 px-1.5 py-0.5 bg-white border border-slate-300 rounded text-center text-xs font-mono font-bold text-ink outline-hidden"
@@ -1753,7 +1756,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
               <div className="flex items-center gap-1.5 bg-canvas px-2.5 py-1 rounded-xl border border-line">
                 <span className="text-slate-600 font-medium">جركن صغير :</span>
-                <PriceDraftInput
+                <PriceDraftInput readOnly={readOnly}
                   value={oilPriceSmallCan}
                   onCommit={handleSmallOilPriceChange}
                   className="w-16 px-1.5 py-0.5 bg-white border border-slate-300 rounded text-center text-xs font-mono font-bold text-ink outline-hidden"
@@ -3281,7 +3284,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
               <div className="flex items-center gap-1.5 bg-canvas px-2.5 py-1 rounded-xl border border-line">
                 <span className="text-slate-600 font-medium">  لتر السولار : </span>
-                <PriceDraftInput
+                <PriceDraftInput readOnly={readOnly}
                   value={fuelPricePerLiter}
                   onCommit={handleFuelPriceChange}
                   className="w-14 px-1.5 py-0.5 bg-white border border-slate-300 rounded text-center text-xs font-mono font-bold text-ink outline-hidden"
@@ -3291,7 +3294,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
               <div className="flex items-center gap-1.5 bg-canvas px-2.5 py-1 rounded-xl border border-line">
                 <span className="text-slate-600 font-medium">دخان لكل لتر : </span>
-                <PriceDraftInput
+                <PriceDraftInput readOnly={readOnly}
                   value={smokePricePerLiter}
                   onCommit={handleSmokePricePerLiterChange}
                   className="w-14 px-1.5 py-0.5 bg-white border border-slate-300 rounded text-center text-xs font-mono font-bold text-ink outline-hidden"
@@ -3307,7 +3310,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
               <div className="flex items-center gap-1.5 bg-canvas px-2.5 py-1 rounded-xl border border-line">
                 <span className="text-slate-600 font-medium"> چركن الزيت (20لتر) :</span>
-                <PriceDraftInput
+                <PriceDraftInput readOnly={readOnly}
                   value={oilPricePerCan}
                   onCommit={handleOilPriceChange}
                   className="w-16 px-1.5 py-0.5 bg-white border border-slate-300 rounded text-center text-xs font-mono font-bold text-ink outline-hidden"
@@ -3317,7 +3320,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
               <div className="flex items-center gap-1.5 bg-canvas px-2.5 py-1 rounded-xl border border-line">
                 <span className="text-slate-600 font-medium">جركن صغير :</span>
-                <PriceDraftInput
+                <PriceDraftInput readOnly={readOnly}
                   value={oilPriceSmallCan}
                   onCommit={handleSmallOilPriceChange}
                   className="w-16 px-1.5 py-0.5 bg-white border border-slate-300 rounded text-center text-xs font-mono font-bold text-ink outline-hidden"

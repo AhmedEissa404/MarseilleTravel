@@ -4,6 +4,7 @@ import {
   inviteAppUser,
   listPendingSupervisorCodes,
   ownerSetPendingSections,
+  ownerSetManager,
   ownerSetUsername,
   rejectSupervisorRequest,
   renewSupervisorActivationCode,
@@ -33,6 +34,7 @@ interface Draft {
   username: string;
   sections: string[];
   isNew: boolean;
+  isManager: boolean;
 }
 
 const OWNER_PLACEHOLDER: AppUserRow = {
@@ -162,12 +164,12 @@ export default function TeamAccessCard() {
   };
 
   const startNew = () => {
-    setDraft({ email: '', username: '', sections: [], isNew: true });
+    setDraft({ email: '', username: '', sections: [], isNew: true, isManager: false });
     setNotice(null);
   };
 
   const startEdit = (row: AppUserRow) => {
-    setDraft({ email: row.email, username: row.username || '', sections: [...(row.sections || [])], isNew: false });
+    setDraft({ email: row.email, username: row.username || '', sections: [...(row.sections || [])], isNew: false, isManager: row.role === 'manager' });
     setNotice(null);
   };
 
@@ -190,7 +192,11 @@ export default function TeamAccessCard() {
         return;
       }
     }
-    const result = await saveAppUser({ email: draft.email, sections: draft.sections });
+    const result = await saveAppUser({ email: draft.email, sections: draft.isManager ? ['reports'] : draft.sections });
+    if (result.ok && isOwner && !draft.isNew) {
+      const mgr = await ownerSetManager(draft.email, draft.isManager);
+      if (!mgr.ok) { setSaving(false); flash('bad', mgr.message); return; }
+    }
     setSaving(false);
     if (!result.ok) {
       flash('bad', result.message);
@@ -293,6 +299,11 @@ export default function TeamAccessCard() {
             {isOwner && (
               <span className="text-[11px] font-bold px-1.5 py-0.5 rounded border border-line bg-canvas text-slate-600">
                 صاحب المنظومة
+              </span>
+            )}
+            {row.role === 'manager' && (
+              <span className="text-[11px] font-bold px-1.5 py-0.5 rounded border border-line bg-canvas text-slate-600">
+                مدير
               </span>
             )}
           </div>
@@ -423,10 +434,24 @@ export default function TeamAccessCard() {
             </div>
           )}
 
+          {isOwner && !draft.isNew && (
+            <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={draft.isManager}
+                onChange={(e) => setDraft({ ...draft, isManager: e.target.checked })}
+                className="w-4 h-4 rounded border-slate-300 cursor-pointer"
+              />
+              مدير
+            </label>
+          )}
+
+          {!draft.isManager && (
           <div>
             <div className="text-[11px] font-bold text-slate-600 mb-1.5">الشاشات اللي تفتح</div>
             <SectionPicker selected={draft.sections} onToggle={toggleSection} />
           </div>
+          )}
 
           <div className="flex items-center gap-2 pt-1">
             <button
@@ -475,8 +500,23 @@ export default function TeamAccessCard() {
                   </div>
                 ) : null}
                 {isOwner && (
-                  <div className="pt-2">
-                    <SectionPicker selected={row.sections || []} onToggle={(id) => void handlePendingSection(row, id)} />
+                  <div className="pt-2 space-y-2">
+                    <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={row.role === 'manager'}
+                        onChange={async (e) => {
+                          const result = await ownerSetManager(row.email, e.target.checked);
+                          if (!result.ok) flash('bad', result.message);
+                          await load();
+                        }}
+                        className="w-4 h-4 rounded border-slate-300 cursor-pointer"
+                      />
+                      مدير
+                    </label>
+                    {row.role !== 'manager' && (
+                      <SectionPicker selected={row.sections || []} onToggle={(id) => void handlePendingSection(row, id)} />
+                    )}
                   </div>
                 )}
               </div>

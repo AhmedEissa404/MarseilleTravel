@@ -11,6 +11,7 @@ interface PriceDraftInputProps {
   min?: string;
   ariaLabel?: string;
   title?: string;
+  readOnly?: boolean;
 }
 
 /**
@@ -35,6 +36,7 @@ export default function PriceDraftInput({
   min = '0',
   ariaLabel,
   title,
+  readOnly,
 }: PriceDraftInputProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const [justSaved, setJustSaved] = useState(false);
@@ -70,6 +72,7 @@ export default function PriceDraftInput({
         step={step}
         aria-label={ariaLabel}
         title={title || 'اكتب السعر ثم اضغط Enter أو اخرج من الخانة للحفظ'}
+        readOnly={readOnly}
         value={draft ?? (value ? String(value) : '')}
         onFocus={(event) => {
           setDraft(value ? String(value) : '');

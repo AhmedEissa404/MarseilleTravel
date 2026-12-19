@@ -1532,7 +1532,7 @@ select public._add_constraint('hotel_work','hotel_work_range_valid',
 select public._add_constraint('trip_bookings','trip_bookings_range_valid',
   'check (trip_end_date >= trip_start_date) not valid');
 select public._add_constraint('app_users','app_users_role_valid',
-  'check (role in (''admin'',''staff''))');
+  'check (role in (''admin'',''staff'',''manager''))');
 select public._add_constraint('app_users','app_users_approval_status_valid',
   'check (approval_status in (''pending'',''approved'',''rejected''))');
 select public._add_constraint('app_users','app_users_pending_inactive',
@@ -1624,6 +1624,14 @@ returns boolean language sql stable security definer set search_path = public as
        and u.approval_status = 'approved' and u.role = 'admin')
 $$;
 
+create or replace function public.is_manager()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.app_users u
+     where u.email = public.current_email() and u.active
+       and u.approval_status = 'approved' and u.role = 'manager')
+$$;
+
 create or replace function public.is_active_user()
 returns boolean language sql stable security definer set search_path = public as $$
   select public.is_owner() or exists (
@@ -1635,6 +1643,9 @@ $$;
 create or replace function public.can(p_section text)
 returns boolean language sql stable security definer set search_path = public as $$
   select case
+    -- Manager: whole-company reports, read-only. can() is true for reports
+    -- (select allowances) and false for every write section.
+    when public.is_manager() then p_section = 'reports'
     when p_section in ('audit_log','sheet_reconciliation','student_dispatch')
       then public.is_owner()
     when public.is_admin() then true
@@ -2369,6 +2380,10 @@ begin
      and coalesce(current_setting('marsille.activation_verified', true), '') <> '1' then
     raise exception 'الموافقة على طلبات المشرفين لصاحب المنظومة بس.';
   end if;
+  if (new.role = 'manager' or old.role = 'manager') and new.role is distinct from old.role
+     and public.current_email() is not null and not public.is_owner() then
+    raise exception 'تعيين المدير لصاحب المنظومة بس.';
+  end if;
   if old.username is not null and new.username is distinct from old.username
      and public.current_email() is not null and not public.is_owner() then
     raise exception 'اسم المستخدم مش بيتغير.';
@@ -2637,7 +2652,7 @@ begin
       ('hotel_driver_advances',
        'public.can(''hotels'') or public.can(''reports'')', 'public.can(''hotels'')'),
       ('fuel_station_settings',
-       'public.can(''fuel_station'') or public.can(''settings'') or public.can(''universities'') or public.can(''hotels'')',
+       'public.can(''fuel_station'') or public.can(''settings'') or public.can(''universities'') or public.can(''hotels'') or public.can(''reports'')',
        'public.can(''fuel_station'') or public.can(''settings'')'),
       ('fuel_station_payments',
        'public.can(''fuel_station'') or public.can(''reports'')', 'public.can(''fuel_station'')'),
@@ -2765,6 +2780,7 @@ revoke execute on function public.enforce_required_driver() from public, anon, a
 grant execute on function public.current_email() to authenticated;
 grant execute on function public.is_owner() to authenticated;
 grant execute on function public.is_admin() to authenticated;
+grant execute on function public.is_manager() to authenticated;
 grant execute on function public.is_active_user() to authenticated;
 grant execute on function public.can(text) to authenticated;
 grant execute on function public.touch_last_seen() to authenticated;

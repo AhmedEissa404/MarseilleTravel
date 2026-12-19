@@ -47,6 +47,7 @@ export interface AccessContextValue {
   displayName: string | null;
   username: string | null;
   isAdmin: boolean;
+  isManager: boolean;
   sections: Set<string>;
   can: (section: string) => boolean;
   /** Plain Arabic sentence explaining a refusal. */
@@ -309,6 +310,8 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     return row?.role === 'admin' || (email ? normalizeEmail(email) === OWNER_EMAIL : false);
   }, [row, status, email]);
 
+  const isManager = status === 'ready' && row?.role === 'manager';
+
   const can = useCallback(
     (section: string) => {
       if (section === 'home') return status === 'ready' || status === 'local';
@@ -380,6 +383,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
       displayName: row?.display_name || null,
       username: row?.username || null,
       isAdmin,
+      isManager,
       sections,
       can,
       message,
@@ -389,7 +393,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
       signOut,
       refresh,
     }),
-    [status, email, row, isAdmin, sections, can, message, fromDevice, mustSetPassword, setPassword, signOut, refresh]
+    [status, email, row, isAdmin, isManager, sections, can, message, fromDevice, mustSetPassword, setPassword, signOut, refresh]
   );
 
   return <AccessContext.Provider value={value}>{children}</AccessContext.Provider>;
