@@ -52,16 +52,12 @@ export default function UniversitiesView() {
   // Operations saved before a driver was assigned. Kept as an explicit filter so
   // they cannot be forgotten: the chip only exists while one of them exists.
   const [showUnassignedOnly, setShowUnassignedOnly] = useState(false);
-  const [allRowsLimit, setAllRowsLimit] = useState(200);
   // Default view is the current month; any other month can be picked below.
   const currentMonth = toLocalMonthString();
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
   const [startDate, setStartDate] = useState(() => monthDateRange(currentMonth)?.startDate ?? '');
   const [endDate, setEndDate] = useState(() => monthDateRange(currentMonth)?.endDate ?? '');
 
-  // Pagination State
-  const [pageSize, setPageSize] = useState<'25' | '50' | '100' | 'all'>('50');
-  const [currentPage, setCurrentPage] = useState<number>(1);
   const [isSavingInline, setIsSavingInline] = useState<boolean>(false);
 
   // Unified fuel and oil price settings
@@ -257,24 +253,10 @@ export default function UniversitiesView() {
     setSelectedMonth(month);
     setStartDate(range.startDate);
     setEndDate(range.endDate);
-    setCurrentPage(1);
   };
 
-  // Every time the filter changes, start the long list from the top again.
-  useEffect(() => {
-    setAllRowsLimit(200);
-  }, [operations, showUnassignedOnly, filterVehicleId, startDate, endDate, pageSize]);
-
-  // Pagination calculation
-  const totalPages = pageSize === 'all' ? 1 : Math.max(1, Math.ceil(filteredOperations.length / Number(pageSize)));
-  const startIndex = pageSize === 'all' ? 0 : (currentPage - 1) * Number(pageSize);
-  const endIndex = pageSize === 'all' ? filteredOperations.length : Math.min(filteredOperations.length, startIndex + Number(pageSize));
-  // With "كل التشغيلات" selected the table used to build a row for every operation
-  // ever recorded. It now draws the first 200 and offers the rest in batches.
-  const paginatedOperations =
-    pageSize === 'all'
-      ? filteredOperations.slice(0, allRowsLimit)
-      : filteredOperations.slice(startIndex, endIndex);
+  // All records in the selected month / date range are shown.
+  const paginatedOperations = filteredOperations;
 
   // Totals matching the user's formulas (computed once per filter change above)
   const totalFuelLiters = totals.fuelLiters;
@@ -801,7 +783,6 @@ export default function UniversitiesView() {
                 <button
                   onClick={() => {
                     setShowUnassignedOnly((prev) => !prev);
-                    setCurrentPage(1);
                   }}
                   title="تشغيلات محفوظة بدون سائق — حدد السائق قبل تسوية حسابه"
                   className={`px-3 py-1.5 rounded-md font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 border ${
@@ -865,7 +846,6 @@ export default function UniversitiesView() {
               onChange={(e) => {
                 setStartDate(e.target.value);
                 setSelectedMonth('');
-                setCurrentPage(1);
               }}
               className="px-2.5 py-1 border border-line rounded-md bg-canvas outline-none focus:border-slate-300 focus:bg-white text-xs font-mono"
             />
@@ -876,7 +856,6 @@ export default function UniversitiesView() {
               onChange={(e) => {
                 setEndDate(e.target.value);
                 setSelectedMonth('');
-                setCurrentPage(1);
               }}
               className="px-2.5 py-1 border border-line rounded-md bg-canvas outline-none focus:border-slate-300 focus:bg-white text-xs font-mono"
             />
@@ -1793,18 +1772,6 @@ export default function UniversitiesView() {
                   );
                 })
               )}
-              {pageSize === 'all' && filteredOperations.length > allRowsLimit && (
-                <tr className="no-print">
-                  <td colSpan={12} className="py-3 text-center">
-                    <button
-                      onClick={() => setAllRowsLimit((n) => n + 200)}
-                      className="px-4 py-1.5 rounded-md bg-brand-800 text-white text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
-                    >
-                      عرض 200 تشغيلة أخرى (متبقي {filteredOperations.length - allRowsLimit})
-                    </button>
-                  </td>
-                </tr>
-              )}
             </tbody>
             {filteredOperations.length > 0 && (
               <tfoot className="sticky bottom-0 z-20 shadow-card bg-slate-100">
@@ -1853,88 +1820,6 @@ export default function UniversitiesView() {
           </table>
         </div>
 
-        {/* Pagination Toolbar */}
-        <div className="p-3 bg-canvas border-t border-line flex flex-wrap items-center justify-between gap-3 text-xs select-none no-print">
-          <div className="flex items-center gap-1.5 text-slate-600">
-            <span>عرض</span>
-            <span className="font-bold text-ink font-mono">
-              {filteredOperations.length === 0 ? 0 : startIndex + 1} - {endIndex}
-            </span>
-            <span>من إجمالي</span>
-            <span className="font-bold text-ink font-mono bg-white px-2 py-0.5 rounded border border-line">
-              {filteredOperations.length}
-            </span>
-            <span>تشغيلة</span>
-            {pageSize !== 'all' && totalPages > 1 && (
-              <span className="text-slate-400 mr-2 text-[11px]">
-                (صفحة {currentPage} من {totalPages})
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-3">
-            {/* Page Size Selector */}
-            <div className="flex items-center gap-1.5">
-              <span className="text-slate-500 font-medium">عدد الصفوف:</span>
-              <select
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(e.target.value as any);
-                  setCurrentPage(1);
-                }}
-                className="px-2 py-1 rounded bg-white border border-slate-300 font-bold text-slate-800 outline-none cursor-pointer focus:border-slate-800 text-xs"
-              >
-                <option value="25">25 صف</option>
-                <option value="50">50 صف</option>
-                <option value="100">100 صف</option>
-                <option value="all">عرض الكل</option>
-              </select>
-            </div>
-
-            {/* Navigation Buttons */}
-            {pageSize !== 'all' && totalPages > 1 && (
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setCurrentPage(1)}
-                  disabled={currentPage <= 1}
-                  className="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-slate-700 transition cursor-pointer shadow-card text-xs"
-                  title="الصفحة الأولى"
-                >
-                  «
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  disabled={currentPage <= 1}
-                  className="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-slate-700 transition cursor-pointer shadow-card text-xs"
-                >
-                  السابق
-                </button>
-                <span className="px-2 text-slate-700 font-mono font-bold text-xs">
-                  {currentPage} / {totalPages}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={currentPage >= totalPages}
-                  className="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-slate-700 transition cursor-pointer shadow-card text-xs"
-                >
-                  التالي
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCurrentPage(totalPages)}
-                  disabled={currentPage >= totalPages}
-                  className="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-slate-700 transition cursor-pointer shadow-card text-xs"
-                  title="الصفحة الأخيرة"
-                >
-                  »
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
       </div>
 
       {/* Modal: Add Vehicle */}
