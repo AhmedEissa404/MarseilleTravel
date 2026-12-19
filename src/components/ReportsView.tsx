@@ -1667,7 +1667,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               <button
                 onClick={() => setSelectedVehicleId('all')}
                 className={`px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer border ${selectedVehicleId === 'all'
-                  ? 'bg-brand-800 text-slate-700 border-brand-700 shadow-card ring-2 ring-slate-900/20'
+                  ? 'bg-brand-800 text-white border-brand-700 shadow-card ring-2 ring-slate-900/20'
                   : 'bg-canvas text-slate-700 hover:bg-slate-100 border-line'
                   }`}
               >
@@ -1681,7 +1681,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                     key={v.id}
                     onClick={() => setSelectedVehicleId(v.id)}
                     className={`px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 border ${isSelected
-                      ? 'bg-brand-800 text-ink border-slate-300 shadow-card ring-2 border-slate-300/30'
+                      ? 'bg-brand-800 text-white border-slate-300 shadow-card ring-2 border-slate-300/30'
                       : 'bg-white text-slate-800 hover:bg-amber-50/60 border-line hover:border-slate-300'
                       }`}
                   >
@@ -2082,7 +2082,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                           كشف حساب وتشغيل: {item.vehicle.name}
                         </h2>
                         {item.vehicle.plate_number && (
-                          <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-700 font-mono text-xs border border-slate-700 font-bold">
+                          <span className="px-2 py-0.5 rounded bg-slate-800 text-white font-mono text-xs border border-slate-700 font-bold">
                             {item.vehicle.plate_number}
                           </span>
                         )}
@@ -2444,7 +2444,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                   <div className="flex flex-wrap items-center gap-4 text-xs font-mono">
                     <div className="bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-700/60">
                       <span className="text-slate-400 text-3xs block">القبض والكارتات معاً</span>
-                      <span className="font-bold text-slate-700">
+                      <span className="font-bold text-white">
                         {formatCurrency(item.totalDriverPayWithTolls)}
                       </span>
                     </div>
@@ -2659,7 +2659,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 onClick={() => setSelectedVehicleId('all')}
                 className={`px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer border ${
                   selectedVehicleId === 'all'
-                    ? 'bg-brand-800 text-slate-700 border-brand-700 shadow-card ring-2 ring-slate-900/20'
+                    ? 'bg-brand-800 text-white border-brand-700 shadow-card ring-2 ring-slate-900/20'
                     : 'bg-canvas text-slate-700 hover:bg-slate-100 border-line'
                 }`}
               >
@@ -2675,7 +2675,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                     onClick={() => setSelectedVehicleId(v.id)}
                     className={`px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 border ${
                       isSelected
-                        ? 'bg-brand-800 text-ink border-slate-300 shadow-card ring-2 border-slate-300/30'
+                        ? 'bg-brand-800 text-white border-slate-300 shadow-card ring-2 border-slate-300/30'
                         : 'bg-white text-slate-800 hover:bg-amber-50/60 border-line hover:border-slate-300'
                     }`}
                   >
@@ -2709,7 +2709,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                         سجل صيانة سيارة: {item.vehicle.name}
                       </h3>
                       {item.vehicle.plate_number && (
-                        <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-700 font-mono text-xs border border-slate-700 font-bold">
+                        <span className="px-2 py-0.5 rounded bg-slate-800 text-white font-mono text-xs border border-slate-700 font-bold">
                           {item.vehicle.plate_number}
                         </span>
                       )}
@@ -2823,7 +2823,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                   <span
                     className={`text-[11px] font-mono px-1.5 py-0.2 rounded ${
                       selectedHotelName === 'بورتو غالب'
-                        ? 'bg-slate-800 text-slate-700'
+                        ? 'bg-slate-800 text-white'
                         : 'bg-slate-200 text-slate-600'
                     }`}
                   >
@@ -2844,7 +2844,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                   <span
                     className={`text-[11px] font-mono px-1.5 py-0.2 rounded ${
                       selectedHotelName === 'بورتو فينو'
-                        ? 'bg-slate-800 text-slate-700'
+                        ? 'bg-slate-800 text-white'
                         : 'bg-slate-200 text-slate-600'
                     }`}
                   >
@@ -2865,7 +2865,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                   <span
                     className={`text-[11px] font-mono px-1.5 py-0.2 rounded ${
                       selectedHotelName === 'all'
-                        ? 'bg-slate-800 text-slate-700'
+                        ? 'bg-slate-800 text-white'
                         : 'bg-slate-200 text-slate-600'
                     }`}
                   >

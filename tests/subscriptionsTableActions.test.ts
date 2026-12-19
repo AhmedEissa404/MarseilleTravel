@@ -72,3 +72,11 @@ test('manager sees reports only, read-only in schema', () => {
   const reports = readFileSync(new URL('../src/components/ReportsView.tsx', import.meta.url), 'utf8');
   assert.match(reports, /readOnly=\{readOnly\}/);
 });
+
+test('no dark text on navy backgrounds', () => {
+  const files = ['ReportsView', 'TripBookingView', 'TripBookingModal', 'ExternalWeeklySettlementView', 'SettingsView'];
+  for (const f of files) {
+    const src = readFileSync(new URL(`../src/components/${f}.tsx`, import.meta.url), 'utf8');
+    assert.equal(/bg-(brand|slate)-[789]00(?!\/[0-6]0)[^'"]*text-(ink|slate-[6789]00|amber-950)/.test(src), false, f);
+  }
+});

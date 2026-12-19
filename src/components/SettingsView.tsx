@@ -1868,7 +1868,7 @@ export default function SettingsView() {
                 <button
                   type="button"
                   onClick={handleCopyJson}
-                  className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-700 transition cursor-pointer"
+                  className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-white transition cursor-pointer"
                 >
                   {copiedToast ? 'تم النسخ!' : 'نسخ الكود'}
                 </button>

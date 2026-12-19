@@ -390,7 +390,7 @@ export default function TripBookingView() {
           <Users className="w-4 h-4" />
           <span>كشف حساب العملاء</span>
           {clientOptions.length > 0 && (
-            <span className="px-1.5 py-0.2 rounded-md bg-brand-800 text-ink text-xs font-bold">
+            <span className="px-1.5 py-0.2 rounded-md bg-brand-800 text-white text-xs font-bold">
               {clientOptions.length}
             </span>
           )}

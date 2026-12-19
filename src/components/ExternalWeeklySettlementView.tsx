@@ -1146,7 +1146,7 @@ export default function ExternalWeeklySettlementView() {
             <button
               type="button"
               onClick={() => handleSelectArchivedWeek('current')}
-              className="px-3 py-1 bg-brand-800/80 hover:bg-brand-800 text-amber-950 rounded-xl text-xs font-bold cursor-pointer transition whitespace-nowrap"
+              className="px-3 py-1 bg-brand-800/80 hover:bg-brand-800 text-white rounded-xl text-xs font-bold cursor-pointer transition whitespace-nowrap"
             >
               العودة للأسبوع الحالي النشط ←
             </button>
@@ -2899,7 +2899,7 @@ export default function ExternalWeeklySettlementView() {
                                     onClick={() => handleToggleMarsiliaCarDay(car.id, d.key)}
                                     className={`px-2 py-1 rounded text-xs font-bold cursor-pointer transition min-w-[28px] ${
                                       dayNote
-                                        ? 'bg-brand-800 text-amber-950 font-bold border border-slate-300 shadow-card'
+                                        ? 'bg-brand-800 text-white font-bold border border-slate-300 shadow-card'
                                         : isActive
                                         ? 'text-slate-800 font-bold text-sm'
                                         : 'text-slate-300 hover:text-slate-600'

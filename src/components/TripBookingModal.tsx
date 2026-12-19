@@ -271,7 +271,7 @@ export default function TripBookingModal({
               <button
                 type="button"
                 onClick={() => setIsAddExternalOpen(true)}
-                className="px-2.5 py-2 text-xs font-bold bg-brand-800 text-ink rounded-xl flex items-center gap-1 transition shadow-card"
+                className="px-2.5 py-2 text-xs font-bold bg-brand-800 text-white rounded-xl flex items-center gap-1 transition shadow-card"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>سائق خارجي</span>
