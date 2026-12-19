@@ -1,10 +1,11 @@
+import { useState } from 'react';
 import type {
   ExternalDebt,
   StudentWithdrawal,
   UniversityExpense,
 } from '../types';
 import type { BreakdownRow, UniversityDashboard } from '../services/universitySubscriptions';
-import { EXPENSE_CATEGORIES, SOURCE_CHANNELS, UNIVERSITY_NAMES } from '../services/universitySubscriptions';
+import { EXPENSE_CATEGORIES, SHARED_EXPENSE_CATEGORY, SOURCE_CHANNELS, expenseWeekRange, UNIVERSITY_NAMES } from '../services/universitySubscriptions';
 
 export function moneyText(value: number): string {
   const rounded = Math.round((Number(value) || 0) * 100) / 100;
@@ -200,7 +201,7 @@ export function WithdrawalsPanel(props: {
   );
 }
 
-export interface ExpenseFormState { id: string; category: string; description: string; amount: string; date: string; week: string; paidBy: string; notes: string }
+export interface ExpenseFormState { id: string; category: string; description: string; amount: string; marseilleAmount: string; mohamedAmount: string; date: string; week: string; paidBy: string; notes: string }
 export interface DebtFormState { id: string; title: string; amount: string; date: string; notes: string; settled: boolean }
 
 export function ExpensesPanel(props: {
@@ -215,7 +216,12 @@ export function ExpensesPanel(props: {
   onSaveDebt: () => void;
   onDeleteDebt: (row: ExternalDebt) => void;
 }) {
-  const { expenses, debts, expenseForm, setExpenseForm, debtForm, setDebtForm } = props;
+  const { expenses: allExpenses, debts, expenseForm, setExpenseForm, debtForm, setDebtForm } = props;
+  const [weekOffset, setWeekOffset] = useState<number | null>(0);
+  const week = expenseWeekRange(new Date(), weekOffset ?? 0);
+  const expenses = weekOffset === null ? allExpenses
+    : allExpenses.filter((e) => e.date && e.date >= week.start && e.date <= week.end);
+  const fmtDay = (ymd: string) => new Date(`${ymd}T00:00:00`).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
   const byWeek = new Map<string, number>();
   for (const e of expenses) {
     const key = e.week_label || e.date || 'بدون أسبوع';
@@ -223,6 +229,14 @@ export function ExpensesPanel(props: {
   }
   return (
     <div className="space-y-4">
+      <section className="bg-white rounded-xl border border-line p-4 flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => setWeekOffset((weekOffset ?? 0) - 1)} className="min-h-10 px-3 rounded-xl border border-line bg-white hover:bg-canvas text-xs font-bold">الأسبوع اللي قبله</button>
+        <span className="text-sm font-bold text-ink">{weekOffset === null ? 'كل الأسابيع' : `الأسبوع من ${fmtDay(week.start)} إلى ${fmtDay(week.end)}`}</span>
+        <button type="button" onClick={() => setWeekOffset((weekOffset ?? 0) + 1)} className="min-h-10 px-3 rounded-xl border border-line bg-white hover:bg-canvas text-xs font-bold">الأسبوع اللي بعده</button>
+        <button type="button" onClick={() => setWeekOffset(0)} className={`min-h-10 px-3 rounded-xl border text-xs font-bold ${weekOffset === 0 ? 'bg-brand-700 text-white border-brand-700' : 'border-line bg-white hover:bg-canvas'}`}>الأسبوع الحالي</button>
+        <button type="button" onClick={() => setWeekOffset(null)} className={`min-h-10 px-3 rounded-xl border text-xs font-bold ${weekOffset === null ? 'bg-brand-700 text-white border-brand-700' : 'border-line bg-white hover:bg-canvas'}`}>الكل</button>
+        <span className="ms-auto text-xs tabular-nums">إجمالي الأسبوع <strong>{moneyText(expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0))}</strong></span>
+      </section>
       <section className="bg-white rounded-xl border border-line p-4 space-y-3">
         <h2 className="text-sm font-bold text-ink">{expenseForm.id ? 'تعديل مصروف' : 'إضافة مصروف'}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -231,7 +245,11 @@ export function ExpensesPanel(props: {
               {EXPENSE_CATEGORIES.filter((c) => c !== 'سحب الاشتراك').map((c) => <option key={c} value={c}>{c}</option>)}
             </select></div>
           <div><label className={labelClass}>البيان</label><input className={inputClass} value={expenseForm.description} onChange={(e) => setExpenseForm({ ...expenseForm, description: e.target.value })} /></div>
-          <div><label className={labelClass}>المبلغ</label><input className={inputClass} type="number" min="0" step="0.01" dir="ltr" value={expenseForm.amount} onChange={(e) => setExpenseForm({ ...expenseForm, amount: e.target.value })} /></div>
+          <div><label className={labelClass}>المبلغ</label><input className={inputClass} type="number" min="0" step="0.01" dir="ltr" value={expenseForm.category === SHARED_EXPENSE_CATEGORY ? String((Number(expenseForm.marseilleAmount) || 0) + (Number(expenseForm.mohamedAmount) || 0) || '') : expenseForm.amount} readOnly={expenseForm.category === SHARED_EXPENSE_CATEGORY} onChange={(e) => setExpenseForm({ ...expenseForm, amount: e.target.value })} /></div>
+          {expenseForm.category === SHARED_EXPENSE_CATEGORY ? (<>
+            <div><label className={labelClass}>مارسيليا بكام</label><input className={inputClass} type="number" min="0" step="0.01" dir="ltr" value={expenseForm.marseilleAmount} onChange={(e) => setExpenseForm({ ...expenseForm, marseilleAmount: e.target.value })} /></div>
+            <div><label className={labelClass}>محمد ممدوح بكام</label><input className={inputClass} type="number" min="0" step="0.01" dir="ltr" value={expenseForm.mohamedAmount} onChange={(e) => setExpenseForm({ ...expenseForm, mohamedAmount: e.target.value })} /></div>
+          </>) : null}
           <div><label className={labelClass}>التاريخ</label><input className={inputClass} type="date" value={expenseForm.date} onChange={(e) => setExpenseForm({ ...expenseForm, date: e.target.value })} /></div>
           <div><label className={labelClass}>الأسبوع</label><input className={inputClass} value={expenseForm.week} onChange={(e) => setExpenseForm({ ...expenseForm, week: e.target.value })} /></div>
           <div><label className={labelClass}>مين دفع / استلم</label><input className={inputClass} value={expenseForm.paidBy} onChange={(e) => setExpenseForm({ ...expenseForm, paidBy: e.target.value })} /></div>
@@ -239,6 +257,16 @@ export function ExpensesPanel(props: {
         </div>
         <button type="button" onClick={props.onSaveExpense} className="min-h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold">حفظ المصروف</button>
       </section>
+
+      {expenses.some((e) => e.category === SHARED_EXPENSE_CATEGORY && (e.marseille_amount != null || e.mohamed_amount != null)) ? (
+        <section className="bg-white rounded-xl border border-line p-4">
+          <h3 className="text-sm font-bold text-ink mb-3">مارسيليا | محمد ممدوح</h3>
+          <div className="flex flex-wrap gap-2">
+            <span className="rounded-full border border-line bg-canvas px-3 py-1.5 text-xs">مارسيليا · <strong className="tabular-nums">{moneyText(expenses.reduce((s, e) => s + (Number(e.marseille_amount) || 0), 0))}</strong></span>
+            <span className="rounded-full border border-line bg-canvas px-3 py-1.5 text-xs">محمد ممدوح · <strong className="tabular-nums">{moneyText(expenses.reduce((s, e) => s + (Number(e.mohamed_amount) || 0), 0))}</strong></span>
+          </div>
+        </section>
+      ) : null}
 
       {byWeek.size > 0 ? (
         <section className="bg-white rounded-xl border border-line p-4">
@@ -269,11 +297,11 @@ export function ExpensesPanel(props: {
               <tr key={row.id} className="hover:bg-canvas">
                 <td className="py-2 px-3 font-bold text-ink">{row.category}</td>
                 <td className="py-2 px-3">{row.description || '-'}</td>
-                <td className="py-2 px-3 text-center tabular-nums font-bold">{moneyText(row.amount)}</td>
+                <td className="py-2 px-3 text-center tabular-nums font-bold">{moneyText(row.amount)}{row.category === SHARED_EXPENSE_CATEGORY && (row.marseille_amount != null || row.mohamed_amount != null) ? <span className="block text-[11px] font-medium text-slate-500">مارسيليا {moneyText(row.marseille_amount || 0)} · محمد ممدوح {moneyText(row.mohamed_amount || 0)}</span> : null}</td>
                 <td className="py-2 px-3">{row.week_label || row.date || '-'}</td>
                 <td className="py-2 px-3">{row.paid_by || '-'}</td>
                 <td className="py-2 px-3 text-center whitespace-nowrap">
-                  <button type="button" className="font-bold px-1" onClick={() => setExpenseForm({ id: row.id, category: row.category, description: row.description || '', amount: String(row.amount ?? ''), date: row.date || '', week: row.week_label || '', paidBy: row.paid_by || '', notes: row.notes || '' })}>تعديل</button>
+                  <button type="button" className="font-bold px-1" onClick={() => setExpenseForm({ id: row.id, category: row.category, description: row.description || '', amount: String(row.amount ?? ''), marseilleAmount: row.marseille_amount != null ? String(row.marseille_amount) : '', mohamedAmount: row.mohamed_amount != null ? String(row.mohamed_amount) : '', date: row.date || '', week: row.week_label || '', paidBy: row.paid_by || '', notes: row.notes || '' })}>تعديل</button>
                   <button type="button" className="font-bold px-1 text-slate-400" onClick={() => props.onDeleteExpense(row)}>حذف</button>
                 </td>
               </tr>))}

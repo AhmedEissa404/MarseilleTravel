@@ -49,6 +49,23 @@ export const EXPENSE_CATEGORIES = [
   'سحب الاشتراك',
 ] as const;
 
+export const SHARED_EXPENSE_CATEGORY = 'مارسيليا | محمد ممدوح';
+
+export function sharedExpenseSplit(category: string, marseille: number, mohamed: number) {
+  if (category !== SHARED_EXPENSE_CATEGORY) return null;
+  const m = round2(Math.max(0, Number(marseille) || 0));
+  const d = round2(Math.max(0, Number(mohamed) || 0));
+  return { marseille_amount: m, mohamed_amount: d, amount: round2(m + d) };
+}
+
+export function expenseWeekRange(reference: Date = new Date(), weekOffset = 0): { start: string; end: string } {
+  const d = new Date(reference.getFullYear(), reference.getMonth(), reference.getDate());
+  d.setDate(d.getDate() - ((d.getDay() + 1) % 7) + weekOffset * 7);
+  const end = new Date(d); end.setDate(d.getDate() + 5);
+  const ymd = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+  return { start: ymd(d), end: ymd(end) };
+}
+
 const round2 = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
 
 export function canonicalUniversity(raw: unknown): string {

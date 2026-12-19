@@ -200,6 +200,8 @@ export interface UniversityExpense {
   date?: string | null;
   week_label?: string;
   paid_by?: string;
+  marseille_amount?: number | null;
+  mohamed_amount?: number | null;
   notes?: string;
   import_key?: string;
   created_at?: string;

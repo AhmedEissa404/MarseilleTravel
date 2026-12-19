@@ -163,3 +163,21 @@ test('dashboard ID counts read active cards, not the mirrored flag', () => {
   const fallback = buildUniversityDashboard({ subscriptions: subs, withdrawals: [], expenses: [] });
   assert.equal(fallback.totals.idCardsDelivered, 1);
 });
+
+import { sharedExpenseSplit, SHARED_EXPENSE_CATEGORY } from '../src/services/universitySubscriptions.ts';
+
+test('shared Marseille/Mohamed expense split sums to total', () => {
+  assert.deepEqual(sharedExpenseSplit(SHARED_EXPENSE_CATEGORY, 1500, 2500.5),
+    { marseille_amount: 1500, mohamed_amount: 2500.5, amount: 4000.5 });
+  assert.equal(sharedExpenseSplit('مصاريف الشركة', 100, 100), null);
+  assert.deepEqual(sharedExpenseSplit(SHARED_EXPENSE_CATEGORY, -5, 100),
+    { marseille_amount: 0, mohamed_amount: 100, amount: 100 });
+});
+
+import { expenseWeekRange } from '../src/services/universitySubscriptions.ts';
+
+test('expense week runs Saturday to Thursday', () => {
+  // 2026-12-19 is a Saturday
+  assert.deepEqual(expenseWeekRange(new Date(2026, 11, 19)), { start: '2026-12-19', end: '2026-12-24' });
+  assert.deepEqual(expenseWeekRange(new Date(2026, 11, 23), -1), { start: '2026-12-12', end: '2026-12-17' });
+});

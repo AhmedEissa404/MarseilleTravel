@@ -716,6 +716,8 @@ create table if not exists public.university_expenses (
   date date,
   week_label text default '',
   paid_by text default '',
+  marseille_amount numeric(12,2),
+  mohamed_amount numeric(12,2),
   notes text default '',
   import_key text default '',
   created_at timestamptz default now() not null,
@@ -1107,6 +1109,8 @@ alter table public.university_expenses add column if not exists amount numeric(1
 alter table public.university_expenses add column if not exists date date;
 alter table public.university_expenses add column if not exists week_label text default '';
 alter table public.university_expenses add column if not exists paid_by text default '';
+alter table public.university_expenses add column if not exists marseille_amount numeric(12,2);
+alter table public.university_expenses add column if not exists mohamed_amount numeric(12,2);
 alter table public.university_expenses add column if not exists notes text default '';
 alter table public.university_expenses add column if not exists import_key text default '';
 alter table public.university_expenses add column if not exists created_at timestamptz default now();
