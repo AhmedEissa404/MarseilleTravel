@@ -17,7 +17,7 @@ import { buildUniversityDashboard, termScope, DEFAULT_TERM_ID } from '../service
 import { getStudentCards } from '../services/studentCards';
 import { computeWalletLedger, isCreditWalletTx } from '../services/walletLedger';
 import { computeFuelStationBalance, manualOilEntryCost, operationFuelOil, parseOilQuantity } from '../utils/fuelOilCalc';
-import { formatNumber } from '../utils/arabic';
+import { formatNumber, getCurrentWeekRange, getMonthDateRange } from '../utils/arabic';
 import type {
   AcademicTerm, Driver, DriverExpense, DriverPayment, ExternalDebt,
   FormRegistration, FuelStationOilEntry, FuelStationPayment,
@@ -112,6 +112,14 @@ export default function ManagerReportsView() {
   const [tab, setTab] = useState<TabId | null>(null);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [preset, setPreset] = useState<'week' | 'month' | null>(null);
+  const applyPreset = (kind: 'week' | 'month') => {
+    const now = new Date();
+    const range = kind === 'week'
+      ? getCurrentWeekRange(now)
+      : (() => { const r = getMonthDateRange(now.getFullYear(), now.getMonth() + 1); return { start: r.startDate, end: r.endDate }; })();
+    setFrom(range.start); setTo(range.end); setPreset(kind);
+  };
   const [termId, setTermId] = useState('');
 
   useEffect(() => {
@@ -230,12 +238,16 @@ export default function ManagerReportsView() {
       <div className="flex flex-wrap items-end gap-3">
         <h1 className="text-2xl font-extrabold text-ink">تقارير المدير</h1>
         <div className="ms-auto flex flex-wrap items-center gap-2">
-          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="من"
+          <button type="button" onClick={() => applyPreset('week')}
+            className={`rounded-lg px-4 py-2 text-sm font-bold ${preset === 'week' ? 'bg-brand-900 text-white' : 'border border-line bg-surface text-ink'}`}>الأسبوع الحالي</button>
+          <button type="button" onClick={() => applyPreset('month')}
+            className={`rounded-lg px-4 py-2 text-sm font-bold ${preset === 'month' ? 'bg-brand-900 text-white' : 'border border-line bg-surface text-ink'}`}>الشهر الحالي</button>
+          <input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPreset(null); }} aria-label="من"
             className="rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink" />
-          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label="إلى"
+          <input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPreset(null); }} aria-label="إلى"
             className="rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink" />
           {(from || to) ? (
-            <button type="button" onClick={() => { setFrom(''); setTo(''); }}
+            <button type="button" onClick={() => { setFrom(''); setTo(''); setPreset(null); }}
               className="rounded-lg bg-brand-900 px-4 py-2 text-sm font-bold text-white">الكل</button>
           ) : null}
         </div>
