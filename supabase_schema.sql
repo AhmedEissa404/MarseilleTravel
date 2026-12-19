@@ -2463,8 +2463,11 @@ begin
   return p_value;
 end $$;
 
--- Audit trigger: trigger-written only, actor from JWT, group/reason via GUCs
--- set by settle_driver_week. No direct INSERT policy exists for anyone.
+-- Audit trigger: UPDATE/DELETE only (ordinary INSERTs are not logged, by
+-- owner decision 2026-12-19; security-relevant events such as account
+-- activation and settlement approval are UPDATEs on existing rows, so they
+-- stay logged). Trigger-written only, actor from JWT, group/reason via
+-- GUCs set by settle_driver_week. No direct INSERT policy exists.
 create or replace function public.audit_row_change()
 returns trigger language plpgsql security definer set search_path = public as $$
 declare
@@ -2484,8 +2487,7 @@ begin
     v_before := to_jsonb(old); v_after := null;
     v_row_id := coalesce(v_before ->> 'id', v_before ->> 'email', '');
   else
-    v_before := null; v_after := to_jsonb(new);
-    v_row_id := coalesce(v_after ->> 'id', v_after ->> 'email', '');
+    return new;
   end if;
   insert into public.audit_log
     (actor_email, table_name, row_id, action, before_row, after_row,
@@ -2517,7 +2519,7 @@ declare
 begin
   foreach t in array audited loop
     execute format('drop trigger if exists audit_%s on public.%I', t, t);
-    execute format('create trigger audit_%s after insert or update or delete on public.%I '
+    execute format('create trigger audit_%s after update or delete on public.%I '
                    'for each row execute function public.audit_row_change()', t, t);
   end loop;
 end $$;

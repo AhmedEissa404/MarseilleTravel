@@ -122,6 +122,11 @@ test('app never tells anyone the full-reset schema is safe to re-run', () => {
   assert.match(supaReadme, /never re-run the full schema/);
 });
 
+test('audit triggers log updates and deletes only, not inserts', () => {
+  assert.match(schema, /create trigger audit_%s after update or delete on public\.%I/);
+  assert.doesNotMatch(schema, /create trigger audit_%s after insert/);
+});
+
 test('audit_log is readable by the owner only, not other admins', () => {
   const policy = schema.match(/create policy audit_log_select on public\.audit_log[^;]*;/);
   assert.ok(policy, 'audit_log_select policy exists');
