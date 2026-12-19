@@ -27,3 +27,26 @@ test('subscriptions table: town column spacing before price is normal', () => {
   assert.equal(widths.reduce((a, b) => a + b, 0), 100);
   assert.match(view, /<th className="py-2 px-1 text-center w-\[6%\]">البلد<\/th>\s*<th className="py-2 px-1 text-center whitespace-nowrap w-\[5\.5%\]">السعر<\/th>/);
 });
+
+test('sign-in always opens on the home page', () => {
+  const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  assert.match(app, /useState<NavSection>\('home'\)/);
+  assert.equal(app.includes("localStorage.getItem('marsilia_current_section')"), false);
+  assert.equal(app.includes("localStorage.setItem('marsilia_current_section'"), false);
+});
+
+test('subscriptions fit a phone screen without horizontal scroll', () => {
+  assert.match(view, /flex flex-wrap sm:flex-nowrap items-center border-b/);
+  assert.match(view, /grid grid-cols-2 sm:flex/);
+  assert.match(view, /col-span-2 sm:col-span-1/);
+  assert.match(view, /min-h-10 min-w-10 justify-center cursor-pointer inline-flex items-center disabled:opacity-60" title="تنزيل للمطبعة"/);
+});
+
+test('student registration link shown with copy in settings and form tab', () => {
+  const link = readFileSync(new URL('../src/components/StudentRegistrationLink.tsx', import.meta.url), 'utf8');
+  const card = readFileSync(new URL('../src/components/RegistrationFormSettingsCard.tsx', import.meta.url), 'utf8');
+  assert.match(link, /window\.location\.origin\}\/register/);
+  assert.match(link, /navigator\.clipboard\.writeText/);
+  assert.match(card, /<StudentRegistrationLink \/>/);
+  assert.match(view, /<StudentRegistrationLink \/>/);
+});

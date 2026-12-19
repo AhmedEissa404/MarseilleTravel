@@ -64,15 +64,9 @@ function ModalLoading() {
 function AppShell() {
   const access = useAccess();
 
-  const [currentSection, setCurrentSection] = useState<NavSection>(() => {
-    try {
-      const saved = localStorage.getItem('marsilia_current_section');
-      if (saved === 'trips') return 'universities';
-      return (saved as NavSection) || 'home';
-    } catch {
-      return 'home';
-    }
-  });
+  // Every sign-in opens on the home page, on any device: the last section
+  // is never restored from storage.
+  const [currentSection, setCurrentSection] = useState<NavSection>('home');
   const [selectedDriverForWeekly, setSelectedDriverForWeekly] = useState<string>('');
   const [isOpenMobile, setIsOpenMobile] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -161,11 +155,6 @@ function AppShell() {
       return;
     }
     setCurrentSection(sec);
-    try {
-      localStorage.setItem('marsilia_current_section', sec);
-    } catch (e) {
-      console.warn('Could not save section:', e);
-    }
   };
 
   // A screen this person may not open never stays on the page: a saved screen
@@ -174,11 +163,6 @@ function AppShell() {
     if (access.status !== 'ready' && access.status !== 'local') return;
     if (!access.can(currentSection)) {
       setCurrentSection('home');
-      try {
-        localStorage.setItem('marsilia_current_section', 'home');
-      } catch {
-        /* nothing to do */
-      }
     }
   }, [access, currentSection]);
 

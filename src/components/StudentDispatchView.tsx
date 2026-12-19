@@ -89,6 +89,7 @@ import { printOfficialReport } from '../utils/printReport';
 import { formatDateArabic, getTodayString } from '../utils/arabic';
 import { sanitizeSpreadsheetRecords } from '../utils/fileGuards';
 import { UniversityDashboardPanel, WithdrawalsPanel, ExpensesPanel, moneyText as panelMoney } from './UniversityPanels';
+import StudentRegistrationLink from './StudentRegistrationLink';
 import { arabicUserError } from '../services/notify';
 import { buildFormPhotoIndex, resolveSubscriptionPhotoUrl, studentPhotoInitials, studentPhotoUrlCandidates } from '../utils/studentPhoto';
 import { getStudentCards, issueStudentCard, revokeStudentCard } from '../services/studentCards';
@@ -1746,8 +1747,8 @@ export default function StudentDispatchView() {
 
       {/* Sub-tabs: university tabs first, then line division after the
           subscription form, set apart by a slim divider; actions far left. */}
-      <div className="flex items-center border-b border-line bg-white rounded-t-xl px-2 sm:px-4 pt-1 overflow-x-auto">
-        <div className="flex items-center gap-1 whitespace-nowrap">
+      <div className="flex flex-wrap sm:flex-nowrap items-center border-b border-line bg-white rounded-t-xl px-2 sm:px-4 pt-1 sm:overflow-x-auto">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-0.5 sm:gap-1 sm:whitespace-nowrap">
           {([
             ['dashboard', 'لوحة التحكم'],
             ['all_students', `الاشتراكات (${registrations.length})`],
@@ -1757,23 +1758,23 @@ export default function StudentDispatchView() {
             ['sheet_connect', 'فورم الاشتراك'],
           ] as const).map(([id, label]) => (
             <button key={id} onClick={() => setActiveMainTab(id)}
-              className={`py-3 px-3 sm:px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
+              className={`py-2.5 sm:py-3 px-2 sm:px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
                 activeMainTab === id ? 'border-brand-700 text-ink' : 'border-transparent text-slate-500 hover:text-slate-800'
               }`}>
               {label}
             </button>
           ))}
         </div>
-        <div className="flex items-center whitespace-nowrap ps-2">
+        <div className="flex items-center sm:whitespace-nowrap ps-1 sm:ps-2">
           <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 rounded-full bg-gradient-to-b from-transparent via-slate-300 to-transparent" />
           <button onClick={() => setActiveMainTab('dispatch')}
-            className={`py-3 px-3 sm:px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
+            className={`py-2.5 sm:py-3 px-2 sm:px-4 text-xs font-bold border-b-2 transition cursor-pointer ${
               activeMainTab === 'dispatch' ? 'border-brand-700 text-ink' : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}>
             تقسيم الخطوط
           </button>
         </div>
-        <div className="ms-auto hidden sm:flex items-center gap-2 whitespace-nowrap ps-4">
+        <div className="ms-auto flex items-center gap-2 whitespace-nowrap ps-2 sm:ps-4 py-1 sm:py-0">
           {activeMainTab === 'all_students' && (
             <button onClick={openAddStudent}
               className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-md text-xs font-bold border border-line">
@@ -2212,43 +2213,43 @@ export default function StudentDispatchView() {
 
       {/* ===================== TAB 2: THE LEDGER ===================== */}
       {activeMainTab === 'all_students' && (
-        <div className="bg-white rounded-xl p-4 border border-line space-y-3">
+        <div className="bg-white rounded-xl p-3 sm:p-4 border border-line space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
               <input
                 type="text"
                 value={searchTerm} aria-label="بحث"
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="px-3 py-2 bg-canvas border border-line rounded-xl text-xs font-medium w-72 outline-none"
+                className="col-span-2 sm:col-span-1 px-3 py-2 bg-canvas border border-line rounded-xl text-xs font-medium w-full sm:w-72 outline-none min-h-10"
               />
               <select aria-label="الجامعة" value={ledgerFilters.university}
                 onChange={(e) => setLedgerFilters({ ...ledgerFilters, university: e.target.value })}
-                className="px-2 py-2 bg-canvas border border-line rounded-xl text-xs font-bold outline-none">
+                className="px-2 py-2 bg-canvas border border-line rounded-xl text-xs font-bold outline-none w-full sm:w-auto min-w-0 min-h-10">
                 <option value="">كل الجامعات</option>
                 {UNIVERSITY_NAMES.map((u) => <option key={u} value={u}>{u}</option>)}
               </select>
               <select aria-label="نوع الاشتراك" value={ledgerFilters.type}
                 onChange={(e) => setLedgerFilters({ ...ledgerFilters, type: e.target.value })}
-                className="px-2 py-2 bg-canvas border border-line rounded-xl text-xs font-bold outline-none">
+                className="px-2 py-2 bg-canvas border border-line rounded-xl text-xs font-bold outline-none w-full sm:w-auto min-w-0 min-h-10">
                 <option value="">كل الأنواع</option>
                 <option value="جامعي">جامعي</option><option value="سكن">سكن</option><option value="معيد">معيد</option>
               </select>
               <select aria-label="المصدر" value={ledgerFilters.source}
                 onChange={(e) => setLedgerFilters({ ...ledgerFilters, source: e.target.value })}
-                className="px-2 py-2 bg-canvas border border-line rounded-xl text-xs font-bold outline-none">
+                className="px-2 py-2 bg-canvas border border-line rounded-xl text-xs font-bold outline-none w-full sm:w-auto min-w-0 min-h-10">
                 <option value="">كل المصادر</option>
                 {SOURCE_CHANNELS.map((source) => <option key={source} value={source}>{source}</option>)}
               </select>
               <select aria-label="الحالة" value={ledgerFilters.status}
                 onChange={(e) => setLedgerFilters({ ...ledgerFilters, status: e.target.value })}
-                className="px-2 py-2 bg-canvas border border-line rounded-xl text-xs font-bold outline-none">
+                className="px-2 py-2 bg-canvas border border-line rounded-xl text-xs font-bold outline-none w-full sm:w-auto min-w-0 min-h-10">
                 <option value="">كل الحالات</option>
                 <option value="سدد">سدد بالكامل</option>
                 <option value="باقي">عليه باقي</option>
                 <option value="سحب">سحب اشتراك</option>
               </select>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               {isLedgerLoading ? (
                 <span className="text-xs text-slate-500 font-bold">جاري التحميل...</span>
               ) : filteredLedgerRows.length !== registrations.length ? (
@@ -2262,13 +2263,13 @@ export default function StudentDispatchView() {
               <button
                 onClick={handleExportPrintShop}
                 disabled={isCardBusy}
-                className="px-3 py-1.5 bg-white hover:bg-canvas text-ink rounded-xl text-xs font-bold border border-line disabled:opacity-60"
+                className="flex-1 sm:flex-none min-h-10 px-3 py-1.5 bg-white hover:bg-canvas text-ink rounded-xl text-xs font-bold border border-line disabled:opacity-60"
               >
                 تصدير للمطبعة
               </button>
               <button
                 onClick={openAddStudent}
-                className="px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold"
+                className="flex-1 sm:flex-none min-h-10 px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold"
               >
                 + إضافة اشتراك
               </button>
@@ -2303,11 +2304,11 @@ export default function StudentDispatchView() {
           </div>
 
           {collectorRows.length > 0 && (
-            <div className="overflow-x-auto border border-line rounded-xl">
-              <table className="w-full text-right text-xs">
+            <div className="overflow-hidden border border-line rounded-xl">
+              <table className="w-full table-fixed text-right text-[11px] sm:text-xs">
                 <thead className="bg-slate-100 border-b border-line text-slate-700 font-bold">
                   <tr>
-                    <th className="py-1.5 px-2">المحصّل</th>
+                    <th className="py-1.5 px-2 break-words">المحصّل</th>
                     <th className="py-1.5 px-2 text-center">عدد الاشتراكات</th>
                     <th className="py-1.5 px-2 text-center">إجمالي الاشتراكات</th>
                     <th className="py-1.5 px-2 text-center">المتحصّل</th>
@@ -2475,18 +2476,18 @@ export default function StudentDispatchView() {
                       ) : (
                         <StudentPhotoAvatar name={st.studentName} photoUrl={subscriptionPhotoUrl(st)} className="h-10 w-10" />
                       )}
-                      <span className="font-bold text-ink">{st.studentName}</span>
+                      <span className="font-bold text-ink break-words min-w-0">{st.studentName}</span>
                       <span className="tabular-nums text-slate-500 shrink-0 whitespace-nowrap">{st.date || '-'}</span>
                     </div>
-                    <span className="whitespace-nowrap text-slate-700">
+                    <span className="whitespace-nowrap text-slate-700 shrink-0">
                       {SUBSCRIPTION_STATUS_LABEL[status]}
                     </span>
                   </div>
-                  <div className="text-slate-600">
+                  <div className="text-slate-600 break-words">
                     {st.university}
                     {st.subscriptionType ? ` · ${st.subscriptionType}` : ''}
                   </div>
-                  <div className="text-slate-600">{st.station}</div>
+                  <div className="text-slate-600 break-words">{st.station}</div>
                   <div className="grid grid-cols-3 gap-2 font-mono text-center bg-canvas rounded-lg py-1.5">
                     <div>
                       <div className="text-[10px] text-slate-500 font-sans">السعر</div>
@@ -2507,14 +2508,14 @@ export default function StudentDispatchView() {
                     <span>المصدر: {st.sourceChannel || '-'}</span>
                     <span className="inline-flex items-center gap-2">ID: {renderIdCheckbox(st)}{st.receiptUrl ? <a className="font-bold text-brand-700" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a> : null}</span>
                   </div>
-                  <div className="flex flex-wrap items-center justify-end gap-3 pt-0.5">
-                    <button onClick={() => handleDownloadPrintShopStudent(st)} disabled={isCardBusy} className="text-brand-700 px-1 cursor-pointer inline-flex items-center disabled:opacity-60" title="تنزيل للمطبعة" aria-label="تنزيل للمطبعة">
+                  <div className="flex flex-wrap items-center justify-end gap-1 pt-0.5">
+                    <button onClick={() => handleDownloadPrintShopStudent(st)} disabled={isCardBusy} className="text-brand-700 min-h-10 min-w-10 justify-center cursor-pointer inline-flex items-center disabled:opacity-60" title="تنزيل للمطبعة" aria-label="تنزيل للمطبعة">
                       {printShopDownloadId === st.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                     </button>
-                    <button onClick={() => openEditStudent(st)} className="text-slate-600 hover:text-ink px-1 cursor-pointer inline-flex items-center" title="تعديل" aria-label="تعديل">
+                    <button onClick={() => openEditStudent(st)} className="text-slate-600 hover:text-ink min-h-10 min-w-10 justify-center cursor-pointer inline-flex items-center" title="تعديل" aria-label="تعديل">
                       <Pencil className="w-4 h-4" />
                     </button>
-                    <button onClick={() => handleDeleteStudent(st.id)} className="text-slate-500 hover:text-slate-700 px-1 cursor-pointer inline-flex items-center" title="حذف" aria-label="حذف">
+                    <button onClick={() => handleDeleteStudent(st.id)} className="text-slate-500 hover:text-slate-700 min-h-10 min-w-10 justify-center cursor-pointer inline-flex items-center" title="حذف" aria-label="حذف">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
@@ -2546,7 +2547,7 @@ export default function StudentDispatchView() {
               <select
                 value={remainingCollector}
                 onChange={(e) => setRemainingCollector(e.target.value)}
-                className="w-44 shrink-0 px-3 py-2 bg-canvas border border-line rounded-xl text-xs font-medium outline-none"
+                className="w-full sm:w-44 px-3 py-2 bg-canvas border border-line rounded-xl text-xs font-medium outline-none min-h-10"
               >
                 <option value="">كل الطلبة</option>
                 {remainingCollectors.map((collector) => (
@@ -2725,6 +2726,7 @@ export default function StudentDispatchView() {
         <div className="space-y-4">
           <section className="bg-white rounded-xl p-5 border border-line space-y-4">
             <h2 className="text-sm font-bold text-ink">فورم الاشتراك واستيراد ملف الترم</h2>
+            <StudentRegistrationLink />
             <div className="space-y-2">
               <label className="block text-xs font-bold text-slate-700" htmlFor="subscription-form-sheet-url">رابط Google Sheet لردود فورم الاشتراك:</label>
               <input
@@ -2793,7 +2795,7 @@ export default function StudentDispatchView() {
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-line">
               <h3 className="text-sm font-bold text-ink">ردود فورم الاشتراك المحفوظة ({formRegistrations.length})</h3>
               <input value={formSearch} aria-label="بحث بالاسم أو الموبايل" onChange={(e) => setFormSearch(e.target.value)}
-                className="px-3 py-2 bg-canvas border border-line rounded-xl text-xs font-medium w-64 outline-none" />
+                className="px-3 py-2 bg-canvas border border-line rounded-xl text-xs font-medium w-full sm:w-64 outline-none min-h-10" />
             </div>
             {formRegistrations.length === 0 ? (
               <p className="px-4 py-6 text-xs font-bold text-slate-400">مفيش ردود فورم اشتراك محفوظة في الترم ده.</p>

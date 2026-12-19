@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchRegistrationFormLink, saveRegistrationFormLink } from '../services/registrationForm';
 import { normalizeRegisterFormUrl } from '../utils/registerForm';
+import StudentRegistrationLink from './StudentRegistrationLink';
 
 export default function RegistrationFormSettingsCard() {
   const [value, setValue] = useState('');
@@ -17,7 +18,8 @@ export default function RegistrationFormSettingsCard() {
     setFeedback(ok ? 'تم الحفظ' : 'تعذر الحفظ');
   };
   return (
-    <div className="p-4 rounded-xl bg-canvas border border-line/70">
+    <div className="p-4 rounded-xl bg-canvas border border-line/70 space-y-3">
+      <StudentRegistrationLink />
       <label htmlFor="registration-form-url" className="block text-xs font-bold text-slate-700 mb-1">
         لينك فورم الاشتراك
       </label>
