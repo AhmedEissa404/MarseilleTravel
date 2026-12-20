@@ -269,3 +269,23 @@
   .ops-table tfoot td:nth-child(6) { display: none; }
   .ops-table th, .ops-table td { padding-inline: 0.375rem; }
 }
+
+/* اشتراكات الجامعة: هيدر كحلي بكلام أبيض في كل جداول القسم (شاشة بس،
+   الطباعة بقوالبها). من غير الطبقة دي قاعدة main table thead th العامة
+   بتفرض لون غامق على خلايا الهيدر فوق الكحلي. */
+@media screen {
+  .uni-subs table thead { background: var(--color-brand-800); }
+  .uni-subs table thead th {
+    background: var(--color-brand-800);
+    color: #ffffff;
+    border-bottom-color: var(--color-brand-800);
+  }
+}
+
+/* اشتراكات الجامعة على الموبايل: الصفحة نفسها ما تسكرولش عرضيًا في أي تاب.
+   الجداول العريضة بتسكرول جوه حاويتها بس، والهيدر بيلف بدل ما يزق العرض. */
+@media (max-width: 639px) {
+  .uni-subs .uni-filter-bar { max-width: 100%; }
+  .uni-subs .overflow-x-auto { max-width: 100%; }
+  .uni-subs table thead th { white-space: normal; }
+}

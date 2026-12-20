@@ -12,26 +12,26 @@ export function moneyText(value: number): string {
   return rounded.toLocaleString('en-US', { maximumFractionDigits: 2 });
 }
 
-function Kpi({ label, value, hint, strong }: { label: string; value: string; hint?: string; strong?: boolean }) {
+function Kpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className={`rounded-xl border px-4 py-3 ${strong ? 'border-brand-700 bg-brand-700 text-white' : 'border-line bg-white'}`}>
-      <div className={`text-2xs font-bold ${strong ? 'text-brand-100' : 'text-slate-500'}`}>{label}</div>
-      <div className={`mt-1 text-lg font-bold tabular-nums ${strong ? 'text-white' : 'text-ink'}`}>{value}</div>
-      {hint ? <div className={`mt-0.5 text-2xs ${strong ? 'text-brand-100' : 'text-slate-500'}`}>{hint}</div> : null}
+    <div className="min-w-0 rounded-xl border border-line bg-white px-3 py-3 shadow-card sm:px-4">
+      <div className="text-2xs font-bold text-slate-500">{label}</div>
+      <div className="mt-1 break-words text-base font-bold tabular-nums text-ink sm:text-lg">{value}</div>
+      {hint ? <div className="mt-0.5 break-words text-2xs text-slate-500">{hint}</div> : null}
     </div>
   );
 }
 
 function BreakdownTable({ title, rows, showWithdrawn = true }: { title: string; rows: BreakdownRow[]; showWithdrawn?: boolean }) {
   return (
-    <section className="bg-white rounded-xl border border-line overflow-hidden">
+    <section className="min-w-0 bg-white rounded-xl border border-line overflow-hidden">
       <h3 className="px-4 py-3 text-sm font-bold text-ink border-b border-line">{title}</h3>
       {rows.length === 0 ? (
         <p className="px-4 py-6 text-xs font-bold text-slate-400">مفيش بيانات في الترم ده لسه.</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="max-w-full overflow-x-auto">
           <table className="w-full text-right text-xs">
-            <thead className="bg-canvas border-b border-line text-slate-600 font-bold">
+            <thead className="bg-brand-800 border-b border-brand-800 text-white font-bold">
               <tr>
                 <th className="py-2 px-3">البند</th>
                 <th className="py-2 px-3 text-center">طلبة</th>
@@ -43,7 +43,7 @@ function BreakdownTable({ title, rows, showWithdrawn = true }: { title: string; 
             <tbody className="divide-y divide-slate-100">
               {rows.map((row) => (
                 <tr key={row.name} className="hover:bg-canvas">
-                  <td className="py-2 px-3 font-bold text-ink">{row.name}</td>
+                  <td className="py-2 px-3 font-bold text-ink break-words">{row.name}</td>
                   <td className="py-2 px-3 text-center tabular-nums">{row.students}</td>
                   <td className="py-2 px-3 text-center tabular-nums font-bold">{moneyText(row.paid - row.withdrawn)}</td>
                   {showWithdrawn ? <td className="py-2 px-3 text-center tabular-nums">{moneyText(row.withdrawn)}</td> : null}
@@ -73,7 +73,7 @@ export function UniversityDashboardPanel({ dashboard, termLabel }: { dashboard: 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Kpi label="إجمالي الاشتراكات" value={moneyText(t.paid)} hint={`منها ${moneyText(t.laterPaid)} اتدفعت بعد التسجيل`} />
         <Kpi label="إجمالي المصاريف والسحب" value={moneyText(t.expensesAndWithdrawals)} hint={`مصاريف ${moneyText(t.expenses)} · سحب ${moneyText(t.refunded)}`} />
-        <Kpi label="الصافي" value={moneyText(t.net)} strong />
+        <Kpi label="الصافي" value={moneyText(t.net)} />
         <Kpi label="البواقي على الطلبة" value={moneyText(t.remaining)} hint={`على ${t.owingStudents} طالب`} />
         <Kpi label="عدد الطلاب" value={String(t.students)} hint={`${t.settledStudents} سددوا بالكامل`} />
         <Kpi label="الكارنيهات" value={`${t.idCardsDelivered} / ${t.students}`} hint={`لسه ${t.idCardsPending} ما استلموش`} />
@@ -173,8 +173,8 @@ export function WithdrawalsPanel(props: {
           <span className="tabular-nums text-slate-600">إجمالي المسترد <strong>{moneyText(refunded)}</strong> · المتبقي معانا <strong>{moneyText(remaining)}</strong></span>
         </div>
         {rows.length === 0 ? <p className="px-4 py-6 text-xs font-bold text-slate-400">مفيش سحب اشتراك في الترم ده.</p> : (
-          <div className="overflow-x-auto"><table className="w-full text-right text-xs">
-            <thead className="bg-canvas border-b border-line text-slate-600 font-bold"><tr>
+          <div className="max-w-full overflow-x-auto"><table className="w-full text-right text-xs">
+            <thead className="bg-brand-800 border-b border-brand-800 text-white font-bold"><tr>
               <th className="py-2 px-3">الطالب</th><th className="py-2 px-3">الجامعة</th>
               <th className="py-2 px-3 text-center">المدفوع</th><th className="py-2 px-3 text-center">المسترد</th>
               <th className="py-2 px-3 text-center">المتبقي معانا</th><th className="py-2 px-3">المصدر</th>
@@ -229,13 +229,13 @@ export function ExpensesPanel(props: {
   }
   return (
     <div className="space-y-4">
-      <section className="bg-white rounded-xl border border-line p-4 flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => setWeekOffset((weekOffset ?? 0) - 1)} className="min-h-10 px-3 rounded-xl border border-line bg-white hover:bg-canvas text-xs font-bold">الأسبوع اللي قبله</button>
-        <span className="text-sm font-bold text-ink">{weekOffset === null ? 'كل الأسابيع' : `الأسبوع من ${fmtDay(week.start)} إلى ${fmtDay(week.end)}`}</span>
-        <button type="button" onClick={() => setWeekOffset((weekOffset ?? 0) + 1)} className="min-h-10 px-3 rounded-xl border border-line bg-white hover:bg-canvas text-xs font-bold">الأسبوع اللي بعده</button>
-        <button type="button" onClick={() => setWeekOffset(0)} className={`min-h-10 px-3 rounded-xl border text-xs font-bold ${weekOffset === 0 ? 'bg-brand-700 text-white border-brand-700' : 'border-line bg-white hover:bg-canvas'}`}>الأسبوع الحالي</button>
-        <button type="button" onClick={() => setWeekOffset(null)} className={`min-h-10 px-3 rounded-xl border text-xs font-bold ${weekOffset === null ? 'bg-brand-700 text-white border-brand-700' : 'border-line bg-white hover:bg-canvas'}`}>الكل</button>
-        <span className="ms-auto text-xs tabular-nums">إجمالي الأسبوع <strong>{moneyText(expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0))}</strong></span>
+      <section className="uni-filter-bar bg-white rounded-xl border border-line p-3 sm:p-4 flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => setWeekOffset((weekOffset ?? 0) - 1)} className="min-h-10 flex-1 whitespace-nowrap px-3 rounded-xl border border-line bg-white hover:bg-canvas text-xs font-bold sm:flex-none">الأسبوع اللي قبله</button>
+        <span className="order-first w-full text-center text-sm font-bold text-ink sm:order-none sm:w-auto sm:flex-1 sm:text-right">{weekOffset === null ? 'كل الأسابيع' : `الأسبوع من ${fmtDay(week.start)} إلى ${fmtDay(week.end)}`}</span>
+        <button type="button" onClick={() => setWeekOffset((weekOffset ?? 0) + 1)} className="min-h-10 flex-1 whitespace-nowrap px-3 rounded-xl border border-line bg-white hover:bg-canvas text-xs font-bold sm:flex-none">الأسبوع اللي بعده</button>
+        <button type="button" onClick={() => setWeekOffset(0)} className={`min-h-10 flex-1 whitespace-nowrap px-3 rounded-xl border text-xs font-bold sm:flex-none ${weekOffset === 0 ? 'bg-brand-700 text-white border-brand-700' : 'border-line bg-white hover:bg-canvas'}`}>الأسبوع الحالي</button>
+        <button type="button" onClick={() => setWeekOffset(null)} className={`min-h-10 flex-1 whitespace-nowrap px-3 rounded-xl border text-xs font-bold sm:flex-none ${weekOffset === null ? 'bg-brand-700 text-white border-brand-700' : 'border-line bg-white hover:bg-canvas'}`}>الكل</button>
+        <span className="w-full text-center text-xs tabular-nums sm:ms-auto sm:w-auto sm:text-right">إجمالي الأسبوع <strong>{moneyText(expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0))}</strong></span>
       </section>
       <section className="bg-white rounded-xl border border-line p-4 space-y-3">
         <h2 className="text-sm font-bold text-ink">{expenseForm.id ? 'تعديل مصروف' : 'إضافة مصروف'}</h2>
@@ -282,13 +282,13 @@ export function ExpensesPanel(props: {
       ) : null}
 
       <section className="bg-white rounded-xl border border-line overflow-hidden">
-        <div className="flex justify-between px-4 py-3 border-b border-line text-xs">
+        <div className="flex flex-wrap justify-between gap-2 px-4 py-3 border-b border-line text-xs">
           <h3 className="font-bold text-ink">مصاريف الترم ({expenses.length})</h3>
           <span className="tabular-nums">الإجمالي <strong>{moneyText(expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0))}</strong></span>
         </div>
         {expenses.length === 0 ? <p className="px-4 py-6 text-xs font-bold text-slate-400">مفيش مصاريف في الترم ده.</p> : (
-          <div className="overflow-x-auto max-h-[560px] overflow-y-auto"><table className="w-full text-right text-xs">
-            <thead className="bg-canvas border-b border-line text-slate-600 font-bold sticky top-0"><tr>
+          <div className="max-w-full overflow-x-auto max-h-[560px] overflow-y-auto"><table className="w-full text-right text-xs">
+            <thead className="bg-brand-800 border-b border-brand-800 text-white font-bold sticky top-0"><tr>
               <th className="py-2 px-3">البند</th><th className="py-2 px-3">البيان</th>
               <th className="py-2 px-3 text-center">المبلغ</th><th className="py-2 px-3">الأسبوع / التاريخ</th>
               <th className="py-2 px-3">مين دفع</th><th className="py-2 px-3 text-center">إجراءات</th>
