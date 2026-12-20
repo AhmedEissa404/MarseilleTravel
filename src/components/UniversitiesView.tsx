@@ -762,7 +762,7 @@ export default function UniversitiesView() {
                السيارات :
             </span>
           </div>
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5 pb-1 text-xs">
             <button
               onClick={() => setFilterVehicleId('all')}
               className={`px-3 py-1.5 rounded-md font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 border ${
@@ -834,7 +834,7 @@ export default function UniversitiesView() {
               value={selectedMonth}
               aria-label="الشهر"
               onChange={(e) => applyMonth(e.target.value)}
-              className="px-2.5 py-1 border border-line rounded-md bg-canvas outline-none focus:border-slate-300 focus:bg-white text-xs font-mono"
+              className="flex-1 min-w-[9.5rem] sm:flex-none px-2.5 py-1.5 border border-line rounded-md bg-canvas outline-none focus:border-slate-300 focus:bg-white text-xs font-mono"
             />
 
             <div className="h-4 w-px bg-slate-200 hidden sm:block mx-1" />
@@ -847,7 +847,7 @@ export default function UniversitiesView() {
                 setStartDate(e.target.value);
                 setSelectedMonth('');
               }}
-              className="px-2.5 py-1 border border-line rounded-md bg-canvas outline-none focus:border-slate-300 focus:bg-white text-xs font-mono"
+              className="flex-1 min-w-[9.5rem] sm:flex-none px-2.5 py-1.5 border border-line rounded-md bg-canvas outline-none focus:border-slate-300 focus:bg-white text-xs font-mono"
             />
             <span className="text-slate-500 font-medium">إلى:</span>
             <input
@@ -857,7 +857,7 @@ export default function UniversitiesView() {
                 setEndDate(e.target.value);
                 setSelectedMonth('');
               }}
-              className="px-2.5 py-1 border border-line rounded-md bg-canvas outline-none focus:border-slate-300 focus:bg-white text-xs font-mono"
+              className="flex-1 min-w-[9.5rem] sm:flex-none px-2.5 py-1.5 border border-line rounded-md bg-canvas outline-none focus:border-slate-300 focus:bg-white text-xs font-mono"
             />
             {selectedMonth !== currentMonth && (
               <button
@@ -869,6 +869,20 @@ export default function UniversitiesView() {
             )}
           </div>
         </div>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 no-print">
+        {[
+          { label: 'إجمالي التشغيل', value: formatCurrency(totalOperationAmount) },
+          { label: 'قبض وكارتة', value: formatCurrency(totalAllDriverWithTolls) },
+          { label: 'السولار', value: `${totalFuelLiters} لتر` },
+          { label: 'الصافي', value: formatCurrency(totalNetAmount) },
+        ].map((item) => (
+          <div key={item.label} className="bg-white border border-line rounded-xl px-4 py-3 shadow-card">
+            <div className="text-[11px] font-bold text-slate-500">{item.label}</div>
+            <div className="mt-1 font-mono text-base font-bold text-ink">{item.value}</div>
+          </div>
+        ))}
       </div>
 
       {/* Main Operations Table */}
@@ -987,21 +1001,21 @@ export default function UniversitiesView() {
 
         {/* Scrollable Container with Sticky Table Header */}
         <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-230px)] min-h-[420px] relative border-b border-line">
-          <table className="w-full text-right border-collapse text-xs relative">
-            <thead className="sticky top-0 z-20 bg-slate-100 shadow-card">
-              <tr className="bg-canvas text-slate-500 font-bold border-b-2 border-slate-300 text-[11px]">
-                <th className="sticky top-0 right-0 z-30 bg-slate-100 py-2.5 px-2.5 whitespace-nowrap border-b-2 border-slate-300 shadow-card">التاريخ</th>
-                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 whitespace-nowrap border-b-2 border-slate-300 shadow-card">اسم السائق</th>
-                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 border-b-2 border-slate-300 shadow-card">مكان الرحلة</th>
-                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 whitespace-nowrap border-b-2 border-slate-300 shadow-card">اسم السيارة</th>
-                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-center whitespace-nowrap border-b-2 border-slate-300 shadow-card">السولار (لتر)</th>
-                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-center whitespace-nowrap border-b-2 border-slate-300 shadow-card" title="الزيت بالجركن">الزيت (جركن)</th>
-                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-slate-800 whitespace-nowrap border-b-2 border-slate-300 shadow-card">قبض السائق</th>
-                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-slate-800 whitespace-nowrap border-b-2 border-slate-300 shadow-card">الكارتة</th>
-                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-ink bg-slate-200 font-bold whitespace-nowrap border-b-2 border-slate-300 shadow-card">إجمالي السائق</th>
-                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-ink whitespace-nowrap border-b-2 border-slate-300 shadow-card">سعر التشغيلة</th>
-                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-slate-800 bg-slate-100/60 whitespace-nowrap border-b-2 border-slate-300 shadow-card">صافي التشغيلة</th>
-                <th className="sticky top-0 z-20 bg-slate-100 py-2.5 px-2.5 text-center whitespace-nowrap no-print border-b-2 border-slate-300 shadow-card">الإجراءات</th>
+          <table className="ops-table w-full text-right border-collapse text-xs relative">
+            <thead className="sticky top-0 z-20 bg-brand-800 shadow-card">
+              <tr className="bg-brand-800 text-white font-bold border-b-2 border-slate-300 text-[11px]">
+                <th className="sticky top-0 right-0 z-30 bg-brand-800 py-2.5 px-2.5 whitespace-nowrap border-b-2 border-slate-300 shadow-card">التاريخ</th>
+                <th className="sticky top-0 z-20 bg-brand-800 py-2.5 px-2.5 whitespace-nowrap border-b-2 border-slate-300 shadow-card">اسم السائق</th>
+                <th className="sticky top-0 z-20 bg-brand-800 py-2.5 px-2.5 border-b-2 border-slate-300 shadow-card">مكان الرحلة</th>
+                <th className="sticky top-0 z-20 bg-brand-800 py-2.5 px-2.5 whitespace-nowrap border-b-2 border-slate-300 shadow-card">اسم السيارة</th>
+                <th className="sticky top-0 z-20 bg-brand-800 py-2.5 px-2.5 text-center whitespace-nowrap border-b-2 border-slate-300 shadow-card">السولار (لتر)</th>
+                <th className="sticky top-0 z-20 bg-brand-800 py-2.5 px-2.5 text-center whitespace-nowrap border-b-2 border-slate-300 shadow-card" title="الزيت بالجركن">الزيت (جركن)</th>
+                <th className="sticky top-0 z-20 bg-brand-800 py-2.5 px-2.5 text-white whitespace-nowrap border-b-2 border-slate-300 shadow-card">قبض السائق</th>
+                <th className="sticky top-0 z-20 bg-brand-800 py-2.5 px-2.5 text-white whitespace-nowrap border-b-2 border-slate-300 shadow-card">الكارتة</th>
+                <th className="sticky top-0 z-20 bg-brand-800 py-2.5 px-2.5 text-white bg-brand-800 font-bold whitespace-nowrap border-b-2 border-slate-300 shadow-card">إجمالي السائق</th>
+                <th className="sticky top-0 z-20 bg-brand-800 py-2.5 px-2.5 text-white whitespace-nowrap border-b-2 border-slate-300 shadow-card">سعر التشغيلة</th>
+                <th className="sticky top-0 z-20 bg-brand-800 py-2.5 px-2.5 text-white bg-brand-800/60 whitespace-nowrap border-b-2 border-slate-300 shadow-card">صافي التشغيلة</th>
+                <th className="sticky top-0 z-20 bg-brand-800 py-2.5 px-2.5 text-center whitespace-nowrap no-print border-b-2 border-slate-300 shadow-card">الإجراءات</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium">
