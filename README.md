@@ -128,3 +128,4 @@ hash) فأي تغيير في المحتوى يفشل التثبيت. أبقين�
 (`src/utils/fileGuards.ts`).
 
 <!-- redeploy trigger 2026-12-18 -->
+<!-- deploy -->
