@@ -60,8 +60,11 @@ export default function HomeQuickLinks({
   const hasLonelyTileOnPhone = links.length > 1 && links.length % 2 === 1;
 
   return (
-    <nav aria-label="روابط سريعة" className="mt-[6vh]">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
+    <nav
+      aria-label="روابط سريعة"
+      className="flex min-h-[calc(100dvh-15rem)] items-center py-6 sm:min-h-[calc(100dvh-13rem)]"
+    >
+      <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
         {links.map((link, index) => {
           const Icon = QUICK_LINK_ICONS[link.id];
           const badge =
