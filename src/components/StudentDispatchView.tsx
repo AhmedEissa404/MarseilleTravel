@@ -340,9 +340,16 @@ export default function StudentDispatchView() {
     }
   };
 
-  /** One file, either for everyone or for the collector picked above. */
-  const exportRemaining = async (scope: 'all' | 'collector') => {
-    const source = scope === 'all' ? remainingAllRows : remainingRows;
+  // البواقي ظاهرة على طول: أول ما التاب يفتح، ومع أي تغيير في التاريخ أو المحصّل.
+  useEffect(() => {
+    if (activeMainTab !== 'remaining') return;
+    void loadRemaining(remainingAsOf, remainingCollector);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeMainTab, remainingAsOf, remainingCollector, selectedTermId]);
+
+  /** One file for everyone with a remaining balance. */
+  const exportRemaining = async () => {
+    const source = remainingAllRows;
     if (source.length === 0) {
       setRemainingError('مفيش بواقي تتصدّر للاختيار ده.');
       return;
@@ -375,9 +382,9 @@ export default function StudentDispatchView() {
     const { utils, writeFile } = await import('xlsx');
     const ws = utils.json_to_sheet(sanitizeSpreadsheetRecords(sheetRows));
     const wb = utils.book_new();
-    const sheetName = scope === 'all' ? 'بواقي كل الطلبة' : `بواقي ${remainingCollector || 'محصّل'}`.slice(0, 31);
+    const sheetName = 'بواقي كل الطلبة';
     utils.book_append_sheet(wb, ws, sheetName);
-    const suffix = scope === 'all' ? 'كل_الطلبة' : (remainingCollector || 'محصل').replace(/\s+/g, '_');
+    const suffix = 'كل_الطلبة';
     writeFile(wb, `بواقي_${suffix}_${remainingAsOf}.xlsx`);
   };
   const [isLedgerLoading, setIsLedgerLoading] = useState<boolean>(false);
@@ -2564,16 +2571,8 @@ export default function StudentDispatchView() {
             </div>
             <button
               type="button"
-              onClick={() => void loadRemaining(remainingAsOf, remainingCollector)}
-              disabled={isRemainingLoading}
-              className="col-span-2 min-h-10 px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold disabled:opacity-60 sm:col-span-1"
-            >
-              {isRemainingLoading ? 'بيقرا…' : 'اعرض البواقي'}
-            </button>
-            <button
-              type="button"
               onClick={() =>
-                void exportRemaining('all').catch(() =>
+                void exportRemaining().catch(() =>
                   setRemainingError('مش عارف أنزّل ملف البواقي. حاول تاني.')
                 )
               }
@@ -2581,18 +2580,6 @@ export default function StudentDispatchView() {
               className="min-h-10 px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold disabled:opacity-40"
             >
               تصدير كل الطلبة
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                void exportRemaining('collector').catch(() =>
-                  setRemainingError('مش عارف أنزّل ملف البواقي. حاول تاني.')
-                )
-              }
-              disabled={!remainingCollector || remainingRows.length === 0}
-              className="min-h-10 px-4 py-2 bg-white border border-slate-300 hover:bg-canvas text-slate-800 rounded-xl text-xs font-bold disabled:opacity-40"
-            >
-              تصدير للمحصّل
             </button>
           </div>
 
