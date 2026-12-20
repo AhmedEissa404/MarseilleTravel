@@ -844,7 +844,7 @@ export default function SettingsView() {
   ];
 
   return (
-    <div className="min-w-0 space-y-4 pb-12 sm:space-y-6" dir="rtl">
+    <div className="settings-view min-w-0 space-y-4 pb-12 sm:space-y-6" dir="rtl">
       <PageHeader
         title="الإعدادات"
       />

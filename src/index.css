@@ -358,3 +358,18 @@
   .reports-view th, .reports-view td, .maintenance-view th, .maintenance-view td, .drivers-view th, .drivers-view td { padding-inline:.5rem; }
   .reports-view button, .maintenance-view button, .drivers-view button { max-width:100%; }
 }
+
+/* UX settings-home */
+@media screen {
+  .settings-view table thead { background: var(--color-brand-800); }
+  .settings-view table thead th { background: var(--color-brand-800); color:#fff; border-bottom-color: var(--color-brand-800); }
+}
+@media (max-width:639px) {
+  .settings-view { max-width:100%; overflow-x:clip; }
+  .settings-view * { box-sizing:border-box; min-width:0; }
+  .settings-view input, .settings-view select, .settings-view textarea { max-width:100%; font-size:16px; }
+  .settings-view .overflow-x-auto { max-width:100%; }
+  .settings-view table thead th { white-space:normal; }
+  .settings-view th, .settings-view td { padding-inline:.5rem; }
+  .settings-view button { max-width:100%; }
+}
