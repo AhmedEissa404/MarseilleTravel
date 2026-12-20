@@ -21,3 +21,16 @@ test('per-student print-shop download matches edit/delete icons in university su
   assert.equal(buttons.length, 2);
   for (const button of buttons) assert.doesNotMatch(button, /download-action/);
 });
+
+test('download actions have no gold/orange underline', () => {
+  const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  const block = css.match(/\.download-action \{([^}]*)\}/)?.[1] || '';
+  assert.doesNotMatch(block, /accent|box-shadow/);
+});
+
+test('page load shows branded loader before the app starts', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /app-loader/);
+  assert.match(html, /marsilia-logo\.jpg/);
+  assert.match(html, /مارسيليا ترافيل/);
+});

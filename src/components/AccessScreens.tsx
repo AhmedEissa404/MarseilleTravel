@@ -5,11 +5,11 @@ import { marsiliaLogo } from '../assets/images';
 /** Shown for the second it takes to read the session from the device. */
 export function FullScreenLoading() {
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center gap-3 bg-canvas" dir="rtl">
-      <img src={marsiliaLogo} alt="مارسيليا تراڤيل" className="w-24 h-24 rounded-full object-cover shadow-sm" />
-      <div className="flex items-center gap-2 text-sm font-bold text-muted">
-        <span className="w-4 h-4 rounded-full border-2 border-line-strong border-t-brand-700 animate-spin" />
-        <span>جاري التحقق من الحساب…</span>
+    <div className="min-h-screen w-full flex flex-col items-center justify-center gap-3.5 bg-canvas" dir="rtl" role="status" aria-label="مارسيليا ترافيل">
+      <img src={marsiliaLogo} alt="" className="w-24 h-24 rounded-full object-cover shadow-card" />
+      <div className="text-xl font-extrabold text-brand-900">مارسيليا ترافيل</div>
+      <div className="h-[3px] w-[140px] overflow-hidden rounded-full bg-line">
+        <div className="app-loading-bar h-full w-2/5 rounded-full bg-brand-800" />
       </div>
     </div>
   );
