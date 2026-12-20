@@ -230,7 +230,7 @@ export default function Login() {
           autoComplete={autoComplete}
           minLength={minLength}
           required
-          className={`${inputClass} ps-11`}
+          className={`${inputClass} pe-11 text-right`}
           dir="ltr"
         />
         <button
