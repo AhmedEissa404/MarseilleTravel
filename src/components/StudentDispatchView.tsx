@@ -2429,7 +2429,7 @@ export default function StudentDispatchView() {
                           <button
                             onClick={() => handleDownloadPrintShopStudent(st)}
                             disabled={isCardBusy}
-                            className="download-action rounded-lg px-1.5 py-1 inline-flex items-center disabled:opacity-60"
+                            className="text-slate-500 hover:text-ink px-1 inline-flex items-center disabled:opacity-60"
                             title="تنزيل للمطبعة"
                             aria-label="تنزيل للمطبعة"
                           >
@@ -2529,7 +2529,7 @@ export default function StudentDispatchView() {
                     <span className="inline-flex items-center gap-2">ID: {renderIdCheckbox(st)}{st.receiptUrl ? <a className="font-bold text-brand-700" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a> : null}</span>
                   </div>
                   <div className="flex flex-wrap items-center justify-end gap-1 pt-0.5">
-                    <button onClick={() => handleDownloadPrintShopStudent(st)} disabled={isCardBusy} className="download-action rounded-xl min-h-10 min-w-10 justify-center cursor-pointer inline-flex items-center disabled:opacity-60" title="تنزيل للمطبعة" aria-label="تنزيل للمطبعة">
+                    <button onClick={() => handleDownloadPrintShopStudent(st)} disabled={isCardBusy} className="text-slate-600 hover:text-ink min-h-10 min-w-10 justify-center cursor-pointer inline-flex items-center disabled:opacity-60" title="تنزيل للمطبعة" aria-label="تنزيل للمطبعة">
                       {printShopDownloadId === st.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                     </button>
                     <button onClick={() => openEditStudent(st)} className="text-slate-600 hover:text-ink min-h-10 min-w-10 justify-center cursor-pointer inline-flex items-center" title="تعديل" aria-label="تعديل">

@@ -14,3 +14,10 @@ test('download actions share one distinctive navy style site-wide', () => {
   }
   assert.ok(count >= 20, `expected download actions across the site, found ${count}`);
 });
+
+test('per-student print-shop download matches edit/delete icons in university subscriptions', () => {
+  const view = readFileSync(new URL('../src/components/StudentDispatchView.tsx', import.meta.url), 'utf8');
+  const buttons = view.match(/handleDownloadPrintShopStudent\(st\)[^>]*className="([^"]+)"/g) || [];
+  assert.equal(buttons.length, 2);
+  for (const button of buttons) assert.doesNotMatch(button, /download-action/);
+});
