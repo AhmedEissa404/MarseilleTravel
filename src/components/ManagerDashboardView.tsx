@@ -359,7 +359,7 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
           />
         </Card>
       ) : isLoading ? (
-        <LoadingState label="جاري تحميل ملخص الشهر…" />
+        <LoadingState label="جاري التحميل" />
       ) : (
         <>
         {/* ========================================================================= */}

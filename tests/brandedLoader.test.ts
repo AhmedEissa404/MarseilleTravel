@@ -23,6 +23,9 @@ test('section opening and refresh use the branded loader, not plain text', () =>
   assert.doesNotMatch(primitives, /animate-spin/);
   const access = read('src/components/AccessScreens.tsx');
   assert.match(access, /<BrandLoader fullScreen \/>/);
+  const dashboard = read('src/components/ManagerDashboardView.tsx');
+  assert.match(dashboard, /<LoadingState label="جاري التحميل" \/>/);
+  assert.doesNotMatch(dashboard, /جاري تحميل ملخص الشهر/);
   const boundary = read('src/components/PageErrorBoundary.tsx');
   assert.match(boundary, /<LoadingState label="جاري تحديث الصفحة…" \/>/);
 });
