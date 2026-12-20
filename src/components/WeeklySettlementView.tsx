@@ -703,7 +703,7 @@ export default function WeeklySettlementView({
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-10 select-none" dir="rtl">
+    <div className="weekly-view space-y-6 max-w-7xl mx-auto pb-10 select-none" dir="rtl">
       {draftPrompt && (
         <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-line rounded-xl px-3.5 py-2.5 shadow-card">
           <span className="text-xs text-slate-700">

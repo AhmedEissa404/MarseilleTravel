@@ -313,3 +313,18 @@
   .trip-bookings th, .trip-bookings td,
   .hotels-view th, .hotels-view td { padding-inline: 0.5rem; }
 }
+
+/* UX driver-expenses-weekly */
+@media screen {
+  .driver-expenses-view table thead, .weekly-view table thead { background: var(--color-brand-800); }
+  .driver-expenses-view table thead th, .weekly-view table thead th { background: var(--color-brand-800); color:#fff; border-bottom-color: var(--color-brand-800); }
+}
+@media (max-width:639px) {
+  .driver-expenses-view, .weekly-view { max-width:100%; overflow-x:clip; }
+  .driver-expenses-view *, .weekly-view * { box-sizing:border-box; min-width:0; }
+  .driver-expenses-view input, .driver-expenses-view select, .driver-expenses-view textarea, .weekly-view input, .weekly-view select, .weekly-view textarea { max-width:100%; font-size:16px; }
+  .driver-expenses-view .overflow-x-auto, .weekly-view .overflow-x-auto { max-width:100%; }
+  .driver-expenses-view table thead th, .weekly-view table thead th { white-space:normal; }
+  .driver-expenses-view th, .driver-expenses-view td, .weekly-view th, .weekly-view td { padding-inline:.5rem; }
+  .driver-expenses-view button, .weekly-view button { max-width:100%; }
+}
