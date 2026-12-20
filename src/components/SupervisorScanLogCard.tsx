@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { LoadingState } from './ui/primitives';
 import { getSupervisorScanLog, type SupervisorScanLogEntry } from '../services/studentCards';
 
 /** Owner/admin log of every supervisor's card scans, one Cairo day at a time. */
@@ -61,7 +62,7 @@ export default function SupervisorScanLogCard() {
           {error}
         </div>
       ) : isLoading ? (
-        <div className="py-6 text-center text-xs font-bold text-slate-400">جاري التحميل…</div>
+        <LoadingState compact />
       ) : rows.length === 0 ? (
         <div className="py-4 text-center text-xs font-semibold text-slate-400">مفيش اسكانات في اليوم ده.</div>
       ) : (

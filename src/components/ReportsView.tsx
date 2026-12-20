@@ -1,4 +1,5 @@
 import { notifyInfo } from '../services/notify';
+import { BrandLoader } from './BrandLoader';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   getDrivers,
@@ -2019,8 +2020,8 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 <div className="flex flex-col lg:flex-row items-center gap-6 pt-2">
                   {/* Left: Donut Chart with Centered Total */}
                   <PageErrorBoundary compact>
-                  <React.Suspense fallback={<div className="relative w-full lg:w-[320px] h-[260px] flex items-center justify-center shrink-0 text-xs text-muted">
-                        جاري تحميل الرسم…
+                  <React.Suspense fallback={<div className="relative w-full lg:w-[320px] h-[260px] flex items-center justify-center shrink-0">
+                        <BrandLoader compact label="جاري تحميل الرسم…" />
                       </div>}>
                     <ReportsDonutChart
                       data={vehiclesCircularChartData}
@@ -3605,8 +3606,8 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 <div className="flex flex-col lg:flex-row items-center gap-6 pt-2">
                   {/* Left: Donut Chart with Centered Total */}
                   <PageErrorBoundary compact>
-                  <React.Suspense fallback={<div className="relative w-full lg:w-[320px] h-[260px] flex items-center justify-center shrink-0 text-xs text-muted">
-                        جاري تحميل الرسم…
+                  <React.Suspense fallback={<div className="relative w-full lg:w-[320px] h-[260px] flex items-center justify-center shrink-0">
+                        <BrandLoader compact label="جاري تحميل الرسم…" />
                       </div>}>
                     <ReportsDonutChart
                       data={summaryChartData}

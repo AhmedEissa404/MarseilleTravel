@@ -8,6 +8,10 @@ import { sectionLabel } from '../services/accessControl';
  */
 export const OPERATIONS_TAB_IDS = [
   'universities',
+  'maintenance',
+  'weekly_settlements',
+  'driver_expenses',
+  'fuel_station',
 ] as const;
 export const HOME_QUICK_LINK_IDS = [
   'universities',

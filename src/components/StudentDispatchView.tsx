@@ -1,4 +1,5 @@
 import { Pencil, Trash2, Download, Loader2 } from 'lucide-react';
+import { BrandLoader } from './BrandLoader';
 import { usePager } from '../services/usePager';
 import Pager from './Pager';
 import { notifyError, notifyInfo } from '../services/notify';
@@ -2271,7 +2272,7 @@ export default function StudentDispatchView() {
             </div>
             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               {isLedgerLoading ? (
-                <span className="text-xs text-slate-500 font-bold">جاري التحميل...</span>
+                <BrandLoader barOnly label="جاري التحميل..." />
               ) : filteredLedgerRows.length !== registrations.length ? (
                 <span className="text-xs text-slate-500 font-bold">
                   {`ظاهر ${shownLedgerRows.length} من ${filteredLedgerRows.length}`}

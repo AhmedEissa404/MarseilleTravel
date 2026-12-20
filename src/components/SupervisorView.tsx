@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { BrandLoader } from './BrandLoader';
 import { BadgeCheck, BadgeX, CalendarDays, Camera, CameraOff, GraduationCap, LogOut, MapPin, Phone, ScanLine } from 'lucide-react';
 import { getSupabase, isSupabaseConfigured } from '../services/supabase';
 import {
@@ -395,7 +396,7 @@ export default function SupervisorView() {
         <p className="mt-1 text-center text-sm font-bold text-muted">لخدمات النقل</p>
 
         {phase === 'loading' && (
-          <p className="mt-10 text-center text-sm font-bold text-muted" role="status">جاري التحميل…</p>
+          <div className="mt-10"><BrandLoader barOnly /></div>
         )}
 
         {phase === 'configError' && (

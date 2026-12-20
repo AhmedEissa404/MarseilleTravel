@@ -1,4 +1,5 @@
 import { usePager } from '../services/usePager';
+import { LoadingState } from './ui/primitives';
 import Pager from './Pager';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
@@ -1562,9 +1563,7 @@ export default function HotelsView() {
           {/* Main Table */}
           <div ref={reportRef} className="bg-white rounded-xl border border-line shadow-card overflow-hidden">
             {isLoading ? (
-              <div className="p-10 text-center">
-                <p className="text-xs font-normal text-slate-600">جاري التحميل...</p>
-              </div>
+              <LoadingState compact />
             ) : (
               <>
               <div className="hidden sm:block max-w-full overflow-x-auto">

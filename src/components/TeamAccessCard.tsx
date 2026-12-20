@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { LoadingState } from './ui/primitives';
 import {
   ACCESS_SECTION_GROUPS,
   inviteAppUser,
@@ -565,7 +566,7 @@ export default function TeamAccessCard() {
       )}
 
       {isLoading ? (
-        <div className="py-6 text-center text-xs font-bold text-slate-400">جاري التحميل…</div>
+        <LoadingState compact />
       ) : (
         <div className="space-y-2">
           {ownerRow ? renderRow(ownerRow, true) : renderRow({ ...OWNER_PLACEHOLDER, email: OWNER_EMAIL, role: 'admin' }, true)}

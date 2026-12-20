@@ -47,7 +47,7 @@ const ManagerReportsView = lazy(() => import('./components/ManagerReportsView'))
 const SupabaseConnectModal = lazy(() => import('./components/SupabaseConnectModal'));
 
 function SectionLoading() {
-  return <LoadingState label="جاري فتح الصفحة…" />;
+  return <LoadingState />;
 }
 
 function ModalLoading() {
@@ -56,8 +56,8 @@ function ModalLoading() {
       className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30"
       role="status"
     >
-      <div className="rounded-xl border border-line bg-surface px-6 shadow-card">
-        <LoadingState label="جاري الفتح…" />
+      <div className="rounded-xl border border-line bg-surface px-10 shadow-card">
+        <LoadingState compact />
       </div>
     </div>
   );

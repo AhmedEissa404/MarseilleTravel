@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { BrandLoader } from './BrandLoader';
 import { CarFront, GraduationCap, LayoutDashboard, Search, User, X } from 'lucide-react';
 import { getDrivers, getUniversities, getVehicles } from '../services/database';
 import {
@@ -252,9 +253,9 @@ export default function GlobalSearch({ open, onClose, onNavigate, can }: GlobalS
 
         <div className="min-h-0 flex-1 overflow-y-auto p-2">
           {showLoading ? (
-            <p className="px-3 py-8 text-center text-sm text-muted" role="status">
-              جاري تحميل بيانات البحث…
-            </p>
+            <div className="px-3 py-8">
+              <BrandLoader barOnly label="جاري تحميل بيانات البحث…" />
+            </div>
           ) : showEmpty ? (
             <p className="px-3 py-8 text-center text-sm text-muted" role="status">
               {loadState === 'error'

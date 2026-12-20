@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { LoadingState } from './ui/primitives';
 import { History, ChevronDown, ChevronLeft, ShieldCheck, Trash2, Undo2 } from 'lucide-react';
 import {
   getAuditLog,
@@ -196,7 +197,7 @@ export default function AuditLogView() {
       )}
 
       {loading && entries.length === 0 ? (
-        <div className="text-center text-slate-400 text-xs py-10">بيتحمّل…</div>
+        <LoadingState compact />
       ) : displayed.length === 0 && !problem ? (
         <div className="text-center text-slate-400 text-xs py-10">
           {tab === 'trash' ? 'مفيش حاجة محذوفة.' : 'مفيش تغييرات مسجلة لحد دلوقتي.'}

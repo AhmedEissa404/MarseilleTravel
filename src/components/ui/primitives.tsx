@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
 import { AlertCircle, Inbox } from 'lucide-react';
+import { BrandLoader } from '../BrandLoader';
 
 /**
  * Shared UI primitives — the one voice for buttons, cards, page headers,
@@ -112,13 +113,8 @@ export function EmptyState({
   );
 }
 
-export function LoadingState({ label = 'جاري التحميل…' }: { label?: string }) {
-  return (
-    <div className="flex items-center justify-center gap-2.5 py-16 text-sm text-muted" role="status">
-      <span className="h-4 w-4 animate-spin rounded-full border-2 border-line-strong border-t-brand-700" />
-      <span>{label}</span>
-    </div>
-  );
+export function LoadingState({ label, compact = false }: { label?: string; compact?: boolean }) {
+  return <BrandLoader label={label} compact={compact} />;
 }
 
 export function ErrorState({

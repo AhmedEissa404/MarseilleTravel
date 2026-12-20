@@ -9,6 +9,7 @@ import {
   getWalletTransactions, getWeeklySettlements,
 } from '../services/database';
 import { getTripBookings, tripRemainingAmount } from '../services/tripBookingService';
+import { LoadingState } from './ui/primitives';
 import {
   calculateDynamicExternalSummary, fetchAllExternalWeeklySettlementsFromSupabase,
   fetchDynamicExternalWeeklyDataFromSupabase,
@@ -231,7 +232,7 @@ export default function ManagerReportsView() {
     { id: 'fleet', label: 'السائقين والسيارات', value: `${formatNumber(data.vehicles.length)} سيارة`, sub: `${formatNumber(data.drivers.length)} سائق` },
   ];
 
-  if (loading) return <p className="py-16 text-center text-sm text-muted">جاري التحميل</p>;
+  if (loading) return <LoadingState />;
 
   return (
     <div className="space-y-6">

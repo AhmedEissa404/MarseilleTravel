@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { BrandLoader } from './BrandLoader';
 import { verifyStudentCard } from '../services/studentCards';
 import {
   CARD_SUBSCRIPTION_STATUS_LABEL,
@@ -47,9 +48,9 @@ export default function VerifyCardView({ token }: { token: string }) {
         <h1 className="mt-1 text-xl font-extrabold">التحقق من كارنيه طالب</h1>
 
         {!result && !error && (
-          <p className="mt-10 text-sm font-bold text-muted" role="status">
-            جاري التحقق من الكارنيه…
-          </p>
+          <div className="mt-4">
+            <BrandLoader compact label="جاري التحقق من الكارنيه…" />
+          </div>
         )}
 
         {error && (
