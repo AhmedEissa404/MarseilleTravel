@@ -1688,7 +1688,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                     <span>{v.name}</span>
                     {v.plate_number && (
                       <span
-                        className={`text-[11px] font-mono px-1.5 py-0.5 rounded font-bold ${isSelected ? 'bg-black/15 text-ink' : 'bg-slate-100 text-slate-600'
+                        className={`text-[11px] font-mono px-1.5 py-0.5 rounded font-bold ${isSelected ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-600'
                           }`}
                       >
                         {v.plate_number}
@@ -2087,9 +2087,9 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                           </span>
                         )}
                       </div>
-                      <div className="text-2xs text-slate-400 mt-1 flex flex-wrap items-center gap-2">
+                      <div className="text-2xs text-slate-200 mt-1 flex flex-wrap items-center gap-2">
                         <span>السائقين:</span>
-                        <span className="text-slate-700 font-bold">
+                        <span className="text-white font-bold">
                           {item.driversWhoDrove.length > 0 ? item.driversWhoDrove.join(' • ') : 'لم تسجل تشغيلات'}
                         </span>
                       </div>
@@ -2426,14 +2426,14 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       <h3 className="text-base font-bold flex items-center gap-2">
                         <span>{item.driver.name}</span>
                         {item.driver.phone && (
-                          <span className="text-xs text-slate-400 font-mono">
+                          <span className="text-xs text-slate-200 font-mono">
                             {item.driver.phone}
                           </span>
                         )}
                       </h3>
-                      <div className="text-2xs text-slate-400 mt-0.5">
+                      <div className="text-2xs text-slate-200 mt-0.5">
                         السيارات التي اشتغل عليها:{' '}
-                        <span className="text-slate-400 font-bold">
+                        <span className="text-white font-bold">
                           {item.vehiclesDriven.length > 0 ? item.vehiclesDriven.join(' • ') : '—'}
                         </span>
                       </div>
@@ -2682,7 +2682,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                     <span>{v.name}</span>
                     <span
                       className={`text-[11px] font-mono px-1.5 py-0.5 rounded font-bold ${
-                        isSelected ? 'bg-black/15 text-ink' : 'bg-slate-100 text-slate-600'
+                        isSelected ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-600'
                       }`}
                     >
                       {vehMaintCount}
@@ -2714,9 +2714,9 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                         </span>
                       )}
                     </div>
-                    <div className="text-2xs text-slate-400 mt-1 flex items-center gap-2">
+                    <div className="text-2xs text-slate-200 mt-1 flex items-center gap-2">
                       <span>السائق:</span>
-                      <span className="text-slate-700 font-bold">
+                      <span className="text-white font-bold">
                         {assignedDriver ? assignedDriver.name : 'غير محدد'}
                       </span>
                       <span>•</span>
