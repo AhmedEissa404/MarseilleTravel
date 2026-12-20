@@ -215,6 +215,7 @@ export function ExpensesPanel(props: {
   setDebtForm: (form: DebtFormState) => void;
   onSaveDebt: () => void;
   onDeleteDebt: (row: ExternalDebt) => void;
+  onToggleDebtSettled: (row: ExternalDebt, settled: boolean) => void;
 }) {
   const { expenses: allExpenses, debts, expenseForm, setExpenseForm, debtForm, setDebtForm } = props;
   const [weekOffset, setWeekOffset] = useState<number | null>(0);
@@ -331,6 +332,10 @@ export function ExpensesPanel(props: {
               <div key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs">
                 <span className="font-bold text-ink">{row.title} {row.is_settled ? <span className="text-slate-400 font-medium">· تم السداد</span> : null}</span>
                 <span className="flex items-center gap-3">
+                  <label className="flex items-center gap-1.5 font-bold text-slate-700">
+                    <input type="checkbox" className="w-4 h-4" checked={Boolean(row.is_settled)} onChange={(e) => props.onToggleDebtSettled(row, e.target.checked)} />
+                    تم السداد
+                  </label>
                   <strong className="tabular-nums">{moneyText(row.amount)}</strong>
                   <button type="button" className="font-bold" onClick={() => setDebtForm({ id: row.id, title: row.title, amount: String(row.amount ?? ''), date: row.date || '', notes: row.notes || '', settled: Boolean(row.is_settled) })}>تعديل</button>
                   <button type="button" className="font-bold text-slate-400" onClick={() => props.onDeleteDebt(row)}>حذف</button>

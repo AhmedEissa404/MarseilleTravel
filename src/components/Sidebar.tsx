@@ -10,7 +10,7 @@ import {
   Wallet,
   CalendarRange,
   CarFront,
-  Users,
+  CarTaxiFront,
   BarChart3,
   History,
   Building2,
@@ -95,7 +95,7 @@ export default function Sidebar({
     {
       heading: 'الأسطول والتقارير',
       items: [
-        { id: 'drivers', label: 'السائقين والسيارات', icon: Users },
+        { id: 'drivers', label: 'السائقين والسيارات', icon: CarTaxiFront },
         { id: 'maintenance', label: 'الصيانة', icon: Wrench },
         { id: 'reports', label: 'التقارير', icon: BarChart3 },
         { id: 'audit_log', label: 'سجل التعديلات', icon: History },
@@ -126,14 +126,14 @@ export default function Sidebar({
         aria-current={active ? 'page' : undefined}
         className={`relative flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 text-sm transition-colors ${
           active
-            ? 'bg-brand-50 font-bold text-brand-800'
+            ? 'bg-brand-800 font-bold text-white'
             : 'font-medium text-ink-soft hover:bg-canvas hover:text-ink'
         }`}
       >
         {active ? (
           <span className="absolute inset-y-2 right-0 w-0.5 rounded-full bg-accent-500" aria-hidden />
         ) : null}
-        <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? 'text-brand-700' : 'text-faint'}`} aria-hidden />
+        <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? 'text-white' : 'text-muted'}`} aria-hidden />
         <span className="truncate">{item.label}</span>
         {item.count !== undefined && item.count > 0 ? (
           <span className="num ms-auto rounded-full bg-accent-400 px-1.5 py-0.5 text-[11px] font-bold leading-none text-brand-950">
@@ -156,7 +156,7 @@ export default function Sidebar({
       }}
       className="relative flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-ink-soft transition-colors hover:bg-canvas hover:text-ink"
     >
-      <PenLine className="h-[18px] w-[18px] shrink-0 text-faint" aria-hidden />
+      <PenLine className="h-[18px] w-[18px] shrink-0 text-muted" aria-hidden />
       <span className="truncate">ورقة العمل</span>
     </button>
   );

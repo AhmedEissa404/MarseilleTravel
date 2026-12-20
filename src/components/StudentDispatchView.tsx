@@ -1806,8 +1806,8 @@ export default function StudentDispatchView() {
             </button>
           )}
           <button onClick={() => void handleExportExcel().catch(() => notifyError('مش عارف أنزّل ملف الإكسل. حاول تاني.'))}
-            className="px-2.5 py-1 text-slate-600 hover:text-ink text-xs font-medium">
-            تصدير Excel
+            className="download-action inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold">
+            <Download className="w-3.5 h-3.5" aria-hidden /> تصدير Excel
           </button>
         </div>
       </div>
@@ -1848,6 +1848,14 @@ export default function StudentDispatchView() {
           debtForm={debtForm}
           setDebtForm={setDebtForm}
           onSaveDebt={() => void saveDebt()}
+          onToggleDebtSettled={async (row, settled) => {
+            setExternalDebts((rows) => rows.map((d) => (d.id === row.id ? { ...d, is_settled: settled } : d)));
+            try { await updateExternalDebt(row.id, { is_settled: settled }); }
+            catch (err: any) {
+              setExternalDebts((rows) => rows.map((d) => (d.id === row.id ? { ...d, is_settled: row.is_settled } : d)));
+              notifyError(arabicUserError(err, 'مش قادر أحدّث الدين.'));
+            }
+          }}
           onDeleteDebt={async (row) => {
             if (!(await confirmDialog({ title: 'حذف دين خارجي', message: `هيتحذف ${row.title}.`, confirmText: 'حذف' }))) return;
             try { await deleteExternalDebt(row.id); await loadLedger(); }
@@ -2275,9 +2283,9 @@ export default function StudentDispatchView() {
               <button
                 onClick={handleExportPrintShop}
                 disabled={isCardBusy}
-                className="flex-1 sm:flex-none min-h-10 px-3 py-1.5 bg-white hover:bg-canvas text-ink rounded-xl text-xs font-bold border border-line disabled:opacity-60"
+                className="download-action inline-flex items-center justify-center gap-1.5 flex-1 sm:flex-none min-h-10 px-3 py-1.5 rounded-xl text-xs font-bold disabled:opacity-60"
               >
-                تصدير للمطبعة
+                <Download className="w-3.5 h-3.5" aria-hidden /> تصدير للمطبعة
               </button>
               <button
                 onClick={openAddStudent}
@@ -2421,7 +2429,7 @@ export default function StudentDispatchView() {
                           <button
                             onClick={() => handleDownloadPrintShopStudent(st)}
                             disabled={isCardBusy}
-                            className="text-brand-700 hover:text-brand-800 px-1 inline-flex items-center disabled:opacity-60"
+                            className="download-action rounded-lg px-1.5 py-1 inline-flex items-center disabled:opacity-60"
                             title="تنزيل للمطبعة"
                             aria-label="تنزيل للمطبعة"
                           >
@@ -2521,7 +2529,7 @@ export default function StudentDispatchView() {
                     <span className="inline-flex items-center gap-2">ID: {renderIdCheckbox(st)}{st.receiptUrl ? <a className="font-bold text-brand-700" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a> : null}</span>
                   </div>
                   <div className="flex flex-wrap items-center justify-end gap-1 pt-0.5">
-                    <button onClick={() => handleDownloadPrintShopStudent(st)} disabled={isCardBusy} className="text-brand-700 min-h-10 min-w-10 justify-center cursor-pointer inline-flex items-center disabled:opacity-60" title="تنزيل للمطبعة" aria-label="تنزيل للمطبعة">
+                    <button onClick={() => handleDownloadPrintShopStudent(st)} disabled={isCardBusy} className="download-action rounded-xl min-h-10 min-w-10 justify-center cursor-pointer inline-flex items-center disabled:opacity-60" title="تنزيل للمطبعة" aria-label="تنزيل للمطبعة">
                       {printShopDownloadId === st.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                     </button>
                     <button onClick={() => openEditStudent(st)} className="text-slate-600 hover:text-ink min-h-10 min-w-10 justify-center cursor-pointer inline-flex items-center" title="تعديل" aria-label="تعديل">
@@ -2577,9 +2585,9 @@ export default function StudentDispatchView() {
                 )
               }
               disabled={remainingAllRows.length === 0}
-              className="min-h-10 px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold disabled:opacity-40"
+              className="download-action inline-flex items-center gap-1.5 min-h-10 px-4 py-2 rounded-xl text-xs font-bold disabled:opacity-40"
             >
-              تصدير كل الطلبة
+              <Download className="w-3.5 h-3.5" aria-hidden /> تصدير كل الطلبة
             </button>
           </div>
 

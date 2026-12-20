@@ -738,7 +738,7 @@ export default function UniversitiesView() {
             type="button"
             onClick={handleExportPdf}
             disabled={isExportingPdf || filteredOperations.length === 0}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold rounded-xl transition cursor-pointer disabled:opacity-50"
+            className="download-action inline-flex items-center gap-1.5 px-3 py-2 bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold rounded-xl transition cursor-pointer disabled:opacity-50"
             title="طباعة كشف التشغيل"
           >
             <Printer className="w-4 h-4" />

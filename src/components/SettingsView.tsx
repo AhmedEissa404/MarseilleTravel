@@ -1368,7 +1368,7 @@ export default function SettingsView() {
             <button
               type="button"
               onClick={() => { if (isAdmin) downloadLocalBackupJson(); }}
-              className="px-3 py-1.5 bg-brand-800 hover:bg-brand-800 text-white rounded-xl text-2xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-card shrink-0 self-start sm:self-center"
+              className="download-action px-3 py-1.5 bg-brand-800 hover:bg-brand-800 text-white rounded-xl text-2xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-card shrink-0 self-start sm:self-center"
             >
               <Download className="w-3 h-3" />
               <span>تنزيل نسخة اليوم يدوياً (JSON)</span>
@@ -1567,7 +1567,7 @@ export default function SettingsView() {
               <button
                 type="button"
                 onClick={() => { if (isAdmin) downloadLocalBackupJson(); }}
-                className="px-3 py-1.5 bg-brand-800 hover:bg-brand-800 text-white rounded-xl text-2xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-card"
+                className="download-action px-3 py-1.5 bg-brand-800 hover:bg-brand-800 text-white rounded-xl text-2xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-card"
               >
                 <Download className="w-3 h-3" />
                 <span>تنزيل نسخة احتياطية مباشرة</span>
@@ -1649,7 +1649,7 @@ export default function SettingsView() {
               type="button"
               onClick={handleExportJson}
               disabled={isExporting}
-              className="flex items-center gap-2 px-4 sm:px-5 py-2 text-xs sm:text-sm font-bold text-white bg-slate-800 hover:bg-brand-800 active:bg-slate-950 rounded-xl transition cursor-pointer shadow-card disabled:opacity-50"
+              className="download-action flex items-center gap-2 px-4 sm:px-5 py-2 text-xs sm:text-sm font-bold text-white bg-slate-800 hover:bg-brand-800 active:bg-slate-950 rounded-xl transition cursor-pointer shadow-card disabled:opacity-50"
             >
               <span>
                 {isExporting

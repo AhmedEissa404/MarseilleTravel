@@ -848,7 +848,7 @@ export default function FuelStationView() {
             type="button"
             onClick={handleExportPdf}
             disabled={isExportingPdf}
-            className="p-2 bg-slate-800 hover:bg-brand-800 active:bg-slate-950 text-white rounded-xl transition shadow-card cursor-pointer disabled:opacity-50 flex items-center justify-center"
+            className="download-action p-2 bg-slate-800 hover:bg-brand-800 active:bg-slate-950 text-white rounded-xl transition shadow-card cursor-pointer disabled:opacity-50 flex items-center justify-center"
             title="طباعة تقرير حساب البنزينة"
             aria-label="طباعة كشف البنزينة"
           >

@@ -148,7 +148,7 @@ export default function AutoBackupCard({ isAdmin = false }: { isAdmin?: boolean 
                       type="button"
                       onClick={() => void handleDownload(item.date)}
                       disabled={busyDate === item.date}
-                      className="px-2.5 py-1.5 text-[11px] font-bold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-canvas transition cursor-pointer disabled:opacity-60 flex items-center gap-1"
+                      className="download-action px-2.5 py-1.5 text-[11px] font-bold bg-white border border-slate-300 rounded-xl hover:bg-canvas transition cursor-pointer disabled:opacity-60 flex items-center gap-1"
                     >
                       <Download className="w-3 h-3" />
                       <span>تنزيل</span>
@@ -185,7 +185,7 @@ export default function AutoBackupCard({ isAdmin = false }: { isAdmin?: boolean 
                           setConfirmDate(item.date);
                           setMessage(null);
                         }}
-                        className="px-2.5 py-1.5 text-[11px] font-bold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-canvas transition cursor-pointer flex items-center gap-1"
+                        className="px-2.5 py-1.5 text-[11px] font-bold bg-white border border-slate-300 rounded-xl hover:bg-canvas transition cursor-pointer flex items-center gap-1"
                       >
                         <RotateCcw className="w-3 h-3" />
                         <span>استرجاع</span>

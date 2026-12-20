@@ -1536,7 +1536,7 @@ export default function HotelsView() {
                 type="button"
                 onClick={handleExportPdf}
                 disabled={isExportingPdf || filteredWorkRecords.length === 0}
-                className="p-2 bg-slate-800 hover:bg-brand-800 active:bg-slate-950 text-white rounded-xl transition shadow-card cursor-pointer disabled:opacity-50 flex items-center justify-center"
+                className="download-action p-2 bg-slate-800 hover:bg-brand-800 active:bg-slate-950 text-white rounded-xl transition shadow-card cursor-pointer disabled:opacity-50 flex items-center justify-center"
                 title="طباعة كشف الشغل الرسمي"
                 aria-label="طباعة"
               >
@@ -1963,7 +1963,7 @@ export default function HotelsView() {
                 type="button"
                 onClick={handleExportAdvancesPdf}
                 disabled={isExportingAdvancesPdf || filteredAdvances.length === 0}
-                className="p-2 bg-slate-800 hover:bg-brand-800 text-white rounded-xl transition shadow-card cursor-pointer disabled:opacity-50 flex items-center justify-center"
+                className="download-action p-2 bg-slate-800 hover:bg-brand-800 text-white rounded-xl transition shadow-card cursor-pointer disabled:opacity-50 flex items-center justify-center"
                 title="طباعة كشف السلف"
               >
                 <Printer className="w-4 h-4" />
@@ -2142,7 +2142,7 @@ export default function HotelsView() {
                 type="button"
                 onClick={handleExportVehicleExpensesPdf}
                 disabled={isExportingVehiclePdf || filteredVehicleExpenses.length === 0}
-                className="p-2 bg-slate-800 hover:bg-brand-800 active:bg-slate-950 text-white rounded-xl transition shadow-card cursor-pointer disabled:opacity-50 flex items-center justify-center"
+                className="download-action p-2 bg-slate-800 hover:bg-brand-800 active:bg-slate-950 text-white rounded-xl transition shadow-card cursor-pointer disabled:opacity-50 flex items-center justify-center"
                 title="طباعة كشف مصاريف السيارات"
                 aria-label="طباعة كشف مصاريف السيارات"
               >
@@ -2286,7 +2286,7 @@ export default function HotelsView() {
                 type="button"
                 onClick={handleExportFuelPdf}
                 disabled={isExportingFuelPdf || filteredFuelRecords.length === 0}
-                className="p-2 bg-slate-800 hover:bg-brand-800 active:bg-slate-950 text-white rounded-xl transition shadow-card cursor-pointer disabled:opacity-50 flex items-center justify-center"
+                className="download-action p-2 bg-slate-800 hover:bg-brand-800 active:bg-slate-950 text-white rounded-xl transition shadow-card cursor-pointer disabled:opacity-50 flex items-center justify-center"
                 title="طباعة كشف الجاز"
                 aria-label="طباعة كشف الجاز"
               >

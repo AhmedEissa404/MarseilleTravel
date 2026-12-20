@@ -1483,7 +1483,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
               type="button"
               onClick={() => handleExportPdf()}
               disabled={isExportingPdf || isLoading}
-              className="p-2 bg-slate-800 hover:bg-brand-800 active:bg-slate-950 text-white rounded-xl transition shadow-card cursor-pointer disabled:opacity-50 flex items-center justify-center"
+              className="download-action p-2 bg-slate-800 hover:bg-brand-800 active:bg-slate-950 text-white rounded-xl transition shadow-card cursor-pointer disabled:opacity-50 flex items-center justify-center"
               title={getExportButtonLabel() || "طباعة PDF"}
               aria-label={getExportButtonLabel() || "طباعة PDF"}
             >
@@ -2736,7 +2736,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                       type="button"
                       onClick={() => handleExportPdf(item.vehicle.id)}
                       disabled={isExportingPdf}
-                      className="p-2 bg-slate-800 hover:bg-brand-800 active:bg-slate-950 text-white rounded-xl transition shadow-card cursor-pointer disabled:opacity-50 flex items-center justify-center"
+                      className="download-action p-2 bg-slate-800 hover:bg-brand-800 active:bg-slate-950 text-white rounded-xl transition shadow-card cursor-pointer disabled:opacity-50 flex items-center justify-center"
                       title="طباعة صيانة هذه السيارة PDF"
                       aria-label="طباعة صيانة هذه السيارة PDF"
                     >
@@ -2880,7 +2880,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
                 type="button"
                 onClick={() => handleExportPdf()}
                 disabled={isExportingPdf}
-                className="p-2 bg-slate-800 hover:bg-brand-800 active:bg-slate-950 text-white rounded-xl transition shadow-card cursor-pointer disabled:opacity-50 flex items-center justify-center"
+                className="download-action p-2 bg-slate-800 hover:bg-brand-800 active:bg-slate-950 text-white rounded-xl transition shadow-card cursor-pointer disabled:opacity-50 flex items-center justify-center"
                 title={`طباعة ${selectedHotelName === 'all' ? 'الفنادق' : selectedHotelName} PDF`}
                 aria-label={`طباعة ${selectedHotelName === 'all' ? 'الفنادق' : selectedHotelName} PDF`}
               >

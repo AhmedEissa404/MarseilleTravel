@@ -471,7 +471,7 @@ export default function TripBookingView() {
                     notifyError('مش عارف أنزّل ملف الإكسل. حاول تاني.')
                   )
                 }
-                className="flex-1 sm:flex-none justify-center px-3 py-2 bg-canvas hover:bg-slate-100 text-slate-800 border border-line rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+                className="download-action flex-1 sm:flex-none justify-center px-3 py-2 hover:bg-slate-100 text-slate-800 border border-line rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
                 title="إكسل"
               >
                 <Download className="w-3.5 h-3.5 text-slate-800" />

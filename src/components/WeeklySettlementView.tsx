@@ -766,7 +766,7 @@ export default function WeeklySettlementView({
               type="button"
               onClick={handleExportSinglePdf}
               disabled={isExportingPdf || !activeDriver}
-              className="p-2 bg-slate-800 hover:bg-brand-800 active:bg-slate-950 text-white rounded-xl transition shadow-card cursor-pointer disabled:opacity-50 flex items-center justify-center"
+              className="download-action p-2 bg-slate-800 hover:bg-brand-800 active:bg-slate-950 text-white rounded-xl transition shadow-card cursor-pointer disabled:opacity-50 flex items-center justify-center"
               title="طباعة كشف الحساب الأسبوعي"
               aria-label="طباعة كشف الحساب الأسبوعي"
             >
@@ -777,7 +777,7 @@ export default function WeeklySettlementView({
               type="button"
               onClick={handleExportManagerPdf}
               disabled={isExportingPdf}
-              className="p-2 bg-slate-800 hover:bg-brand-800 active:bg-slate-950 text-white rounded-xl transition shadow-card cursor-pointer disabled:opacity-50 flex items-center justify-center"
+              className="download-action p-2 bg-slate-800 hover:bg-brand-800 active:bg-slate-950 text-white rounded-xl transition shadow-card cursor-pointer disabled:opacity-50 flex items-center justify-center"
               title="طباعة كشف حسابات الإدارة"
               aria-label="طباعة كشف حسابات الإدارة"
             >
