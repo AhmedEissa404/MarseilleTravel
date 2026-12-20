@@ -67,3 +67,14 @@ test('search placeholder only, no decorative icons added in the section', () => 
   assert.ok([...(view+panels).matchAll(/placeholder="([^"]*)"/g)].every(m=>m[1]==='بحث...'));
   assert.match(view, /import \{ Pencil, Trash2, Download, Loader2 \} from 'lucide-react';/);
 });
+
+test('mobile students stacked vertically with gray separator', () => {
+  const mobile = view.slice(view.indexOf('Mobile: each subscription stacked'), view.indexOf('<Pager pager={ledgerPager}'));
+  assert.match(mobile, /sm:hidden border border-slate-300 rounded-xl divide-y-2 divide-slate-300/);
+  assert.doesNotMatch(mobile, /grid-cols-3|flex flex-wrap gap-x-3/);
+  for (const label of ['التاريخ:', 'الحالة:', 'الجامعة:', 'النوع:', 'البلد:', 'الموبايل:', 'السعر:', 'المدفوع:', 'الباقي:', 'الدفع:', 'المصدر:']) {
+    assert.ok(mobile.includes(label), label);
+  }
+  // Desktop table untouched
+  assert.match(view, /hidden sm:block overflow-hidden border border-line rounded-xl/);
+});

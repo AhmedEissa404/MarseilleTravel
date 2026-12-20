@@ -2473,8 +2473,8 @@ export default function StudentDispatchView() {
             </table>
           </div>
 
-          {/* Mobile: each subscription as a card, every field kept */}
-          <div className="sm:hidden border border-line rounded-xl divide-y divide-slate-100">
+          {/* Mobile: each subscription stacked vertically, gray line between students */}
+          <div className="sm:hidden border border-slate-300 rounded-xl divide-y-2 divide-slate-300">
             {registrations.length === 0 && !isLedgerLoading && (
               <div className="py-6 text-center text-slate-400 font-bold text-xs">مفيش اشتراكات مسجلة لسه.</div>
             )}
@@ -2487,48 +2487,31 @@ export default function StudentDispatchView() {
               const status = amounts.status;
               return (
                 <div key={st.id} className="p-3 space-y-1.5 text-xs">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex items-center gap-2">
-                      {subscriptionPhotoUrl(st) ? (
-                        <a href={subscriptionPhotoUrl(st)} target="_blank" rel="noreferrer" title="فتح الصورة الشخصية" className="shrink-0">
-                          <StudentPhotoAvatar name={st.studentName} photoUrl={subscriptionPhotoUrl(st)} className="h-10 w-10" />
-                        </a>
-                      ) : (
+                  <div className="flex items-center gap-2">
+                    {subscriptionPhotoUrl(st) ? (
+                      <a href={subscriptionPhotoUrl(st)} target="_blank" rel="noreferrer" title="فتح الصورة الشخصية" className="shrink-0">
                         <StudentPhotoAvatar name={st.studentName} photoUrl={subscriptionPhotoUrl(st)} className="h-10 w-10" />
-                      )}
-                      <span className="font-bold text-ink break-words min-w-0">{st.studentName}</span>
-                      <span className="tabular-nums text-slate-500 shrink-0 whitespace-nowrap">{st.date || '-'}</span>
-                    </div>
-                    <span className="whitespace-nowrap text-slate-700 shrink-0">
-                      {SUBSCRIPTION_STATUS_LABEL[status]}
-                    </span>
+                      </a>
+                    ) : (
+                      <StudentPhotoAvatar name={st.studentName} photoUrl={subscriptionPhotoUrl(st)} className="h-10 w-10" />
+                    )}
+                    <span className="font-bold text-ink break-words min-w-0">{st.studentName}</span>
                   </div>
-                  <div className="text-slate-600 break-words">
-                    {st.university}
-                    {st.subscriptionType ? ` · ${st.subscriptionType}` : ''}
+                  <div className="space-y-1 text-slate-600">
+                    <div>التاريخ: <span className="tabular-nums">{st.date || '-'}</span></div>
+                    <div>الحالة: {SUBSCRIPTION_STATUS_LABEL[status]}</div>
+                    <div className="break-words">الجامعة: {st.university}</div>
+                    <div className="break-words">النوع: {st.subscriptionType || '-'}</div>
+                    <div className="break-words">البلد: {st.station}</div>
+                    <div>الموبايل: <span className="font-mono dir-ltr">{st.phone || '-'}</span></div>
+                    <div>السعر: <span className="tabular-nums">{moneyText(amounts.price)}</span></div>
+                    <div>المدفوع: <span className="tabular-nums">{moneyText(st.paid || 0)}</span></div>
+                    <div>الباقي: <span className={`tabular-nums ${remaining > 0 ? 'text-ink font-bold' : 'text-slate-400'}`}>{moneyText(remaining)}</span></div>
+                    <div className="break-words">الدفع: {st.paymentMethod || '-'}</div>
+                    <div className="break-words">المصدر: {st.sourceChannel || '-'}</div>
+                    <div className="flex items-center gap-2">ID: {renderIdCheckbox(st)}{st.receiptUrl ? <a className="font-bold text-brand-700" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a> : null}</div>
                   </div>
-                  <div className="text-slate-600 break-words">{st.station}</div>
-                  <div className="grid grid-cols-3 gap-2 font-mono text-center bg-canvas rounded-lg py-1.5">
-                    <div>
-                      <div className="text-[10px] text-slate-500 font-sans">السعر</div>
-                      <div className="text-slate-700">{moneyText(amounts.price)}</div>
-                    </div>
-                    <div>
-                      <div className="text-[10px] text-slate-500 font-sans">المدفوع</div>
-                      <div className="text-slate-700">{moneyText(st.paid || 0)}</div>
-                    </div>
-                    <div>
-                      <div className="text-[10px] text-slate-500 font-sans">الباقي</div>
-                      <div className={remaining > 0 ? 'text-ink font-bold' : 'text-slate-400'}>{moneyText(remaining)}</div>
-                    </div>
-                  </div>
-                  <div className="text-slate-600 flex flex-wrap gap-x-3 gap-y-0.5">
-                    <span>الموبايل: <span className="font-mono dir-ltr">{st.phone || '-'}</span></span>
-                    <span>الدفع: {st.paymentMethod || '-'}</span>
-                    <span>المصدر: {st.sourceChannel || '-'}</span>
-                    <span className="inline-flex items-center gap-2">ID: {renderIdCheckbox(st)}{st.receiptUrl ? <a className="font-bold text-brand-700" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a> : null}</span>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-end gap-1 pt-0.5">
+                  <div className="flex items-center justify-end gap-1 pt-0.5">
                     <button onClick={() => handleDownloadPrintShopStudent(st)} disabled={isCardBusy} className="text-slate-600 hover:text-ink min-h-10 min-w-10 justify-center cursor-pointer inline-flex items-center disabled:opacity-60" title="تنزيل للمطبعة" aria-label="تنزيل للمطبعة">
                       {printShopDownloadId === st.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                     </button>
