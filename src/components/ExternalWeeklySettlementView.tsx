@@ -73,7 +73,33 @@ import ConfirmModal from './ConfirmModal';
 import { toArabicDigits, formatCurrency } from '../utils/arabic';
 
 type ActiveTab = 'dashboard' | 'external_and_expenses' | 'marsilia_fleet';
-type ViewMode = 'single_week' | 'consolidated_month';
+type ViewMode = 'single_week' | 'saved_weeks' | 'monthly_list' | 'consolidated_month';
+
+
+// Separate totals for one week: Marseille operation, contractors, expenses,
+// meetings. No combined or net figure anywhere in these lists.
+function weekItemTotals(data: DynamicExternalWeeklyData) {
+  const summary = calculateDynamicExternalSummary(data);
+  const marsilia = calculateMarsiliaMatrixSummary(
+    getMarsiliaCarsFromData(data),
+    data.days || DEFAULT_WEEK_DAYS
+  );
+  return {
+    marsilia: marsilia.grandTotalAmount,
+    contractors: summary.totalExternalAmount,
+    expenses: summary.totalExpensesOnly,
+    meetings: summary.totalMeetingsOnly,
+  };
+}
+
+function monthLabel(month: string): string {
+  if (month === 'all') return 'كل الشهور';
+  const [year, m] = month.split('-').map(Number);
+  if (!year || !m) return month;
+  return new Intl.DateTimeFormat('ar-EG', { month: 'long', year: 'numeric' }).format(
+    new Date(year, m - 1, 1)
+  );
+}
 
 export default function ExternalWeeklySettlementView() {
   const [data, setData] = useState<DynamicExternalWeeklyData>(() =>
@@ -271,6 +297,17 @@ export default function ExternalWeeklySettlementView() {
   // collapse into one entry; nothing is deleted.
   const savedWeekGroups = useMemo(() => groupSavedWeeksByRange(savedWeeks), [savedWeeks]);
 
+  // Saved weeks in date order, newest first, each with its separate totals.
+  const sortedSavedWeeks = useMemo(
+    () =>
+      [...savedWeekGroups]
+        .sort((a, b) =>
+          (b.startDate || b.savedAt || '').localeCompare(a.startDate || a.savedAt || '')
+        )
+        .map((w) => ({ week: w, totals: w.data ? weekItemTotals(w.data) : null })),
+    [savedWeekGroups]
+  );
+
   // Extract list of months available across all weeks (e.g. 2026-10)
   const availableMonths = useMemo(() => {
     const monthSet = new Set<string>();
@@ -282,6 +319,30 @@ export default function ExternalWeeklySettlementView() {
     });
     return Array.from(monthSet).sort().reverse();
   }, [allAvailableWeeks]);
+
+  // Months in order, newest first, each with its separate totals.
+  const monthGroups = useMemo(
+    () =>
+      availableMonths.map((month) => {
+        const weeks = allAvailableWeeks.filter((w) =>
+          (w.startDate || w.savedAt || '').startsWith(month)
+        );
+        const totals = weeks.reduce(
+          (acc, w) => {
+            if (!w.data) return acc;
+            const t = weekItemTotals(w.data);
+            acc.marsilia += t.marsilia;
+            acc.contractors += t.contractors;
+            acc.expenses += t.expenses;
+            acc.meetings += t.meetings;
+            return acc;
+          },
+          { marsilia: 0, contractors: 0, expenses: 0, meetings: 0 }
+        );
+        return { month, weeksCount: weeks.length, totals };
+      }),
+    [availableMonths, allAvailableWeeks]
+  );
 
   // Filter weeks by month or select all
   const filteredWeeksByMonth = useMemo(() => {
@@ -305,13 +366,6 @@ export default function ExternalWeeklySettlementView() {
   const handleSelectMonth = (month: string) => {
     setSelectedMonth(month);
     setSelectedConsolidatedWeekIds(weeksForMonth(month).map((w) => w.id));
-  };
-
-  const handleOpenConsolidated = () => {
-    setViewMode('consolidated_month');
-    if (selectedConsolidatedWeekIds.length === 0) {
-      setSelectedConsolidatedWeekIds(weeksForMonth(selectedMonth).map((w) => w.id));
-    }
   };
 
   const toggleConsolidatedWeek = (weekId: string) => {
@@ -401,6 +455,48 @@ export default function ExternalWeeklySettlementView() {
     const found = savedWeeks.find((w) => w.id === weekId);
     if (found && found.data) {
       setData({ ...found.data, id: weekId });
+    }
+  };
+
+  const handleOpenSavedWeek = (weekId: string) => {
+    handleSelectArchivedWeek(weekId);
+    setViewMode('single_week');
+    setActiveTab('dashboard');
+  };
+
+  const handlePrintSavedWeek = async (week: SavedWeekArchiveItem) => {
+    if (!week.data) return;
+    setIsPrinting(true);
+    try {
+      await printPage1MasterWithCardsReport(convertDynamicToExternalWeeklyData(week.data));
+    } catch (err) {
+      console.error('Print error:', err);
+      notifyError('تعذر تجهيز الطباعة');
+    } finally {
+      setIsPrinting(false);
+    }
+  };
+
+  const handleOpenMonth = (month: string) => {
+    handleSelectMonth(month);
+    setViewMode('consolidated_month');
+  };
+
+  const handlePrintMonth = async (month: string) => {
+    const weeks = weeksForMonth(month);
+    if (weeks.length === 0) return;
+    setIsPrinting(true);
+    try {
+      const summary = consolidateWeeks(
+        weeks.map((w) => w.data),
+        `كشف حساب وتشغيل سيارات الخارج المجمع - شهر ${month}`
+      );
+      await printConsolidatedMonthlyReport(summary);
+    } catch (err) {
+      console.error('Print error:', err);
+      notifyError('تعذر تجهيز الطباعة');
+    } finally {
+      setIsPrinting(false);
     }
   };
 
@@ -966,14 +1062,30 @@ export default function ExternalWeeklySettlementView() {
             </button>
             <button
               type="button"
-              onClick={handleOpenConsolidated}
+              onClick={() => setViewMode('saved_weeks')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
-                viewMode === 'consolidated_month'
+                viewMode === 'saved_weeks'
                   ? 'bg-brand-800 text-white shadow-card'
                   : 'text-ink-soft hover:text-ink'
               }`}
             >
-              <span>تجميع شهر كامل / فترات</span>
+              <span>الأسابيع المحفوظة</span>
+              {savedWeekGroups.length > 0 && (
+                <span className="px-1.5 py-0.2 rounded bg-surface/20 text-[11px] tabular-nums">
+                  {toArabicDigits(savedWeekGroups.length)}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('monthly_list')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                viewMode === 'monthly_list' || viewMode === 'consolidated_month'
+                  ? 'bg-brand-800 text-white shadow-card'
+                  : 'text-ink-soft hover:text-ink'
+              }`}
+            >
+              <span>تجميع شهر كامل</span>
               {allAvailableWeeks.length > 0 && (
                 <span className="px-1.5 py-0.2 rounded bg-surface/20 text-[11px] tabular-nums">
                   {toArabicDigits(allAvailableWeeks.length)}
@@ -1029,86 +1141,6 @@ export default function ExternalWeeklySettlementView() {
                 <span>بدء أسبوع جديد</span>
               </button>
             </div>
-          </div>
-        )}
-
-        {/* Saved weeks: one chip per week, labelled with its own dates */}
-        {viewMode === 'single_week' && savedWeekGroups.length > 0 && (
-          <div className="p-3 bg-surface border border-line/90 rounded-xl space-y-2">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-ink-soft">
-              <span>الأسابيع المحفوظة</span>
-              <span className="text-faint font-bold">({toArabicDigits(savedWeekGroups.length)})</span>
-                          </div>
-            <div className="flex flex-wrap gap-1.5">
-              {savedWeekGroups.map((w) => {
-                const isActive = selectedWeekId === w.id;
-                const weekLabel = formatDateRangeLabel(w.startDate, w.endDate) || w.period || 'الأسبوع';
-                return (
-                  <div
-                    key={w.id}
-                    className={`relative rounded-xl border transition ${
-                      isActive ? 'border-brand-700' : 'border-line'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => handleSelectArchivedWeek(w.id)}
-                      className={`px-3 py-1.5 pl-7 rounded-xl text-[11px] font-bold cursor-pointer flex flex-col items-start gap-0.5 ${
-                        isActive
-                          ? 'bg-brand-800 text-white'
-                          : 'bg-canvas text-ink hover:bg-canvas'
-                      }`}
-                    >
-                      <span className="font-bold">{weekLabel}</span>
-                      <span className={isActive ? 'text-white/70' : 'text-muted'}>
-                        {toArabicDigits(w.totalCars)} سيارة · {formatCurrency(w.grandTotal)}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDeleteItemTarget({ type: 'archive', id: w.id, title: weekLabel })
-                      }
-                      aria-label="حذف الأسبوع من الأرشيف"
-                      title="حذف الأسبوع من الأرشيف"
-                      className={`absolute top-1 left-1 p-0.5 rounded-md cursor-pointer transition ${
-                        isActive
-                          ? 'text-white/70 hover:text-white hover:bg-surface/10'
-                          : 'text-faint hover:text-danger-700 hover:bg-canvas'
-                      }`}
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-
-            {deletedWeeks.length > 0 && (
-              <div className="pt-2 border-t border-line/70 space-y-1.5">
-                <button
-                  type="button"
-                  onClick={() => setShowDeletedWeeks((v) => !v)}
-                  className="text-[11px] font-bold text-ink-soft hover:text-ink cursor-pointer"
-                >
-                  الأسابيع المحذوفة ({toArabicDigits(groupSavedWeeksByRange(deletedWeeks).length)})
-                </button>
-                {showDeletedWeeks && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {groupSavedWeeksByRange(deletedWeeks).map((w) => (
-                      <button
-                        key={w.id}
-                        type="button"
-                        onClick={() => handleRestoreWeek(w.id)}
-                        className="px-2.5 py-1 rounded-xl border border-line bg-surface text-[11px] font-bold text-ink-soft hover:bg-canvas cursor-pointer"
-                      >
-                        استرجاع {formatDateRangeLabel(w.startDate, w.endDate) || w.period}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
           </div>
         )}
 
@@ -1725,6 +1757,196 @@ export default function ExternalWeeklySettlementView() {
       {/* ===================================================================== */}
       {/* CONSOLIDATED MONTHLY / MULTI-WEEK AGGREGATION VIEW                    */}
       {/* ===================================================================== */}
+
+      {/* SAVED WEEKS TAB */}
+      {viewMode === 'saved_weeks' && (
+        <div className="space-y-4 animate-fadeIn">
+          <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-card">
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs min-w-[760px]">
+                <thead>
+                  <tr className="bg-brand-800 text-white">
+                    <th className="py-3 px-4 text-right font-bold">الأسبوع</th>
+                    <th className="py-3 px-4 text-right font-bold">تشغيل مارسيليا</th>
+                    <th className="py-3 px-4 text-right font-bold">المقاولين</th>
+                    <th className="py-3 px-4 text-right font-bold">المصاريف</th>
+                    <th className="py-3 px-4 text-right font-bold">المقابلات</th>
+                    <th className="py-3 px-4 text-right font-bold"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedSavedWeeks.map(({ week: w, totals }) => {
+                    const weekLabel =
+                      formatDateRangeLabel(w.startDate, w.endDate) || w.period || w.title;
+                    return (
+                      <tr key={w.id} className="border-t border-line hover:bg-canvas">
+                        <td className="py-3 px-4 font-bold text-ink whitespace-nowrap">
+                          {weekLabel}
+                          <span className="block text-[11px] font-medium text-muted">
+                            {toArabicDigits(w.totalCars)} سيارة
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 tabular-nums text-ink">
+                          {totals ? formatCurrency(totals.marsilia) : '—'}
+                        </td>
+                        <td className="py-3 px-4 tabular-nums text-ink">
+                          {totals ? formatCurrency(totals.contractors) : '—'}
+                        </td>
+                        <td className="py-3 px-4 tabular-nums text-ink">
+                          {totals ? formatCurrency(totals.expenses) : '—'}
+                        </td>
+                        <td className="py-3 px-4 tabular-nums text-ink">
+                          {totals ? formatCurrency(totals.meetings) : '—'}
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenSavedWeek(w.id)}
+                              className="px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold cursor-pointer transition"
+                            >
+                              فتح
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handlePrintSavedWeek(w)}
+                              disabled={isPrinting || !w.data}
+                              aria-label="طباعة الأسبوع"
+                              title="طباعة"
+                              className="p-1.5 bg-canvas hover:bg-canvas-deep text-ink rounded-xl cursor-pointer transition disabled:opacity-50"
+                            >
+                              <Printer className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDeleteItemTarget({ type: 'archive', id: w.id, title: weekLabel })
+                              }
+                              aria-label="حذف الأسبوع من الأرشيف"
+                              title="حذف"
+                              className="p-1.5 bg-canvas hover:bg-canvas-deep text-faint hover:text-danger-700 rounded-xl cursor-pointer transition"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {sortedSavedWeeks.length === 0 && (
+                    <tr className="border-t border-line">
+                      <td colSpan={6} className="py-8 px-4 text-center font-bold text-muted">
+                        لا توجد أسابيع محفوظة
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {deletedWeeks.length > 0 && (
+            <div className="bg-surface border border-line rounded-xl p-4 shadow-card space-y-2">
+              <button
+                type="button"
+                onClick={() => setShowDeletedWeeks((v) => !v)}
+                className="text-xs font-bold text-ink-soft hover:text-ink cursor-pointer"
+              >
+                الأسابيع المحذوفة ({toArabicDigits(groupSavedWeeksByRange(deletedWeeks).length)})
+              </button>
+              {showDeletedWeeks && (
+                <div className="flex flex-wrap gap-1.5">
+                  {groupSavedWeeksByRange(deletedWeeks).map((w) => (
+                    <button
+                      key={w.id}
+                      type="button"
+                      onClick={() => handleRestoreWeek(w.id)}
+                      className="px-2.5 py-1.5 rounded-xl border border-line bg-surface text-[11px] font-bold text-ink-soft hover:bg-canvas cursor-pointer"
+                    >
+                      استرجاع {formatDateRangeLabel(w.startDate, w.endDate) || w.period}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* MONTHLY AGGREGATION TAB */}
+      {viewMode === 'monthly_list' && (
+        <div className="space-y-4 animate-fadeIn">
+          <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-card">
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs min-w-[760px]">
+                <thead>
+                  <tr className="bg-brand-800 text-white">
+                    <th className="py-3 px-4 text-right font-bold">الشهر</th>
+                    <th className="py-3 px-4 text-right font-bold">تشغيل مارسيليا</th>
+                    <th className="py-3 px-4 text-right font-bold">المقاولين</th>
+                    <th className="py-3 px-4 text-right font-bold">المصاريف</th>
+                    <th className="py-3 px-4 text-right font-bold">المقابلات</th>
+                    <th className="py-3 px-4 text-right font-bold"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {monthGroups.map(({ month, weeksCount, totals }) => (
+                    <tr key={month} className="border-t border-line hover:bg-canvas">
+                      <td className="py-3 px-4 font-bold text-ink whitespace-nowrap">
+                        {monthLabel(month)}
+                        <span className="block text-[11px] font-medium text-muted">
+                          {toArabicDigits(weeksCount)} أسابيع
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 tabular-nums text-ink">
+                        {formatCurrency(totals.marsilia)}
+                      </td>
+                      <td className="py-3 px-4 tabular-nums text-ink">
+                        {formatCurrency(totals.contractors)}
+                      </td>
+                      <td className="py-3 px-4 tabular-nums text-ink">
+                        {formatCurrency(totals.expenses)}
+                      </td>
+                      <td className="py-3 px-4 tabular-nums text-ink">
+                        {formatCurrency(totals.meetings)}
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenMonth(month)}
+                            className="px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold cursor-pointer transition"
+                          >
+                            فتح
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handlePrintMonth(month)}
+                            disabled={isPrinting}
+                            aria-label="طباعة كشف الشهر المجمع"
+                            title="طباعة كشف الشهر المجمع"
+                            className="p-1.5 bg-canvas hover:bg-canvas-deep text-ink rounded-xl cursor-pointer transition disabled:opacity-50"
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {monthGroups.length === 0 && (
+                    <tr className="border-t border-line">
+                      <td colSpan={6} className="py-8 px-4 text-center font-bold text-muted">
+                        لا توجد شهور مسجلة
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
       {viewMode === 'consolidated_month' && (
         <div className="space-y-6 animate-fadeIn">
           {/* Month Filter and Weeks Selection Bar */}
