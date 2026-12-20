@@ -1463,7 +1463,7 @@ export default function HotelsView() {
           {/* Search & Tabs */}
           <div className="bg-white rounded-xl p-2.5 border border-line shadow-card flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
             <div className="relative min-w-0 flex-1">
-              <input
+              <input placeholder="بحث..."
                 type="text"
                 value={searchWorker} aria-label="بحث"
                 onChange={(e) => setSearchWorker(e.target.value)}

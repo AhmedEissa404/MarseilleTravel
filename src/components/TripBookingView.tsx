@@ -423,7 +423,7 @@ export default function TripBookingView() {
               {/* Search */}
               <div className="relative min-w-0 flex-1 basis-full sm:basis-auto">
                 <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
-                <input
+                <input placeholder="بحث..."
                   type="text"
                   value={searchTerm} aria-label="بحث"
                   onChange={(e) => setSearchTerm(e.target.value)}

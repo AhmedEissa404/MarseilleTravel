@@ -2236,7 +2236,7 @@ export default function StudentDispatchView() {
         <div className="bg-white rounded-xl p-3 sm:p-4 border border-line space-y-3">
           <div className="uni-filter-bar flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-canvas p-3">
             <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
-              <input
+              <input placeholder="بحث..."
                 type="text"
                 value={searchTerm} aria-label="بحث"
                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -2794,7 +2794,7 @@ export default function StudentDispatchView() {
           <section className="bg-white rounded-xl border border-line overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-line">
               <h3 className="text-sm font-bold text-ink">ردود فورم الاشتراك المحفوظة ({formRegistrations.length})</h3>
-              <input value={formSearch} aria-label="بحث بالاسم أو الموبايل" onChange={(e) => setFormSearch(e.target.value)}
+              <input placeholder="بحث..." value={formSearch} aria-label="بحث بالاسم أو الموبايل" onChange={(e) => setFormSearch(e.target.value)}
                 className="min-w-0 px-3 py-2 bg-canvas border border-line rounded-xl text-xs font-medium w-full sm:w-64 outline-none min-h-10" />
             </div>
             {formRegistrations.length === 0 ? (

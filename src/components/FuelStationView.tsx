@@ -1568,7 +1568,7 @@ export default function FuelStationView() {
           ) : (
             <div>
               <div className="p-2.5 border-b border-slate-100 no-print">
-                <input
+                <input placeholder="بحث..."
                   type="text"
                   value={payQuery} aria-label="بحث في الدفعات"
                   onChange={(e) => setPayQuery(e.target.value)}

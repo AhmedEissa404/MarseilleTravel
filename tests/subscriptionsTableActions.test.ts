@@ -78,7 +78,7 @@ test('manager gets his own whole-company reports, read-only in schema', () => {
     'حساب البنزينة', 'الفنادق', 'الصيانة', 'السائقين والسيارات']) {
     assert.ok(view.includes(label), label);
   }
-  assert.equal(/placeholder=/.test(view), false);
+  assert.ok([...view.matchAll(/placeholder="([^"]*)"/g)].every(m=>m[1]==='بحث...'));
 });
 
 test('no dark text on navy backgrounds', () => {

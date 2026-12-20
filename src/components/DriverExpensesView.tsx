@@ -675,7 +675,7 @@ export default function DriverExpensesView() {
           </div>
 
           <div className="w-full sm:w-64 relative">
-            <input
+            <input placeholder="بحث..."
               type="text"
               value={searchTerm} aria-label="بحث"
               onChange={(e) => setSearchTerm(e.target.value)}

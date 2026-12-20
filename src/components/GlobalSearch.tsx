@@ -225,7 +225,7 @@ export default function GlobalSearch({ open, onClose, onNavigate, can }: GlobalS
       >
         <div className="flex items-center gap-2 border-b border-line px-4">
           <Search className="h-5 w-5 shrink-0 text-muted" aria-hidden />
-          <input
+          <input placeholder="بحث..."
             ref={inputRef}
             value={query}
             onChange={(event) => setQuery(event.target.value)}

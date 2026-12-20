@@ -305,7 +305,7 @@ export default function MaintenanceView() {
               <span>السيارات  ({filteredVehicles.length}):</span>
             </div>
             <div className="w-full sm:w-72">
-              <input
+              <input placeholder="بحث..."
                 type="text"
                 value={searchTerm} aria-label="بحث"
                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -473,7 +473,7 @@ export default function MaintenanceView() {
             </div>
 
             <div className="w-full sm:w-64">
-              <input
+              <input placeholder="بحث..."
                 type="text"
                 value={searchTerm} aria-label="بحث"
                 onChange={(e) => setSearchTerm(e.target.value)}

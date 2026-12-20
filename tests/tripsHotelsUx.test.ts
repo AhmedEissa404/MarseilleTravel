@@ -60,7 +60,6 @@ test('phone layout: no page-wide horizontal scroll in either section', () => {
   assert.match(trips, /relative min-w-0 flex-1 basis-full sm:basis-auto/);
 });
 
-test('no placeholders or new explanatory text in either section', () => {
-  assert.equal(/placeholder=/.test(trips), false);
-  assert.equal(/placeholder=/.test(hotels), false);
+test('search placeholder only, no new explanatory text in either section', () => {
+  assert.ok([...(trips+hotels).matchAll(/placeholder="([^"]*)"/g)].every(m=>m[1]==='بحث...'));
 });

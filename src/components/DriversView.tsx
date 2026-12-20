@@ -392,7 +392,7 @@ export default function DriversView({ onNavigateToWeekly }: DriversViewProps) {
 
         {/* Search Input */}
         <div className="w-full sm:w-72 relative">
-          <input
+          <input placeholder="بحث..."
             type="text"
             value={searchTerm} aria-label="بحث"
             onChange={(e) => setSearchTerm(e.target.value)}

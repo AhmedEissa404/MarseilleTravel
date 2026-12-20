@@ -63,8 +63,7 @@ test('subscriptions table and pager are untouched', () => {
   assert.ok(actions.indexOf('<Pencil') < actions.indexOf('<Trash2'));
 });
 
-test('no placeholders or decorative icons added in the section', () => {
-  assert.equal(/placeholder=/.test(view), false);
-  assert.equal(/placeholder=/.test(panels), false);
+test('search placeholder only, no decorative icons added in the section', () => {
+  assert.ok([...(view+panels).matchAll(/placeholder="([^"]*)"/g)].every(m=>m[1]==='بحث...'));
   assert.match(view, /import \{ Pencil, Trash2, Download, Loader2 \} from 'lucide-react';/);
 });
