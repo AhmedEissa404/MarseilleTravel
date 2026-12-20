@@ -1,25 +1,22 @@
 import { sectionLabel } from '../services/accessControl';
 
 /**
- * The twelve original home cards, in the order of a working day. Supervisor
- * scan is not a card: it is the barcode icon in the top navbar.
- * trips and money first, registries last. This is the single list both the
- * admin home and the employee home draw from, and the names come from
- * sectionLabel so a card can never drift from the sidebar/access labels or
- * lose its name again.
+ * Home cards. الصيانة والحسابات الأسبوعية ومصاريف السائقين وحساب البنزينة
+ * are internal tabs inside تشغيل مارسيليا, not cards of their own; the
+ * تشغيل مارسيليا card shows when the account may open any of its tabs.
+ * Supervisor scan is not a card: it is the barcode icon in the top navbar.
  */
+export const OPERATIONS_TAB_IDS = [
+  'universities',
+] as const;
 export const HOME_QUICK_LINK_IDS = [
   'universities',
   'trip_booking',
   'student_dispatch',
   'external_weekly',
-  'driver_expenses',
-  'weekly_settlements',
   'wallet',
-  'fuel_station',
   'hotels',
   'reports',
-  'maintenance',
   'drivers',
 ] as const;
 
@@ -39,7 +36,11 @@ type CanOpen = (section: string) => boolean;
  * sections on their account row.
  */
 export function homeQuickLinksForAccess(can: CanOpen): HomeQuickLink[] {
-  return HOME_QUICK_LINK_IDS.filter((id) => can(id)).map((id) => ({
+  return HOME_QUICK_LINK_IDS.filter((id) =>
+    id === 'universities'
+      ? OPERATIONS_TAB_IDS.some((tab) => can(tab))
+      : can(id)
+  ).map((id) => ({
     id,
     title: sectionLabel(id),
   }));
@@ -51,5 +52,8 @@ export function homeQuickLinksForAccess(can: CanOpen): HomeQuickLink[] {
  * the signed-in email is not granted.
  */
 export function canOpenHomeQuickLink(can: CanOpen, id: string): boolean {
-  return (HOME_QUICK_LINK_IDS as readonly string[]).includes(id) && can(id);
+  if (!(HOME_QUICK_LINK_IDS as readonly string[]).includes(id)) return false;
+  return id === 'universities'
+    ? OPERATIONS_TAB_IDS.some((tab) => can(tab))
+    : can(id);
 }

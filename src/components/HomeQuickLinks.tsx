@@ -3,13 +3,9 @@ import type { NavSection } from './Sidebar';
 import {
   MarseilleOperationsIcon,
   DriversVehiclesIcon,
-  MaintenanceBusIcon,
-  DriverExpensesIcon,
   WalletCardsIcon,
-  WeeklySettlementsIcon,
   HotelsBuildingIcon,
   SystemReportsIcon,
-  FuelStationGasIcon,
   ExternalCarsReportIcon,
   StudentDispatchIcon,
   TripBookingIcon,
@@ -25,13 +21,9 @@ const QUICK_LINK_ICONS: Record<HomeQuickLinkId, ComponentType<{ className?: stri
   trip_booking: TripBookingIcon,
   student_dispatch: StudentDispatchIcon,
   external_weekly: ExternalCarsReportIcon,
-  driver_expenses: DriverExpensesIcon,
-  weekly_settlements: WeeklySettlementsIcon,
   wallet: WalletCardsIcon,
-  fuel_station: FuelStationGasIcon,
   hotels: HotelsBuildingIcon,
   reports: SystemReportsIcon,
-  maintenance: MaintenanceBusIcon,
   drivers: DriversVehiclesIcon,
 };
 
@@ -39,7 +31,7 @@ interface HomeQuickLinksProps {
   /** Whether the signed-in email may open a section. */
   can: (section: string) => boolean;
   onNavigate: (section: NavSection) => void;
-  /** Pending driver-expenses count, shown on that card when it is visible. */
+  /** Pending driver-expenses count, shown on the operations card when it is visible. */
   pendingExpensesCount?: number;
 }
 
@@ -68,7 +60,7 @@ export default function HomeQuickLinks({
         {links.map((link, index) => {
           const Icon = QUICK_LINK_ICONS[link.id];
           const badge =
-            link.id === 'driver_expenses' && pendingExpensesCount > 0
+            link.id === 'universities' && pendingExpensesCount > 0
               ? pendingExpensesCount
               : undefined;
           const spansPhone = hasLonelyTileOnPhone && index === links.length - 1;

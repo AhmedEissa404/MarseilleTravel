@@ -150,6 +150,15 @@ function AppShell() {
     // Opening a section is governed by the signed-in email's permissions,
     // wherever the click came from: home quick links, sidebar, search, or
     // a stale card rendered before a grant was revoked.
+    if (sec === 'universities' && !access.can(sec)) {
+      // تشغيل مارسيليا card/sidebar entry opens the first tab this account
+      // may open; each tab keeps its own permission.
+      const firstTab = (['maintenance', 'weekly_settlements', 'driver_expenses', 'fuel_station'] as NavSection[])
+        .find((tab) => access.can(tab));
+      if (!firstTab) return;
+      setCurrentSection(firstTab);
+      return;
+    }
     if (sec !== 'home' && !access.can(sec)) return;
     // Supervisor scan is its own page with nothing but the scan.
     if (sec === 'supervisor') {
@@ -304,7 +313,9 @@ function AppShell() {
               <p className="truncate text-[15px] font-bold text-ink">
                 {activeSection === 'home' && access.isAdmin
                   ? 'الصفحة الرئيسية'
-                  : sectionTitles[activeSection]}
+                  : ['universities', 'maintenance', 'weekly_settlements', 'driver_expenses', 'fuel_station'].includes(activeSection)
+                    ? 'تشغيل مارسيليا'
+                    : sectionTitles[activeSection]}
               </p>
               <p className="hidden truncate text-xs text-muted sm:block">{todayFormatted}</p>
             </div>
@@ -383,25 +394,53 @@ function AppShell() {
 
             {activeSection === 'student_dispatch' && <StudentDispatchView />}
 
-            {activeSection === 'universities' && <UniversitiesView />}
-
-            {activeSection === 'fuel_station' && <FuelStationView />}
+            {['universities', 'maintenance', 'weekly_settlements', 'driver_expenses', 'fuel_station'].includes(activeSection) && (
+              <>
+                <nav aria-label="تشغيل مارسيليا" className="mb-5 flex gap-1.5 overflow-x-auto pb-1">
+                  {([
+                    ['universities', 'التشغيل'],
+                    ['maintenance', 'الصيانة'],
+                    ['weekly_settlements', 'الحسابات الأسبوعية'],
+                    ['driver_expenses', 'مصاريف السائقين'],
+                    ['fuel_station', 'حساب البنزينة'],
+                  ] as [NavSection, string][])
+                    .filter(([tab]) => access.can(tab))
+                    .map(([tab, label]) => (
+                      <button
+                        key={tab}
+                        type="button"
+                        aria-current={activeSection === tab ? 'page' : undefined}
+                        onClick={() => {
+                          changeSection(tab);
+                          if (tab !== 'weekly_settlements') setSelectedDriverForWeekly('');
+                        }}
+                        className={`shrink-0 rounded-lg px-3.5 py-2 text-sm font-bold transition-colors ${
+                          activeSection === tab
+                            ? 'bg-brand-800 text-white'
+                            : 'border border-line bg-surface text-ink-soft hover:text-ink'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                </nav>
+                {activeSection === 'universities' && <UniversitiesView />}
+                {activeSection === 'maintenance' && <MaintenanceView />}
+                {activeSection === 'weekly_settlements' && (
+                  <WeeklySettlementView initialDriverId={selectedDriverForWeekly} />
+                )}
+                {activeSection === 'driver_expenses' && <DriverExpensesView />}
+                {activeSection === 'fuel_station' && <FuelStationView />}
+              </>
+            )}
 
             {activeSection === 'drivers' && (
               <DriversView onNavigateToWeekly={handleNavigateToWeekly} />
             )}
 
-            {activeSection === 'weekly_settlements' && (
-              <WeeklySettlementView initialDriverId={selectedDriverForWeekly} />
-            )}
-
             {activeSection === 'external_weekly' && <ExternalWeeklySettlementView />}
 
-            {activeSection === 'driver_expenses' && <DriverExpensesView />}
-
             {activeSection === 'hotels' && <HotelsView />}
-
-            {activeSection === 'maintenance' && <MaintenanceView />}
 
             {activeSection === 'wallet' && <WalletView />}
 

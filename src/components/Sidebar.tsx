@@ -4,11 +4,7 @@ import {
   Bus,
   Ticket,
   GraduationCap,
-  Fuel,
-  Wrench,
-  ReceiptText,
   Wallet,
-  CalendarRange,
   CarFront,
   CarTaxiFront,
   BarChart3,
@@ -76,7 +72,7 @@ export default function Sidebar({
       heading: 'التشغيل',
       items: [
         { id: 'home', label: 'الصفحة الرئيسية', icon: Home },
-        { id: 'universities', label: 'تشغيل مارسيليا', icon: Bus },
+        { id: 'universities', label: 'تشغيل مارسيليا', icon: Bus, count: pendingExpensesCount },
         { id: 'student_dispatch', label: 'اشتراكات الجامعة', icon: GraduationCap },
         { id: 'trip_booking', label: 'حجز الرحلات', icon: Ticket },
         { id: 'hotels', label: 'الفنادق', icon: Building2 },
@@ -85,39 +81,40 @@ export default function Sidebar({
     {
       heading: 'الحسابات',
       items: [
-        { id: 'weekly_settlements', label: 'الحسابات الأسبوعية', icon: CalendarRange },
         { id: 'external_weekly', label: 'سيارات الخارج', icon: CarFront },
-        { id: 'driver_expenses', label: 'مصاريف السائقين', icon: ReceiptText, count: pendingExpensesCount },
         { id: 'wallet', label: 'المحفظة', icon: Wallet },
-        { id: 'fuel_station', label: 'حساب البنزينة', icon: Fuel },
       ],
     },
     {
       heading: 'الأسطول والتقارير',
       items: [
         { id: 'drivers', label: 'السائقين والسيارات', icon: CarTaxiFront },
-        { id: 'maintenance', label: 'الصيانة', icon: Wrench },
         { id: 'reports', label: 'التقارير', icon: BarChart3 },
         { id: 'audit_log', label: 'سجل التعديلات', icon: History },
       ],
     },
   ];
 
-  const visible = (items: NavItem[]) =>
-    allowedSections
-      ? items.filter((item) => item.id === 'home' || allowedSections.has(item.id))
-      : items;
+  const operationsTabs = ['universities', 'maintenance', 'weekly_settlements', 'driver_expenses', 'fuel_station'];
+  const canOpenItem = (id: NavSection) =>
+    id === 'home' ||
+    !allowedSections ||
+    (id === 'universities'
+      ? operationsTabs.some((tab) => allowedSections.has(tab))
+      : allowedSections.has(id));
+
+  const visible = (items: NavItem[]) => items.filter((item) => canOpenItem(item.id));
 
   const handleNav = (section: NavSection) => {
     // Only sections granted to this email open, even if a stale item is
     // somehow still rendered after a permission change.
-    if (section !== 'home' && allowedSections && !allowedSections.has(section)) return;
+    if (!canOpenItem(section)) return;
     onSelectSection(section);
     onCloseMobile?.();
   };
 
   const renderItem = (item: NavItem) => {
-    const active = currentSection === item.id;
+    const active = currentSection === item.id || (item.id === 'universities' && operationsTabs.includes(currentSection));
     const Icon = item.icon;
     return (
       <button
