@@ -46,7 +46,7 @@ export function buildContractorTableConfig(
   });
 
   return {
-    title: `كشف حساب اسبوعي لـ: ${owner.ownerName}  |  عدد السيارات: ${toArabicDigits(owner.totalCars)} سيارة  |  سعر اليوم: ${toArabicDigits(owner.ratePerDay.toLocaleString('ar-EG'))} ج.م  |  الصافي : ${toArabicDigits(owner.totalAmount.toLocaleString('ar-EG'))} ج.م`,
+    title: `كشف حساب اسبوعي لـ: ${owner.ownerName}  |  عدد السيارات: ${toArabicDigits(owner.totalCars)} سيارة  |  سعر اليوم: ${toArabicDigits(owner.ratePerDay.toLocaleString('ar-EG'))} ج.م  |  الإجمالي: ${toArabicDigits(owner.totalAmount.toLocaleString('ar-EG'))} ج.م`,
     preserveOrder: true,
     columns: [
       { header: 'م', width: '32px', align: 'center' as const, render: (_: any, i: number) => toArabicDigits(i + 1) },
@@ -56,7 +56,7 @@ export function buildContractorTableConfig(
       { header: 'عدد السيارات', width: '75px', align: 'center' as const, render: (r: any) => `<strong>${toArabicDigits(r.count)}</strong>` },
       { header: 'سعر اليوم', width: '85px', align: 'center' as const, render: (r: any) => `${toArabicDigits(r.rate.toLocaleString('ar-EG'))} ج.م` },
       {
-        header: 'الصافي',
+        header: 'الإجمالي',
         width: '105px',
         align: 'center' as const,
         render: (r: any) => `<strong style="color: #000000; font-size: 11px; font-weight: 800;">${toArabicDigits(r.cost.toLocaleString('ar-EG'))} ج.م</strong>`,
@@ -87,7 +87,7 @@ export function renderContractorCardsHtml(owners: ExternalOwnerSummary[]): strin
   return `
     <div class="contractors-cards-wrapper" style="margin-top: 10px; margin-bottom: 8px; page-break-inside: auto !important; break-inside: auto !important;">
       <div style="font-size: 11px; font-weight: 800; color: #0f172a; margin-bottom: 7px; padding-right: 6px; border-right: 3px solid #0f172a;">
-       صافي حساب كل شخص (${toArabicDigits(validOwners.length)})
+       إجمالي حساب كل شخص (${toArabicDigits(validOwners.length)})
       </div>
       <div class="contractors-cards-grid" style="display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; width: 100%;">
         ${validOwners
@@ -118,7 +118,7 @@ export function renderContractorCardsHtml(owners: ExternalOwnerSummary[]): strin
               </div>
             </div>
             <div style="border-top: 1.5px solid #0f172a; padding-top: 3px; margin-top: 5px; display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 9.5px; font-weight: 800; color: #475569;">الصافي :</span>
+              <span style="font-size: 9.5px; font-weight: 800; color: #475569;">الإجمالي:</span>
               <strong style="color: #0f172a; font-size: 11.5px; font-weight: 900;">${toArabicDigits(o.totalAmount.toLocaleString('ar-EG'))} ج.م</strong>
             </div>
           </div>
@@ -182,7 +182,7 @@ export function renderAllContractors2x2Html(data: ExternalWeeklyData): string {
                   <span><strong>عدد السيارات:</strong> <span style="font-weight: 800; color: #000000;">${toArabicDigits(owner.totalCars)}</span> سيارة</span>
                   <span><strong>سعر اليوم:</strong> <span style="font-weight: 800; color: #000000;">${toArabicDigits(owner.ratePerDay.toLocaleString('ar-EG'))}</span> ج.م</span>
                   <span style="font-size: 11px; font-weight: 900; color: #000000; background: #f1f5f9; border: 1.5px solid #0f172a; padding: 2px 8px; border-radius: 4px;">
-                    الصافي: ${toArabicDigits(owner.totalAmount.toLocaleString('ar-EG'))} ج.م
+                    الإجمالي: ${toArabicDigits(owner.totalAmount.toLocaleString('ar-EG'))} ج.م
                   </span>
                 </div>
               </div>
@@ -284,7 +284,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
 
   // =========================================================================
   // Table 1: كشف حساب وتصفية سيارات الخارج (مطابق تماماً لجدول التسجيل اليومي)
-  // الترتيب: م | الاسم | سعر اليوم | عدد السيارات | أيام الأسبوع | الصافي (بدون عمود كشف الحساب)
+  // الترتيب: م | الاسم | سعر اليوم | عدد السيارات | أيام الأسبوع | الإجمالي (بدون عمود كشف الحساب)
   // =========================================================================
   const externalTableColumns = [
     {
@@ -335,7 +335,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
       },
     })),
     {
-      header: 'الصافي',
+      header: 'الإجمالي',
       width: '90px',
       align: 'center' as const,
       render: (r: ExternalOwnerSummary) =>
@@ -365,11 +365,12 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
     columns: externalTableColumns,
     rows: data.externalOwners,
     footerCells: externalTableFooters,
-    afterTableHtml: renderContractorCardsHtml(data.externalOwners),
+    // مربعات إجمالي حساب كل شخص متعلقة بطلب أحمد 2026-12-17 — الطباعة الجدول اللي فوق وبعده المصاريف والمقابلات بس
+    // afterTableHtml: renderContractorCardsHtml(data.externalOwners),
   };
 
   // =========================================================================
-  // Table 3: جدول مصاريف التشغيل الأسبوعية (تبدأ في الصفحة الثانية)
+  // Table 3: جدول مصاريف التشغيل الأسبوعية (يكمل بعد الجدول اللي فوق في نفس الصفحة)
   // تم تصغير عمود المصاريف وتكبير أعمدة الأيام لتكون مرنة ومريحة
   // =========================================================================
   const expenseOnlyRows = data.expenseRows.filter((r) => !isMeetingRow(r));
@@ -377,7 +378,6 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
 
   const table3Config: TableConfig = {
     title: 'مصاريف التشغيل الأسبوعية',
-    pageBreakBefore: true, // Forces expenses & meetings to start cleanly on Page 2!
     columns: [
       { header: 'م', width: '24px', align: 'center' as const, render: (_: any, i: number) => `<span style="font-size: 8.5px;">${toArabicDigits(i + 1)}</span>` },
       {
@@ -419,7 +419,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
   };
 
   // =========================================================================
-  // Table 4: جدول المقابلات الأسبوعية منفصلة (على الصفحة الثانية مع المصاريف)
+  // Table 4: جدول المقابلات الأسبوعية (يكمل بعد المصاريف)
   // تم تصغير عمود المقابلات وتكبير أعمدة الأيام لتكون مرنة ومريحة
   // =========================================================================
   const meetingOnlyRows = data.expenseRows.filter((r) => isMeetingRow(r));
@@ -427,7 +427,6 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
 
   const table4Config: TableConfig = {
     title: 'المقابلات',
-    pageBreakBefore: true, // In case there are no expenses, meetings starts page 2
     columns: [
       { header: 'م', width: '24px', align: 'center' as const, render: (_: any, i: number) => `<span style="font-size: 8.5px;">${toArabicDigits(i + 1)}</span>` },
       {
@@ -468,7 +467,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
     ],
   };
 
-  // Compile final ordered list of tables: Table 1 on Page 1, Tables 3 & 4 on Page 2
+  // Compile final ordered list of tables: flow naturally, overflow to next page only if needed
   const tablesToPrint: TableConfig[] = [table1Config];
   if (expenseOnlyRows.length > 0) {
     tablesToPrint.push(table3Config);
@@ -495,7 +494,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
     customCss: `
       @media print {
         @page {
-          margin: 8mm 10mm 10mm 10mm;
+          margin: 0;
         }
         .meta-bar {
           max-width: 100% !important;
@@ -899,7 +898,7 @@ export async function printContractorIndividualStatement(
 ): Promise<void> {
   const summaryCards: SummaryCard[] = [
     {
-      label: 'الصافي',
+      label: 'الإجمالي',
       value: `${toArabicDigits(owner.totalAmount.toLocaleString('ar-EG'))} ج.م`,
       highlight: true,
     },
@@ -944,7 +943,7 @@ export async function printExternalContractorsSummaryReport(data: ExternalWeekly
       label: 'إجمالي مستحقات سيارات الخارج',
       value: `${toArabicDigits(stats.totalExternalAmount.toLocaleString('ar-EG'))} ج.م`,
       highlight: true,
-      subValue: 'صافي مستحق السداد لأصحاب السيارات',
+      subValue: 'مستحق السداد لأصحاب السيارات',
     },
     {
       label: 'سيارات الخارج (أصحاب السيارات)',
@@ -1025,7 +1024,7 @@ export async function printExternalContractorsSummaryReport(data: ExternalWeekly
       },
     })),
     {
-      header: 'الصافي',
+      header: 'الإجمالي',
       width: '90px',
       align: 'center' as const,
       render: (r: ExternalOwnerSummary) =>
@@ -1063,7 +1062,8 @@ export async function printExternalContractorsSummaryReport(data: ExternalWeekly
     summaryCards,
     summaryPosition: 'top',
     tables: [tableConfig],
-    customBottomHtml: renderContractorCardsHtml(data.externalOwners),
+    // مربعات إجمالي حساب كل شخص متعلقة بطلب أحمد 2026-12-17
+    // customBottomHtml: renderContractorCardsHtml(data.externalOwners),
   });
 }
 
@@ -1306,6 +1306,8 @@ export function buildConsolidatedMonthlyReportHtml(
     { content: `${toArabicDigits(stats.totalExternalAmount.toLocaleString('ar-EG'))} ج.م`, align: 'center' as const },
   ];
 
+  // مربعات إجمالي مستحقات كل شخص متعلقة بطلب أحمد 2026-12-17 — الطباعة الجدول اللي فوق وبعده المصاريف والمقابلات بس
+  /*
   // Cards underneath
   const cardsHtml = `
     <div class="contractors-cards-wrapper" style="margin-top: 10px; margin-bottom: 8px;">
@@ -1340,13 +1342,14 @@ export function buildConsolidatedMonthlyReportHtml(
       </div>
     </div>
   `;
+  */
 
   const table1: TableConfig = {
     title: 'كشف حساب سيارات الخارج المجمع',
     columns: contractorCols,
     rows: contractors,
     footerCells: contractorFooters,
-    afterTableHtml: cardsHtml,
+    // afterTableHtml: cardsHtml,
   };
 
   // Table 2: Consolidated Expenses Table
@@ -1448,7 +1451,7 @@ export function buildConsolidatedMonthlyReportHtml(
     customBottomHtml: '',
     pageOrientation: 'landscape',
     customCss: `
-      @page { size: A4 landscape; margin: 0 !important; }
+      @page { size: A4 landscape; margin: 0; }
       @media print { body { padding: 8mm 10mm 10mm 10mm !important; } }
       table.report-table { width: 100% !important; max-width: 100% !important; table-layout: fixed !important; }
       table.report-table th { background-color: #0f2a4a !important; color: #ffffff !important; white-space: normal !important; word-break: break-word; overflow-wrap: anywhere; }

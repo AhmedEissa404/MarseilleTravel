@@ -16,6 +16,16 @@ test('external print keeps per-person net boxes commented out, tables stay', () 
   assert.match(source, /title: 'المقابلات'/);
   assert.match(source, /title: 'مصاريف التشغيل المجمعة للفترة'/);
   assert.match(source, /title: 'المقابلات المجمعة للفترة'/);
-  // Expenses/meetings flow after the top table on the same page; no forced page break.
-  assert.doesNotMatch(source, /pageBreakBefore/);
+  // Weekly expenses/meetings flow after the top table on the same page; no
+  // forced page break there. The consolidated monthly statement keeps its
+  // own pages for expenses/meetings (Ahmed, 2026-12-19).
+  const weekly = source.slice(
+    source.indexOf('printExternalMasterReport'),
+    source.indexOf('printMarsiliaMatrixReport')
+  );
+  assert.doesNotMatch(weekly, /pageBreakBefore/);
+  const consolidated = source.slice(source.indexOf('buildConsolidatedMonthlyReportHtml'));
+  assert.match(consolidated, /pageBreakBefore: true/);
+  // No net wording anywhere in external print (Ahmed, 2026-12-19).
+  assert.doesNotMatch(source, /صافي/);
 });
