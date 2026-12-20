@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo } from 'react';
 import type { StudentSubscription } from '../types';
 import {
   ArrowRight,
-  ChevronLeft,
   Car,
   Wrench,
   User,
@@ -42,12 +41,6 @@ import { isOwnerEmail } from '../services/accessControl';
 import { effectiveSubscriptionAmounts } from '../utils/subscriptionAmounts';
 import { isDriverExpenseDue, sumDueDriverExpenses } from '../utils/driverExpenseStatus';
 import {
-  buildDashboardAlerts,
-  HIGH_COST_MAINTENANCE_THRESHOLD,
-  type DashboardAlert,
-} from '../utils/dashboardAlerts';
-import {
-  Badge,
   Button,
   Card,
   EmptyState,
@@ -353,33 +346,6 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
     };
   }, [selectedDriverId, drivers, monthOps, monthPayments, monthExpenses]);
 
-  // Calm overview alerts from data already loaded; zero-count ones are
-  // omitted by buildDashboardAlerts, so a quiet day renders no strip at all.
-  const dashboardAlerts = useMemo(
-    () =>
-      buildDashboardAlerts({
-        expenses: driverExpenses,
-        operations,
-        maintenance,
-        subscriptions,
-        isOwner,
-      }),
-    [driverExpenses, operations, maintenance, subscriptions, isOwner]
-  );
-
-  const alertText = (alert: DashboardAlert): string => {
-    switch (alert.id) {
-      case 'pending_expenses':
-        return `مصاريف سائقين بانتظار الاعتماد أو السداد — إجمالي ${formatCurrency(alert.total)}`;
-      case 'unsettled_operations':
-        return 'تشغيلات غير مقفولة في أسبوع التسوية الحالي (السبت–الخميس)';
-      case 'high_cost_maintenance':
-        return `صيانة عالية التكلفة آخر ٣٠ يومًا (${formatCurrency(HIGH_COST_MAINTENANCE_THRESHOLD)} فأكثر للفاتورة) — إجمالي ${formatCurrency(alert.total)}`;
-      case 'subscription_balances':
-        return `أرصدة اشتراكات طلاب متبقية — إجمالي ${formatCurrency(alert.total)}`;
-    }
-  };
-
   return (
     <div dir="rtl">
       <PageHeader
@@ -401,41 +367,6 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
         {/* ========================================================================= */}
         {activeTab === 'home' && (
           <>
-          {dashboardAlerts.filter((alert) => access.can(alert.section)).length > 0 ? (
-            <Card className="mb-3 overflow-hidden">
-              <ul className="divide-y divide-line">
-                {dashboardAlerts.filter((alert) => access.can(alert.section)).map((alert) => {
-                  const row = (
-                    <>
-                      <span className="h-8 w-1 shrink-0 rounded-full bg-accent-400" aria-hidden />
-                      <Badge tone="brand">{formatNumber(alert.count)}</Badge>
-                      <span className="min-w-0 flex-1 text-sm font-medium leading-snug text-ink">
-                        {alertText(alert)}
-                      </span>
-                      {onNavigate ? (
-                        <ChevronLeft className="h-4 w-4 shrink-0 text-muted" aria-hidden />
-                      ) : null}
-                    </>
-                  );
-                  return (
-                    <li key={alert.id}>
-                      {onNavigate ? (
-                        <button
-                          type="button"
-                          onClick={() => { if (access.can(alert.section)) onNavigate(alert.section as NavSection); }}
-                          className="flex w-full items-center gap-3 px-4 py-3 text-start transition-colors hover:bg-canvas"
-                        >
-                          {row}
-                        </button>
-                      ) : (
-                        <div className="flex items-center gap-3 px-4 py-3">{row}</div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </Card>
-          ) : null}
           <HomeQuickLinks can={access.can} onNavigate={(sec) => onNavigate?.(sec)} />
           </>
         )}
