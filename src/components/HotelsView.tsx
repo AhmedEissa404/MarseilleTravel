@@ -1310,7 +1310,7 @@ export default function HotelsView() {
   }, [filteredVehicleExpenses]);
 
   return (
-    <div className="space-y-4" dir="rtl">
+    <div className="hotels-view space-y-4" dir="rtl">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-line">
         <div>
@@ -1322,11 +1322,11 @@ export default function HotelsView() {
 
       {/* Main Tab Switcher: Work vs Advances vs Vehicle Expenses vs Fuel Records */}
       <div className="bg-white p-2 rounded-xl border border-line flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 overflow-x-auto">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => setActiveMainTab('work')}
-            className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${activeMainTab === 'work'
+            className={`flex-1 sm:flex-none justify-center whitespace-nowrap px-3 sm:px-3.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${activeMainTab === 'work'
                 ? 'bg-brand-800 text-white shadow-card'
                 : 'text-slate-600 hover:text-ink hover:bg-slate-100'
               }`}
@@ -1340,7 +1340,7 @@ export default function HotelsView() {
           <button
             type="button"
             onClick={() => setActiveMainTab('advances')}
-            className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${activeMainTab === 'advances'
+            className={`flex-1 sm:flex-none justify-center whitespace-nowrap px-3 sm:px-3.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${activeMainTab === 'advances'
                 ? 'bg-brand-800 text-white shadow-card'
                 : 'text-slate-600 hover:text-ink hover:bg-slate-100'
               }`}
@@ -1354,7 +1354,7 @@ export default function HotelsView() {
           <button
             type="button"
             onClick={() => setActiveMainTab('vehicle_expenses')}
-            className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${activeMainTab === 'vehicle_expenses'
+            className={`flex-1 sm:flex-none justify-center whitespace-nowrap px-3 sm:px-3.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${activeMainTab === 'vehicle_expenses'
                 ? 'bg-brand-800 text-white shadow-card'
                 : 'text-slate-600 hover:text-ink hover:bg-slate-100'
               }`}
@@ -1368,7 +1368,7 @@ export default function HotelsView() {
           <button
             type="button"
             onClick={() => setActiveMainTab('fuel')}
-            className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${activeMainTab === 'fuel'
+            className={`flex-1 sm:flex-none justify-center whitespace-nowrap px-3 sm:px-3.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${activeMainTab === 'fuel'
                 ? 'bg-brand-800 text-white shadow-card'
                 : 'text-slate-600 hover:text-ink hover:bg-slate-100'
               }`}
@@ -1380,13 +1380,13 @@ export default function HotelsView() {
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-slate-500">الفندق:</span>
-          <div className="inline-flex p-0.5 bg-slate-100 rounded-md gap-1">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <span className="text-xs font-bold text-slate-500">الفندق:</span>
+          <div className="flex min-w-0 flex-1 p-0.5 bg-slate-100 rounded-md gap-1 sm:inline-flex sm:flex-none">
             <button
               type="button"
               onClick={() => setSelectedHotel('بورتو غالب')}
-              className={`px-3 py-1 rounded text-xs font-medium transition cursor-pointer ${selectedHotel === 'بورتو غالب'
+              className={`flex-1 sm:flex-none whitespace-nowrap px-3 py-1.5 rounded text-xs font-medium transition cursor-pointer ${selectedHotel === 'بورتو غالب'
                   ? 'bg-white text-ink font-bold shadow-card'
                   : 'text-slate-600 hover:text-ink'
                 }`}
@@ -1397,7 +1397,7 @@ export default function HotelsView() {
             <button
               type="button"
               onClick={() => setSelectedHotel('بورتو فينو')}
-              className={`px-3 py-1 rounded text-xs font-medium transition cursor-pointer ${selectedHotel === 'بورتو فينو'
+              className={`flex-1 sm:flex-none whitespace-nowrap px-3 py-1.5 rounded text-xs font-medium transition cursor-pointer ${selectedHotel === 'بورتو فينو'
                   ? 'bg-white text-ink font-bold shadow-card'
                   : 'text-slate-600 hover:text-ink'
                 }`}
@@ -1408,7 +1408,7 @@ export default function HotelsView() {
             <button
               type="button"
               onClick={() => setSelectedHotel('all')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${selectedHotel === 'all'
+              className={`flex-1 sm:flex-none whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${selectedHotel === 'all'
                   ? 'bg-white text-ink shadow-card'
                   : 'text-slate-600 hover:text-ink hover:bg-white/60'
                 }`}
@@ -1422,11 +1422,11 @@ export default function HotelsView() {
       {/* Simple Rate Box: الشهر بكام ويحسب اليومية تلقائياً */}
       {activeMainTab === 'work' && (
         <div className="bg-white p-3 rounded-xl border border-line flex flex-wrap items-center gap-3 text-xs">
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
             <label className="font-semibold text-slate-700 whitespace-nowrap">
               الشهر بكام؟
             </label>
-            <div className="relative w-32">
+            <div className="relative min-w-0 flex-1 sm:w-32 sm:flex-none">
               <input
                 type="number"
                 min="0"
@@ -1462,7 +1462,7 @@ export default function HotelsView() {
         <>
           {/* Search & Tabs */}
           <div className="bg-white rounded-xl p-2.5 border border-line shadow-card flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-            <div className="relative flex-1">
+            <div className="relative min-w-0 flex-1">
               <input
                 type="text"
                 value={searchWorker} aria-label="بحث"
@@ -1479,10 +1479,10 @@ export default function HotelsView() {
               )}
             </div>
 
-            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl shrink-0 overflow-x-auto text-xs font-bold">
+            <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold sm:shrink-0">
               <button
                 onClick={() => setStatusFilter('all')}
-                className={`px-3 py-1 rounded-md transition cursor-pointer ${statusFilter === 'all'
+                className={`flex-1 whitespace-nowrap px-3 py-1.5 rounded-md transition cursor-pointer sm:flex-none ${statusFilter === 'all'
                     ? 'bg-white text-ink shadow-card'
                     : 'text-slate-600 hover:text-ink'
                   }`}
@@ -1492,7 +1492,7 @@ export default function HotelsView() {
 
               <button
                 onClick={() => setStatusFilter('unpaid')}
-                className={`px-3 py-1 rounded-md transition cursor-pointer ${statusFilter === 'unpaid'
+                className={`flex-1 whitespace-nowrap px-3 py-1.5 rounded-md transition cursor-pointer sm:flex-none ${statusFilter === 'unpaid'
                     ? 'bg-white text-ink shadow-card'
                     : 'text-slate-600 hover:text-ink'
                   }`}
@@ -1502,7 +1502,7 @@ export default function HotelsView() {
 
               <button
                 onClick={() => setStatusFilter('paid')}
-                className={`px-3 py-1 rounded-md transition cursor-pointer ${statusFilter === 'paid'
+                className={`flex-1 whitespace-nowrap px-3 py-1.5 rounded-md transition cursor-pointer sm:flex-none ${statusFilter === 'paid'
                     ? 'bg-white text-ink shadow-card'
                     : 'text-slate-600 hover:text-ink'
                   }`}
@@ -1512,7 +1512,7 @@ export default function HotelsView() {
 
               <button
                 onClick={() => setStatusFilter('vacation')}
-                className={`px-3 py-1 rounded-md transition cursor-pointer ${statusFilter === 'vacation'
+                className={`flex-1 whitespace-nowrap px-3 py-1.5 rounded-md transition cursor-pointer sm:flex-none ${statusFilter === 'vacation'
                     ? 'bg-white text-ink shadow-card'
                     : 'text-slate-600 hover:text-ink'
                   }`}
@@ -1545,6 +1545,20 @@ export default function HotelsView() {
             </div>
           </div>
 
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {[
+              { label: 'إجمالي المستحق', value: formatCurrency(metrics.totalEntitled) },
+              { label: 'قبض', value: formatCurrency(metrics.totalPaid) },
+              { label: 'لم يقبض', value: formatCurrency(metrics.totalUnpaid) },
+              { label: 'السلف المخصومة', value: formatCurrency(metrics.totalAdvancesDeducted) },
+            ].map((item) => (
+              <div key={item.label} className="min-w-0 bg-white border border-line rounded-xl px-3 sm:px-4 py-3 shadow-card">
+                <div className="text-[11px] font-bold text-slate-500">{item.label}</div>
+                <div className="mt-1 break-words tabular-nums font-mono text-base sm:text-lg font-bold text-ink">{item.value}</div>
+              </div>
+            ))}
+          </div>
+
           {/* Main Table */}
           <div ref={reportRef} className="bg-white rounded-xl border border-line shadow-card overflow-hidden">
             {isLoading ? (
@@ -1553,10 +1567,10 @@ export default function HotelsView() {
               </div>
             ) : (
               <>
-              <div className="hidden sm:block overflow-x-auto">
+              <div className="hidden sm:block max-w-full overflow-x-auto">
                 <table className="w-full text-right text-xs sm:text-sm">
                   <thead>
-                    <tr className="bg-canvas border-b border-line text-slate-600 font-bold text-xs">
+                    <tr className="bg-brand-800 border-b border-brand-800 text-white font-bold text-xs">
                       <th className="py-3 px-4">الاسم</th>
                       <th className="py-3 px-3">بادئ شغل يوم</th>
                       <th className="py-3 px-3">يوم القبض</th>
@@ -1597,7 +1611,7 @@ export default function HotelsView() {
                         >
                           <td className="py-3 px-4">
                             <div className="flex items-center gap-2">
-                              <span className="font-bold text-ink text-sm">
+                              <span className="min-w-0 break-words font-bold text-ink text-sm">
                                 {rec.worker_name}
                               </span>
                               {isVacation && (
@@ -1845,7 +1859,7 @@ export default function HotelsView() {
                           </button>
                         )}
                       </div>
-                      <div className="grid grid-cols-4 gap-1.5 font-mono text-center bg-canvas rounded-lg py-1.5">
+                      <div className="grid grid-cols-4 gap-1.5 font-mono text-center bg-canvas rounded-lg py-1.5 [&>div]:min-w-0 [&>div]:break-words">
                         <div>
                           <div className="text-[10px] text-slate-500 font-sans">الأيام</div>
                           <div className="text-slate-800">{daysSoFar}</div>
@@ -1919,14 +1933,14 @@ export default function HotelsView() {
         <div className="bg-white rounded-xl border border-line shadow-card p-4 sm:p-5 space-y-4">
           {/* Header Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-150">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="px-3.5 py-1.5 rounded-xl bg-slate-100 border border-line">
+            <div className="grid min-w-0 flex-1 grid-cols-2 gap-3">
+              <div className="min-w-0 px-3.5 py-2.5 rounded-xl bg-white border border-line shadow-card">
                 <span className="text-2xs text-slate-500 block font-medium">إجمالي السلف</span>
-                <span className="text-sm sm:text-base font-bold font-mono text-ink">
+                <span className="break-words tabular-nums text-sm sm:text-base font-bold font-mono text-ink">
                   {formatCurrency(totalAdvancesAmount)}
                 </span>
               </div>
-              <div className="px-3.5 py-1.5 rounded-xl bg-canvas border border-line">
+              <div className="min-w-0 px-3.5 py-2.5 rounded-xl bg-white border border-line shadow-card">
                 <span className="text-2xs text-slate-500 block font-medium">عدد السلف المسجلة</span>
                 <span className="text-sm sm:text-base font-bold font-mono text-slate-700">
                   {filteredAdvances.length} سلفة
@@ -1934,11 +1948,11 @@ export default function HotelsView() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 no-print shrink-0">
+            <div className="flex w-full items-center gap-2 no-print sm:w-auto sm:shrink-0">
               <button
                 type="button"
                 onClick={() => openAdvanceModal()}
-                className="flex items-center gap-1.5 px-3.5 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold transition cursor-pointer shadow-card"
+                className="flex flex-1 sm:flex-none items-center justify-center gap-1.5 px-3.5 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold transition cursor-pointer shadow-card"
                 title="تسجيل سلفة"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
@@ -1963,10 +1977,10 @@ export default function HotelsView() {
               لا توجد سلف
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="max-w-full overflow-x-auto">
               <table className="w-full text-right text-xs sm:text-sm">
                 <thead>
-                  <tr className="bg-canvas border-b border-line text-slate-600 font-bold text-xs">
+                  <tr className="bg-brand-800 border-b border-brand-800 text-white font-bold text-xs">
                     <th className="py-3 px-3 w-12 text-center">م</th>
                     <th className="py-3 px-3">التاريخ</th>
                     <th className="py-3 px-4">السائق / العامل</th>
@@ -1989,7 +2003,7 @@ export default function HotelsView() {
                           {getArabicDayName(adv.date)}
                         </span>
                       </td>
-                      <td className="py-3 px-4 font-bold text-ink">
+                      <td className="py-3 px-4 font-bold text-ink break-words">
                         {adv.worker_name}
                       </td>
                       <td className="py-3 px-3 text-slate-600 text-xs">
@@ -2039,12 +2053,12 @@ export default function HotelsView() {
         <div className="bg-white rounded-xl border border-line shadow-card p-4 sm:p-5 space-y-4">
           {/* Period Filter Bar Only */}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-150 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex bg-slate-100 p-1 rounded-xl border border-line">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+              <div className="flex w-full bg-slate-100 p-1 rounded-xl border border-line sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setExpenseFilterMode('month')}
-                  className={`px-3 py-1 rounded-md font-bold transition cursor-pointer ${expenseFilterMode === 'month'
+                  className={`flex-1 whitespace-nowrap px-3 py-1.5 rounded-md font-bold transition cursor-pointer sm:flex-none ${expenseFilterMode === 'month'
                       ? 'bg-white text-ink shadow-card'
                       : 'text-slate-600 hover:text-ink'
                     }`}
@@ -2054,7 +2068,7 @@ export default function HotelsView() {
                 <button
                   type="button"
                   onClick={() => setExpenseFilterMode('custom')}
-                  className={`px-3 py-1 rounded-md font-bold transition cursor-pointer ${expenseFilterMode === 'custom'
+                  className={`flex-1 whitespace-nowrap px-3 py-1.5 rounded-md font-bold transition cursor-pointer sm:flex-none ${expenseFilterMode === 'custom'
                       ? 'bg-white text-ink shadow-card'
                       : 'text-slate-600 hover:text-ink'
                     }`}
@@ -2068,7 +2082,7 @@ export default function HotelsView() {
                   <select
                     value={expenseMonth}
                     onChange={(e) => setExpenseMonth(Number(e.target.value))}
-                    className="px-3 py-1.5 bg-canvas border border-line rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:border-slate-400 outline-hidden"
+                    className="min-w-0 flex-1 sm:flex-none px-3 py-1.5 bg-canvas border border-line rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:border-slate-400 outline-hidden"
                   >
                     {ARABIC_MONTH_NAMES.map((name, idx) => (
                       <option key={idx + 1} value={idx + 1}>
@@ -2080,7 +2094,7 @@ export default function HotelsView() {
                   <select
                     value={expenseYear}
                     onChange={(e) => setExpenseYear(Number(e.target.value))}
-                    className="px-3 py-1.5 bg-canvas border border-line rounded-xl text-xs font-bold font-mono text-slate-800 focus:bg-white focus:border-slate-400 outline-hidden"
+                    className="min-w-0 flex-1 sm:flex-none px-3 py-1.5 bg-canvas border border-line rounded-xl text-xs font-bold font-mono text-slate-800 focus:bg-white focus:border-slate-400 outline-hidden"
                   >
                     {[2024, 2025, 2026, 2027, 2028].map((yr) => (
                       <option key={yr} value={yr}>
@@ -2097,7 +2111,7 @@ export default function HotelsView() {
                       type="date"
                       value={expenseStartDate}
                       onChange={(e) => setExpenseStartDate(e.target.value)}
-                      className="px-2.5 py-1 bg-canvas border border-line rounded-xl text-xs font-mono font-medium focus:bg-white focus:border-slate-400 outline-hidden"
+                      className="min-w-0 flex-1 sm:flex-none px-2.5 py-1.5 bg-canvas border border-line rounded-xl text-xs font-mono font-medium focus:bg-white focus:border-slate-400 outline-hidden"
                     />
                   </div>
                   <div className="flex items-center gap-1">
@@ -2106,7 +2120,7 @@ export default function HotelsView() {
                       type="date"
                       value={expenseEndDate}
                       onChange={(e) => setExpenseEndDate(e.target.value)}
-                      className="px-2.5 py-1 bg-canvas border border-line rounded-xl text-xs font-mono font-medium focus:bg-white focus:border-slate-400 outline-hidden"
+                      className="min-w-0 flex-1 sm:flex-none px-2.5 py-1.5 bg-canvas border border-line rounded-xl text-xs font-mono font-medium focus:bg-white focus:border-slate-400 outline-hidden"
                     />
                   </div>
                 </div>
@@ -2137,11 +2151,23 @@ export default function HotelsView() {
             </div>
           </div>
 
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { label: 'إجمالي مصاريف سيارات الفندق', value: formatCurrency(totalVehicleExpensesCost) },
+              { label: 'عدد السجلات', value: String(filteredVehicleExpenses.length) },
+            ].map((item) => (
+              <div key={item.label} className="min-w-0 bg-white border border-line rounded-xl px-3 sm:px-4 py-3 shadow-card">
+                <div className="text-[11px] font-bold text-slate-500">{item.label}</div>
+                <div className="mt-1 break-words tabular-nums font-mono text-base sm:text-lg font-bold text-ink">{item.value}</div>
+              </div>
+            ))}
+          </div>
+
           {/* Vehicle Expenses Table */}
-          <div className="overflow-x-auto border border-line rounded-xl">
+          <div className="max-w-full overflow-x-auto border border-line rounded-xl">
             <table className="w-full text-right text-xs">
               <thead>
-                <tr className="bg-canvas border-b border-line text-slate-700 font-bold">
+                <tr className="bg-brand-800 border-b border-brand-800 text-white font-bold">
                   <th className="py-2.5 px-3 text-center w-12">م</th>
                   <th className="py-2.5 px-3">التاريخ</th>
                   <th className="py-2.5 px-3">الصيانة</th>
@@ -2167,7 +2193,7 @@ export default function HotelsView() {
                         {formatArabicDate(exp.date)}
                       </td>
                       <td className="py-2.5 px-3 text-ink font-medium">
-                        <div className="font-semibold text-ink">{exp.description}</div>
+                        <div className="break-words font-semibold text-ink">{exp.description}</div>
                         {exp.vehicle_name && (
                           <div className="text-[11px] text-slate-400 mt-0.5">
                             {exp.vehicle_name}
@@ -2270,17 +2296,17 @@ export default function HotelsView() {
           </div>
 
           {/* Fuel Summary Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="bg-canvas rounded-xl p-3 border border-line">
-              <span className="text-xs font-bold text-slate-500 block whitespace-nowrap mb-0.5">إجمالي تكلفة الجاز</span>
-              <div className="text-lg sm:text-xl font-bold text-slate-800 font-mono">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="min-w-0 bg-white rounded-xl p-3 sm:p-4 border border-line shadow-card">
+              <span className="text-[11px] font-bold text-slate-500 block mb-0.5">إجمالي تكلفة الجاز</span>
+              <div className="break-words tabular-nums text-base sm:text-xl font-bold text-ink font-mono">
                 {formatCurrency(totalFuelCost)}
               </div>
             </div>
 
-            <div className="bg-canvas rounded-xl p-3 border border-line">
-              <span className="text-xs font-bold text-slate-500 block whitespace-nowrap mb-0.5">الإجمالي</span>
-              <div className="text-lg sm:text-xl font-bold text-ink font-mono">
+            <div className="min-w-0 bg-white rounded-xl p-3 sm:p-4 border border-line shadow-card">
+              <span className="text-[11px] font-bold text-slate-500 block mb-0.5">الإجمالي</span>
+              <div className="break-words tabular-nums text-base sm:text-xl font-bold text-ink font-mono">
                 {filteredFuelRecords.reduce((sum, f) => sum + (Number(f.fuel_liters) || 0), 0)} لتر
               </div>
             </div>
@@ -2291,10 +2317,10 @@ export default function HotelsView() {
               لا يوجد
             </div>
           ) : (
-            <div className="overflow-x-auto border border-line rounded-xl">
+            <div className="max-w-full overflow-x-auto border border-line rounded-xl">
               <table className="w-full text-right text-xs">
                 <thead>
-                  <tr className="bg-canvas border-b border-line text-slate-600 font-bold">
+                  <tr className="bg-brand-800 border-b border-brand-800 text-white font-bold">
                     <th className="py-2.5 px-3">التاريخ</th>
                     <th className="py-2.5 px-3">السائق</th>
                     <th className="py-2.5 px-3">السيارة</th>

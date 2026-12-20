@@ -289,3 +289,27 @@
   .uni-subs .overflow-x-auto { max-width: 100%; }
   .uni-subs table thead th { white-space: normal; }
 }
+
+/* حجز الرحلات والفنادق: هيدر كحلي بكلام أبيض في كل جداول القسمين (شاشة بس).
+   من غير الطبقة دي قاعدة main table thead th العامة بتفرض لون غامق فوق الكحلي. */
+@media screen {
+  .trip-bookings table thead, .hotels-view table thead { background: var(--color-brand-800); }
+  .trip-bookings table thead th, .hotels-view table thead th {
+    background: var(--color-brand-800);
+    color: #ffffff;
+    border-bottom-color: var(--color-brand-800);
+  }
+}
+
+/* حجز الرحلات والفنادق على الموبايل: الصفحة ما تسكرولش عرضيًا،
+   والجداول العريضة بتسكرول جوه حاويتها بس. */
+@media (max-width: 639px) {
+  .trip-bookings, .hotels-view { max-width: 100%; overflow-x: clip; }
+  .trip-bookings *, .hotels-view * { box-sizing: border-box; }
+  .trip-bookings input, .trip-bookings select,
+  .hotels-view input, .hotels-view select { max-width: 100%; font-size: 16px; }
+  .trip-bookings .overflow-x-auto, .hotels-view .overflow-x-auto { max-width: 100%; }
+  .trip-bookings table thead th, .hotels-view table thead th { white-space: normal; }
+  .trip-bookings th, .trip-bookings td,
+  .hotels-view th, .hotels-view td { padding-inline: 0.5rem; }
+}
