@@ -328,3 +328,18 @@
   .driver-expenses-view th, .driver-expenses-view td, .weekly-view th, .weekly-view td { padding-inline:.5rem; }
   .driver-expenses-view button, .weekly-view button { max-width:100%; }
 }
+
+/* UX wallet-fuel */
+@media screen {
+  .wallet-view table thead, .fuel-view table thead { background: var(--color-brand-800); }
+  .wallet-view table thead th, .fuel-view table thead th { background: var(--color-brand-800); color:#fff; border-bottom-color: var(--color-brand-800); }
+}
+@media (max-width:639px) {
+  .wallet-view, .fuel-view { max-width:100%; overflow-x:clip; }
+  .wallet-view *, .fuel-view * { box-sizing:border-box; min-width:0; }
+  .wallet-view input, .wallet-view select, .wallet-view textarea, .fuel-view input, .fuel-view select, .fuel-view textarea { max-width:100%; font-size:16px; }
+  .wallet-view .overflow-x-auto, .fuel-view .overflow-x-auto { max-width:100%; }
+  .wallet-view table thead th, .fuel-view table thead th { white-space:normal; }
+  .wallet-view th, .wallet-view td, .fuel-view th, .fuel-view td { padding-inline:.5rem; }
+  .wallet-view button, .fuel-view button { max-width:100%; }
+}

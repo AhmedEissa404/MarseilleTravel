@@ -817,7 +817,7 @@ export default function FuelStationView() {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12 select-none" dir="rtl">
+    <div className="space-y-6 fuel-view max-w-7xl mx-auto pb-12 select-none" dir="rtl">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-line">
         <div>
