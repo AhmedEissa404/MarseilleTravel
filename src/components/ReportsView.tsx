@@ -1467,7 +1467,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
   };
 
   return (
-    <div className="space-y-6 pb-12 select-none" dir="rtl">
+    <div className="reports-view space-y-6 pb-12 select-none" dir="rtl">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-line">
         <div>

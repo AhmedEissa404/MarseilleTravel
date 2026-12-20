@@ -343,3 +343,18 @@
   .wallet-view th, .wallet-view td, .fuel-view th, .fuel-view td { padding-inline:.5rem; }
   .wallet-view button, .fuel-view button { max-width:100%; }
 }
+
+/* UX reports-maintenance-drivers */
+@media screen {
+  .reports-view table thead, .maintenance-view table thead, .drivers-view table thead { background: var(--color-brand-800); }
+  .reports-view table thead th, .maintenance-view table thead th, .drivers-view table thead th { background: var(--color-brand-800); color:#fff; border-bottom-color: var(--color-brand-800); }
+}
+@media (max-width:639px) {
+  .reports-view, .maintenance-view, .drivers-view { max-width:100%; overflow-x:clip; }
+  .reports-view *, .maintenance-view *, .drivers-view * { box-sizing:border-box; min-width:0; }
+  .reports-view input, .reports-view select, .reports-view textarea, .maintenance-view input, .maintenance-view select, .maintenance-view textarea, .drivers-view input, .drivers-view select, .drivers-view textarea { max-width:100%; font-size:16px; }
+  .reports-view .overflow-x-auto, .maintenance-view .overflow-x-auto, .drivers-view .overflow-x-auto { max-width:100%; }
+  .reports-view table thead th, .maintenance-view table thead th, .drivers-view table thead th { white-space:normal; }
+  .reports-view th, .reports-view td, .maintenance-view th, .maintenance-view td, .drivers-view th, .drivers-view td { padding-inline:.5rem; }
+  .reports-view button, .maintenance-view button, .drivers-view button { max-width:100%; }
+}

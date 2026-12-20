@@ -276,7 +276,7 @@ export default function MaintenanceView() {
   });
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-10 select-none" dir="rtl">
+    <div className="maintenance-view space-y-6 max-w-7xl mx-auto pb-10 select-none" dir="rtl">
       {/* VIEW 1: VEHICLE CARDS OVERVIEW (When no vehicle is selected) */}
       {!selectedVehicleId && (
         <>
