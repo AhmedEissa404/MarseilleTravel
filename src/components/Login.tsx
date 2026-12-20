@@ -230,13 +230,13 @@ export default function Login() {
           autoComplete={autoComplete}
           minLength={minLength}
           required
-          className={`${inputClass} pe-11`}
+          className={`${inputClass} ps-11`}
           dir="ltr"
         />
         <button
           type="button"
           onClick={() => setShowPassword(!showPassword)}
-          className="absolute inset-y-0 end-0 flex w-11 items-center justify-center text-muted transition-colors hover:text-ink"
+          className="absolute inset-y-0 start-0 flex w-11 items-center justify-center text-muted transition-colors hover:text-ink"
           aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
         >
           {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
