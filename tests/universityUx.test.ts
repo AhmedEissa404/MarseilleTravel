@@ -77,12 +77,12 @@ test('mobile students stacked vertically with gray separator', () => {
   assert.match(view, /hidden sm:block overflow-hidden border border-line rounded-xl/);
 });
 
-test('expenses tab: no week filter, every expense visible grouped by item section', () => {
+test('expenses tab: no week filter, items by name open a window with their expenses', () => {
   const expensesPanel = panels.slice(panels.indexOf('export function ExpensesPanel'));
   assert.doesNotMatch(expensesPanel, /weekOffset|الأسبوع اللي قبله|الأسبوع اللي بعده|إجمالي الأسبوع/);
   assert.match(expensesPanel, /byCategory/);
   assert.match(expensesPanel, /categoryOrder\.map/);
-  assert.match(expensesPanel, /aria-expanded=\{isOpen\}/);
-  assert.match(expensesPanel, /const isOpen = !closedCategories\[category\]/); // open by default: all visible
-  assert.match(expensesPanel, /مصاريف الترم \(\{expenses\.length\}\)/);
+  assert.match(expensesPanel, /setOpenCategory\(category\)/);
+  assert.match(expensesPanel, /<PanelWindow title=\{openCategory\}/);
+  assert.match(expensesPanel, /إجمالي مصاريف الترم \(\{expenses\.length\}\)/);
 });

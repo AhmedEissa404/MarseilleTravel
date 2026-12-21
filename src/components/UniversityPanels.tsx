@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type {
   ExternalDebt,
   StudentWithdrawal,
   UniversityExpense,
 } from '../types';
 import type { BreakdownRow, UniversityDashboard } from '../services/universitySubscriptions';
-import { EXPENSE_CATEGORIES, SHARED_EXPENSE_CATEGORY, SOURCE_CHANNELS, UNIVERSITY_NAMES } from '../services/universitySubscriptions';
+import { EXPENSE_CATEGORIES, separatedExpenseRows, SOURCE_CHANNELS, UNIVERSITY_NAMES } from '../services/universitySubscriptions';
 
 export function moneyText(value: number): string {
   const rounded = Math.round((Number(value) || 0) * 100) / 100;
@@ -201,8 +201,22 @@ export function WithdrawalsPanel(props: {
   );
 }
 
-export interface ExpenseFormState { id: string; category: string; description: string; amount: string; marseilleAmount: string; mohamedAmount: string; date: string; week: string; paidBy: string; notes: string }
+export interface ExpenseFormState { id: string; category: string; description: string; amount: string; date: string; week: string; paidBy: string; notes: string }
 export interface DebtFormState { id: string; title: string; amount: string; date: string; notes: string; settled: boolean }
+
+function PanelWindow({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-800/50 p-3 sm:p-4" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
+      <section className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <header className="flex items-center justify-between gap-3 bg-brand-800 px-4 py-3 text-white">
+          <h2 className="text-sm font-bold">{title}</h2>
+          <button type="button" aria-label="إغلاق" onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-lg text-lg font-bold text-white hover:bg-white/10">×</button>
+        </header>
+        <div className="overflow-y-auto p-4">{children}</div>
+      </section>
+    </div>
+  );
+}
 
 export function ExpensesPanel(props: {
   expenses: UniversityExpense[];
@@ -218,9 +232,23 @@ export function ExpensesPanel(props: {
   onToggleDebtSettled: (row: ExternalDebt, settled: boolean) => void;
 }) {
   const { expenses, debts, expenseForm, setExpenseForm, debtForm, setDebtForm } = props;
-  const [closedCategories, setClosedCategories] = useState<Record<string, boolean>>({});
+  const [openCategory, setOpenCategory] = useState<string | null>(null);
+  const [debtsOpen, setDebtsOpen] = useState(false);
+  const [expenseFormOpen, setExpenseFormOpen] = useState(false);
+  const expenseSubmittedRef = useRef(false);
+
+  // The parent resets the form only after a successful save; close the
+  // window then, and keep it open when validation/save fails.
+  useEffect(() => {
+    if (expenseFormOpen && expenseSubmittedRef.current && !expenseForm.id && !expenseForm.description && !expenseForm.amount) {
+      expenseSubmittedRef.current = false;
+      setExpenseFormOpen(false);
+    }
+  }, [expenseForm, expenseFormOpen]);
+
+  const originalById = new Map(expenses.map((e) => [e.id, e]));
   const byCategory = new Map<string, UniversityExpense[]>();
-  for (const e of expenses) {
+  for (const e of separatedExpenseRows(expenses)) {
     const key = e.category || 'مصاريف';
     byCategory.set(key, [...(byCategory.get(key) || []), e]);
   }
@@ -232,124 +260,159 @@ export function ExpensesPanel(props: {
     ...Array.from(byCategory.keys()).filter((c) => !(EXPENSE_CATEGORIES as readonly string[]).includes(c)),
   ];
   const expensesTotal = expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  const openRows = openCategory ? (byCategory.get(openCategory) || []) : [];
+  const openTotal = openRows.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  const unsettledDebts = debts.filter((d) => !d.is_settled).reduce((s, d) => s + (Number(d.amount) || 0), 0);
+
+  const openAddExpense = () => {
+    expenseSubmittedRef.current = false;
+    setExpenseFormOpen(true);
+  };
+  const openEditExpense = (row: UniversityExpense) => {
+    expenseSubmittedRef.current = false;
+    const original = originalById.get(row.id) || row;
+    setExpenseForm({ id: original.id, category: original.category, description: original.description || '', amount: String(original.amount ?? ''), date: original.date || '', week: original.week_label || '', paidBy: original.paid_by || '', notes: original.notes || '' });
+    setOpenCategory(null);
+    setExpenseFormOpen(true);
+  };
+
   return (
     <div className="space-y-4">
-      <section className="bg-white rounded-xl border border-line p-4 space-y-3">
-        <h2 className="text-sm font-bold text-ink">{expenseForm.id ? 'تعديل مصروف' : 'إضافة مصروف'}</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div><label className={labelClass}>البند</label>
-            <select className={inputClass} value={expenseForm.category} onChange={(e) => setExpenseForm({ ...expenseForm, category: e.target.value })}>
-              {EXPENSE_CATEGORIES.filter((c) => c !== 'سحب الاشتراك').map((c) => <option key={c} value={c}>{c}</option>)}
-            </select></div>
-          <div><label className={labelClass}>البيان</label><input className={inputClass} value={expenseForm.description} onChange={(e) => setExpenseForm({ ...expenseForm, description: e.target.value })} /></div>
-          <div><label className={labelClass}>المبلغ</label><input className={inputClass} type="number" min="0" step="0.01" dir="ltr" value={expenseForm.category === SHARED_EXPENSE_CATEGORY ? String((Number(expenseForm.marseilleAmount) || 0) + (Number(expenseForm.mohamedAmount) || 0) || '') : expenseForm.amount} readOnly={expenseForm.category === SHARED_EXPENSE_CATEGORY} onChange={(e) => setExpenseForm({ ...expenseForm, amount: e.target.value })} /></div>
-          {expenseForm.category === SHARED_EXPENSE_CATEGORY ? (<>
-            <div><label className={labelClass}>مارسيليا بكام</label><input className={inputClass} type="number" min="0" step="0.01" dir="ltr" value={expenseForm.marseilleAmount} onChange={(e) => setExpenseForm({ ...expenseForm, marseilleAmount: e.target.value })} /></div>
-            <div><label className={labelClass}>محمد ممدوح بكام</label><input className={inputClass} type="number" min="0" step="0.01" dir="ltr" value={expenseForm.mohamedAmount} onChange={(e) => setExpenseForm({ ...expenseForm, mohamedAmount: e.target.value })} /></div>
-          </>) : null}
-          <div><label className={labelClass}>التاريخ</label><input className={inputClass} type="date" value={expenseForm.date} onChange={(e) => setExpenseForm({ ...expenseForm, date: e.target.value })} /></div>
-          <div><label className={labelClass}>الأسبوع</label><input className={inputClass} value={expenseForm.week} onChange={(e) => setExpenseForm({ ...expenseForm, week: e.target.value })} /></div>
-          <div><label className={labelClass}>مين دفع / استلم</label><input className={inputClass} value={expenseForm.paidBy} onChange={(e) => setExpenseForm({ ...expenseForm, paidBy: e.target.value })} /></div>
-          <div className="sm:col-span-2"><label className={labelClass}>ملاحظات</label><input className={inputClass} value={expenseForm.notes} onChange={(e) => setExpenseForm({ ...expenseForm, notes: e.target.value })} /></div>
-        </div>
-        <button type="button" onClick={props.onSaveExpense} className="min-h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold">حفظ المصروف</button>
-      </section>
-
-      {expenses.some((e) => e.category === SHARED_EXPENSE_CATEGORY && (e.marseille_amount != null || e.mohamed_amount != null)) ? (
-        <section className="bg-white rounded-xl border border-line p-4">
-          <h3 className="text-sm font-bold text-ink mb-3">مارسيليا | محمد ممدوح</h3>
-          <div className="flex flex-wrap gap-2">
-            <span className="rounded-full border border-line bg-canvas px-3 py-1.5 text-xs">مارسيليا · <strong className="tabular-nums">{moneyText(expenses.reduce((s, e) => s + (Number(e.marseille_amount) || 0), 0))}</strong></span>
-            <span className="rounded-full border border-line bg-canvas px-3 py-1.5 text-xs">محمد ممدوح · <strong className="tabular-nums">{moneyText(expenses.reduce((s, e) => s + (Number(e.mohamed_amount) || 0), 0))}</strong></span>
-          </div>
-        </section>
-      ) : null}
-
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
-        <h3 className="text-sm font-bold text-ink">مصاريف الترم ({expenses.length})</h3>
-        <span className="tabular-nums">الإجمالي <strong>{moneyText(expensesTotal)}</strong></span>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="min-h-10 rounded-xl bg-brand-800 px-4 py-2.5 text-xs font-bold text-white">المصاريف</span>
+        <button type="button" onClick={() => setDebtsOpen(true)} className="min-h-10 rounded-xl border border-line bg-white px-4 text-xs font-bold text-ink hover:bg-canvas">
+          الديون الخارجية{debts.length ? ` (${debts.length})` : ''}
+        </button>
+        <span className="ms-auto flex flex-wrap items-center gap-3">
+          <span className="text-xs tabular-nums">إجمالي مصاريف الترم ({expenses.length}) <strong>{moneyText(expensesTotal)}</strong></span>
+          <button type="button" onClick={openAddExpense} className="min-h-10 rounded-xl bg-brand-700 px-4 text-xs font-bold text-white hover:bg-brand-800">إضافة مصاريف</button>
+        </span>
       </div>
+
       {expenses.length === 0 ? (
-        <section className="bg-white rounded-xl border border-line">
+        <section className="rounded-xl border border-line bg-white">
           <p className="px-4 py-6 text-xs font-bold text-slate-400">مفيش مصاريف في الترم ده.</p>
         </section>
-      ) : categoryOrder.map((category) => {
-        const rows = byCategory.get(category) || [];
-        const categoryTotal = rows.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-        const isOpen = !closedCategories[category];
-        return (
-          <section key={category} className="bg-white rounded-xl border border-line overflow-hidden">
-            <button
-              type="button"
-              aria-expanded={isOpen}
-              onClick={() => setClosedCategories((prev) => ({ ...prev, [category]: isOpen }))}
-              className="flex w-full flex-wrap items-center justify-between gap-2 bg-brand-800 px-4 py-3 text-right text-xs text-white"
-            >
-              <span className="text-sm font-bold">{category} <span className="font-medium text-brand-100">({rows.length})</span></span>
-              <span className="flex items-center gap-3">
-                <strong className="tabular-nums">{moneyText(categoryTotal)}</strong>
-                <span aria-hidden="true" className={`inline-block transition-transform ${isOpen ? 'rotate-180' : ''}`}>▾</span>
-              </span>
-            </button>
-            {isOpen ? (
-              <div className="max-w-full overflow-x-auto"><table className="w-full text-right text-xs">
-                <thead className="bg-brand-800 border-b border-brand-800 text-white font-bold"><tr>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {categoryOrder.map((category) => {
+            const rows = byCategory.get(category) || [];
+            const categoryTotal = rows.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+            return (
+              <button
+                key={category}
+                type="button"
+                onClick={() => setOpenCategory(category)}
+                className="rounded-xl border border-line bg-white p-4 text-right shadow-card transition hover:border-brand-600 hover:bg-canvas"
+              >
+                <span className="block text-sm font-bold text-ink">{category}</span>
+                <span className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-500">
+                  <span>{rows.length} مصروف</span>
+                  <strong className="tabular-nums text-ink">{moneyText(categoryTotal)}</strong>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {openCategory ? (
+        <PanelWindow title={openCategory} onClose={() => setOpenCategory(null)}>
+          <div className="space-y-3">
+            <div className="max-w-full overflow-x-auto rounded-xl border border-line">
+              <table className="w-full text-right text-xs">
+                <thead className="bg-brand-800 text-white font-bold"><tr>
                   <th className="py-2 px-3">البيان</th>
-                  <th className="py-2 px-3 text-center">المبلغ</th><th className="py-2 px-3">الأسبوع / التاريخ</th>
-                  <th className="py-2 px-3">مين دفع</th><th className="py-2 px-3 text-center">إجراءات</th>
+                  <th className="py-2 px-3 text-center">المبلغ</th>
+                  <th className="py-2 px-3">الأسبوع / التاريخ</th>
+                  <th className="py-2 px-3 text-center">إجراءات</th>
                 </tr></thead>
-                <tbody className="divide-y divide-slate-100">{rows.map((row) => (
-                  <tr key={row.id} className="hover:bg-canvas">
+                <tbody className="divide-y divide-slate-100">{openRows.map((row) => (
+                  <tr key={`${row.id}-${row.category}`} className="hover:bg-canvas">
                     <td className="py-2 px-3">{row.description || '-'}{row.notes ? <span className="block text-[11px] text-slate-500">{row.notes}</span> : null}</td>
-                    <td className="py-2 px-3 text-center tabular-nums font-bold">{moneyText(row.amount)}{row.category === SHARED_EXPENSE_CATEGORY && (row.marseille_amount != null || row.mohamed_amount != null) ? <span className="block text-[11px] font-medium text-slate-500">مارسيليا {moneyText(row.marseille_amount || 0)} · محمد ممدوح {moneyText(row.mohamed_amount || 0)}</span> : null}</td>
+                    <td className="py-2 px-3 text-center tabular-nums font-bold">{moneyText(row.amount)}</td>
                     <td className="py-2 px-3">{row.week_label || row.date || '-'}{row.week_label && row.date ? <span className="block text-[11px] text-slate-500 tabular-nums">{row.date}</span> : null}</td>
-                    <td className="py-2 px-3">{row.paid_by || '-'}</td>
                     <td className="py-2 px-3 text-center whitespace-nowrap">
-                      <button type="button" className="font-bold px-1" onClick={() => setExpenseForm({ id: row.id, category: row.category, description: row.description || '', amount: String(row.amount ?? ''), marseilleAmount: row.marseille_amount != null ? String(row.marseille_amount) : '', mohamedAmount: row.mohamed_amount != null ? String(row.mohamed_amount) : '', date: row.date || '', week: row.week_label || '', paidBy: row.paid_by || '', notes: row.notes || '' })}>تعديل</button>
-                      <button type="button" className="font-bold px-1 text-slate-400" onClick={() => props.onDeleteExpense(row)}>حذف</button>
+                      <button type="button" className="font-bold px-1" onClick={() => openEditExpense(row)}>تعديل</button>
+                      <button type="button" className="font-bold px-1 text-slate-400" onClick={() => props.onDeleteExpense(originalById.get(row.id) || row)}>حذف</button>
                     </td>
                   </tr>))}
-                </tbody></table></div>
-            ) : null}
-          </section>
-        );
-      })}
-
-      <section className="bg-white rounded-xl border border-line p-4 space-y-3">
-        <div className="flex flex-wrap justify-between gap-2">
-          <h3 className="text-sm font-bold text-ink">ديون خارجية</h3>
-          <span className="text-xs tabular-nums">غير المسدد <strong>{moneyText(debts.filter((d) => !d.is_settled).reduce((s, d) => s + (Number(d.amount) || 0), 0))}</strong></span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          <div><label className={labelClass}>الدين</label><input className={inputClass} value={debtForm.title} onChange={(e) => setDebtForm({ ...debtForm, title: e.target.value })} /></div>
-          <div><label className={labelClass}>المبلغ</label><input className={inputClass} type="number" min="0" step="0.01" dir="ltr" value={debtForm.amount} onChange={(e) => setDebtForm({ ...debtForm, amount: e.target.value })} /></div>
-          <div><label className={labelClass}>التاريخ</label><input className={inputClass} type="date" value={debtForm.date} onChange={(e) => setDebtForm({ ...debtForm, date: e.target.value })} /></div>
-          <div><label className={labelClass}>ملاحظات</label><input className={inputClass} value={debtForm.notes} onChange={(e) => setDebtForm({ ...debtForm, notes: e.target.value })} /></div>
-          <label className="flex items-end gap-2 pb-2 text-xs font-bold text-slate-700">
-            <input type="checkbox" className="w-4 h-4" checked={debtForm.settled} onChange={(e) => setDebtForm({ ...debtForm, settled: e.target.checked })} />
-            تم السداد
-          </label>
-        </div>
-        <button type="button" onClick={props.onSaveDebt} className="min-h-10 px-4 bg-white hover:bg-canvas border border-line text-ink rounded-xl text-xs font-bold">حفظ الدين</button>
-        {debts.length > 0 ? (
-          <div className="divide-y divide-slate-100 border-t border-line">
-            {debts.map((row) => (
-              <div key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs">
-                <span className="font-bold text-ink">{row.title} {row.is_settled ? <span className="text-slate-400 font-medium">· تم السداد</span> : null}</span>
-                <span className="flex items-center gap-3">
-                  <label className="flex items-center gap-1.5 font-bold text-slate-700">
-                    <input type="checkbox" className="w-4 h-4" checked={Boolean(row.is_settled)} onChange={(e) => props.onToggleDebtSettled(row, e.target.checked)} />
-                    تم السداد
-                  </label>
-                  <strong className="tabular-nums">{moneyText(row.amount)}</strong>
-                  <button type="button" className="font-bold" onClick={() => setDebtForm({ id: row.id, title: row.title, amount: String(row.amount ?? ''), date: row.date || '', notes: row.notes || '', settled: Boolean(row.is_settled) })}>تعديل</button>
-                  <button type="button" className="font-bold text-slate-400" onClick={() => props.onDeleteDebt(row)}>حذف</button>
-                </span>
-              </div>
-            ))}
+                </tbody>
+                <tfoot>
+                  <tr className="bg-brand-800 font-bold text-white">
+                    <td className="py-2 px-3">الإجمالي</td>
+                    <td className="py-2 px-3 text-center tabular-nums">{moneyText(openTotal)}</td>
+                    <td className="py-2 px-3" colSpan={2}></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
           </div>
-        ) : null}
-      </section>
+        </PanelWindow>
+      ) : null}
+
+      {expenseFormOpen ? (
+        <PanelWindow title={expenseForm.id ? 'تعديل مصروف' : 'إضافة مصاريف'} onClose={() => setExpenseFormOpen(false)}>
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div><label className={labelClass}>البند</label>
+                <select className={inputClass} value={expenseForm.category} onChange={(e) => setExpenseForm({ ...expenseForm, category: e.target.value })}>
+                  {EXPENSE_CATEGORIES.filter((c) => c !== 'سحب الاشتراك').map((c) => <option key={c} value={c}>{c}</option>)}
+                  {!(EXPENSE_CATEGORIES as readonly string[]).includes(expenseForm.category) ? <option value={expenseForm.category}>{expenseForm.category}</option> : null}
+                </select></div>
+              <div><label className={labelClass}>البيان</label><input className={inputClass} value={expenseForm.description} onChange={(e) => setExpenseForm({ ...expenseForm, description: e.target.value })} /></div>
+              <div><label className={labelClass}>المبلغ</label><input className={inputClass} type="number" min="0" step="0.01" dir="ltr" value={expenseForm.amount} onChange={(e) => setExpenseForm({ ...expenseForm, amount: e.target.value })} /></div>
+              <div><label className={labelClass}>التاريخ</label><input className={inputClass} type="date" value={expenseForm.date} onChange={(e) => setExpenseForm({ ...expenseForm, date: e.target.value })} /></div>
+              <div><label className={labelClass}>الأسبوع</label><input className={inputClass} value={expenseForm.week} onChange={(e) => setExpenseForm({ ...expenseForm, week: e.target.value })} /></div>
+              <div><label className={labelClass}>مين دفع / استلم</label><input className={inputClass} value={expenseForm.paidBy} onChange={(e) => setExpenseForm({ ...expenseForm, paidBy: e.target.value })} /></div>
+              <div><label className={labelClass}>ملاحظات</label><input className={inputClass} value={expenseForm.notes} onChange={(e) => setExpenseForm({ ...expenseForm, notes: e.target.value })} /></div>
+            </div>
+            <button type="button" onClick={() => { expenseSubmittedRef.current = true; props.onSaveExpense(); }} className="min-h-10 rounded-xl bg-brand-700 px-4 text-xs font-bold text-white hover:bg-brand-800">حفظ المصروف</button>
+          </div>
+        </PanelWindow>
+      ) : null}
+
+      {debtsOpen ? (
+        <PanelWindow title="الديون الخارجية" onClose={() => setDebtsOpen(false)}>
+          <div className="space-y-4">
+            <div className="flex flex-wrap justify-between gap-2 text-xs">
+              <span className="font-bold text-ink">ديون خارجية ({debts.length})</span>
+              <span className="tabular-nums">غير المسدد <strong>{moneyText(unsettledDebts)}</strong></span>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div><label className={labelClass}>الدين</label><input className={inputClass} value={debtForm.title} onChange={(e) => setDebtForm({ ...debtForm, title: e.target.value })} /></div>
+              <div><label className={labelClass}>المبلغ</label><input className={inputClass} type="number" min="0" step="0.01" dir="ltr" value={debtForm.amount} onChange={(e) => setDebtForm({ ...debtForm, amount: e.target.value })} /></div>
+              <div><label className={labelClass}>التاريخ</label><input className={inputClass} type="date" value={debtForm.date} onChange={(e) => setDebtForm({ ...debtForm, date: e.target.value })} /></div>
+              <div><label className={labelClass}>ملاحظات</label><input className={inputClass} value={debtForm.notes} onChange={(e) => setDebtForm({ ...debtForm, notes: e.target.value })} /></div>
+              <label className="flex items-center gap-2 text-xs font-bold text-slate-700">
+                <input type="checkbox" className="h-4 w-4" checked={debtForm.settled} onChange={(e) => setDebtForm({ ...debtForm, settled: e.target.checked })} />
+                تم السداد
+              </label>
+            </div>
+            <button type="button" onClick={props.onSaveDebt} className="min-h-10 rounded-xl border border-line bg-white px-4 text-xs font-bold text-ink hover:bg-canvas">حفظ الدين</button>
+            {debts.length > 0 ? (
+              <div className="divide-y divide-slate-100 border-t border-line">
+                {debts.map((row) => (
+                  <div key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs">
+                    <span className="font-bold text-ink">{row.title} {row.is_settled ? <span className="font-medium text-slate-400">· تم السداد</span> : null}</span>
+                    <span className="flex items-center gap-3">
+                      <label className="flex items-center gap-1.5 font-bold text-slate-700">
+                        <input type="checkbox" className="h-4 w-4" checked={Boolean(row.is_settled)} onChange={(e) => props.onToggleDebtSettled(row, e.target.checked)} />
+                        تم السداد
+                      </label>
+                      <strong className="tabular-nums">{moneyText(row.amount)}</strong>
+                      <button type="button" className="font-bold" onClick={() => setDebtForm({ id: row.id, title: row.title, amount: String(row.amount ?? ''), date: row.date || '', notes: row.notes || '', settled: Boolean(row.is_settled) })}>تعديل</button>
+                      <button type="button" className="font-bold text-slate-400" onClick={() => props.onDeleteDebt(row)}>حذف</button>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs font-bold text-slate-400">مفيش ديون خارجية في الترم ده.</p>
+            )}
+          </div>
+        </PanelWindow>
+      ) : null}
     </div>
   );
 }

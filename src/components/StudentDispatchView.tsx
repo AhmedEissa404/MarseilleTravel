@@ -49,7 +49,6 @@ import {
   parseUniversityWorkbook,
   DEFAULT_TERM_ID,
   EXPENSE_CATEGORIES,
-  sharedExpenseSplit,
   SOURCE_CHANNELS,
   UNIVERSITY_NAMES,
   type WorkbookImport,
@@ -269,7 +268,7 @@ export default function StudentDispatchView() {
   const [showTermForm, setShowTermForm] = useState(false);
   const [ledgerFilters, setLedgerFilters] = useState({ university: '', type: '', source: '', status: '' });
   const [withdrawalForm, setWithdrawalForm] = useState({ id: '', name: '', university: '', paid: '', refunded: '', source: '', date: toLocalDateString(new Date()), notes: '' });
-  const [expenseForm, setExpenseForm] = useState({ id: '', category: 'مصاريف الشركة', description: '', amount: '', marseilleAmount: '', mohamedAmount: '', date: toLocalDateString(new Date()), week: '', paidBy: '', notes: '' });
+  const [expenseForm, setExpenseForm] = useState({ id: '', category: 'مصاريف الشركة', description: '', amount: '', date: toLocalDateString(new Date()), week: '', paidBy: '', notes: '' });
   const [debtForm, setDebtForm] = useState({ id: '', title: '', amount: '', date: '', notes: '', settled: false });
   const [importPreview, setImportPreview] = useState<WorkbookImport | null>(null);
   const [importFileName, setImportFileName] = useState('');
@@ -922,16 +921,14 @@ export default function StudentDispatchView() {
   };
 
   const saveExpense = async () => {
-    const split = sharedExpenseSplit(expenseForm.category, parseMoney(expenseForm.marseilleAmount), parseMoney(expenseForm.mohamedAmount));
-    if (split && !split.amount) return notifyError('اكتب مارسيليا بكام ومحمد ممدوح بكام.');
-    if (!split && !parseMoney(expenseForm.amount)) return notifyError('اكتب مبلغ المصروف.');
+    if (!parseMoney(expenseForm.amount)) return notifyError('اكتب مبلغ المصروف.');
     const payload = {
       term_id: selectedTermId,
       category: expenseForm.category,
       description: expenseForm.description.trim() || expenseForm.category,
-      amount: split ? split.amount : parseMoney(expenseForm.amount),
-      marseille_amount: split ? split.marseille_amount : null,
-      mohamed_amount: split ? split.mohamed_amount : null,
+      amount: parseMoney(expenseForm.amount),
+      marseille_amount: null,
+      mohamed_amount: null,
       date: expenseForm.date || null,
       week_label: expenseForm.week,
       paid_by: expenseForm.paidBy,
@@ -940,7 +937,7 @@ export default function StudentDispatchView() {
     try {
       if (expenseForm.id) await updateUniversityExpense(expenseForm.id, payload);
       else await addUniversityExpense(payload);
-      setExpenseForm({ id: '', category: 'مصاريف الشركة', description: '', amount: '', marseilleAmount: '', mohamedAmount: '', date: toLocalDateString(new Date()), week: '', paidBy: '', notes: '' });
+      setExpenseForm({ id: '', category: 'مصاريف الشركة', description: '', amount: '', date: toLocalDateString(new Date()), week: '', paidBy: '', notes: '' });
       await loadLedger();
       notifyInfo('اتحفظ المصروف.');
     } catch (err: any) { notifyError(arabicUserError(err, 'مش قادر أحفظ المصروف.')); }

@@ -164,14 +164,27 @@ test('dashboard ID counts read active cards, not the mirrored flag', () => {
   assert.equal(fallback.totals.idCardsDelivered, 1);
 });
 
-import { sharedExpenseSplit, SHARED_EXPENSE_CATEGORY } from '../src/services/universitySubscriptions.ts';
+import { separatedExpenseRows, EXPENSE_CATEGORIES } from '../src/services/universitySubscriptions.ts';
 
-test('shared Marseille/Mohamed expense split sums to total', () => {
-  assert.deepEqual(sharedExpenseSplit(SHARED_EXPENSE_CATEGORY, 1500, 2500.5),
-    { marseille_amount: 1500, mohamed_amount: 2500.5, amount: 4000.5 });
-  assert.equal(sharedExpenseSplit('مصاريف الشركة', 100, 100), null);
-  assert.deepEqual(sharedExpenseSplit(SHARED_EXPENSE_CATEGORY, -5, 100),
-    { marseille_amount: 0, mohamed_amount: 100, amount: 100 });
+test('Marseille and Mohamed Mamdouh are separate expense items, no split', () => {
+  assert.equal((EXPENSE_CATEGORIES as readonly string[]).includes('مارسيليا'), true);
+  assert.equal((EXPENSE_CATEGORIES as readonly string[]).includes('محمد ممدوح'), true);
+  assert.equal((EXPENSE_CATEGORIES as readonly string[]).includes('مارسيليا | محمد ممدوح'), false);
+  const rows = separatedExpenseRows([
+    { id: '1', category: 'مارسيليا | محمد ممدوح', description: 'قبض مارسيليا', amount: 100 },
+    { id: '2', category: 'مارسيليا | محمد ممدوح', description: 'محمد ممدوح', amount: 30 },
+    { id: '3', category: 'مارسيليا | محمد ممدوح', description: 'أسبوع', amount: 4000.5, marseille_amount: 1500, mohamed_amount: 2500.5 },
+    { id: '4', category: 'مصاريف الشركة', description: 'x', amount: 5 },
+  ] as never);
+  assert.deepEqual(rows.map((r) => [r.category, r.amount]), [
+    ['مارسيليا', 100], ['محمد ممدوح', 30], ['مارسيليا', 1500], ['محمد ممدوح', 2500.5], ['مصاريف الشركة', 5],
+  ]);
+  // Dashboard expenses-by-item shows each one alone too.
+  const dash = buildUniversityDashboard({ subscriptions: [], withdrawals: [], expenses: rows as never });
+  const byName = Object.fromEntries(dash.expensesByCategory.map((e) => [e.name, e.amount]));
+  assert.equal(byName['مارسيليا'], 1600);
+  assert.equal(byName['محمد ممدوح'], 2530.5);
+  assert.equal(byName['مارسيليا | محمد ممدوح'], undefined);
 });
 
 import { expenseWeekRange } from '../src/services/universitySubscriptions.ts';

@@ -40,7 +40,8 @@ export const SUBSCRIPTION_TYPES = ['جامعي', 'سكن', 'معيد'] as const;
 export const EXPENSE_CATEGORIES = [
   'مصاريف الشركة',
   'مصاريف خارج الجامعة',
-  'مارسيليا | محمد ممدوح',
+  'مارسيليا',
+  'محمد ممدوح',
   'عربيات غير ثابتة',
   'مقابلات',
   'مصاريف',
@@ -49,13 +50,36 @@ export const EXPENSE_CATEGORIES = [
   'سحب الاشتراك',
 ] as const;
 
-export const SHARED_EXPENSE_CATEGORY = 'مارسيليا | محمد ممدوح';
+const LEGACY_SHARED_EXPENSE_CATEGORY = 'مارسيليا | محمد ممدوح';
 
-export function sharedExpenseSplit(category: string, marseille: number, mohamed: number) {
-  if (category !== SHARED_EXPENSE_CATEGORY) return null;
-  const m = round2(Math.max(0, Number(marseille) || 0));
-  const d = round2(Math.max(0, Number(mohamed) || 0));
-  return { marseille_amount: m, mohamed_amount: d, amount: round2(m + d) };
+/**
+ * Marseille and Mohamed Mamdouh are separate expense items. Rows saved
+ * under the old combined item are shown under their own item: split rows
+ * expand into their two amounts, and seeded rows follow their بيان
+ * (قبض مارسيليا / محمد ممدوح). The stored row itself is untouched.
+ */
+export function separatedExpenseRows(expenses: UniversityExpense[]): UniversityExpense[] {
+  const out: UniversityExpense[] = [];
+  for (const expense of expenses) {
+    if (expense.category !== LEGACY_SHARED_EXPENSE_CATEGORY) { out.push(expense); continue; }
+    const marseille = expense.marseille_amount != null ? Number(expense.marseille_amount) || 0 : null;
+    const mohamed = expense.mohamed_amount != null ? Number(expense.mohamed_amount) || 0 : null;
+    if (marseille != null || mohamed != null) {
+      if (marseille) out.push({ ...expense, category: 'مارسيليا', amount: marseille });
+      if (mohamed) out.push({ ...expense, category: 'محمد ممدوح', amount: mohamed });
+      if (!marseille && !mohamed) out.push(expense);
+      continue;
+    }
+    const description = expense.description || '';
+    if (description.includes('محمد ممدوح') && !description.includes('مارسيليا')) {
+      out.push({ ...expense, category: 'محمد ممدوح' });
+    } else if (description.includes('مارسيليا')) {
+      out.push({ ...expense, category: 'مارسيليا' });
+    } else {
+      out.push(expense);
+    }
+  }
+  return out;
 }
 
 export function expenseWeekRange(reference: Date = new Date(), weekOffset = 0): { start: string; end: string } {
@@ -291,7 +315,7 @@ export function buildUniversityDashboard(input: {
   };
 
   const expenseMap = new Map<string, { name: string; count: number; amount: number }>();
-  for (const expense of expenses) {
+  for (const expense of separatedExpenseRows(expenses)) {
     const name = expense.category?.trim() || 'غير محدد';
     const item = expenseMap.get(name) || { name, count: 0, amount: 0 };
     item.count += 1;
@@ -476,7 +500,9 @@ export function parseUniversityWorkbook(
         const week = 'week' in block && block.week !== undefined ? cellText(r[block.week]) : '';
         out.expenses.push({
           term_id: termId,
-          category: block.category,
+          category: block.category === LEGACY_SHARED_EXPENSE_CATEGORY
+            ? (description.includes('محمد ممدوح') && !description.includes('مارسيليا') ? 'محمد ممدوح' : 'مارسيليا')
+            : block.category,
           description: description || block.category,
           amount,
           week_label: week,
