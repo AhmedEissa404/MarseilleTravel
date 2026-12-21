@@ -95,12 +95,14 @@ export const ALL_SECTION_IDS: string[] = [
 /**
  * تشغيل مارسيليا is one grant in the permissions screen: ticking it opens
  * the operations tab and every tab inside it at once, so the owner never
- * ticks الصيانة / الحسابات الأسبوعية / مصاريف السائقين / حساب البنزينة / السائقين والسيارات
+ * ticks حجز الرحلات / الصيانة / الحسابات الأسبوعية / مصاريف السائقين / حساب البنزينة /
+ * السائقين والسيارات
  * one by one. The ids stay separate in the database, so per-tab checks
  * and older partial grants keep working.
  */
 export const OPERATIONS_SECTION_IDS: string[] = [
   'universities',
+  'trip_booking',
   'maintenance',
   'weekly_settlements',
   'driver_expenses',

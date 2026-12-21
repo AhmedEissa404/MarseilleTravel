@@ -30,7 +30,6 @@ function canFor(r: AppUserRow) {
 
 const EXPECTED_NAMES = [
   'تشغيل مارسيليا',
-  'حجز الرحلات',
   'اشتراكات الجامعة',
   'سيارات الخارج',
   'المحفظة',
@@ -38,12 +37,12 @@ const EXPECTED_NAMES = [
   'التقارير',
 ];
 
-test('owner marseilletravel.a@gmail.com sees seven cards, operations tabs merged, scan is navbar-only', () => {
+test('owner marseilletravel.a@gmail.com sees six cards, operations tabs merged, scan is navbar-only', () => {
   assert.equal(OWNER_EMAIL, 'marseilletravel.a@gmail.com');
   const links = homeQuickLinksForAccess(
     canFor(row({ email: 'marseilletravel.a@gmail.com', role: 'admin' }))
   );
-  assert.equal(links.length, 7);
+  assert.equal(links.length, 6);
   assert.ok(!links.some((link) => link.title === 'مسح كارنيهات الطلاب'));
   assert.deepEqual(
     links.map((link) => link.title),
@@ -55,7 +54,7 @@ test('non-owner admin sees every quick link except اشتراكات الجامع
   const links = homeQuickLinksForAccess(
     canFor(row({ email: 'admin@example.com', role: 'admin' }))
   );
-  assert.equal(links.length, 6);
+  assert.equal(links.length, 5);
   assert.ok(!links.some((link) => link.id === 'student_dispatch'));
   assert.ok(!links.some((link) => link.title === 'مسح كارنيهات الطلاب'));
   assert.deepEqual(
@@ -101,7 +100,7 @@ test('supervisor-only staff gets no home card; scan entry is the navbar barcode 
 });
 
 test('staff granted only an operations tab sees the تشغيل مارسيليا card', () => {
-  for (const tab of ['maintenance', 'weekly_settlements', 'driver_expenses', 'fuel_station', 'drivers']) {
+  for (const tab of ['trip_booking', 'maintenance', 'weekly_settlements', 'driver_expenses', 'fuel_station', 'drivers']) {
     const can = canFor(row({ sections: [tab] }));
     assert.deepEqual(homeQuickLinksForAccess(can).map((l) => l.id), ['universities']);
     assert.equal(canOpenHomeQuickLink(can, 'universities'), true);

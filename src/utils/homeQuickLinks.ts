@@ -1,13 +1,14 @@
 import { sectionLabel } from '../services/accessControl';
 
 /**
- * Home cards. الصيانة والحسابات الأسبوعية ومصاريف السائقين وحساب البنزينة
- * والسائقين والسيارات are internal tabs inside تشغيل مارسيليا, not cards; the
+ * Home cards. حجز الرحلات والصيانة والحسابات الأسبوعية ومصاريف السائقين
+ * وحساب البنزينة والسائقين والسيارات are internal tabs inside تشغيل مارسيليا, not cards; the
  * تشغيل مارسيليا card shows when the account may open any of its tabs.
  * Supervisor scan is not a card: it is the barcode icon in the top navbar.
  */
 export const OPERATIONS_TAB_IDS = [
   'universities',
+  'trip_booking',
   'maintenance',
   'weekly_settlements',
   'driver_expenses',
@@ -16,7 +17,6 @@ export const OPERATIONS_TAB_IDS = [
 ] as const;
 export const HOME_QUICK_LINK_IDS = [
   'universities',
-  'trip_booking',
   'student_dispatch',
   'external_weekly',
   'wallet',

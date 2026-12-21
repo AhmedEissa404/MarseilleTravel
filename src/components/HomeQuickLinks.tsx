@@ -7,7 +7,6 @@ import {
   SystemReportsIcon,
   ExternalCarsReportIcon,
   StudentDispatchIcon,
-  TripBookingIcon,
 } from './icons/HomeIllustrations';
 import {
   canOpenHomeQuickLink,
@@ -17,7 +16,6 @@ import {
 
 const QUICK_LINK_ICONS: Record<HomeQuickLinkId, ComponentType<{ className?: string }>> = {
   universities: MarseilleOperationsIcon,
-  trip_booking: TripBookingIcon,
   student_dispatch: StudentDispatchIcon,
   external_weekly: ExternalCarsReportIcon,
   wallet: WalletCardsIcon,

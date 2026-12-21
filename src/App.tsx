@@ -152,7 +152,7 @@ function AppShell() {
     if (sec === 'universities' && !access.can(sec)) {
       // تشغيل مارسيليا card/sidebar entry opens the first tab this account
       // may open; each tab keeps its own permission.
-      const firstTab = (['maintenance', 'weekly_settlements', 'driver_expenses', 'fuel_station', 'drivers'] as NavSection[])
+      const firstTab = (['trip_booking', 'maintenance', 'weekly_settlements', 'driver_expenses', 'fuel_station', 'drivers'] as NavSection[])
         .find((tab) => access.can(tab));
       if (!firstTab) return;
       setCurrentSection(firstTab);
@@ -312,7 +312,7 @@ function AppShell() {
               <p className="truncate text-[15px] font-bold text-ink">
                 {activeSection === 'home' && access.isAdmin
                   ? 'الصفحة الرئيسية'
-                  : ['universities', 'maintenance', 'weekly_settlements', 'driver_expenses', 'fuel_station', 'drivers'].includes(activeSection)
+                  : ['universities', 'trip_booking', 'maintenance', 'weekly_settlements', 'driver_expenses', 'fuel_station', 'drivers'].includes(activeSection)
                     ? 'تشغيل مارسيليا'
                     : sectionTitles[activeSection]}
               </p>
@@ -389,15 +389,14 @@ function AppShell() {
                 />
               ))}
 
-            {activeSection === 'trip_booking' && <TripBookingView />}
-
             {activeSection === 'student_dispatch' && <StudentDispatchView />}
 
-            {['universities', 'maintenance', 'weekly_settlements', 'driver_expenses', 'fuel_station', 'drivers'].includes(activeSection) && (
+            {['universities', 'trip_booking', 'maintenance', 'weekly_settlements', 'driver_expenses', 'fuel_station', 'drivers'].includes(activeSection) && (
               <>
                 <nav aria-label="تشغيل مارسيليا" className="mb-5 flex flex-wrap justify-center gap-1.5 pb-1">
                   {([
                     ['universities', 'التشغيل'],
+                    ['trip_booking', 'حجز الرحلات'],
                     ['maintenance', 'الصيانة'],
                     ['weekly_settlements', 'الحسابات الأسبوعية'],
                     ['driver_expenses', 'مصاريف السائقين'],
@@ -425,6 +424,7 @@ function AppShell() {
                     ))}
                 </nav>
                 {activeSection === 'universities' && <UniversitiesView />}
+                {activeSection === 'trip_booking' && <TripBookingView />}
                 {activeSection === 'maintenance' && <MaintenanceView />}
                 {activeSection === 'weekly_settlements' && (
                   <WeeklySettlementView initialDriverId={selectedDriverForWeekly} />
