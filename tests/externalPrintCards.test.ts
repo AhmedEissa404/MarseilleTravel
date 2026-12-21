@@ -29,3 +29,8 @@ test('external print keeps per-person net boxes commented out, tables stay', () 
   // No net wording anywhere in external print (Ahmed, 2026-12-19).
   assert.doesNotMatch(source, /صافي/);
 });
+
+test('meetings print totals row covers only the final total column', () => {
+  assert.match(source, /colSpan: 2 \+ days\.length, content: 'إجمالي المقابلات'/);
+  assert.match(source, /colSpan: 2 \+ weeksList\.length, content: 'إجمالي المقابلات'/);
+});

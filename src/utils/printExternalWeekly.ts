@@ -229,6 +229,35 @@ export function renderAllContractors2x2Html(data: ExternalWeeklyData): string {
  * 5. Meetings Table alone (with date and day name)
  * Pure monochrome, no icons, no repeating footer totals across page breaks.
  */
+
+/**
+ * Top meta bar period (Ahmed, 2026-12-21): «الميعاد : الأسبوع من .. إلى ..»,
+ * built from the week's own days when available.
+ */
+export function formatExternalWeekPeriod(
+  period?: string,
+  days?: { dayName: string; dateLabel?: string }[]
+): string {
+  if (days && days.length > 0 && days[0].dateLabel && days[days.length - 1].dateLabel) {
+    const first = days[0];
+    const last = days[days.length - 1];
+    return `الأسبوع من ${first.dayName} ${toArabicDigits(first.dateLabel || '')} إلى ${last.dayName} ${toArabicDigits(last.dateLabel || '')}`;
+  }
+  const clean = (period || '')
+    .replace(/^الميعاد\s*:\s*/, '')
+    .replace(/^المعاد\s*:\s*/, '')
+    .replace(/^الأسبوع\s*:\s*/, '')
+    .replace(/^الاسبوع\s*:\s*/, '')
+    .replace(/\s+الي\s+/g, ' إلى ')
+    .trim();
+  if (!clean) return 'الأسبوع الحالي';
+  if (clean.startsWith('الأسبوع من')) return clean;
+  if (clean.startsWith('من ')) return `الأسبوع ${clean}`;
+  const parts = clean.split(/\s+(?:إلى|-|–)\s+/);
+  if (parts.length === 2) return `الأسبوع من ${parts[0].trim()} إلى ${parts[1].trim()}`;
+  return `الأسبوع من ${clean}`;
+}
+
 export async function printExternalMasterReport(data: ExternalWeeklyData): Promise<void> {
   const { stats, days } = data;
 
@@ -239,19 +268,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
 
   const grandTotalExternalWithExpenses = (stats.totalExternalAmount || 0) + (stats.totalExpenses || 0);
 
-  // Clean the period string so it displays strictly "الأسبوع من ... إلى ..." without "الميعاد"
-  const rawPeriod = data.period || '';
-  const cleanPeriodText = rawPeriod
-    .replace(/^الميعاد:\s*/, '')
-    .replace(/^المعاد:\s*/, '')
-    .replace(/^الأسبوع:\s*/, '')
-    .replace(/^الاسبوع:\s*/, '')
-    .trim();
-  const displayPeriod = cleanPeriodText.startsWith('من')
-    ? `الأسبوع ${cleanPeriodText}`
-    : cleanPeriodText
-    ? `الأسبوع: من ${cleanPeriodText.replace(/^من\s*/, '')}`
-    : 'الأسبوع الحالي';
+  const displayPeriod = formatExternalWeekPeriod(data.period, days);
 
   const summaryCards: SummaryCard[] = [
     {
@@ -454,8 +471,12 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
       },
     ],
     rows: meetingOnlyRows,
-    // No totals row under the meetings table (Ahmed, 2026-12-21): the meetings
-    // print as entered, and their total already sits in the top meta bar.
+    // Totals row for the final total column only (Ahmed, 2026-12-21): no
+    // per-day totals under the meetings table.
+    footerCells: [
+      { colSpan: 2 + days.length, content: 'إجمالي المقابلات', align: 'right' as const },
+      { content: `${toArabicDigits(meetingOnlyTotal.toLocaleString('ar-EG'))} ج.م`, align: 'center' as const },
+    ],
   };
 
   // Compile final ordered list of tables: flow naturally, overflow to next page only if needed
@@ -857,7 +878,7 @@ export async function printAllContractorsStackedReport(data: ExternalWeeklyData)
 
   await printOfficialReport({
     title: ' حساب السيارات الخارجية',
-    period: data.period,
+    period: formatExternalWeekPeriod(data.period, data.days),
     metaItems,
     summaryCards,
     summaryPosition: 'top',
@@ -919,7 +940,7 @@ export async function printContractorIndividualStatement(
   await printOfficialReport({
     title: ` حساب سيارة خارجية`,
     subtitle: `صاحب السيارة: ${owner.ownerName}`,
-    period: data.period,
+    period: formatExternalWeekPeriod(data.period, data.days),
     metaItems,
     summaryCards,
     summaryPosition: 'top',
@@ -959,13 +980,7 @@ export async function printExternalContractorsSummaryReport(data: ExternalWeekly
     { label: 'الإجمالي', value: `${toArabicDigits(stats.totalExternalAmount.toLocaleString('ar-EG'))} ج.م` },
   ];
 
-  const cleanSummaryPeriod = (data.period || '')
-    .replace(/^الميعاد:\s*/, '')
-    .replace(/^المعاد:\s*/, '')
-    .replace(/^الأسبوع:\s*/, '')
-    .replace(/^الاسبوع:\s*/, '')
-    .trim();
-  const displaySummaryPeriod = cleanSummaryPeriod.startsWith('من') ? `الأسبوع ${cleanSummaryPeriod}` : `الأسبوع: ${cleanSummaryPeriod}`;
+  const displaySummaryPeriod = formatExternalWeekPeriod(data.period, days);
 
   const externalTableColumns = [
     {
@@ -1143,7 +1158,7 @@ export async function printExternalExpensesReport(data: ExternalWeeklyData): Pro
   await printOfficialReport({
     title: 'كشف مصاريف التشغيل الأسبوعية',
     subtitle: 'بيان تفصيلي ببنود المصاريف والكارتات والمشال الموزعة على أيام الأسبوع',
-    period: data.period,
+    period: formatExternalWeekPeriod(data.period, data.days),
     metaItems,
     summaryCards,
     summaryPosition: 'top',
@@ -1210,7 +1225,7 @@ export async function printExternalLinesReport(data: ExternalWeeklyData): Promis
   await printOfficialReport({
     title: 'كشف توزيع السيارات على الخطوط',
     subtitle: 'بيان تشغيلي بتوزيع سيارات الأسطول على خطوط السير المعتمدة خلال أيام الأسبوع',
-    period: data.period,
+    period: formatExternalWeekPeriod(data.period, data.days),
     metaItems,
     summaryCards,
     summaryPosition: 'top',
@@ -1416,7 +1431,11 @@ export function buildConsolidatedMonthlyReportHtml(
       pageBreakBefore: true,
       columns: meetCols,
       rows: meetingOnlyRows,
-      // No totals row under the meetings table (Ahmed, 2026-12-21).
+      // Totals row for the final total column only (Ahmed, 2026-12-21).
+      footerCells: [
+        { colSpan: 2 + weeksList.length, content: 'إجمالي المقابلات', align: 'right' as const },
+        { content: `${toArabicDigits(meetingOnlyTotal.toLocaleString('ar-EG'))} ج.م`, align: 'center' as const },
+      ],
     });
   }
 

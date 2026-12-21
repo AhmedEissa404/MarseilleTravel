@@ -1067,7 +1067,7 @@ export function buildOfficialPrintHtml(options: PrintReportOptions): string {
     <div class="meta-bar">
       ${period ? `
         <div class="meta-bar-item">
-          <span class="meta-bar-label">الميعاد:</span>
+          <span class="meta-bar-label">الميعاد :</span>
           <span class="meta-bar-value">${escapeHtml(period)}</span>
         </div>
       ` : ''}

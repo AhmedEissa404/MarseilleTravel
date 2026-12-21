@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { convertDynamicToExternalWeeklyData } from '../src/services/dynamicExternalWeeklyService';
-import { buildConsolidatedMonthlyReportHtml } from '../src/utils/printExternalWeekly';
+import { buildConsolidatedMonthlyReportHtml, formatExternalWeekPeriod } from '../src/utils/printExternalWeekly';
 
 // Ahmed, 2026-12-21: meetings print as entered, each meeting its own row, with
-// no totals row under the meetings table.
+// totals row only for the final total column (Ahmed, later 2026-12-21).
 test('meetings sharing a name stay separate rows as entered, not a day total', () => {
   const data = convertDynamicToExternalWeeklyData({
     owners: [],
@@ -34,9 +34,10 @@ test('meetings sharing a name stay separate rows as entered, not a day total', (
   assert.equal(data.expenseRows.filter((r) => !r.isMeeting).length, 1);
 });
 
-test('no totals row under the meetings table in weekly or monthly print', () => {
+test('meetings totals row only for the final total column in weekly and monthly print', () => {
   const source = readFileSync(new URL('../src/utils/printExternalWeekly.ts', import.meta.url), 'utf8');
-  assert.doesNotMatch(source, /إجمالي المقابلات/);
+  assert.match(source, /colSpan: 2 \+ days\.length, content: 'إجمالي المقابلات'/);
+  assert.match(source, /colSpan: 2 \+ weeksList\.length, content: 'إجمالي المقابلات'/);
 
   const weeksList = [{ id: 'w1', period: 'أسبوع ١' }];
   const html = buildConsolidatedMonthlyReportHtml({
@@ -49,7 +50,8 @@ test('no totals row under the meetings table in weekly or monthly print', () => 
       totalExpenses: 300, totalExpensesOnly: 0, totalMeetingsOnly: 300 },
   } as any);
   assert.match(html, /المقابلات المجمعة للفترة/);
-  assert.doesNotMatch(html, /إجمالي المقابلات/);
+  assert.match(html, /إجمالي المقابلات/);
+  assert.match(html, /colspan="3"[\s\S]*?إجمالي المقابلات/);
 });
 
 test('weekly print top box puts المقاولين/المصاريف/المقابلات three side by side', () => {
@@ -63,4 +65,22 @@ test('weekly print top box puts المقاولين/المصاريف/المقاب
   assert.match(weekly, /\.meta-bar-item \{[^}]*flex: 1 1 30% !important;/s);
   const labels = [...weekly.matchAll(/\{ label: '([^']+)', value:/g)].map((m) => m[1]);
   assert.deepEqual(labels.slice(0, 4), ['تشغيل مارسيليا', 'المقاولين', 'المصاريف', 'المقابلات']);
+});
+
+test('top period reads الأسبوع من .. إلى ..', () => {
+  assert.equal(
+    formatExternalWeekPeriod('من 31/10/2026 إلى 5/11/2026'),
+    'الأسبوع من 31/10/2026 إلى 5/11/2026'
+  );
+  assert.equal(
+    formatExternalWeekPeriod('الميعاد: الأسبوع: من 31/10/2026 الي 5/11/2026'),
+    'الأسبوع من 31/10/2026 إلى 5/11/2026'
+  );
+  assert.equal(
+    formatExternalWeekPeriod('', [
+      { dayName: 'السبت', dateLabel: '31/10' },
+      { dayName: 'الخميس', dateLabel: '5/11' },
+    ]),
+    'الأسبوع من السبت ٣١/١٠ إلى الخميس ٥/١١'
+  );
 });
