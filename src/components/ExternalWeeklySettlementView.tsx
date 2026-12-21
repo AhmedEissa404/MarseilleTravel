@@ -1676,7 +1676,7 @@ export default function ExternalWeeklySettlementView() {
                         {marsiliaMatrixSummary.dayCarsCount[d.key] || '-'}
                       </td>
                     ))}
-                    <td className="py-2.5 px-2.5 text-center tabular-nums font-bold text-ink-soft text-sm">
+                    <td className="py-2.5 px-2.5 text-center tabular-nums font-bold text-white text-sm">
                       {marsiliaMatrixSummary.totalCarsCount}
                     </td>
                     <td className="py-2.5 px-3 text-left tabular-nums font-bold text-sm text-emerald-300">
@@ -2346,7 +2346,7 @@ export default function ExternalWeeklySettlementView() {
                           <td colSpan={4} className="py-3 px-4 text-right border-l border-slate-800">
                             إجمالي المصاريف والمقابلات المجمعة
                           </td>
-                          <td className="py-3 px-4 text-left tabular-nums text-faint text-sm">
+                          <td className="py-3 px-4 text-left tabular-nums font-bold text-white text-sm">
                             {formatCurrency(consolidatedSummary.stats.totalExpenses)}
                           </td>
                         </tr>
@@ -2413,7 +2413,7 @@ export default function ExternalWeeklySettlementView() {
                           <td className="py-3 px-3 text-center tabular-nums text-white border-l border-slate-800 text-sm">
                             {toArabicDigits(consolidatedSummary.stats.totalMarsiliaCars)}
                           </td>
-                          <td className="py-3 px-4 text-left tabular-nums text-faint text-sm">
+                          <td className="py-3 px-4 text-left tabular-nums font-bold text-white text-sm">
                             {formatCurrency(consolidatedSummary.stats.totalMarsiliaAmount)}
                           </td>
                         </tr>
@@ -2828,7 +2828,7 @@ export default function ExternalWeeklySettlementView() {
                           {dayGrandSums[d.key] > 0 ? formatCurrency(dayGrandSums[d.key]) : '-'}
                         </td>
                       ))}
-                      <td className="py-2.5 px-3 text-center tabular-nums font-bold text-sm text-ink-soft border-r border-slate-700">
+                      <td className="py-2.5 px-3 text-center tabular-nums font-bold text-sm text-white border-r border-slate-700">
                         {formatCurrency(summary.totalExpenses)}
                       </td>
                       <td className="border-r border-slate-700"></td>
@@ -3113,7 +3113,7 @@ export default function ExternalWeeklySettlementView() {
                             : '-'}
                         </td>
                       ))}
-                      <td className="py-3 px-3 text-center tabular-nums font-bold text-ink-soft border-l border-slate-800 text-sm">
+                      <td className="py-3 px-3 text-center tabular-nums font-bold text-white border-l border-slate-800 text-sm">
                         {marsiliaMatrixSummary.totalCarsCount}
                       </td>
                       <td className="py-3 px-3 text-left tabular-nums font-bold text-sm text-emerald-300 border-l border-slate-800">
