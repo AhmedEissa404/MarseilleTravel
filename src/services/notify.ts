@@ -102,6 +102,9 @@ export function arabicUserError(err: unknown, fallback = 'حصلت مشكلة. �
   if (/rate limit|too many|over_email_send_rate_limit|429/.test(message)) {
     return 'محاولات كتير في وقت قصير. استنى دقيقة وحاول تاني.';
   }
+  if (/57014|statement timeout|canceling statement/.test(message)) {
+    return 'قاعدة البيانات أخدت وقت طويل في العملية دي. حاول تاني.';
+  }
   if (/failed to fetch|network|timeout|timed out|fetch failed|load failed|offline/.test(message)) {
     return 'مفيش اتصال بالسحابة دلوقتي. اتأكد من النت وحاول تاني.';
   }

@@ -1675,6 +1675,7 @@ language plpgsql security definer set search_path = public as $$
 declare
   v_card public.student_cards;
 begin
+  perform set_config('statement_timeout', '30s', true);
   if not public.is_owner() then
     raise exception 'إصدار الكارنيهات لصاحب المنظومة بس.';
   end if;
@@ -2336,8 +2337,11 @@ begin
   if public.is_owner() is not true then
     raise exception 'حذف سجل التعديلات لصاحب المنظومة بس.';
   end if;
-  delete from public.audit_log;
-  get diagnostics v_deleted = row_count;
+  -- TRUNCATE, not DELETE: a big log deleted row by row can hit the API
+  -- statement timeout (Ahmed, 2026-12-21: «السجل ما اتحذفش»), and truncate
+  -- also returns the disk space, which is the point of clearing.
+  select count(*) into v_deleted from public.audit_log;
+  truncate table public.audit_log;
   return v_deleted;
 end $$;
 
@@ -2350,8 +2354,8 @@ begin
   if public.is_admin() is not true then
     raise exception 'حذف سجل اسكانات المشرفين للإدارة بس.';
   end if;
-  delete from public.card_scans;
-  get diagnostics v_deleted = row_count;
+  select count(*) into v_deleted from public.card_scans;
+  truncate table public.card_scans;
   return v_deleted;
 end $$;
 

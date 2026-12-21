@@ -21,7 +21,7 @@ test('clearing the audit log is owner-only in the database', () => {
   const body = fnBody('clear_audit_log');
   assert.match(body, /security definer/);
   assert.match(body, /if public\.is_owner\(\) is not true then/);
-  assert.match(body, /delete from public\.audit_log;/);
+  assert.match(body, /truncate table public\.audit_log;/);
   assert.ok(
     schema.includes('revoke execute on function public.clear_audit_log() from public, anon;')
   );
@@ -33,7 +33,7 @@ test('clearing the supervisor scan log is admin-only in the database', () => {
   const body = fnBody('clear_supervisor_scan_log');
   assert.match(body, /security definer/);
   assert.match(body, /if public\.is_admin\(\) is not true then/);
-  assert.match(body, /delete from public\.card_scans;/);
+  assert.match(body, /truncate table public\.card_scans;/);
   assert.ok(
     schema.includes(
       'revoke execute on function public.clear_supervisor_scan_log() from public, anon;'
@@ -59,13 +59,20 @@ test('both screens offer delete-all behind a destructive confirmation', () => {
     ['audit', auditView],
     ['scan', scanCard],
   ] as const) {
-    assert.match(src, /حذف كل السجل/, name);
+    assert.match(src, /'حذف السجل'/, name);
+    assert.doesNotMatch(src, /حذف كل السجل/, name);
     assert.match(src, /confirmDialog\(\{/, name);
     assert.match(src, /destructive: true/, name);
-    assert.match(src, /confirmText: 'حذف الكل'/, name);
+    assert.match(src, /confirmText: 'حذف السجل'/, name);
   }
   // The audit button is owner-only in the UI as well as in the database.
   assert.match(auditView, /isOwnerEmail\(access\.email \|\| ''\)/);
   assert.match(database, /client\.rpc\('clear_audit_log'\)/);
   assert.match(studentCards, /client\.rpc\('clear_supervisor_scan_log'\)/);
+});
+
+test('clearing uses truncate so a big log cannot hit the statement timeout', () => {
+  assert.match(fnBody('clear_audit_log'), /truncate table public\.audit_log;/);
+  assert.match(fnBody('clear_supervisor_scan_log'), /truncate table public\.card_scans;/);
+  assert.match(fnBody('issue_student_card'), /statement_timeout', '30s'/);
 });

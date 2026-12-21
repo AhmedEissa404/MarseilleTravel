@@ -93,10 +93,23 @@ export async function issueStudentCard(
       throw new Error('الطالب عنده كارنيه ساري بالفعل.');
     }
   }
-  const { data, error } = await client.rpc('issue_student_card', {
-    p_subscription_id: subscriptionId,
-    p_token: generateCardToken(),
-  });
+  // One retry on a statement timeout / serial-or-token collision: issuing
+  // again revokes any card the first attempt managed to create, so the
+  // retry can never leave two active cards (Ahmed, 2026-12-21, hit
+  // «قاعدة البيانات رفضت عملية الكارنيه» on a student download).
+  let data: any = null;
+  let error: any = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const result = await client.rpc('issue_student_card', {
+      p_subscription_id: subscriptionId,
+      p_token: generateCardToken(),
+    });
+    data = result.data;
+    error = result.error;
+    if (!error && data) break;
+    const raw = `${error?.code || ''} ${error?.message || ''}`;
+    if (!/57014|statement timeout|23505|duplicate key/i.test(raw)) break;
+  }
   if (error || !data) throw cardError(error);
   await mirrorIdCardDelivered(client, [subscriptionId, ...siblings], true);
   return data as StudentCard;

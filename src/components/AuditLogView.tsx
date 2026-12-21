@@ -118,7 +118,7 @@ export default function AuditLogView() {
     const ok = await confirmDialog({
       title: 'حذف كل سجل التعديلات',
       message: 'هيتحذف السجل كله، ومش هينفع ترجّع اللي اتحذف من تاب «اللي اتحذف» بعد كده.',
-      confirmText: 'حذف الكل',
+      confirmText: 'حذف السجل',
       destructive: true,
     });
     if (!ok) return;
@@ -146,7 +146,7 @@ export default function AuditLogView() {
             className="px-3 py-1.5 rounded-md border border-line bg-white text-xs font-bold text-danger-700 hover:bg-canvas transition cursor-pointer disabled:opacity-60 flex items-center gap-1 shrink-0"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            {clearing ? 'جاري الحذف...' : 'حذف كل السجل'}
+            {clearing ? 'جاري الحذف...' : 'حذف السجل'}
           </button>
         )}
 
