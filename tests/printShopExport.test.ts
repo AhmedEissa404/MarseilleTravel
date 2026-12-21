@@ -105,3 +105,17 @@ test('single-student package is named by short code and student name', () => {
   );
   assert.equal(printShopStudentPackageLayout(student()).photoFileName, '');
 });
+
+test('QR png blob is decoded locally, never fetch(data:) which CSP blocks', async () => {
+  const { dataUrlToBlob } = await import('../src/utils/printShopExport.ts');
+  const blob = dataUrlToBlob('data:image/png;base64,iVBORw0KGgo=');
+  assert.equal(blob.type, 'image/png');
+  assert.deepEqual([...new Uint8Array(await blob.arrayBuffer())], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('../src/utils/printShopExport.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /fetch\(dataUrl\)/);
+  for (const file of ['public/_headers', 'netlify.toml', 'vercel.json']) {
+    const headers = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+    assert.match(headers, /connect-src 'self' data: blob: https: wss:/, file);
+  }
+});

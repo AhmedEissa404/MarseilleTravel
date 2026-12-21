@@ -2,7 +2,6 @@ import type { ComponentType } from 'react';
 import type { NavSection } from './Sidebar';
 import {
   MarseilleOperationsIcon,
-  DriversVehiclesIcon,
   WalletCardsIcon,
   HotelsBuildingIcon,
   SystemReportsIcon,
@@ -24,7 +23,6 @@ const QUICK_LINK_ICONS: Record<HomeQuickLinkId, ComponentType<{ className?: stri
   wallet: WalletCardsIcon,
   hotels: HotelsBuildingIcon,
   reports: SystemReportsIcon,
-  drivers: DriversVehiclesIcon,
 };
 
 interface HomeQuickLinksProps {

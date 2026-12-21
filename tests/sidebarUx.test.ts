@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs';
 
 const sidebar = readFileSync(new URL('../src/components/Sidebar.tsx', import.meta.url), 'utf8');
 
-test('sidebar drivers item uses a vehicle icon', () => {
-  assert.match(sidebar, /label: 'السائقين والسيارات', icon: CarTaxiFront/);
+test('drivers is an operations tab, not a sidebar item', () => {
+  assert.doesNotMatch(sidebar, /label: 'السائقين والسيارات'/);
+  assert.match(sidebar, /'fuel_station', 'drivers'\]/);
 });
 
 test('sidebar selected item is navy with white text and icon', () => {

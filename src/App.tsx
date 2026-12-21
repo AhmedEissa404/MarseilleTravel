@@ -153,7 +153,7 @@ function AppShell() {
     if (sec === 'universities' && !access.can(sec)) {
       // تشغيل مارسيليا card/sidebar entry opens the first tab this account
       // may open; each tab keeps its own permission.
-      const firstTab = (['maintenance', 'weekly_settlements', 'driver_expenses', 'fuel_station'] as NavSection[])
+      const firstTab = (['maintenance', 'weekly_settlements', 'driver_expenses', 'fuel_station', 'drivers'] as NavSection[])
         .find((tab) => access.can(tab));
       if (!firstTab) return;
       setCurrentSection(firstTab);
@@ -313,7 +313,7 @@ function AppShell() {
               <p className="truncate text-[15px] font-bold text-ink">
                 {activeSection === 'home' && access.isAdmin
                   ? 'الصفحة الرئيسية'
-                  : ['universities', 'maintenance', 'weekly_settlements', 'driver_expenses', 'fuel_station'].includes(activeSection)
+                  : ['universities', 'maintenance', 'weekly_settlements', 'driver_expenses', 'fuel_station', 'drivers'].includes(activeSection)
                     ? 'تشغيل مارسيليا'
                     : sectionTitles[activeSection]}
               </p>
@@ -394,15 +394,16 @@ function AppShell() {
 
             {activeSection === 'student_dispatch' && <StudentDispatchView />}
 
-            {['universities', 'maintenance', 'weekly_settlements', 'driver_expenses', 'fuel_station'].includes(activeSection) && (
+            {['universities', 'maintenance', 'weekly_settlements', 'driver_expenses', 'fuel_station', 'drivers'].includes(activeSection) && (
               <>
-                <nav aria-label="تشغيل مارسيليا" className="mb-5 flex gap-1.5 overflow-x-auto pb-1">
+                <nav aria-label="تشغيل مارسيليا" className="mb-5 flex flex-wrap justify-center gap-1.5 pb-1">
                   {([
                     ['universities', 'التشغيل'],
                     ['maintenance', 'الصيانة'],
                     ['weekly_settlements', 'الحسابات الأسبوعية'],
                     ['driver_expenses', 'مصاريف السائقين'],
                     ['fuel_station', 'حساب البنزينة'],
+                    ['drivers', 'السائقين والسيارات'],
                   ] as [NavSection, string][])
                     .filter(([tab]) => access.can(tab))
                     .map(([tab, label]) => (
@@ -431,11 +432,10 @@ function AppShell() {
                 )}
                 {activeSection === 'driver_expenses' && <DriverExpensesView />}
                 {activeSection === 'fuel_station' && <FuelStationView />}
+                {activeSection === 'drivers' && (
+                  <DriversView onNavigateToWeekly={handleNavigateToWeekly} />
+                )}
               </>
-            )}
-
-            {activeSection === 'drivers' && (
-              <DriversView onNavigateToWeekly={handleNavigateToWeekly} />
             )}
 
             {activeSection === 'external_weekly' && <ExternalWeeklySettlementView />}

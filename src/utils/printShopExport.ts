@@ -214,14 +214,29 @@ async function downloadPhoto(photoUrl: string): Promise<{ blob: Blob; extension:
   return null;
 }
 
+/**
+ * Decode a base64 data URL locally. Fetching the data URL is blocked by the
+ * site's Content-Security-Policy (connect-src has no data:), which made
+ * every student print-shop download fail with a network error.
+ */
+export function dataUrlToBlob(dataUrl: string): Blob {
+  const comma = dataUrl.indexOf(',');
+  const header = comma >= 0 ? dataUrl.slice(0, comma) : '';
+  const payload = comma >= 0 ? dataUrl.slice(comma + 1) : '';
+  const type = /data:([^;]+)/.exec(header)?.[1] || 'application/octet-stream';
+  const binary = atob(payload);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return new Blob([bytes], { type });
+}
+
 async function qrPngBlob(verifyUrl: string): Promise<Blob> {
   const dataUrl = await QRCode.toDataURL(verifyUrl, {
     width: 1024,
     margin: 2,
     errorCorrectionLevel: 'M',
   });
-  const response = await fetch(dataUrl);
-  return response.blob();
+  return dataUrlToBlob(dataUrl);
 }
 
 function manifestWorkbookBytes(

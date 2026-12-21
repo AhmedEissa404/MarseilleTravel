@@ -553,6 +553,7 @@ create table if not exists public.hotel_driver_advances (
   work_record_id text,
   paid_by text default '',
   notes text default '',
+  is_repaid boolean default false not null,
   created_at timestamptz default timezone('utc'::text, now())
 );
 create table if not exists public.fuel_station_settings (
@@ -988,6 +989,7 @@ alter table public.hotel_driver_advances add column if not exists amount numeric
 alter table public.hotel_driver_advances add column if not exists work_record_id text;
 alter table public.hotel_driver_advances add column if not exists paid_by text default '';
 alter table public.hotel_driver_advances add column if not exists notes text default '';
+alter table public.hotel_driver_advances add column if not exists is_repaid boolean default false not null;
 alter table public.hotel_driver_advances add column if not exists created_at timestamptz default timezone('utc'::text, now());
 alter table public.fuel_station_settings add column if not exists station_name text default 'محطة موبيل اجا';
 alter table public.fuel_station_settings add column if not exists opening_balance numeric default 0;

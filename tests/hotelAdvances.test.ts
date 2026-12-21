@@ -163,3 +163,13 @@ test('re-paying a paid period frees its locked consumption instead of stacking',
   assert.equal(byPeriodId.get('p1')?.net, 0);
   assert.equal(byPeriodId.get('p2')?.allocated, 1000);
 });
+
+test('a repaid hotel advance drops out of his account entirely', () => {
+  const { byPeriodId, unallocatedByWorker } = allocateHotelAdvances(
+    [period({})],
+    [advance('2026-01-10', 3000, { is_repaid: true }), advance('2026-01-12', 500)]
+  );
+  assert.equal(byPeriodId.get('p1')?.allocated, 500);
+  assert.equal(byPeriodId.get('p1')?.net, 9500);
+  assert.equal(unallocatedByWorker.get(hotelAdvanceKey('سائق', 'بورتو غالب')) || 0, 0);
+});

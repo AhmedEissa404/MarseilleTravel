@@ -92,6 +92,51 @@ export const ALL_SECTION_IDS: string[] = [
   ...ADMIN_ONLY_SECTION_IDS,
 ];
 
+/**
+ * تشغيل مارسيليا is one grant in the permissions screen: ticking it opens
+ * the operations tab and every tab inside it at once, so the owner never
+ * ticks الصيانة / الحسابات الأسبوعية / مصاريف السائقين / حساب البنزينة / السائقين والسيارات
+ * one by one. The ids stay separate in the database, so per-tab checks
+ * and older partial grants keep working.
+ */
+export const OPERATIONS_SECTION_IDS: string[] = [
+  'universities',
+  'maintenance',
+  'weekly_settlements',
+  'driver_expenses',
+  'fuel_station',
+  'drivers',
+];
+
+export function toggleSectionGrant(selected: string[], id: string): string[] {
+  if (id === 'universities') {
+    const allOn = OPERATIONS_SECTION_IDS.every((sectionId) => selected.includes(sectionId));
+    if (allOn) return selected.filter((sectionId) => !OPERATIONS_SECTION_IDS.includes(sectionId));
+    return [...selected, ...OPERATIONS_SECTION_IDS.filter((sectionId) => !selected.includes(sectionId))];
+  }
+  return selected.includes(id) ? selected.filter((sectionId) => sectionId !== id) : [...selected, id];
+}
+
+export function isSectionGrantOn(selected: string[], id: string): boolean {
+  if (id === 'universities') {
+    return OPERATIONS_SECTION_IDS.every((sectionId) => selected.includes(sectionId));
+  }
+  return selected.includes(id);
+}
+
+/** Granted ids as shown on an account row: the operations tabs collapse to one chip. */
+export function displaySectionIds(selected: string[]): string[] {
+  const shown: string[] = [];
+  for (const id of selected) {
+    if (OPERATIONS_SECTION_IDS.includes(id)) {
+      if (!shown.includes('universities')) shown.push('universities');
+    } else if (!shown.includes(id)) {
+      shown.push(id);
+    }
+  }
+  return shown;
+}
+
 export function sectionLabel(id: string): string {
   for (const group of ACCESS_SECTION_GROUPS) {
     const found = group.sections.find((s) => s.id === id);

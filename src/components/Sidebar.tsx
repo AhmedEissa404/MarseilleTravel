@@ -6,7 +6,6 @@ import {
   GraduationCap,
   Wallet,
   CarFront,
-  CarTaxiFront,
   BarChart3,
   History,
   Building2,
@@ -88,14 +87,13 @@ export default function Sidebar({
     {
       heading: 'الأسطول والتقارير',
       items: [
-        { id: 'drivers', label: 'السائقين والسيارات', icon: CarTaxiFront },
         { id: 'reports', label: 'التقارير', icon: BarChart3 },
         { id: 'audit_log', label: 'سجل التعديلات', icon: History },
       ],
     },
   ];
 
-  const operationsTabs = ['universities', 'maintenance', 'weekly_settlements', 'driver_expenses', 'fuel_station'];
+  const operationsTabs = ['universities', 'maintenance', 'weekly_settlements', 'driver_expenses', 'fuel_station', 'drivers'];
   const canOpenItem = (id: NavSection) =>
     id === 'home' ||
     !allowedSections ||

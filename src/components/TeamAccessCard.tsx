@@ -2,6 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LoadingState } from './ui/primitives';
 import {
   ACCESS_SECTION_GROUPS,
+  OPERATIONS_SECTION_IDS,
+  displaySectionIds,
+  isSectionGrantOn,
+  toggleSectionGrant,
   inviteAppUser,
   listPendingSupervisorCodes,
   ownerSetPendingSections,
@@ -69,8 +73,10 @@ function SectionPicker({
         <div key={group.title}>
           <div className="text-[11px] font-bold text-slate-400 mb-1.5">{group.title}</div>
           <div className="grid grid-cols-1 gap-1.5 min-[480px]:grid-cols-2 lg:grid-cols-3">
-            {group.sections.map((section) => {
-              const on = selected.includes(section.id);
+            {group.sections
+              .filter((section) => section.id === 'universities' || !OPERATIONS_SECTION_IDS.includes(section.id))
+              .map((section) => {
+              const on = isSectionGrantOn(selected, section.id);
               return (
                 <button
                   key={section.id}
@@ -177,8 +183,7 @@ export default function TeamAccessCard() {
   const toggleSection = (id: string) => {
     setDraft((current) => {
       if (!current) return current;
-      const has = current.sections.includes(id);
-      return { ...current, sections: has ? current.sections.filter((s) => s !== id) : [...current.sections, id] };
+      return { ...current, sections: toggleSectionGrant(current.sections, id) };
     });
   };
 
@@ -233,7 +238,7 @@ export default function TeamAccessCard() {
 
   const handlePendingSection = async (row: AppUserRow, id: string) => {
     const current = row.sections || [];
-    const next = current.includes(id) ? current.filter((x) => x !== id) : [...current, id];
+    const next = toggleSectionGrant(current, id);
     setRows((rowsNow) => rowsNow.map((r) => (r.email === row.email ? { ...r, sections: next } : r)));
     const result = await ownerSetPendingSections(row.email, next);
     if (!result.ok) {
@@ -314,7 +319,7 @@ export default function TeamAccessCard() {
             ) : sections.length === 0 ? (
               <span className="text-[11px] font-semibold text-slate-400">مفيش شاشات مفتوحة</span>
             ) : (
-              sections.map((id) => (
+              displaySectionIds(sections).map((id) => (
                 <span
                   key={id}
                   className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-line"

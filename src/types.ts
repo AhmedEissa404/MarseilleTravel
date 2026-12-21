@@ -323,6 +323,8 @@ export interface HotelDriverAdvance {
   work_record_id?: string;       // معرف سجل العمل المرتبط اختياري
   paid_by?: string;              // طريقة صرف السلفة (عهدة الفندق، نقدي، محفظة...)
   notes?: string;                // تفاصيل أو سبب السلفة
+  /** «تسديد»: repaid, so it drops out of his account and the advances list. */
+  is_repaid?: boolean;
   created_at?: string;
 }
 

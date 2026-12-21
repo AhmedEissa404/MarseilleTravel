@@ -43,6 +43,7 @@ import {
 import { exportElementToPdf } from '../utils/pdfExport';
 import { printOfficialReport } from '../utils/printReport';
 import { notifyError, notifyInfo, notifyUndo, arabicSaveError } from '../services/notify';
+import { confirmDialog } from '../services/dialog';
 import ConfirmModal from './ConfirmModal';
 import { X, Printer, RotateCcw, Plus } from 'lucide-react';
 
@@ -1086,6 +1087,25 @@ export default function HotelsView() {
     }
   };
 
+  // «تسديد» a hotel advance: it drops out of his account and disappears
+  // from the advances list, totals and print. The row stays, marked repaid.
+  const handleRepayAdvance = async (adv: HotelDriverAdvance) => {
+    const ok = await confirmDialog({
+      title: 'تسديد سلفة',
+      message: `سلفة ${adv.worker_name} بمبلغ ${formatCurrency(adv.amount)} هتتسدد وتسقط من حسابه ومش هتظهر في السلف.`,
+      confirmText: 'تسديد',
+      destructive: false,
+    });
+    if (!ok) return;
+    try {
+      await updateHotelDriverAdvance(adv.id, { is_repaid: true });
+      setAdvances((prev) => prev.map((row) => (row.id === adv.id ? { ...row, is_repaid: true } : row)));
+      notifyInfo('اتسددت السلفة وسقطت من حسابه.');
+    } catch (err) {
+      notifyError(arabicSaveError(err, 'تعذر تسديد السلفة'));
+    }
+  };
+
   // Confirm Delete
   const handleConfirmDelete = async () => {
     if (!itemToDelete) return;
@@ -1131,6 +1151,7 @@ export default function HotelsView() {
   // Filtered Hotel Driver Advances
   const filteredAdvances = useMemo(() => {
     return advances.filter((adv) => {
+      if (adv.is_repaid) return false;
       if (selectedHotel !== 'all' && adv.hotel_name !== selectedHotel) {
         return false;
       }
@@ -2013,6 +2034,13 @@ export default function HotelsView() {
                       </td>
                       <td className="py-3 px-3 text-center no-print whitespace-nowrap">
                         <div className="flex items-center justify-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => void handleRepayAdvance(adv)}
+                            className="px-2 py-1 text-xs font-bold text-brand-800 hover:bg-brand-50 rounded-md transition cursor-pointer"
+                          >
+                            تسديد
+                          </button>
                           <button
                             type="button"
                             onClick={() => openAdvanceModal(undefined, adv)}

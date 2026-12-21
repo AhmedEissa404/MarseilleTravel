@@ -454,7 +454,7 @@ export default function ManagerReportsView() {
                 <Stat label="الباقي" value={money(sum(hotelWork, (h) => n(h.remaining_amount)))} />
                 <Stat label="جاز" value={money(sum(data.hotelFuel.filter((h) => inPeriod(h.date)), (h) => n(h.total_cost)))} />
                 <Stat label="مصاريف سيارات" value={money(sum(data.hotelExpenses.filter((h) => inPeriod(h.date)), (h) => n(h.amount)))} />
-                <Stat label="سلف" value={money(sum(data.hotelAdvances.filter((h) => inPeriod(h.date)), (h) => n(h.amount)))} />
+                <Stat label="سلف" value={money(sum(data.hotelAdvances.filter((h) => !h.is_repaid && inPeriod(h.date)), (h) => n(h.amount)))} />
               </div>
               <Table head={['الاسم', 'الفندق', 'من', 'إلى', 'الأيام', 'الإجمالي', 'المدفوع', 'الباقي']}
                 rows={[...hotelWork].sort((a, b) => b.start_date.localeCompare(a.start_date)).map((h) => [
@@ -463,7 +463,7 @@ export default function ManagerReportsView() {
               <Table head={['التاريخ', 'الاسم', 'الفندق', 'البيان', 'المبلغ']}
                 rows={[
                   ...data.hotelExpenses.filter((h) => inPeriod(h.date)).map((h) => [h.date, h.driver_name || '', h.hotel_name, h.description, money(n(h.amount))]),
-                  ...data.hotelAdvances.filter((h) => inPeriod(h.date)).map((h) => [h.date, h.worker_name, h.hotel_name, 'سلفة', money(n(h.amount))]),
+                  ...data.hotelAdvances.filter((h) => !h.is_repaid && inPeriod(h.date)).map((h) => [h.date, h.worker_name, h.hotel_name, 'سلفة', money(n(h.amount))]),
                   ...data.hotelFuel.filter((h) => inPeriod(h.date)).map((h) => [h.date, h.worker_name, h.hotel_name || '', 'جاز', money(n(h.total_cost))]),
                 ].sort((a, b) => String(b[0]).localeCompare(String(a[0])))} />
             </div>

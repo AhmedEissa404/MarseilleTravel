@@ -37,6 +37,8 @@ export interface HotelAdvanceInput {
   hotel_name: string;
   date: string;
   amount: number;
+  /** Repaid advances drop out of the account: never allocated or shown. */
+  is_repaid?: boolean;
 }
 
 export interface HotelAdvanceAllocation {
@@ -72,6 +74,7 @@ export function allocateHotelAdvances(
 
   const advancesByKey = new Map<string, HotelAdvanceInput[]>();
   for (const advance of advances) {
+    if (advance.is_repaid) continue;
     const key = hotelAdvanceKey(advance.worker_name, advance.hotel_name);
     const list = advancesByKey.get(key) || [];
     list.push(advance);
