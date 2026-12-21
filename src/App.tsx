@@ -35,7 +35,6 @@ const WalletView = lazy(() => import('./components/WalletView'));
 const WeeklySettlementView = lazy(() => import('./components/WeeklySettlementView'));
 const HotelsView = lazy(() => import('./components/HotelsView'));
 const ReportsView = lazy(() => import('./components/ReportsView'));
-const AuditLogView = lazy(() => import('./components/AuditLogView'));
 const SettingsView = lazy(() => import('./components/SettingsView'));
 const FuelStationView = lazy(() => import('./components/FuelStationView'));
 const ExternalWeeklySettlementView = lazy(() => import('./components/ExternalWeeklySettlementView'));
@@ -445,8 +444,6 @@ function AppShell() {
             {activeSection === 'wallet' && <WalletView />}
 
             {activeSection === 'reports' && <ReportsView />}
-
-            {activeSection === 'audit_log' && <AuditLogView />}
 
             {activeSection === 'settings' && <SettingsView />}
             </Suspense>

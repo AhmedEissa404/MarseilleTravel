@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import {
   getLocalDataCounts,
   getFullLocalBackup,
@@ -51,6 +51,9 @@ import {
 import ConfirmModal from './ConfirmModal';
 import TeamAccessCard from './TeamAccessCard';
 import SupervisorScanLogCard from './SupervisorScanLogCard';
+import { LoadingState } from './ui/primitives';
+
+const AuditLogView = lazy(() => import('./AuditLogView'));
 import { OWNER_EMAIL } from '../services/accessControl';
 import { arabicUserError } from '../services/notify';
 import { validateBackupJsonFile } from '../utils/fileGuards';
@@ -110,7 +113,7 @@ export default function SettingsView() {
   const [isImporting, setIsImporting] = useState(false);
   const [importResult, setImportResult] = useState<{ success: boolean; message: string } | null>(null);
   const [showConfirmRestoreModal, setShowConfirmRestoreModal] = useState(false);
-  const [settingsTab, setSettingsTab] = useState<'accounts' | 'data' | 'backup' | 'ops' | 'danger'>(isAdmin ? 'data' : 'ops');
+  const [settingsTab, setSettingsTab] = useState<'accounts' | 'data' | 'backup' | 'ops' | 'audit' | 'danger'>(isAdmin ? 'data' : 'ops');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Supabase connection state
@@ -862,7 +865,7 @@ export default function SettingsView() {
               ] as const)
             : []),
           { id: 'ops', label: 'التشغيل العام' },
-          ...(isAdmin ? ([{ id: 'danger', label: 'إعادة الضبط' }] as const) : []),
+          ...(isAdmin ? ([{ id: 'audit', label: 'سجل التعديلات' }, { id: 'danger', label: 'إعادة الضبط' }] as const) : []),
         ]}
       />
 
@@ -897,6 +900,13 @@ export default function SettingsView() {
       </>)}
 
       {settingsTab === 'backup' && isAdmin && <AutoBackupCard isAdmin={isAdmin} />}
+
+      {/* سجل التعديلات جوه الإعدادات جنب إعادة الضبط (أحمد، 2026-12-21) */}
+      {settingsTab === 'audit' && isAdmin && (
+        <Suspense fallback={<LoadingState />}>
+          <AuditLogView />
+        </Suspense>
+      )}
 
       {/* SECTION: DEVICE CACHE (نسخة الجهاز من السحابة) */}
       {settingsTab === 'data' && isAdmin && (<>

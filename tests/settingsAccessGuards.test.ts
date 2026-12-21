@@ -36,3 +36,10 @@ test('deleting a team email requires confirmation first', () => {
   assert.match(teamAccess, /onCancel=\{\(\) => setPendingDelete\(null\)\}/);
   assert.ok(!/placeholder=/.test(teamAccess));
 });
+
+test('audit log lives in Settings beside إعادة الضبط, not the sidebar', () => {
+  const sidebar = readFileSync(new URL('../src/components/Sidebar.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(sidebar, /label: 'سجل التعديلات'/);
+  assert.match(settings, /\{ id: 'audit', label: 'سجل التعديلات' \}, \{ id: 'danger', label: 'إعادة الضبط' \}/);
+  assert.match(settings, /settingsTab === 'audit' && isAdmin/);
+});

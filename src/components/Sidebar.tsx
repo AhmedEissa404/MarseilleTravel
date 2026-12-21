@@ -7,7 +7,6 @@ import {
   Wallet,
   CarFront,
   BarChart3,
-  History,
   Building2,
   PenLine,
   type LucideIcon,
@@ -88,7 +87,6 @@ export default function Sidebar({
       heading: 'الأسطول والتقارير',
       items: [
         { id: 'reports', label: 'التقارير', icon: BarChart3 },
-        { id: 'audit_log', label: 'سجل التعديلات', icon: History },
       ],
     },
   ];
@@ -206,18 +204,18 @@ export default function Sidebar({
         <nav className="flex-1 overflow-y-auto px-3 py-4">
           {groups.map((group) => {
             const items = visible(group.items);
-            const isAuditGroup = group.items.some((item) => item.id === 'audit_log');
-            if (items.length === 0 && !(isAuditGroup && showWorksheet)) return null;
-            const auditVisible = items.some((item) => item.id === 'audit_log');
+            const isReportsGroup = group.items.some((item) => item.id === 'reports');
+            if (items.length === 0 && !(isReportsGroup && showWorksheet)) return null;
+            const reportsVisible = items.some((item) => item.id === 'reports');
             return (
               <div key={group.heading} className="mb-5 last:mb-0">
                 <p className="px-3 pb-1.5 text-xs font-semibold text-muted">{group.heading}</p>
                 <div className="space-y-0.5">
                   {items.flatMap((item) => [
                     renderItem(item),
-                    ...(item.id === 'audit_log' && showWorksheet ? [renderWorksheet()] : []),
+                    ...(item.id === 'reports' && showWorksheet ? [renderWorksheet()] : []),
                   ])}
-                  {isAuditGroup && showWorksheet && !auditVisible ? renderWorksheet() : null}
+                  {isReportsGroup && showWorksheet && !reportsVisible ? renderWorksheet() : null}
                 </div>
               </div>
             );
