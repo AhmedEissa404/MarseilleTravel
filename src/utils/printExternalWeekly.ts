@@ -454,17 +454,8 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
       },
     ],
     rows: meetingOnlyRows,
-    footerCells: [
-      { colSpan: 2, content: 'إجمالي المقابلات', align: 'right' as const },
-      ...days.map((d) => {
-        const daySum = meetingOnlyRows.reduce((s, r) => s + toNumber(r.dailyAmounts[d.key]), 0);
-        return {
-          content: daySum > 0 ? `${toArabicDigits(daySum.toLocaleString('ar-EG'))}` : '-',
-          align: 'center' as const,
-        };
-      }),
-      { content: `${toArabicDigits(meetingOnlyTotal.toLocaleString('ar-EG'))} ج.م`, align: 'center' as const },
-    ],
+    // No totals row under the meetings table (Ahmed, 2026-12-21): the meetings
+    // print as entered, and their total already sits in the top meta bar.
   };
 
   // Compile final ordered list of tables: flow naturally, overflow to next page only if needed
@@ -513,6 +504,10 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
         .meta-bar-item {
           font-size: 10.5px !important;
           font-weight: 700 !important;
+          /* Three per row: الميعاد/التاريخ/تشغيل مارسيليا, then
+             المقاولين/المصاريف/المقابلات side by side (Ahmed, 2026-12-21). */
+          flex: 1 1 30% !important;
+          text-align: center !important;
         }
         .meta-bar-label {
           color: #475569 !important;
@@ -1416,21 +1411,12 @@ export function buildConsolidatedMonthlyReportHtml(
       },
     ];
 
-    const meetFooters = [
-      { colSpan: 2, content: 'إجمالي المقابلات', align: 'right' as const },
-      ...weeksList.map((w) => {
-        const sum = meetingOnlyRows.reduce((acc, r) => acc + toNumber(r.weeklyAmounts?.[w.id]), 0);
-        return { content: sum > 0 ? `${toArabicDigits(sum.toLocaleString('ar-EG'))}` : '-', align: 'center' as const };
-      }),
-      { content: `${toArabicDigits(meetingOnlyTotal.toLocaleString('ar-EG'))} ج.م`, align: 'center' as const },
-    ];
-
     tablesToPrint.push({
       title: 'المقابلات المجمعة للفترة',
       pageBreakBefore: true,
       columns: meetCols,
       rows: meetingOnlyRows,
-      footerCells: meetFooters,
+      // No totals row under the meetings table (Ahmed, 2026-12-21).
     });
   }
 

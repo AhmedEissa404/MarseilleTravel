@@ -1739,7 +1739,23 @@ export function convertDynamicToExternalWeeklyData(
   ];
 
   const expenseRows: ExpenseRow[] = [];
-  if (combinedEntries.length > 0) {
+  if (data.expenses && data.expenses.length > 0) {
+    // Print rows exactly as entered on screen, one row per entry. Grouping the
+    // discrete lists by description merged every meeting sharing a name into a
+    // single row showing only the day total (Ahmed, 2026-12-21). The summary
+    // above already reads the matrix first, so print now matches it.
+    data.expenses.forEach((e) => {
+      const dailyAmounts = e.dailyAmounts || {};
+      const total = days.reduce((sum, d) => sum + toNumber(dailyAmounts[d.key]), 0);
+      if (total <= 0) return;
+      expenseRows.push({
+        description: e.description,
+        dailyAmounts,
+        totalAmount: total,
+        isMeeting: e.isMeeting,
+      });
+    });
+  } else if (combinedEntries.length > 0) {
     // Group by type AND description: a meeting and an expense that happen to share
     // a description are two different rows and must not merge.
     const grouped = new Map<string, { description: string; isMeeting: boolean; dailyAmounts: Record<string, number> }>();
@@ -1764,15 +1780,6 @@ export function convertDynamicToExternalWeeklyData(
         dailyAmounts: group.dailyAmounts,
         totalAmount: total,
         isMeeting: group.isMeeting,
-      });
-    });
-  } else if (data.expenses && data.expenses.length > 0) {
-    data.expenses.forEach((e) => {
-      expenseRows.push({
-        description: e.description,
-        dailyAmounts: e.dailyAmounts || {},
-        totalAmount: e.totalAmount || 0,
-        isMeeting: e.isMeeting,
       });
     });
   }
