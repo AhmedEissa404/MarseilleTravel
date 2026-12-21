@@ -1,5 +1,3 @@
-import { usePager } from '../services/usePager';
-import Pager from './Pager';
 import { useState, useEffect, useRef } from 'react';
 import { WalletTransaction } from '../types';
 import {
@@ -14,6 +12,7 @@ import {
   formatArabicDate,
   getTodayString,
   getMonthDateRange,
+  shiftMonthString,
 } from '../utils/arabic';
 import { printOfficialReport } from '../utils/printReport';
 import { notifyError, notifyInfo, notifyUndo, arabicSaveError } from '../services/notify';
@@ -25,7 +24,7 @@ import {
 } from '../services/walletLedger';
 import ConfirmModal from './ConfirmModal';
 import MarsiliaLogo from './MarsiliaLogo';
-import { ArrowUpRight, ArrowDownLeft, Calendar, ChevronDown, X, Printer, Lock } from 'lucide-react';
+import { ArrowUpRight, ArrowDownLeft, X, Printer } from 'lucide-react';
 
 interface WalletViewProps {
   readOnly?: boolean;
@@ -34,21 +33,17 @@ interface WalletViewProps {
 export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
   const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
 
-  // Default to Current Month
-  const currentMonthRange = (() => {
+  // Month filter: opens on the current month, السابق/التالي move a month at
+  // a time, and every operation in the selected month is shown.
+  const currentMonthStr = (() => {
     const now = new Date();
-    return getMonthDateRange(now.getFullYear(), now.getMonth() + 1);
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   })();
-
-  // Date Filter & Search
-  const [startDate, setStartDate] = useState(currentMonthRange.startDate);
-  const [endDate, setEndDate] = useState(currentMonthRange.endDate);
-  const [isPeriodPickerOpen, setIsPeriodPickerOpen] = useState(false);
+  const [selectedMonth, setSelectedMonth] = useState(currentMonthStr);
+  const [selYear, selMonth] = selectedMonth.split('-').map(Number);
+  const { startDate, endDate } = getMonthDateRange(selYear, selMonth);
   const [filterType, setFilterType] = useState<'all' | 'in' | 'out'>('all');
   const [searchTerm, setSearchTerm] = useState('');
-  // The table draws a page at a time: a year of movements would otherwise be
-  // thousands of rows in the browser at once, which is what makes it crawl.
-
   // Modal State (Add & Edit)
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<WalletTransaction | null>(null);
@@ -188,6 +183,9 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
 
   const inCount = computedWithBalances.filter((t) => t.isCredit).length;
   const outCount = computedWithBalances.filter((t) => !t.isCredit).length;
+  const monthRows = computedWithBalances.filter((t) => t.date >= startDate && t.date <= endDate);
+  const monthInCount = monthRows.filter((t) => t.isCredit).length;
+  const monthOutCount = monthRows.filter((t) => !t.isCredit).length;
 
   // 3. For display in UI table: TOP TO BOTTOM BY DATE (ascending: 14 then 15),
   // and in exact order of entry within the same date
@@ -207,7 +205,6 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
     }
     return true;
   });
-  const walletPager = usePager(listWithBalances);
 
   // Export PDF Handler
   const handleExportPdf = async () => {
@@ -377,7 +374,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
-              عمليات الاستلام والتحويل({transactions.length})
+              عمليات الاستلام والتحويل({monthRows.length})
             </button>
             <button
               type="button"
@@ -389,7 +386,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
               }`}
             >
               <ArrowDownLeft className="w-3.5 h-3.5" />
-              <span>استلام ({inCount})</span>
+              <span>استلام ({monthInCount})</span>
             </button>
             <button
               type="button"
@@ -401,132 +398,44 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
               }`}
             >
               <ArrowUpRight className="w-3.5 h-3.5" />
-              <span>تحويل ({outCount})</span>
+              <span>تحويل ({monthOutCount})</span>
             </button>
           </div>
 
-          {/* Manager Mode Quick All/Month Filter vs Normal Mode Period Picker */}
-          {readOnly ? (
-            <div className="flex items-center gap-1.5">
+          {/* Month filter: السابق / month / التالي */}
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSelectedMonth((m) => shiftMonthString(m, -1))}
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer"
+            >
+              السابق
+            </button>
+            <input
+              type="month"
+              value={selectedMonth}
+              onChange={(e) => { if (e.target.value) setSelectedMonth(e.target.value); }}
+              aria-label="الشهر"
+              className="px-2.5 py-1.5 border border-line rounded-xl text-xs font-mono bg-canvas focus:bg-white focus:border-brand-600 outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setSelectedMonth((m) => shiftMonthString(m, 1))}
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer"
+            >
+              التالي
+            </button>
+            {selectedMonth !== currentMonthStr && (
               <button
                 type="button"
-                onClick={() => {
-                  setStartDate('');
-                  setEndDate('');
-                }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                  !startDate && !endDate
-                    ? 'bg-brand-800 text-white font-bold'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
-              >
-                كل العمليات
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setStartDate(currentMonthRange.startDate);
-                  setEndDate(currentMonthRange.endDate);
-                }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                  startDate === currentMonthRange.startDate && endDate === currentMonthRange.endDate
-                    ? 'bg-brand-800 text-white font-bold'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
+                onClick={() => setSelectedMonth(currentMonthStr)}
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-brand-800 text-white hover:bg-slate-800 transition cursor-pointer"
               >
                 الشهر الحالي
               </button>
-            </div>
-          ) : (
-            /* Clean Period Selector (تحديد فترة) */
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setIsPeriodPickerOpen((prev) => !prev)}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1.5 transition cursor-pointer border border-line"
-                title="تحديد فترة"
-              >
-              <Calendar className="w-3.5 h-3.5 text-slate-500" />
-              <span>
-                {startDate === currentMonthRange.startDate && endDate === currentMonthRange.endDate
-                  ? 'الشهر الحالي'
-                  : startDate && endDate
-                  ? `${formatArabicDate(startDate)} - ${formatArabicDate(endDate)}`
-                  : 'تحديد فترة'}
-              </span>
-              <ChevronDown className="w-3 h-3 text-slate-400" />
-            </button>
-
-            {isPeriodPickerOpen && (
-              <div className="absolute right-0 top-full mt-2 w-72 bg-white rounded-xl shadow-sm border border-line p-3.5 z-30 space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                  <span className="font-bold text-xs text-slate-800">تحديد الفترة </span>
-                  <button
-                    type="button"
-                    onClick={() => setIsPeriodPickerOpen(false)}
-                    className="text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                <div className="space-y-2">
-                  <div>
-                    <label className="text-[11px] text-slate-500 font-medium block mb-1">من تاريخ:</label>
-                    <input
-                      type="date"
-                      value={startDate}
-                      onChange={(e) => setStartDate(e.target.value)}
-                      className="w-full px-2.5 py-1.5 border border-line rounded-xl text-xs font-mono bg-canvas focus:bg-white focus:border-brand-600 focus:ring-1 focus:ring-brand-600 outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] text-slate-500 font-medium block mb-1">إلى تاريخ:</label>
-                    <input
-                      type="date"
-                      value={endDate}
-                      onChange={(e) => setEndDate(e.target.value)}
-                      className="w-full px-2.5 py-1.5 border border-line rounded-xl text-xs font-mono bg-canvas focus:bg-white focus:border-brand-600 focus:ring-1 focus:ring-brand-600 outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="pt-1 flex items-center justify-between gap-1.5 border-t border-slate-100">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStartDate(currentMonthRange.startDate);
-                      setEndDate(currentMonthRange.endDate);
-                      setIsPeriodPickerOpen(false);
-                    }}
-                    className="px-2 py-1 text-2xs font-bold text-slate-700 hover:bg-canvas rounded transition cursor-pointer"
-                  >
-                    الشهر الحالي
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStartDate('');
-                      setEndDate('');
-                      setIsPeriodPickerOpen(false);
-                    }}
-                    className="px-2 py-1 text-2xs font-bold text-slate-600 hover:bg-slate-100 rounded transition cursor-pointer"
-                  >
-                    كل الفترات
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsPeriodPickerOpen(false)}
-                    className="px-3 py-1 bg-brand-800 text-white rounded-xl text-2xs font-bold hover:bg-slate-800 transition cursor-pointer"
-                  >
-                    تطبيق
-                  </button>
-                </div>
-              </div>
             )}
           </div>
-        )}
-      </div>
+        </div>
 
         <div className="w-full sm:w-64 relative">
           <input placeholder="بحث..."
@@ -591,7 +500,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
                   </td>
                 </tr>
               ) : (
-                walletPager.items.map((item) => {
+                listWithBalances.map((item) => {
                   const isCredit = item.isCredit;
                   return (
                     <tr key={item.id} className="hover:bg-canvas/70 transition">
@@ -692,7 +601,7 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
           {listWithBalances.length === 0 ? (
             <div className="py-10 text-center text-slate-400 text-xs">لا يوجد</div>
           ) : (
-            walletPager.items.map((item) => {
+            listWithBalances.map((item) => {
               const isCredit = item.isCredit;
               return (
                 <div key={item.id} className="py-3 px-1 space-y-1.5">
@@ -742,7 +651,6 @@ export default function WalletView({ readOnly = false }: WalletViewProps = {}) {
             })
           )}
         </div>
-        <Pager pager={walletPager} />
       </div>
 
       {/* Modal (Add & Edit) */}

@@ -248,6 +248,13 @@ export function getMonthDateRange(year: number, month: number): { startDate: str
   return { startDate, endDate };
 }
 
+/** Shift a YYYY-MM month string by whole months, rolling the year. */
+export function shiftMonthString(monthStr: string, delta: number): string {
+  const [year, month] = monthStr.split('-').map(Number);
+  const shifted = new Date(year, month - 1 + delta, 1);
+  return `${shifted.getFullYear()}-${String(shifted.getMonth() + 1).padStart(2, '0')}`;
+}
+
 export function getWeekThursdayDate(dateStr: string): string {
   if (!dateStr) return '';
   try {
