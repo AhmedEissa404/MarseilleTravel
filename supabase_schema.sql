@@ -2322,6 +2322,39 @@ begin
   return v_rows;
 end $$;
 
+-- Clear-all for the two logs (Ahmed, 2026-12-21): a precaution so the free
+-- database space can be reclaimed if the logs ever grow. Audit log holds
+-- university-subscription rows, so clearing it is owner-only, exactly like
+-- reading it; the scan log follows its read rule (admin). Neither table is
+-- audited itself, so clearing writes no new log rows. Returns rows deleted.
+create or replace function public.clear_audit_log()
+returns bigint
+language plpgsql security definer set search_path = public as $$
+declare
+  v_deleted bigint;
+begin
+  if public.is_owner() is not true then
+    raise exception 'حذف سجل التعديلات لصاحب المنظومة بس.';
+  end if;
+  delete from public.audit_log;
+  get diagnostics v_deleted = row_count;
+  return v_deleted;
+end $$;
+
+create or replace function public.clear_supervisor_scan_log()
+returns bigint
+language plpgsql security definer set search_path = public as $$
+declare
+  v_deleted bigint;
+begin
+  if public.is_admin() is not true then
+    raise exception 'حذف سجل اسكانات المشرفين للإدارة بس.';
+  end if;
+  delete from public.card_scans;
+  get diagnostics v_deleted = row_count;
+  return v_deleted;
+end $$;
+
 -- Normalize '' references to NULL on write (app sentinel), so FKs hold.
 create or replace function public.normalize_empty_refs()
 returns trigger language plpgsql set search_path = public as $$
@@ -2828,6 +2861,8 @@ revoke execute on function public.renew_supervisor_activation_code(text) from pu
 revoke execute on function public.owner_supervisor_activation_codes() from public, anon;
 revoke execute on function public.reject_supervisor_request(text) from public, anon;
 revoke execute on function public.supervisor_scan_log(date) from public, anon;
+revoke execute on function public.clear_audit_log() from public, anon;
+revoke execute on function public.clear_supervisor_scan_log() from public, anon;
 grant execute on function public.request_supervisor_access() to authenticated;
 grant execute on function public.request_user_access(text) to authenticated;
 grant execute on function public.owner_set_pending_sections(text, text[]) to authenticated;
@@ -2838,6 +2873,8 @@ grant execute on function public.renew_supervisor_activation_code(text) to authe
 grant execute on function public.owner_supervisor_activation_codes() to authenticated;
 grant execute on function public.reject_supervisor_request(text) to authenticated;
 grant execute on function public.supervisor_scan_log(date) to authenticated;
+grant execute on function public.clear_audit_log() to authenticated;
+grant execute on function public.clear_supervisor_scan_log() to authenticated;
 
 -- Future objects: no anon/public access by default; authenticated table
 -- access still passes through RLS; future functions are not executable

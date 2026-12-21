@@ -3,6 +3,7 @@ import { LoadingState } from './ui/primitives';
 import { History, ChevronDown, ChevronLeft, ShieldCheck, Trash2, Undo2 } from 'lucide-react';
 import {
   getAuditLog,
+  clearAuditLog,
   getDrivers,
   getVehicles,
   restoreDeletedRow,
@@ -20,6 +21,7 @@ import {
 } from '../utils/auditText';
 import { useAccess } from '../context/AccessContext';
 import { isOwnerEmail } from '../services/accessControl';
+import { confirmDialog } from '../services/dialog';
 
 /* =========================================================================
    The change log, in the owner's words, and the trash that sits on top of it.
@@ -49,6 +51,7 @@ export default function AuditLogView() {
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [restoringId, setRestoringId] = useState<number | null>(null);
+  const [clearing, setClearing] = useState(false);
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
@@ -111,6 +114,22 @@ export default function AuditLogView() {
     if (result.ok) void load();
   };
 
+  const handleClearAll = async () => {
+    const ok = await confirmDialog({
+      title: 'حذف كل سجل التعديلات',
+      message: 'هيتحذف السجل كله، ومش هينفع ترجّع اللي اتحذف من تاب «اللي اتحذف» بعد كده.',
+      confirmText: 'حذف الكل',
+      destructive: true,
+    });
+    if (!ok) return;
+    setClearing(true);
+    setNotice(null);
+    const result = await clearAuditLog();
+    setNotice({ kind: result.ok ? 'ok' : 'error', text: result.message });
+    setClearing(false);
+    if (result.ok) void load();
+  };
+
   return (
     <div className="space-y-5 max-w-5xl mx-auto pb-10" dir="rtl">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-line">
@@ -119,6 +138,17 @@ export default function AuditLogView() {
             <span>سجل التعديلات</span>
           </h1>
         </div>
+
+        {isOwnerEmail(access.email || '') && (
+          <button
+            onClick={() => void handleClearAll()}
+            disabled={clearing}
+            className="px-3 py-1.5 rounded-md border border-line bg-white text-xs font-bold text-danger-700 hover:bg-canvas transition cursor-pointer disabled:opacity-60 flex items-center gap-1 shrink-0"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            {clearing ? 'جاري الحذف...' : 'حذف كل السجل'}
+          </button>
+        )}
 
         <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-md border border-line text-xs font-semibold shrink-0">
           <button

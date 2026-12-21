@@ -3289,6 +3289,54 @@ export async function getAuditLog(
 }
 
 
+export interface ClearLogResult {
+  ok: boolean;
+  message: string;
+  deleted: number;
+}
+
+/**
+ * Deletes every audit-log row (Ahmed, 2026-12-21, as a space precaution).
+ * The database function re-checks that the caller is the owner; the trash
+ * restore data goes with it, which the confirmation dialog says plainly.
+ */
+export async function clearAuditLog(): Promise<ClearLogResult> {
+  const client = getActiveClient();
+  if (!isSupabaseConfigured() || !client) {
+    return { ok: false, deleted: 0, message: 'حذف السجل محتاج الاتصال بالسحابة.' };
+  }
+  if (isSupabaseConnectionOffline()) {
+    return { ok: false, deleted: 0, message: 'مفيش اتصال بالسحابة دلوقتي. جرب تاني لما النت يرجع.' };
+  }
+  try {
+    const { data, error } = await client.rpc('clear_audit_log');
+    if (error) {
+      const raw = `${error.code || ''} ${error.message || ''}`;
+      if (/PGRST202|Could not find the function|schema cache/i.test(raw)) {
+        return {
+          ok: false,
+          deleted: 0,
+          message: 'دالة حذف السجل مش موجودة في قاعدة البيانات. شغّل ملف تحديث حذف السجلات مرة واحدة في Supabase.',
+        };
+      }
+      if (isNetworkOrFetchError(error)) {
+        markSupabaseOffline();
+        return { ok: false, deleted: 0, message: 'مفيش اتصال بالسحابة دلوقتي. جرب تاني لما النت يرجع.' };
+      }
+      return { ok: false, deleted: 0, message: arabicUserError(error, 'السجل ما اتحذفش. حاول تاني.') };
+    }
+    const deleted = Number(data) || 0;
+    return { ok: true, deleted, message: `اتحذف سجل التعديلات كله (${deleted} سطر).` };
+  } catch (err) {
+    if (isNetworkOrFetchError(err)) {
+      markSupabaseOffline();
+      return { ok: false, deleted: 0, message: 'مفيش اتصال بالسحابة دلوقتي. جرب تاني لما النت يرجع.' };
+    }
+    console.error('clearAuditLog failed:', err);
+    return { ok: false, deleted: 0, message: 'حصل خطأ غير متوقع وأنا بحذف السجل.' };
+  }
+}
+
 /**
  * The records the trash may put back.
  *

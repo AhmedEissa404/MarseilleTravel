@@ -188,3 +188,20 @@ export async function getSupervisorScanLog(date: string): Promise<SupervisorScan
     serial: Number(row?.serial) > 0 ? Number(row.serial) : null,
   }));
 }
+
+/**
+ * Deletes every supervisor scan row (Ahmed, 2026-12-21, as a space
+ * precaution). The database function re-checks admin; returns rows deleted.
+ */
+export async function clearSupervisorScanLog(): Promise<number> {
+  const client = requireClient();
+  const { data, error } = await client.rpc('clear_supervisor_scan_log');
+  if (error) {
+    const raw = `${error.code || ''} ${error.message || ''}`;
+    if (/PGRST202|Could not find the function|schema cache/i.test(raw)) {
+      throw new Error('دالة حذف السجل مش موجودة في قاعدة البيانات. شغّل ملف تحديث حذف السجلات مرة واحدة في Supabase.');
+    }
+    throw cardError(error);
+  }
+  return Number(data) || 0;
+}
