@@ -13,7 +13,7 @@ import { formatDateArabic, getTodayString } from './utils/arabic';
 import { getPendingDriverExpensesCount } from './services/database';
 import { runDailyAutoBackup } from './services/autoBackup';
 import { loadSystemPricingFromCloud } from './services/systemPricing';
-import { Settings, Menu, Search, LogOut, ChevronLeft, ScanBarcode } from 'lucide-react';
+import { Settings, Menu, Search, LogOut, ChevronLeft, ScanBarcode, ArrowRight } from 'lucide-react';
 import GlobalSearch from './components/GlobalSearch';
 import AppFooter from './components/AppFooter';
 import InstallAppButton from './components/InstallAppButton';
@@ -365,6 +365,19 @@ function AppShell() {
             {/* One failing page never white-screens the shell: a stale chunk
                 after a deploy reloads once by itself, anything else shows
                 an Arabic message with retry/reload. */}
+            {activeSection !== 'home' ? (
+              <div className="no-print mb-4 flex justify-start">
+                <button
+                  type="button"
+                  onClick={() => changeSection('home')}
+                  aria-label="رجوع للصفحة الرئيسية"
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 text-xs font-bold text-ink-soft transition-colors hover:text-ink"
+                >
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                  رجوع
+                </button>
+              </div>
+            ) : null}
             <PageErrorBoundary resetKey={activeSection}>
             <Suspense fallback={<SectionLoading />}>
             {activeSection === 'home' &&

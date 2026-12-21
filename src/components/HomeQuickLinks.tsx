@@ -52,7 +52,7 @@ export default function HomeQuickLinks({
       aria-label="روابط سريعة"
       className="flex min-h-[calc(100dvh-15rem)] items-center py-6 sm:min-h-[calc(100dvh-13rem)]"
     >
-      <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
+      <div className="mx-auto grid w-full max-w-4xl grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
         {links.map((link, index) => {
           const Icon = QUICK_LINK_ICONS[link.id];
           const badge =
@@ -68,7 +68,7 @@ export default function HomeQuickLinks({
               onClick={() => {
                 if (canOpenHomeQuickLink(can, link.id)) onNavigate(link.id);
               }}
-              className={`group relative flex flex-col items-center justify-center rounded-2xl border border-line bg-surface p-4 text-center shadow-card transition-all duration-200 hover:border-brand-300 hover:bg-canvas/70 focus:border-brand-300 focus:outline-none sm:p-5 ${
+              className={`group relative flex flex-col items-center justify-center min-h-[9.5rem] rounded-2xl border border-line bg-surface p-5 text-center sm:min-h-[11rem] shadow-card transition-all duration-200 hover:border-brand-300 hover:bg-canvas/70 focus:border-brand-300 focus:outline-none sm:p-6 ${
                 spansPhone ? 'col-span-2 sm:col-span-1' : ''
               }`}
             >
@@ -77,7 +77,7 @@ export default function HomeQuickLinks({
                   {badge}
                 </span>
               ) : null}
-              <span className="mb-2.5 flex h-14 w-14 items-center justify-center rounded-2xl bg-canvas/70 p-1.5 transition-all duration-200 group-hover:scale-105 group-hover:bg-canvas sm:h-16 sm:w-16 sm:p-2">
+              <span className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-canvas/70 p-1.5 transition-all duration-200 group-hover:scale-105 group-hover:bg-canvas sm:h-20 sm:w-20 sm:p-2">
                 <Icon className="h-full w-full" />
               </span>
               <span className="block text-sm font-bold leading-snug text-ink sm:text-base">

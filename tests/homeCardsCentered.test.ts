@@ -6,6 +6,6 @@ const view = fs.readFileSync('src/components/HomeQuickLinks.tsx', 'utf8');
 
 test('home cards sit vertically centered in the viewport', () => {
   assert.match(view, /flex min-h-\[calc\(100dvh-15rem\)\] items-center/);
-  assert.match(view, /grid w-full grid-cols-2/);
+  assert.match(view, /mx-auto grid w-full max-w-4xl grid-cols-2/);
   assert.doesNotMatch(view, /mt-\[6vh\]/);
 });
