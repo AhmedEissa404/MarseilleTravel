@@ -5,7 +5,7 @@ import type {
   UniversityExpense,
 } from '../types';
 import type { BreakdownRow, UniversityDashboard } from '../services/universitySubscriptions';
-import { EXPENSE_CATEGORIES, SHARED_EXPENSE_CATEGORY, SOURCE_CHANNELS, expenseWeekRange, UNIVERSITY_NAMES } from '../services/universitySubscriptions';
+import { EXPENSE_CATEGORIES, SHARED_EXPENSE_CATEGORY, SOURCE_CHANNELS, UNIVERSITY_NAMES } from '../services/universitySubscriptions';
 
 export function moneyText(value: number): string {
   const rounded = Math.round((Number(value) || 0) * 100) / 100;
@@ -217,27 +217,23 @@ export function ExpensesPanel(props: {
   onDeleteDebt: (row: ExternalDebt) => void;
   onToggleDebtSettled: (row: ExternalDebt, settled: boolean) => void;
 }) {
-  const { expenses: allExpenses, debts, expenseForm, setExpenseForm, debtForm, setDebtForm } = props;
-  const [weekOffset, setWeekOffset] = useState<number | null>(0);
-  const week = expenseWeekRange(new Date(), weekOffset ?? 0);
-  const expenses = weekOffset === null ? allExpenses
-    : allExpenses.filter((e) => e.date && e.date >= week.start && e.date <= week.end);
-  const fmtDay = (ymd: string) => new Date(`${ymd}T00:00:00`).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
-  const byWeek = new Map<string, number>();
+  const { expenses, debts, expenseForm, setExpenseForm, debtForm, setDebtForm } = props;
+  const [closedCategories, setClosedCategories] = useState<Record<string, boolean>>({});
+  const byCategory = new Map<string, UniversityExpense[]>();
   for (const e of expenses) {
-    const key = e.week_label || e.date || 'بدون أسبوع';
-    byWeek.set(key, (byWeek.get(key) || 0) + (Number(e.amount) || 0));
+    const key = e.category || 'مصاريف';
+    byCategory.set(key, [...(byCategory.get(key) || []), e]);
   }
+  for (const rows of byCategory.values()) {
+    rows.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  }
+  const categoryOrder = [
+    ...EXPENSE_CATEGORIES.filter((c) => byCategory.has(c)),
+    ...Array.from(byCategory.keys()).filter((c) => !(EXPENSE_CATEGORIES as readonly string[]).includes(c)),
+  ];
+  const expensesTotal = expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
   return (
     <div className="space-y-4">
-      <section className="uni-filter-bar bg-white rounded-xl border border-line p-3 sm:p-4 flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => setWeekOffset((weekOffset ?? 0) - 1)} className="min-h-10 flex-1 whitespace-nowrap px-3 rounded-xl border border-line bg-white hover:bg-canvas text-xs font-bold sm:flex-none">الأسبوع اللي قبله</button>
-        <span className="order-first w-full text-center text-sm font-bold text-ink sm:order-none sm:w-auto sm:flex-1 sm:text-right">{weekOffset === null ? 'كل الأسابيع' : `الأسبوع من ${fmtDay(week.start)} إلى ${fmtDay(week.end)}`}</span>
-        <button type="button" onClick={() => setWeekOffset((weekOffset ?? 0) + 1)} className="min-h-10 flex-1 whitespace-nowrap px-3 rounded-xl border border-line bg-white hover:bg-canvas text-xs font-bold sm:flex-none">الأسبوع اللي بعده</button>
-        <button type="button" onClick={() => setWeekOffset(0)} className={`min-h-10 flex-1 whitespace-nowrap px-3 rounded-xl border text-xs font-bold sm:flex-none ${weekOffset === 0 ? 'bg-brand-700 text-white border-brand-700' : 'border-line bg-white hover:bg-canvas'}`}>الأسبوع الحالي</button>
-        <button type="button" onClick={() => setWeekOffset(null)} className={`min-h-10 flex-1 whitespace-nowrap px-3 rounded-xl border text-xs font-bold sm:flex-none ${weekOffset === null ? 'bg-brand-700 text-white border-brand-700' : 'border-line bg-white hover:bg-canvas'}`}>الكل</button>
-        <span className="w-full text-center text-xs tabular-nums sm:ms-auto sm:w-auto sm:text-right">إجمالي الأسبوع <strong>{moneyText(expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0))}</strong></span>
-      </section>
       <section className="bg-white rounded-xl border border-line p-4 space-y-3">
         <h2 className="text-sm font-bold text-ink">{expenseForm.id ? 'تعديل مصروف' : 'إضافة مصروف'}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -269,46 +265,55 @@ export function ExpensesPanel(props: {
         </section>
       ) : null}
 
-      {byWeek.size > 0 ? (
-        <section className="bg-white rounded-xl border border-line p-4">
-          <h3 className="text-sm font-bold text-ink mb-3">المصاريف بالأسبوع</h3>
-          <div className="flex flex-wrap gap-2">
-            {Array.from(byWeek.entries()).map(([week, amount]) => (
-              <span key={week} className="rounded-full border border-line bg-canvas px-3 py-1.5 text-xs">
-                {week} · <strong className="tabular-nums">{moneyText(amount)}</strong>
-              </span>
-            ))}
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
+        <h3 className="text-sm font-bold text-ink">مصاريف الترم ({expenses.length})</h3>
+        <span className="tabular-nums">الإجمالي <strong>{moneyText(expensesTotal)}</strong></span>
+      </div>
+      {expenses.length === 0 ? (
+        <section className="bg-white rounded-xl border border-line">
+          <p className="px-4 py-6 text-xs font-bold text-slate-400">مفيش مصاريف في الترم ده.</p>
         </section>
-      ) : null}
-
-      <section className="bg-white rounded-xl border border-line overflow-hidden">
-        <div className="flex flex-wrap justify-between gap-2 px-4 py-3 border-b border-line text-xs">
-          <h3 className="font-bold text-ink">مصاريف الترم ({expenses.length})</h3>
-          <span className="tabular-nums">الإجمالي <strong>{moneyText(expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0))}</strong></span>
-        </div>
-        {expenses.length === 0 ? <p className="px-4 py-6 text-xs font-bold text-slate-400">مفيش مصاريف في الترم ده.</p> : (
-          <div className="max-w-full overflow-x-auto max-h-[560px] overflow-y-auto"><table className="w-full text-right text-xs">
-            <thead className="bg-brand-800 border-b border-brand-800 text-white font-bold sticky top-0"><tr>
-              <th className="py-2 px-3">البند</th><th className="py-2 px-3">البيان</th>
-              <th className="py-2 px-3 text-center">المبلغ</th><th className="py-2 px-3">الأسبوع / التاريخ</th>
-              <th className="py-2 px-3">مين دفع</th><th className="py-2 px-3 text-center">إجراءات</th>
-            </tr></thead>
-            <tbody className="divide-y divide-slate-100">{expenses.map((row) => (
-              <tr key={row.id} className="hover:bg-canvas">
-                <td className="py-2 px-3 font-bold text-ink">{row.category}</td>
-                <td className="py-2 px-3">{row.description || '-'}</td>
-                <td className="py-2 px-3 text-center tabular-nums font-bold">{moneyText(row.amount)}{row.category === SHARED_EXPENSE_CATEGORY && (row.marseille_amount != null || row.mohamed_amount != null) ? <span className="block text-[11px] font-medium text-slate-500">مارسيليا {moneyText(row.marseille_amount || 0)} · محمد ممدوح {moneyText(row.mohamed_amount || 0)}</span> : null}</td>
-                <td className="py-2 px-3">{row.week_label || row.date || '-'}</td>
-                <td className="py-2 px-3">{row.paid_by || '-'}</td>
-                <td className="py-2 px-3 text-center whitespace-nowrap">
-                  <button type="button" className="font-bold px-1" onClick={() => setExpenseForm({ id: row.id, category: row.category, description: row.description || '', amount: String(row.amount ?? ''), marseilleAmount: row.marseille_amount != null ? String(row.marseille_amount) : '', mohamedAmount: row.mohamed_amount != null ? String(row.mohamed_amount) : '', date: row.date || '', week: row.week_label || '', paidBy: row.paid_by || '', notes: row.notes || '' })}>تعديل</button>
-                  <button type="button" className="font-bold px-1 text-slate-400" onClick={() => props.onDeleteExpense(row)}>حذف</button>
-                </td>
-              </tr>))}
-            </tbody></table></div>
-        )}
-      </section>
+      ) : categoryOrder.map((category) => {
+        const rows = byCategory.get(category) || [];
+        const categoryTotal = rows.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+        const isOpen = !closedCategories[category];
+        return (
+          <section key={category} className="bg-white rounded-xl border border-line overflow-hidden">
+            <button
+              type="button"
+              aria-expanded={isOpen}
+              onClick={() => setClosedCategories((prev) => ({ ...prev, [category]: isOpen }))}
+              className="flex w-full flex-wrap items-center justify-between gap-2 bg-brand-800 px-4 py-3 text-right text-xs text-white"
+            >
+              <span className="text-sm font-bold">{category} <span className="font-medium text-brand-100">({rows.length})</span></span>
+              <span className="flex items-center gap-3">
+                <strong className="tabular-nums">{moneyText(categoryTotal)}</strong>
+                <span aria-hidden="true" className={`inline-block transition-transform ${isOpen ? 'rotate-180' : ''}`}>▾</span>
+              </span>
+            </button>
+            {isOpen ? (
+              <div className="max-w-full overflow-x-auto"><table className="w-full text-right text-xs">
+                <thead className="bg-brand-800 border-b border-brand-800 text-white font-bold"><tr>
+                  <th className="py-2 px-3">البيان</th>
+                  <th className="py-2 px-3 text-center">المبلغ</th><th className="py-2 px-3">الأسبوع / التاريخ</th>
+                  <th className="py-2 px-3">مين دفع</th><th className="py-2 px-3 text-center">إجراءات</th>
+                </tr></thead>
+                <tbody className="divide-y divide-slate-100">{rows.map((row) => (
+                  <tr key={row.id} className="hover:bg-canvas">
+                    <td className="py-2 px-3">{row.description || '-'}{row.notes ? <span className="block text-[11px] text-slate-500">{row.notes}</span> : null}</td>
+                    <td className="py-2 px-3 text-center tabular-nums font-bold">{moneyText(row.amount)}{row.category === SHARED_EXPENSE_CATEGORY && (row.marseille_amount != null || row.mohamed_amount != null) ? <span className="block text-[11px] font-medium text-slate-500">مارسيليا {moneyText(row.marseille_amount || 0)} · محمد ممدوح {moneyText(row.mohamed_amount || 0)}</span> : null}</td>
+                    <td className="py-2 px-3">{row.week_label || row.date || '-'}{row.week_label && row.date ? <span className="block text-[11px] text-slate-500 tabular-nums">{row.date}</span> : null}</td>
+                    <td className="py-2 px-3">{row.paid_by || '-'}</td>
+                    <td className="py-2 px-3 text-center whitespace-nowrap">
+                      <button type="button" className="font-bold px-1" onClick={() => setExpenseForm({ id: row.id, category: row.category, description: row.description || '', amount: String(row.amount ?? ''), marseilleAmount: row.marseille_amount != null ? String(row.marseille_amount) : '', mohamedAmount: row.mohamed_amount != null ? String(row.mohamed_amount) : '', date: row.date || '', week: row.week_label || '', paidBy: row.paid_by || '', notes: row.notes || '' })}>تعديل</button>
+                      <button type="button" className="font-bold px-1 text-slate-400" onClick={() => props.onDeleteExpense(row)}>حذف</button>
+                    </td>
+                  </tr>))}
+                </tbody></table></div>
+            ) : null}
+          </section>
+        );
+      })}
 
       <section className="bg-white rounded-xl border border-line p-4 space-y-3">
         <div className="flex flex-wrap justify-between gap-2">

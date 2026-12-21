@@ -37,7 +37,6 @@ test('dashboard totals cards are one calm unified voice', () => {
 
 test('filters sit in an organized bar above their tables', () => {
   assert.ok((view.match(/uni-filter-bar/g) ?? []).length >= 2);
-  assert.ok((panels.match(/uni-filter-bar/g) ?? []).length >= 1);
   assert.ok(view.indexOf('uni-filter-bar') < view.indexOf('إجمالي الاشتراكات', view.indexOf("activeMainTab === 'all_students'")));
 });
 
@@ -46,7 +45,6 @@ test('phone layout: no page-wide horizontal scroll in any tab', () => {
   assert.match(css, /\.uni-subs table thead th \{ white-space: normal; \}/);
   assert.match(view, /flex flex-wrap items-center gap-1\.5/); // time slots wrap
   assert.match(view, /flex w-full flex-wrap items-center bg-slate-100/); // dispatch date controls wrap
-  assert.match(panels, /order-first w-full text-center/); // expenses week label on its own line
 });
 
 test('selected line card keeps white text on navy', () => {
@@ -77,4 +75,14 @@ test('mobile students stacked vertically with gray separator', () => {
   }
   // Desktop table untouched
   assert.match(view, /hidden sm:block overflow-hidden border border-line rounded-xl/);
+});
+
+test('expenses tab: no week filter, every expense visible grouped by item section', () => {
+  const expensesPanel = panels.slice(panels.indexOf('export function ExpensesPanel'));
+  assert.doesNotMatch(expensesPanel, /weekOffset|الأسبوع اللي قبله|الأسبوع اللي بعده|إجمالي الأسبوع/);
+  assert.match(expensesPanel, /byCategory/);
+  assert.match(expensesPanel, /categoryOrder\.map/);
+  assert.match(expensesPanel, /aria-expanded=\{isOpen\}/);
+  assert.match(expensesPanel, /const isOpen = !closedCategories\[category\]/); // open by default: all visible
+  assert.match(expensesPanel, /مصاريف الترم \(\{expenses\.length\}\)/);
 });
