@@ -5,7 +5,7 @@ import type {
   UniversityExpense,
 } from '../types';
 import type { BreakdownRow, UniversityDashboard } from '../services/universitySubscriptions';
-import { EXPENSE_CATEGORIES, separatedExpenseRows, SOURCE_CHANNELS, UNIVERSITY_NAMES } from '../services/universitySubscriptions';
+import { EXPENSE_CATEGORIES, realExternalDebts, separatedExpenseRows, SOURCE_CHANNELS, UNIVERSITY_NAMES } from '../services/universitySubscriptions';
 
 export function moneyText(value: number): string {
   const rounded = Math.round((Number(value) || 0) * 100) / 100;
@@ -231,7 +231,8 @@ export function ExpensesPanel(props: {
   onDeleteDebt: (row: ExternalDebt) => void;
   onToggleDebtSettled: (row: ExternalDebt, settled: boolean) => void;
 }) {
-  const { expenses, debts, expenseForm, setExpenseForm, debtForm, setDebtForm } = props;
+  const { expenses, expenseForm, setExpenseForm, debtForm, setDebtForm } = props;
+  const debts = realExternalDebts(props.debts);
   const [openCategory, setOpenCategory] = useState<string | null>(null);
   const [debtsOpen, setDebtsOpen] = useState(false);
   const [expenseFormOpen, setExpenseFormOpen] = useState(false);

@@ -52,6 +52,17 @@ export const EXPENSE_CATEGORIES = [
 
 const LEGACY_SHARED_EXPENSE_CATEGORY = 'مارسيليا | محمد ممدوح';
 
+/** The workbook's ديون خارجية sheet ends with an «الإجمالي» summary row;
+ * it was seeded as a debt itself, double-counting the unpaid total.
+ * Such a row is never a debt: exclude it everywhere and on re-import. */
+export function isExternalDebtTotalRow(title?: string | null): boolean {
+  const name = normalizeText(String(title || '')).replace(/[:：]/g, '').trim();
+  return name === 'الاجمالي' || name === 'اجمالي' || name === 'المجموع' || name === 'total';
+}
+export function realExternalDebts<T extends { title?: string | null }>(debts: T[]): T[] {
+  return (debts || []).filter((d) => !isExternalDebtTotalRow(d.title));
+}
+
 /**
  * Marseille and Mohamed Mamdouh are separate expense items. Rows saved
  * under the old combined item are shown under their own item: split rows
@@ -279,7 +290,7 @@ export function buildUniversityDashboard(input: {
   subscriptions: StudentSubscription[];
   withdrawals: StudentWithdrawal[];
   expenses: UniversityExpense[];
-  externalDebts?: { amount: number; is_settled?: boolean }[];
+  externalDebts?: { amount: number; is_settled?: boolean; title?: string | null }[];
   formRegistrations?: unknown[];
   /** Subscription ids with an active card; omit only when cards are unreadable. */
   activeCardSubscriptionIds?: Iterable<string>;
@@ -344,7 +355,7 @@ export function buildUniversityDashboard(input: {
       expenses: expenseTotal,
       expensesAndWithdrawals: round2(expenseTotal + refunded),
       net: round2(paid - expenseTotal - refunded),
-      externalDebts: round2((input.externalDebts || []).filter((d) => !d.is_settled).reduce((s, d) => s + (Number(d.amount) || 0), 0)),
+      externalDebts: round2(realExternalDebts(input.externalDebts || []).filter((d) => !d.is_settled).reduce((s, d) => s + (Number(d.amount) || 0), 0)),
       formRegistrations: input.formRegistrations?.length || 0,
     },
     byChannelGroup: breakdown(rows, withdrawals, (r) => channelGroup(r.source_channel), (w) => channelGroup(w.source_channel), activeCardIds),
@@ -525,7 +536,7 @@ export function parseUniversityWorkbook(
         const r = debtRows[i] || [];
         const title = cellText(r[1]);
         const amount = parseMoney(r[2]);
-        if (!title || !amount || isFormulaText(r[1])) continue;
+        if (!title || !amount || isFormulaText(r[1]) || isExternalDebtTotalRow(title)) continue;
         out.externalDebts.push({
           term_id: termId,
           title,
