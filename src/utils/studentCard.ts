@@ -40,6 +40,8 @@ export interface CardVerification {
   paidAmount: number;
   remainingAmount: number;
   idIssued: boolean;
+  /** Registered in subscriptions (not withdrawn), regardless of ID issuance. */
+  registered: boolean;
   supervisorEmail: string;
   termName: string;
   termYear: string;
@@ -169,6 +171,13 @@ export function mapCardVerification(raw: unknown): CardVerification {
     paidAmount: Number(row.paid_amount) > 0 ? Number(row.paid_amount) : 0,
     remainingAmount: Number(row.remaining_amount) > 0 ? Number(row.remaining_amount) : 0,
     idIssued: bool(row.id_issued),
+    // Ahmed, 2026-12-22: a student recorded in subscriptions (linked from
+    // the form) is «موجود بالفعل» even if his ID was never marked issued.
+    // Existence follows the subscription, not the card flag. The fallback
+    // keeps this working before the migration adds `registered`.
+    registered: row.registered === undefined
+      ? found && subscriptionStatus !== 'withdrawn' && subscriptionStatus !== ''
+      : bool(row.registered),
     supervisorEmail: text(row.supervisor_email),
     termName: text(row.term_name),
     termYear: text(row.term_year),

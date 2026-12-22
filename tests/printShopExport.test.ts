@@ -68,7 +68,7 @@ test('photo download candidates convert Drive sharing links to large images', ()
   const candidates = photoDownloadCandidates(
     'https://drive.google.com/file/d/FILEID123/view?usp=sharing'
   );
-  assert.equal(candidates[0], 'https://drive.google.com/thumbnail?id=FILEID123&sz=w1600');
+  assert.equal(candidates[0], 'https://lh3.googleusercontent.com/d/FILEID123=w1600');
   assert.ok(candidates.some((url) => url.includes('lh3.googleusercontent.com/d/FILEID123=w1600')));
   assert.ok(candidates.some((url) => url.includes('uc?export=download&id=FILEID123')));
   assert.deepEqual(photoDownloadCandidates('https://example.com/p.jpg'), ['https://example.com/p.jpg']);
@@ -118,4 +118,13 @@ test('QR png blob is decoded locally, never fetch(data:) which CSP blocks', asyn
     const headers = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
     assert.match(headers, /connect-src 'self' data: blob: https: wss:/, file);
   }
+});
+
+
+test('form photo link with several URLs downloads the first (Ahmed, 2026-12-22)', () => {
+  const candidates = photoDownloadCandidates(
+    'https://drive.google.com/file/d/ABC123_-x/view, https://drive.google.com/file/d/OTHER/view',
+  );
+  assert.ok(candidates[0].includes('ABC123_-x'));
+  assert.ok(!candidates.join(' ').includes('OTHER'));
 });

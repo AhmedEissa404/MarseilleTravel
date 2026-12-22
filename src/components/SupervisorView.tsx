@@ -571,9 +571,9 @@ export default function SupervisorView() {
                 </Button>
               </section>
             ) : (
-              <section className="mt-2 overflow-hidden rounded-3xl border border-line bg-surface shadow-card">
-                <div className="flex flex-col items-center px-5 pb-5 pt-6">
-                  <span className="relative flex h-40 w-40 items-center justify-center overflow-hidden rounded-full border-4 border-brand-50 bg-brand-50 text-4xl font-extrabold text-brand-800 shadow-card ring-1 ring-line">
+              <section className="mx-auto mt-2 w-full max-w-sm overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
+                <div className="flex flex-col items-center px-4 pb-4 pt-4">
+                  <span className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-[3px] border-brand-50 bg-brand-50 text-3xl font-extrabold text-brand-800 shadow-card ring-1 ring-line">
                     {studentPhotoInitials(result.studentName)}
                     {photoSrc ? (
                       <img
@@ -590,58 +590,58 @@ export default function SupervisorView() {
                       />
                     ) : null}
                   </span>
-                  <p className="mt-4 text-center text-2xl font-extrabold leading-snug">{result.studentName}</p>
+                  <p className="mt-3 text-center text-xl font-extrabold leading-snug">{result.studentName}</p>
 
-                  {result.valid && result.subscriptionStatus !== 'withdrawn' ? (
-                    <p className="mt-3 flex items-center gap-2 rounded-full bg-emerald-50 px-5 py-2 text-base font-extrabold text-emerald-700 ring-1 ring-emerald-200">
+                  {result.registered ? (
+                    <p className="mt-2 flex items-center gap-1.5 rounded-full bg-emerald-50 px-4 py-1.5 text-sm font-extrabold text-emerald-700 ring-1 ring-emerald-200">
                       <BadgeCheck className="h-5 w-5" /> موجود بالفعل
                     </p>
                   ) : (
-                    <p className="mt-3 flex items-center gap-2 rounded-full bg-danger-50 px-5 py-2 text-base font-extrabold text-danger-700 ring-1 ring-danger-700/20">
+                    <p className="mt-2 flex items-center gap-1.5 rounded-full bg-danger-50 px-4 py-1.5 text-sm font-extrabold text-danger-700 ring-1 ring-danger-700/20">
                       <BadgeX className="h-5 w-5" /> غير مسجل
                     </p>
                   )}
 
-                  <dl className="mt-5 w-full divide-y divide-line rounded-2xl border border-line bg-canvas/60 px-4">
-                    <div className="flex items-center justify-between gap-3 py-3">
+                  <dl className="mt-4 w-full divide-y divide-line rounded-xl border border-line bg-canvas/60 px-3">
+                    <div className="flex items-center justify-between gap-2 py-2">
                       <dt className="flex items-center gap-2 text-sm font-bold text-muted">
                         <GraduationCap className="h-4.5 w-4.5 text-brand-700" /> الجامعة
                       </dt>
-                      <dd className="text-left text-base font-extrabold">{result.university || '—'}</dd>
+                      <dd className="text-left text-sm font-extrabold">{result.university || '—'}</dd>
                     </div>
-                    <div className="flex items-center justify-between gap-3 py-3">
+                    <div className="flex items-center justify-between gap-2 py-2">
                       <dt className="flex items-center gap-2 text-sm font-bold text-muted">
                         <MapPin className="h-4.5 w-4.5 text-brand-700" /> البلد
                       </dt>
-                      <dd className="text-left text-base font-extrabold">{result.town || '—'}</dd>
+                      <dd className="text-left text-sm font-extrabold">{result.town || '—'}</dd>
                     </div>
-                    <div className="flex items-center justify-between gap-3 py-3">
+                    <div className="flex items-center justify-between gap-2 py-2">
                       <dt className="flex items-center gap-2 text-sm font-bold text-muted">
                         <Phone className="h-4.5 w-4.5 text-brand-700" /> رقم الموبايل
                       </dt>
-                      <dd className="text-left text-base font-extrabold">
+                      <dd className="text-left text-sm font-extrabold">
                         {result.phone ? (
                           <a href={`tel:${result.phone}`} dir="ltr" className="tracking-wide text-brand-700">{result.phone}</a>
                         ) : '—'}
                       </dd>
                     </div>
-                    <div className="flex items-center justify-between gap-3 py-3">
+                    <div className="flex items-center justify-between gap-2 py-2">
                       <dt className="flex items-center gap-2 text-sm font-bold text-muted">
                         <CalendarDays className="h-4.5 w-4.5 text-brand-700" /> تاريخ الدفع
                       </dt>
-                      <dd className="text-left text-base font-extrabold">{formatPaymentDate(result.paymentDate)}</dd>
+                      <dd className="text-left text-sm font-extrabold">{formatPaymentDate(result.paymentDate)}</dd>
                     </div>
-                    <div className="flex items-center justify-between gap-3 py-3">
+                    <div className="flex items-center justify-between gap-2 py-2">
                       <dt className="flex items-center gap-2 text-sm font-bold text-muted">
                         <Wallet className="h-4.5 w-4.5 text-brand-700" /> سعر الاشتراك
                       </dt>
-                      <dd className="text-left text-base font-extrabold">{result.subscriptionPrice > 0 ? formatMoney(result.subscriptionPrice) : '—'}</dd>
+                      <dd className="text-left text-sm font-extrabold">{result.subscriptionPrice > 0 ? formatMoney(result.subscriptionPrice) : '—'}</dd>
                     </div>
-                    <div className="flex items-center justify-between gap-3 py-3">
+                    <div className="flex items-center justify-between gap-2 py-2">
                       <dt className="flex items-center gap-2 text-sm font-bold text-muted">
                         <Wallet className="h-4.5 w-4.5 text-brand-700" /> حالة السداد
                       </dt>
-                      <dd className={`text-left text-base font-extrabold ${result.subscriptionStatus === 'settled' ? 'text-emerald-700' : 'text-danger-700'}`}>
+                      <dd className={`text-left text-sm font-extrabold ${result.subscriptionStatus === 'settled' ? 'text-emerald-700' : 'text-danger-700'}`}>
                         {result.subscriptionStatus === 'withdrawn'
                           ? 'سحب الاشتراك'
                           : result.remainingAmount > 0
@@ -659,10 +659,10 @@ export default function SupervisorView() {
                       {result.scanCountToday > 1 ? ` (${result.scanCountToday} مرات)` : ''}.
                     </div>
                   )}
-                  <p className="mt-5 text-xs font-bold tracking-wider text-muted" dir="ltr">
+                  <p className="mt-3 text-xs font-bold tracking-wider text-muted" dir="ltr">
                     {result.serial ? `MT-${String(result.serial).padStart(4, '0')}` : cardShortCode({ token: '', serial: result.serial })}
                   </p>
-                  <Button type="button" variant="primary" size="lg" onClick={backToScan} className="mt-4 w-full">
+                  <Button type="button" variant="primary" size="lg" onClick={backToScan} className="mt-3 w-full">
                     <ScanLine className="h-5 w-5" /> استعلام آخر
                   </Button>
                 </div>

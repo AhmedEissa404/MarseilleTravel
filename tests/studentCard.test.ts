@@ -250,3 +250,26 @@ test('workbook import issues one real card per flagged student, skipping active/
     { subscriptionId: 'a', siblingIds: ['b'] },
   ]);
 });
+
+test('registered follows subscription, not ID issuance (Ahmed, 2026-12-22)', async () => {
+  const { mapCardVerification } = await import('../src/utils/studentCard.ts');
+  // Card revoked / ID never marked, but subscription exists and not withdrawn.
+  const revoked = mapCardVerification({
+    found: true, valid: false, card_status: 'revoked',
+    subscription_status: 'settled', id_issued: false,
+  });
+  assert.equal(revoked.registered, true);
+  assert.equal(revoked.valid, false);
+  const withdrawn = mapCardVerification({
+    found: true, valid: true, card_status: 'active',
+    subscription_status: 'withdrawn', registered: false,
+  });
+  assert.equal(withdrawn.registered, false);
+  assert.equal(mapCardVerification({ found: false }).registered, false);
+  const schema = readFileSync(new URL('../supabase_schema.sql', import.meta.url), 'utf8');
+  assert.match(schema, /'registered', v_sub\.id is not null and v_status <> 'withdrawn'/);
+  const view = readFileSync(new URL('../src/components/SupervisorView.tsx', import.meta.url), 'utf8');
+  assert.match(view, /result\.registered \? \(/);
+  assert.ok(view.includes('max-w-sm'), 'result card sized for mobile');
+  assert.ok(view.includes('h-28 w-28'), 'smaller photo');
+});

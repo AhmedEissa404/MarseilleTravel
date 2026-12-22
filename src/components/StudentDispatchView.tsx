@@ -1460,10 +1460,22 @@ export default function StudentDispatchView() {
     setRegistrations((prev) => prev.map((row) => (ids.has(row.id) ? { ...row, idCardDelivered: delivered } : row)));
     setRawSubscriptions((prev) => prev.map((row) => (ids.has(row.id) ? { ...row, id_card_delivered: delivered } : row)));
   };
+  // Print-shop photo: his own, a duplicate row's, or the فورم الاشتراك
+  // photo linked to any of his rows (Ahmed, 2026-12-22: a photo uploaded
+  // on the form link must download with the file).
+  const printShopPhotoUrl = (st: StudentRegistration): string => {
+    const direct = subscriptionPhotoUrl(st);
+    if (direct) return direct;
+    for (const sibling of duplicateStudentRows(st, registrations)) {
+      const photo = subscriptionPhotoUrl(sibling);
+      if (photo) return photo;
+    }
+    return '';
+  };
   const printableCard = (st: StudentRegistration, card: StudentCard): PrintableStudentCard => ({
     card,
     studentName: st.studentName,
-    photoUrl: subscriptionPhotoUrl(st),
+    photoUrl: printShopPhotoUrl(st),
     university: st.university,
     subscriptionType: st.subscriptionType || '',
     town: st.station === 'غير محدد' ? '' : st.station,

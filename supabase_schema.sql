@@ -1980,6 +1980,9 @@ begin
     'paid_amount', v_paid,
     'remaining_amount', v_remaining,
     'id_issued', v_card.status = 'active',
+    -- Registered in subscriptions and not withdrawn: «موجود بالفعل» even
+    -- when the ID was never marked issued (Ahmed, 2026-12-22).
+    'registered', v_sub.id is not null and v_status <> 'withdrawn',
     'term_name', coalesce(v_term.name, ''),
     'term_year', coalesce(v_term.academic_year, ''),
     'term_active', coalesce(v_term.is_active, false),

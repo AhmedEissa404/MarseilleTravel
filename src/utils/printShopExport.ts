@@ -150,7 +150,9 @@ function driveFileId(url: URL): string {
  * endpoints first; the original link stays last for non-Drive photos.
  */
 export function photoDownloadCandidates(value: string | null | undefined): string[] {
-  const url = String(value ?? '').trim();
+  // A form-upload cell can hold several links; the personal photo is first.
+  const raw = String(value ?? '').trim();
+  const url = raw.match(/https?:\/\/[^\s,;]+/)?.[0] || raw;
   if (!url) return [];
   if (/^(?:data:image\/|blob:)/i.test(url)) return [url];
   try {
@@ -158,8 +160,8 @@ export function photoDownloadCandidates(value: string | null | undefined): strin
     if (fileId) {
       const id = encodeURIComponent(fileId);
       return [
-        `https://drive.google.com/thumbnail?id=${id}&sz=w1600`,
         `https://lh3.googleusercontent.com/d/${id}=w1600`,
+        `https://drive.google.com/thumbnail?id=${id}&sz=w1600`,
         `https://drive.google.com/uc?export=download&id=${id}`,
         `https://drive.google.com/uc?export=view&id=${id}`,
       ];
@@ -194,6 +196,40 @@ export function buildPrintShopManifestRows(
   });
 }
 
+/**
+ * Drive image endpoints often refuse fetch() (CORS) while the same URL
+ * loads fine in an <img>. Drawing it to a canvas with crossOrigin
+ * anonymous recovers the bytes so the form photo lands in the ZIP.
+ */
+async function photoViaImage(url: string): Promise<{ blob: Blob; extension: string } | null> {
+  if (typeof document === 'undefined' || typeof Image === 'undefined') return null;
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.referrerPolicy = 'no-referrer';
+    const timer = setTimeout(() => resolve(null), 15000);
+    img.onload = () => {
+      clearTimeout(timer);
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        if (!canvas.width || !canvas.height) return resolve(null);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return resolve(null);
+        ctx.drawImage(img, 0, 0);
+        canvas.toBlob((blob) => {
+          resolve(blob && blob.size > 0 ? { blob, extension: 'jpg' } : null);
+        }, 'image/jpeg', 0.92);
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => { clearTimeout(timer); resolve(null); };
+    img.src = url;
+  });
+}
+
 async function downloadPhoto(photoUrl: string): Promise<{ blob: Blob; extension: string } | null> {
   for (const candidate of photoDownloadCandidates(photoUrl)) {
     try {
@@ -210,6 +246,10 @@ async function downloadPhoto(photoUrl: string): Promise<{ blob: Blob; extension:
     } catch {
       // CORS, network or a dead link: try the next candidate.
     }
+  }
+  for (const candidate of photoDownloadCandidates(photoUrl)) {
+    const viaImage = await photoViaImage(candidate);
+    if (viaImage) return viaImage;
   }
   return null;
 }
