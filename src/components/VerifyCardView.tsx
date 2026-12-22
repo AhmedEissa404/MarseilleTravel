@@ -6,7 +6,8 @@ import {
   cardShortCode,
   type CardVerification,
 } from '../utils/studentCard';
-import { studentPhotoInitials, studentPhotoUrlCandidates } from '../utils/studentPhoto';
+import { studentPhotoInitials, studentPhotoLargeUrlCandidates, studentPhotoUrlCandidates } from '../utils/studentPhoto';
+import StudentPhotoZoom from './StudentPhotoZoom';
 import AppFooter from './AppFooter';
 
 /**
@@ -20,6 +21,7 @@ export default function VerifyCardView({ token }: { token: string }) {
   const [error, setError] = useState('');
   const [photoIndex, setPhotoIndex] = useState(0);
   const [photoLoaded, setPhotoLoaded] = useState(false);
+  const [photoZoomOpen, setPhotoZoomOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -40,6 +42,7 @@ export default function VerifyCardView({ token }: { token: string }) {
 
   const photoCandidates = studentPhotoUrlCandidates(result?.photoUrl);
   const photoSrc = photoCandidates[photoIndex] ?? '';
+  const photoLargeSrc = studentPhotoLargeUrlCandidates(result?.photoUrl)[photoIndex] ?? photoSrc;
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-canvas font-sans text-ink antialiased" dir="rtl">
@@ -78,7 +81,13 @@ export default function VerifyCardView({ token }: { token: string }) {
             </p>
 
             <div className="flex flex-col items-center px-5 py-5">
-              <span className="relative flex h-36 w-36 items-center justify-center overflow-hidden rounded-2xl border border-line bg-brand-50 text-3xl font-extrabold text-brand-800">
+              <button
+                type="button"
+                disabled={!photoLoaded}
+                onClick={() => setPhotoZoomOpen(true)}
+                aria-label="تكبير صورة الطالب"
+                className="relative flex h-36 w-36 items-center justify-center overflow-hidden rounded-2xl border border-line bg-brand-50 text-3xl font-extrabold text-brand-800 enabled:cursor-zoom-in"
+              >
                 {studentPhotoInitials(result.studentName)}
                 {photoSrc ? (
                   <img
@@ -99,7 +108,7 @@ export default function VerifyCardView({ token }: { token: string }) {
                     }`}
                   />
                 ) : null}
-              </span>
+              </button>
 
               <p className="mt-4 text-center text-xl font-extrabold leading-snug">
                 {result.studentName}
@@ -132,6 +141,14 @@ export default function VerifyCardView({ token }: { token: string }) {
           </div>
         )}
       </main>
+      {photoZoomOpen && result ? (
+        <StudentPhotoZoom
+          src={photoLargeSrc}
+          fallbackSrc={photoSrc}
+          alt={`الصورة الشخصية لـ ${result.studentName}`}
+          onClose={() => setPhotoZoomOpen(false)}
+        />
+      ) : null}
       <AppFooter />
     </div>
   );

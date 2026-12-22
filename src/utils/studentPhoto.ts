@@ -43,6 +43,15 @@ export function displayableStudentPhotoUrl(value: string | null | undefined): st
  * falls back to initials, so a broken icon is never shown.
  */
 export function studentPhotoUrlCandidates(value: string | null | undefined): string[] {
+  return studentPhotoCandidatesAtSize(value, 256);
+}
+
+/** Larger candidates for the tap-to-zoom view on the scan/verify result. */
+export function studentPhotoLargeUrlCandidates(value: string | null | undefined): string[] {
+  return studentPhotoCandidatesAtSize(value, 1024);
+}
+
+function studentPhotoCandidatesAtSize(value: string | null | undefined, size: number): string[] {
   const url = String(value ?? '').trim();
   if (!url) return [];
   if (/^(?:data:image\/|blob:)/i.test(url)) return [url];
@@ -53,8 +62,8 @@ export function studentPhotoUrlCandidates(value: string | null | undefined): str
     if (fileId) {
       const id = encodeURIComponent(fileId);
       return [
-        `https://drive.google.com/thumbnail?id=${id}&sz=w256`,
-        `https://lh3.googleusercontent.com/d/${id}=w256`,
+        `https://drive.google.com/thumbnail?id=${id}&sz=w${size}`,
+        `https://lh3.googleusercontent.com/d/${id}=w${size}`,
         `https://drive.google.com/uc?export=view&id=${id}`,
       ];
     }

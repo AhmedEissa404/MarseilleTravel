@@ -28,7 +28,8 @@ import {
   parseScannedCardInput,
   type CardVerification,
 } from '../utils/studentCard';
-import { studentPhotoInitials, studentPhotoUrlCandidates } from '../utils/studentPhoto';
+import { studentPhotoInitials, studentPhotoLargeUrlCandidates, studentPhotoUrlCandidates } from '../utils/studentPhoto';
+import StudentPhotoZoom from './StudentPhotoZoom';
 import { Button, Field, inputClass } from './ui/primitives';
 import { marsiliaLogo } from '../assets/images';
 import AppFooter from './AppFooter';
@@ -77,6 +78,7 @@ export default function SupervisorView() {
   const [scanError, setScanError] = useState('');
   const [photoIndex, setPhotoIndex] = useState(0);
   const [photoLoaded, setPhotoLoaded] = useState(false);
+  const [photoZoomOpen, setPhotoZoomOpen] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -378,6 +380,7 @@ export default function SupervisorView() {
 
   const photoCandidates = studentPhotoUrlCandidates(result?.photoUrl);
   const photoSrc = photoCandidates[photoIndex] ?? '';
+  const photoLargeSrc = studentPhotoLargeUrlCandidates(result?.photoUrl)[photoIndex] ?? photoSrc;
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-canvas font-sans text-ink antialiased" dir="rtl">
@@ -570,7 +573,13 @@ export default function SupervisorView() {
             ) : (
               <section className="mx-auto mt-2 w-full max-w-sm overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
                 <div className="flex flex-col items-center px-4 pb-4 pt-4">
-                  <span className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-[3px] border-brand-50 bg-brand-50 text-3xl font-extrabold text-brand-800 shadow-card ring-1 ring-line">
+                  <button
+                    type="button"
+                    disabled={!photoLoaded}
+                    onClick={() => setPhotoZoomOpen(true)}
+                    aria-label="تكبير صورة الطالب"
+                    className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-[3px] border-brand-50 bg-brand-50 text-3xl font-extrabold text-brand-800 shadow-card ring-1 ring-line enabled:cursor-zoom-in"
+                  >
                     {studentPhotoInitials(result.studentName)}
                     {photoSrc ? (
                       <img
@@ -586,7 +595,7 @@ export default function SupervisorView() {
                         className={`absolute inset-0 h-full w-full object-cover transition-opacity ${photoLoaded ? 'opacity-100' : 'opacity-0'}`}
                       />
                     ) : null}
-                  </span>
+                  </button>
                   <p className="mt-3 text-center text-xl font-extrabold leading-snug">{result.studentName}</p>
 
                   {result.registered ? (
@@ -662,6 +671,14 @@ export default function SupervisorView() {
           </>
         )}
       </main>
+      {photoZoomOpen && result ? (
+        <StudentPhotoZoom
+          src={photoLargeSrc}
+          fallbackSrc={photoSrc}
+          alt={`الصورة الشخصية لـ ${result.studentName}`}
+          onClose={() => setPhotoZoomOpen(false)}
+        />
+      ) : null}
       <AppFooter />
     </div>
   );
