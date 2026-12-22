@@ -9,7 +9,7 @@ test('university dashboard is simple: money strip, stats line, two panels, folde
   for (const removed of ['حسب قناة التحصيل', 'حالة الطلبة', 'اتدفعت بعد التسجيل', 'رد فورم', '>المسحوب<']) {
     assert.equal(panel.includes(removed), false, removed);
   }
-  for (const kept of ['الصافي', 'الاشتراكات المحصلة', 'المصاريف والسحب', 'البواقي على الطلبة', 'حسب الجامعة', 'المصاريف حسب البند', 'تفاصيل', 'حسب المصدر / الشيت', 'حسب نوع الاشتراك']) {
+  for (const kept of ['الصافي', 'الاشتراكات', 'المصاريف', 'البواقي', 'حسب الجامعة', 'المصاريف حسب البند', 'تفاصيل', 'حسب المصدر / الشيت', 'حسب نوع الاشتراك']) {
     assert.equal(panel.includes(kept), true, kept);
   }
   assert.match(panel, /<details/);

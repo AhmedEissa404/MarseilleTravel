@@ -53,9 +53,9 @@ export function UniversityDashboardPanel({ dashboard, termLabel, onNavigate }: {
   const maxExpense = Math.max(1, ...dashboard.expensesByCategory.map((e) => e.amount));
   const money = [
     { label: 'الصافي', value: moneyText(t.net), hint: '', tab: undefined as UniversityDashboardTab | undefined, primary: true },
-    { label: 'الاشتراكات المحصلة', value: moneyText(t.paid), hint: '', tab: undefined, primary: false },
-    { label: 'المصاريف والسحب', value: moneyText(t.expensesAndWithdrawals), hint: `مصاريف ${moneyText(t.expenses)} · سحب ${moneyText(t.refunded)}`, tab: undefined, primary: false },
-    { label: 'البواقي على الطلبة', value: moneyText(t.remaining), hint: `على ${t.owingStudents} طالب`, tab: 'remaining' as UniversityDashboardTab, primary: false },
+    { label: 'الاشتراكات', value: moneyText(t.paid), hint: '', tab: undefined, primary: false },
+    { label: 'المصاريف', value: moneyText(t.expensesAndWithdrawals), hint: `مصاريف ${moneyText(t.expenses)} · سحب ${moneyText(t.refunded)}`, tab: undefined, primary: false },
+    { label: 'البواقي', value: moneyText(t.remaining), hint: `على ${t.owingStudents} طالب`, tab: 'remaining' as UniversityDashboardTab, primary: false },
   ];
   const stats: { label: string; value: string; tab?: UniversityDashboardTab }[] = [
     { label: 'عدد الطلاب', value: `${t.students} · ${t.settledStudents} سددوا بالكامل` },
