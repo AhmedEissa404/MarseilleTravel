@@ -43,7 +43,7 @@ test('verification URL and path round-trip the token', () => {
 test('short code carries the serial and token tail', () => {
   assert.equal(
     cardShortCode({ token: 'k7qxAbcdefghijklmnopqrstuvwxyz0123456789_-AB', serial: 42 }),
-    'MT-0042-K7QX'
+    'MT000042'
   );
 });
 
@@ -138,7 +138,9 @@ test('supervisor scan input: QR URL, raw token and short code', () => {
   assert.equal(parseScannedCardInput(`https://example.com/verify/${token}`), token);
   assert.equal(parseScannedCardInput(`  ${token}  `), token);
   assert.equal(parseScannedCardInput('mt-42-k7qx'), 'MT-0042-K7QX');
-  assert.equal(parseScannedCardInput('MT-0042-K7QX'), 'MT-0042-K7QX');
+  assert.equal(parseScannedCardInput('mt000042'), 'MT000042');
+  assert.equal(parseScannedCardInput('MT 000042'), 'MT000042');
+  assert.equal(parseScannedCardInput('MT000042'), 'MT000042');
   assert.equal(parseScannedCardInput('hello'), '');
   assert.equal(parseScannedCardInput(''), '');
   assert.equal(isSupervisorPath('/supervisor'), true);

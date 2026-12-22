@@ -70,7 +70,7 @@ export function sanitizeFileNamePart(value: string | null | undefined): string {
   return cleaned || 'طالب';
 }
 
-/** e.g. MT-0042-K7QX - أحمد محمد — unique because the short code leads. */
+/** e.g. MT000042 - أحمد محمد — unique because the code leads. */
 export function printShopBaseName(card: Pick<StudentCard, 'token' | 'serial'>, studentName: string): string {
   return `${cardShortCode(card)} - ${sanitizeFileNamePart(studentName)}`;
 }
@@ -318,7 +318,7 @@ function manifestWorkbookBytes(
   const sheetRows = sanitizeSpreadsheetRecords(
     rows.map((row) => ({
       'الرقم التسلسلي': row.serial,
-      'الكود القصير': row.shortCode,
+      'كود الطالب': row.shortCode,
       'اسم الطالب': row.studentName,
       'الجامعة': row.university,
       'النوع': row.subscriptionType,

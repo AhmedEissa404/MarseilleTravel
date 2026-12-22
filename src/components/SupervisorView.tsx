@@ -99,7 +99,7 @@ export default function SupervisorView() {
       if (busyRef.current) return;
       const parsed = parseScannedCardInput(rawInput);
       if (!parsed) {
-        setScanError('الكود ده مش مفهوم. امسح QR الكارنيه أو اكتب الكود القصير زي MT-0042-K7QX.');
+        setScanError('الكود ده مش مفهوم. امسح QR الكارنيه أو اكتب الكود زي MT000042.');
         return;
       }
       busyRef.current = true;
@@ -651,7 +651,7 @@ export default function SupervisorView() {
                   </dl>
 
                   <p className="mt-3 text-xs font-bold tracking-wider text-muted" dir="ltr">
-                    {result.serial ? `MT-${String(result.serial).padStart(4, '0')}` : cardShortCode({ token: '', serial: result.serial })}
+                    {cardShortCode({ token: '', serial: result.serial })}
                   </p>
                   <Button type="button" variant="primary" size="lg" onClick={backToScan} className="mt-3 w-full">
                     <ScanLine className="h-5 w-5" /> استعلام آخر

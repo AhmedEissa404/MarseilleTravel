@@ -34,7 +34,7 @@ test('print-shop file names are safe and unique by short code', () => {
   assert.equal(sanitizeFileNamePart(''), 'طالب');
   assert.equal(
     printShopBaseName(student().card, 'أحمد محمد'),
-    'MT-0042-K7QX - أحمد محمد'
+    'MT000042 - أحمد محمد'
   );
 });
 
@@ -48,19 +48,19 @@ test('manifest rows carry shop data, matching file names and verify URL', () => 
   const rows = buildPrintShopManifestRows(
     [withPhoto, withoutPhoto],
     'https://example.com/',
-    new Map([['card-1', 'MT-0042-K7QX - أحمد محمد.jpg']])
+    new Map([['card-1', 'MT000042 - أحمد محمد.jpg']])
   );
   assert.equal(rows.length, 2);
   assert.equal(rows[0].serial, 42);
-  assert.equal(rows[0].shortCode, 'MT-0042-K7QX');
+  assert.equal(rows[0].shortCode, 'MT000042');
   assert.equal(rows[0].studentName, 'أحمد محمد');
   assert.equal(rows[0].university, 'الدلتا');
-  assert.equal(rows[0].photoFileName, 'MT-0042-K7QX - أحمد محمد.jpg');
-  assert.equal(rows[0].qrFileName, 'MT-0042-K7QX - أحمد محمد.png');
+  assert.equal(rows[0].photoFileName, 'MT000042 - أحمد محمد.jpg');
+  assert.equal(rows[0].qrFileName, 'MT000042 - أحمد محمد.png');
   assert.equal(rows[0].verifyUrl, `https://example.com/verify/${withPhoto.card.token}`);
   assert.equal(rows[0].note, '');
   assert.equal(rows[1].photoFileName, '');
-  assert.equal(rows[1].qrFileName, 'MT-0043-ZZZZ - سارة علي.png');
+  assert.equal(rows[1].qrFileName, 'MT000043 - سارة علي.png');
   assert.equal(rows[1].note, 'الصورة الشخصية غير متاحة');
 });
 
@@ -92,16 +92,16 @@ test('photo extension comes from content type or magic bytes, never HTML', () =>
 
 test('single-student package is named by short code and student name', () => {
   assert.deepEqual(printShopStudentPackageLayout(student(), 'jpg'), {
-    zipFileName: 'MT-0042-K7QX - أحمد محمد.zip',
+    zipFileName: 'MT000042 - أحمد محمد.zip',
     dataFileName: 'بيانات الطالب.xlsx',
-    qrFileName: 'qr/MT-0042-K7QX - أحمد محمد.png',
-    photoFileName: 'photos/MT-0042-K7QX - أحمد محمد.jpg',
+    qrFileName: 'qr/MT000042 - أحمد محمد.png',
+    photoFileName: 'photos/MT000042 - أحمد محمد.jpg',
     textFileName: 'بيانات الطالب.txt',
   });
   // A PNG photo keeps the same base name without replacing the QR PNG.
   assert.equal(
     printShopStudentPackageLayout(student(), 'png').photoFileName,
-    'photos/MT-0042-K7QX - أحمد محمد.png'
+    'photos/MT000042 - أحمد محمد.png'
   );
   assert.equal(printShopStudentPackageLayout(student()).photoFileName, '');
 });
@@ -133,7 +133,7 @@ test('form photo link with several URLs tries each in order (Ahmed, 2026-12-22)'
 test('ZIP text file is code, name, university and town only (Ahmed, 2026-12-22)', async () => {
   const { printShopStudentText } = await import('../src/utils/printShopExport.ts');
   assert.equal(printShopStudentText(student()), [
-    'كود الطالب: MT-0042-K7QX',
+    'كود الطالب: MT000042',
     'اسم الطالب: أحمد محمد',
     'الجامعة: الدلتا',
     'البلد: ميت غمر',

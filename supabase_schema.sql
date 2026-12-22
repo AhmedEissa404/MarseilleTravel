@@ -1898,6 +1898,12 @@ begin
 
   if v_input ~ '^[A-Za-z0-9_-]{32,128}$' then
     select * into v_card from public.student_cards where token = v_input;
+  elsif upper(v_input) ~ '^MT[0-9]{6}$' then
+    -- MT + 6 digits: the digits are the unique card serial (Ahmed, 2026-12-22).
+    select * into v_card from public.student_cards
+     where serial = substring(upper(v_input) from 3)::bigint
+     order by issued_at desc
+     limit 1;
   elsif upper(v_input) ~ '^MT-[0-9]{1,10}-[A-Z0-9]{4}$' then
     select * into v_card from public.student_cards
      where serial = split_part(upper(v_input), '-', 2)::bigint

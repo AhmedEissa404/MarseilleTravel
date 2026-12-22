@@ -78,15 +78,12 @@ export function generateCardToken(
   return base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-/** Short human code printed on the card, e.g. MT-0042-K7QX. */
+/** Verification code printed on the card: MT + 6 digits, e.g. MT000042.
+ * The digits are the card serial (unique identity), so every student has
+ * a different code and existing cards keep theirs. */
 export function cardShortCode(card: Pick<StudentCard, 'token' | 'serial'>): string {
-  const serial = card.serial ? String(card.serial).padStart(4, '0') : '----';
-  const tail = String(card.token || '')
-    .replace(/[^A-Za-z0-9]/g, '')
-    .slice(0, 4)
-    .toUpperCase()
-    .padEnd(4, 'X');
-  return `MT-${serial}-${tail}`;
+  const serial = card.serial ? String(card.serial).padStart(6, '0') : '------';
+  return `MT${serial}`;
 }
 
 export function cardVerificationUrl(origin: string, token: string): string {
@@ -116,7 +113,8 @@ export function isSupervisorPath(pathname: string): boolean {
 
 /**
  * What a supervisor scan/manual entry may contain: a full /verify/:token
- * URL (the QR), a raw token, or the printed short code MT-0042-K7QX.
+ * URL (the QR), a raw token, or the printed code MT000042 (old printed
+ * MT-0042-K7QX codes still work).
  * Returns the normalized value for the supervisor RPC, or '' if unusable.
  */
 export function parseScannedCardInput(input: unknown): string {
@@ -130,6 +128,9 @@ export function parseScannedCardInput(input: unknown): string {
     } catch { return ''; }
   }
   if (isValidCardToken(raw)) return raw;
+  const compact = raw.toUpperCase().replace(/[\s-]+/g, '');
+  const code = compact.match(/^MT(\d{6})$/);
+  if (code) return `MT${code[1]}`;
   const short = raw.toUpperCase().replace(/\s+/g, '').match(/^MT-(\d{1,10})-([A-Z0-9]{4})$/);
   if (short) return `MT-${short[1].padStart(4, '0')}-${short[2]}`;
   return '';
