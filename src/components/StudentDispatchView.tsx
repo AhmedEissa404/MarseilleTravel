@@ -1827,6 +1827,7 @@ export default function StudentDispatchView() {
         <UniversityDashboardPanel
           dashboard={dashboard}
           termLabel={selectedTerm ? `${selectedTerm.name} ${selectedTerm.academic_year}` : ''}
+          onNavigate={(tab) => setActiveMainTab(tab)}
         />
       )}
 

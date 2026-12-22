@@ -12,17 +12,7 @@ export function moneyText(value: number): string {
   return rounded.toLocaleString('en-US', { maximumFractionDigits: 2 });
 }
 
-function Kpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className="min-w-0 rounded-xl border border-line bg-white px-3 py-3 shadow-card sm:px-4">
-      <div className="text-2xs font-bold text-slate-500">{label}</div>
-      <div className="mt-1 break-words text-base font-bold tabular-nums text-ink sm:text-lg">{value}</div>
-      {hint ? <div className="mt-0.5 break-words text-2xs text-slate-500">{hint}</div> : null}
-    </div>
-  );
-}
-
-function BreakdownTable({ title, rows, showWithdrawn = true }: { title: string; rows: BreakdownRow[]; showWithdrawn?: boolean }) {
+function BreakdownTable({ title, rows }: { title: string; rows: BreakdownRow[] }) {
   return (
     <section className="min-w-0 bg-white rounded-xl border border-line overflow-hidden">
       <h3 className="px-4 py-3 text-sm font-bold text-ink border-b border-line">{title}</h3>
@@ -35,8 +25,7 @@ function BreakdownTable({ title, rows, showWithdrawn = true }: { title: string; 
               <tr>
                 <th className="py-2 px-3">البند</th>
                 <th className="py-2 px-3 text-center">طلبة</th>
-                <th className="py-2 px-3 text-center">صافي المدفوع</th>
-                {showWithdrawn ? <th className="py-2 px-3 text-center">المسحوب</th> : null}
+                <th className="py-2 px-3 text-center">محصّل</th>
                 <th className="py-2 px-3 text-center">البواقي</th>
               </tr>
             </thead>
@@ -46,7 +35,6 @@ function BreakdownTable({ title, rows, showWithdrawn = true }: { title: string; 
                   <td className="py-2 px-3 font-bold text-ink break-words">{row.name}</td>
                   <td className="py-2 px-3 text-center tabular-nums">{row.students}</td>
                   <td className="py-2 px-3 text-center tabular-nums font-bold">{moneyText(row.paid - row.withdrawn)}</td>
-                  {showWithdrawn ? <td className="py-2 px-3 text-center tabular-nums">{moneyText(row.withdrawn)}</td> : null}
                   <td className="py-2 px-3 text-center tabular-nums">{moneyText(row.remaining)}</td>
                 </tr>
               ))}
@@ -58,50 +46,66 @@ function BreakdownTable({ title, rows, showWithdrawn = true }: { title: string; 
   );
 }
 
-export function UniversityDashboardPanel({ dashboard, termLabel }: { dashboard: UniversityDashboard; termLabel: string }) {
+export type UniversityDashboardTab = 'all_students' | 'remaining' | 'expenses';
+
+export function UniversityDashboardPanel({ dashboard, termLabel, onNavigate }: { dashboard: UniversityDashboard; termLabel: string; onNavigate?: (tab: UniversityDashboardTab) => void }) {
   const t = dashboard.totals;
   const maxExpense = Math.max(1, ...dashboard.expensesByCategory.map((e) => e.amount));
+  const money = [
+    { label: 'الصافي', value: moneyText(t.net), hint: '', tab: undefined as UniversityDashboardTab | undefined, primary: true },
+    { label: 'الاشتراكات المحصلة', value: moneyText(t.paid), hint: '', tab: undefined, primary: false },
+    { label: 'المصاريف والسحب', value: moneyText(t.expensesAndWithdrawals), hint: `مصاريف ${moneyText(t.expenses)} · سحب ${moneyText(t.refunded)}`, tab: undefined, primary: false },
+    { label: 'البواقي على الطلبة', value: moneyText(t.remaining), hint: `على ${t.owingStudents} طالب`, tab: 'remaining' as UniversityDashboardTab, primary: false },
+  ];
+  const stats: { label: string; value: string; tab?: UniversityDashboardTab }[] = [
+    { label: 'عدد الطلاب', value: `${t.students} · ${t.settledStudents} سددوا بالكامل` },
+    { label: 'الكارنيهات', value: `طلع ${t.idCardsDelivered} · لسه ${t.idCardsPending}`, tab: 'all_students' },
+    { label: 'سحب الاشتراك', value: `${t.withdrawalsCount} · المتبقي معانا ${moneyText(t.withdrawalRemaining)}` },
+    { label: 'ديون خارجية غير مسددة', value: moneyText(t.externalDebts), tab: 'expenses' },
+  ];
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 className="text-base font-bold text-ink">لوحة تحكم {termLabel}</h2>
-        </div>
-        <span className="text-xs font-bold text-slate-500">{t.registrations} تسجيل · {t.formRegistrations} رد فورم</span>
-      </div>
+      <h2 className="text-base font-bold text-ink">لوحة تحكم {termLabel}</h2>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Kpi label="إجمالي الاشتراكات" value={moneyText(t.paid)} hint={`منها ${moneyText(t.laterPaid)} اتدفعت بعد التسجيل`} />
-        <Kpi label="إجمالي المصاريف والسحب" value={moneyText(t.expensesAndWithdrawals)} hint={`مصاريف ${moneyText(t.expenses)} · سحب ${moneyText(t.refunded)}`} />
-        <Kpi label="الصافي" value={moneyText(t.net)} />
-        <Kpi label="البواقي على الطلبة" value={moneyText(t.remaining)} hint={`على ${t.owingStudents} طالب`} />
-        <Kpi label="عدد الطلاب" value={String(t.students)} hint={`${t.settledStudents} سددوا بالكامل`} />
-        <Kpi label="الكارنيهات" value={`${t.idCardsDelivered} / ${t.students}`} hint={`لسه ${t.idCardsPending} ما استلموش`} />
-        <Kpi label="حالات سحب الاشتراك" value={String(t.withdrawalsCount)} hint={`المتبقي معانا ${moneyText(t.withdrawalRemaining)}`} />
-        <Kpi label="ديون خارجية" value={moneyText(t.externalDebts)} />
+        {money.map((item) => {
+          const content = (<>
+            <div className={`text-2xs font-bold ${item.primary ? 'text-white/80' : 'text-slate-500'}`}>{item.label}</div>
+            <div className={`mt-1 break-words font-bold tabular-nums ${item.primary ? 'text-2xl text-white sm:text-3xl' : 'text-base text-ink sm:text-lg'}`}>{item.value}</div>
+            {item.hint ? <div className="mt-0.5 break-words text-2xs text-slate-500">{item.hint}</div> : null}
+          </>);
+          const className = `min-w-0 rounded-xl border px-3 py-3 text-right shadow-card sm:px-4 ${item.primary ? 'border-brand-800 bg-brand-800' : 'border-line bg-white'}`;
+          return item.tab && onNavigate ? (
+            <button key={item.label} type="button" onClick={() => onNavigate(item.tab!)} className={`${className} cursor-pointer transition hover:border-brand-600 hover:bg-canvas`}>{content}</button>
+          ) : <div key={item.label} className={className}>{content}</div>;
+        })}
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <BreakdownTable title="حسب قناة التحصيل" rows={dashboard.byChannelGroup} />
-        <BreakdownTable title="حسب المصدر / الشيت" rows={dashboard.bySource} />
+      <div className="flex flex-wrap gap-x-5 gap-y-2 rounded-xl border border-line bg-white px-4 py-3 text-xs">
+        {stats.map((item) => item.tab && onNavigate ? (
+          <button key={item.label} type="button" onClick={() => onNavigate(item.tab!)} className="cursor-pointer text-right hover:text-brand-700">
+            <span className="font-bold text-slate-500">{item.label}: </span><strong className="tabular-nums text-ink">{item.value}</strong>
+          </button>
+        ) : (
+          <span key={item.label}><span className="font-bold text-slate-500">{item.label}: </span><strong className="tabular-nums text-ink">{item.value}</strong></span>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
         <BreakdownTable title="حسب الجامعة" rows={dashboard.byUniversity} />
-        <BreakdownTable title="حسب نوع الاشتراك" rows={dashboard.byType} showWithdrawn={false} />
-      </div>
-
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         <section className="bg-white rounded-xl border border-line overflow-hidden">
           <h3 className="px-4 py-3 text-sm font-bold text-ink border-b border-line">المصاريف حسب البند</h3>
           {dashboard.expensesByCategory.length === 0 ? (
             <p className="px-4 py-6 text-xs font-bold text-slate-400">مفيش مصاريف مسجلة في الترم ده.</p>
           ) : (
-            <div className="p-4 space-y-3">
+            <div className="p-4 space-y-2.5">
               {dashboard.expensesByCategory.map((row) => (
                 <div key={row.name}>
                   <div className="flex items-center justify-between gap-3 text-xs">
                     <span className="font-bold text-ink">{row.name} <span className="text-slate-400 font-medium">({row.count})</span></span>
                     <span className="tabular-nums font-bold">{moneyText(row.amount)}</span>
                   </div>
-                  <div className="mt-1 h-2 rounded-full bg-canvas overflow-hidden">
+                  <div className="mt-1 h-1.5 rounded-full bg-canvas overflow-hidden">
                     <div className="h-full rounded-full bg-brand-600" style={{ width: `${Math.max(2, (row.amount / maxExpense) * 100)}%` }} />
                   </div>
                 </div>
@@ -109,21 +113,15 @@ export function UniversityDashboardPanel({ dashboard, termLabel }: { dashboard: 
             </div>
           )}
         </section>
-
-        <section className="bg-white rounded-xl border border-line overflow-hidden">
-          <h3 className="px-4 py-3 text-sm font-bold text-ink border-b border-line">حالة الطلبة</h3>
-          <div className="divide-y divide-slate-100">
-            {dashboard.byStatus.map((row) => (
-              <div key={row.name} className="flex items-center justify-between gap-3 px-4 py-3 text-xs">
-                <span className="font-bold text-ink">{row.name}</span>
-                <span className="tabular-nums text-slate-600">
-                  {row.students} طالب{row.remaining > 0 ? ` · باقي ${moneyText(row.remaining)}` : ''}
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
       </div>
+
+      <details className="rounded-xl border border-line bg-white">
+        <summary className="cursor-pointer px-4 py-3 text-sm font-bold text-ink">تفاصيل</summary>
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 border-t border-line p-4">
+          <BreakdownTable title="حسب المصدر / الشيت" rows={dashboard.bySource} />
+          <BreakdownTable title="حسب نوع الاشتراك" rows={dashboard.byType} />
+        </div>
+      </details>
     </div>
   );
 }

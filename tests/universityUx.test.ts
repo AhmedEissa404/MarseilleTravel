@@ -25,13 +25,12 @@ test('every university table header is navy with white text', () => {
   assert.match(css, /\.uni-subs table thead th \{\s*background: var\(--color-brand-800\);\s*color: #ffffff;/);
 });
 
-test('dashboard totals cards are one calm unified voice', () => {
-  const kpi = panels.slice(panels.indexOf('function Kpi'), panels.indexOf('function BreakdownTable'));
-  assert.doesNotMatch(kpi, /strong|bg-brand-700|text-brand-100/);
-  assert.match(kpi, /border-line bg-white/);
-  assert.match(kpi, /shadow-card/);
+test('dashboard money strip highlights net, other totals stay calm', () => {
+  const strip = panels.slice(panels.indexOf('const money ='), panels.indexOf('const stats'));
+  assert.match(strip, /label: 'الصافي'.*primary: true/);
+  assert.match(panels, /border-brand-800 bg-brand-800/);
+  assert.match(panels, /text-white/);
   assert.equal(panels.includes('strong />'), false);
-  // Subscriptions and remaining totals match: no single canvas-tinted card.
   assert.equal(view.includes('rounded-xl border border-line bg-canvas px-3 py-2'), false);
 });
 
