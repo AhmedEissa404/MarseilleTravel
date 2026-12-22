@@ -173,7 +173,7 @@ export function mapCardVerification(raw: unknown): CardVerification {
     remainingAmount: Number(row.remaining_amount) > 0 ? Number(row.remaining_amount) : 0,
     idIssued: bool(row.id_issued),
     // Ahmed, 2026-12-22: a student recorded in subscriptions (linked from
-    // the form) is «موجود بالفعل» even if his ID was never marked issued.
+    // the form) is «الطالب مُسجل» even if his ID was never marked issued.
     // Existence follows the subscription, not the card flag. The fallback
     // keeps this working before the migration adds `registered`.
     registered: row.registered === undefined

@@ -289,8 +289,29 @@ test('registered follows subscription, not ID issuance (Ahmed, 2026-12-22)', asy
 });
 
 
-test('supervisor scan result has no scanned-today notice (Ahmed, 2026-12-22)', async () => {
+test('scan/verify: الطالب مُسجل plain, no scanned-today notice anywhere (Ahmed, 2026-12-22)', async () => {
   const { readFileSync } = await import('node:fs');
-  const source = readFileSync(new URL('../src/components/SupervisorView.tsx', import.meta.url), 'utf8');
-  assert.doesNotMatch(source, /اتمسح قبل كده/);
+  for (const file of ['SupervisorView.tsx', 'VerifyCardView.tsx', 'SupervisorScanLogCard.tsx']) {
+    const source = readFileSync(new URL(`../src/components/${file}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(source, /اتمسح قبل كده/, file);
+    assert.doesNotMatch(source, /duplicateWarning/, file);
+  }
+  const verify = readFileSync(new URL('../src/components/VerifyCardView.tsx', import.meta.url), 'utf8');
+  assert.ok(verify.includes('الطالب مُسجل'));
+  assert.ok(verify.includes('غير مسجل'));
+  assert.ok(!verify.includes('كارنيه ساري'));
+  assert.ok(!verify.includes('موجود بالفعل'));
+  // No green banner/frame around the sentence: plain green text only.
+  assert.ok(!verify.includes('bg-emerald-600'));
+  assert.match(verify, /result\.registered \? 'text-emerald-700' : 'text-danger-700'/);
+  const supervisor = readFileSync(new URL('../src/components/SupervisorView.tsx', import.meta.url), 'utf8');
+  const registeredLine = supervisor.slice(supervisor.indexOf('result.registered ? ('));
+  assert.doesNotMatch(registeredLine.slice(0, 300), /bg-emerald|ring-emerald|border-emerald/);
+  // Public RPC carries registered too, so /verify agrees with the supervisor.
+  const schema = readFileSync(new URL('../supabase_schema.sql', import.meta.url), 'utf8');
+  const publicRpc = schema.slice(schema.indexOf('create or replace function public.verify_student_card'));
+  assert.match(publicRpc.slice(0, publicRpc.indexOf('$$;')), /'registered', v_sub\.id is not null and v_status <> 'withdrawn'/);
+  // Cache bumped so phones drop the old bundle.
+  const sw = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
+  assert.match(sw, /marseille-travel-static-v3/);
 });

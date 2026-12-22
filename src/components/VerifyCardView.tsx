@@ -13,7 +13,7 @@ import AppFooter from './AppFooter';
  * Public card verification (/verify/:token). No login: a supervisor scans
  * the QR and compares the photo/name on screen with the person in front of
  * him. The RPC behind this returns no phone, amounts or receipt — only
- * what is printed on the card plus validity and duplicate-scan warning.
+ * what is printed on the card plus whether the student is registered.
  */
 export default function VerifyCardView({ token }: { token: string }) {
   const [result, setResult] = useState<CardVerification | null>(null);
@@ -63,23 +63,19 @@ export default function VerifyCardView({ token }: { token: string }) {
         {result && !result.found && (
           <div className="mt-10 w-full rounded-2xl border border-line bg-surface p-5 text-center shadow-card">
             <p className="text-4xl" aria-hidden>✕</p>
-            <p className="mt-2 text-lg font-extrabold text-danger-700">كارنيه غير معروف</p>
+            <p className="mt-2 text-lg font-extrabold text-danger-700">غير مسجل</p>
           </div>
         )}
 
         {result && result.found && (
           <div className="mt-8 w-full overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
-            <div
-              className={`px-5 py-3 text-center text-lg font-extrabold text-white ${
-                result.valid ? 'bg-emerald-600' : 'bg-danger-700'
+            <p
+              className={`px-5 pt-4 text-center text-lg font-extrabold ${
+                result.registered ? 'text-emerald-700' : 'text-danger-700'
               }`}
             >
-              {result.valid
-                ? 'كارنيه ساري ✓'
-                : result.cardStatus === 'revoked'
-                  ? 'كارنيه ملغي ✕'
-                  : 'كارنيه غير ساري للترم الحالي ✕'}
-            </div>
+              {result.registered ? 'الطالب مُسجل' : 'غير مسجل'}
+            </p>
 
             <div className="flex flex-col items-center px-5 py-5">
               <span className="relative flex h-36 w-36 items-center justify-center overflow-hidden rounded-2xl border border-line bg-brand-50 text-3xl font-extrabold text-brand-800">
@@ -127,13 +123,6 @@ export default function VerifyCardView({ token }: { token: string }) {
                 >
                   {CARD_SUBSCRIPTION_STATUS_LABEL[result.subscriptionStatus]}
                 </p>
-              )}
-
-              {result.duplicateWarning && (
-                <div className="mt-4 w-full rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-center text-sm font-bold text-amber-800">
-                  تنبيه: الكارنيه ده اتمسح قبل كده النهارده
-                  {result.scanCountToday > 1 ? ` (${result.scanCountToday} مرات)` : ''}.
-                </div>
               )}
 
               <p className="mt-5 text-xs font-bold tracking-wider text-muted" dir="ltr">

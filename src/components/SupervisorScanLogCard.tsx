@@ -139,7 +139,6 @@ export default function SupervisorScanLogCard() {
                   <td className="py-2 px-2 font-semibold">{row.studentName || 'كارنيه غير معروف'}</td>
                   <td className={`py-2 px-2 font-bold whitespace-nowrap ${row.result === 'valid' ? 'text-emerald-700' : 'text-danger-700'}`}>
                     {resultLabel(row.result)}
-                    {row.duplicateWarning ? ' · مكرر' : ''}
                   </td>
                 </tr>
               ))}

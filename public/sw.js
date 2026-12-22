@@ -3,7 +3,7 @@
 // so a cached copy can never be stale); network-first for other static
 // files. Never caches API/auth/data responses or pages, so a new deploy
 // is picked up immediately when online.
-const CACHE = 'marseille-travel-static-v2';
+const CACHE = 'marseille-travel-static-v3';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

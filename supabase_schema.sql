@@ -1860,6 +1860,7 @@ begin
     'term_year', coalesce(v_term.academic_year, ''),
     'term_active', coalesce(v_term.is_active, false),
     'subscription_status', v_status,
+    'registered', v_sub.id is not null and v_status <> 'withdrawn',
     'serial', v_card.serial,
     'issued_at', v_card.issued_at,
     'scanned_at', v_now,
@@ -2047,7 +2048,7 @@ begin
     'paid_amount', v_paid,
     'remaining_amount', v_remaining,
     'id_issued', v_card.status = 'active',
-    -- Registered in subscriptions and not withdrawn: «موجود بالفعل» even
+    -- Registered in subscriptions and not withdrawn: «الطالب مُسجل» even
     -- when the ID was never marked issued (Ahmed, 2026-12-22).
     'registered', v_sub.id is not null and v_status <> 'withdrawn',
     'term_name', coalesce(v_term.name, ''),

@@ -16,7 +16,7 @@ test('service worker is cache-first only for hashed assets, never pages or data'
   assert.match(sw, /startsWith\('\/assets\/'\)/);
   assert.match(sw, /caches\.match\(request\)\.then\(\(cached\) => cached \|\| fetch/);
   assert.match(sw, /if \(!isStaticAsset\) return;/);
-  assert.match(sw, /marseille-travel-static-v2/);
+  assert.match(sw, /marseille-travel-static-v3/);
 });
 
 test('photos ship as sized WebP from build-time conversion', () => {
