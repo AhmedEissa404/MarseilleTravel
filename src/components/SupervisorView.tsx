@@ -590,8 +590,8 @@ export default function SupervisorView() {
                   <p className="mt-3 text-center text-xl font-extrabold leading-snug">{result.studentName}</p>
 
                   {result.registered ? (
-                    <p className="mt-2 flex items-center gap-1.5 rounded-full bg-emerald-50 px-4 py-1.5 text-sm font-extrabold text-emerald-700 ring-1 ring-emerald-200">
-                      <BadgeCheck className="h-5 w-5" /> موجود بالفعل
+                    <p className="mt-2 flex items-center gap-1.5 text-sm font-extrabold text-emerald-700">
+                      <BadgeCheck className="h-5 w-5" /> الطالب مُسجل
                     </p>
                   ) : (
                     <p className="mt-2 flex items-center gap-1.5 rounded-full bg-danger-50 px-4 py-1.5 text-sm font-extrabold text-danger-700 ring-1 ring-danger-700/20">
@@ -650,12 +650,6 @@ export default function SupervisorView() {
                     </div>
                   </dl>
 
-                  {result.duplicateWarning && (
-                    <div className="mt-4 w-full rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-center text-sm font-bold text-amber-800">
-                      تنبيه: الكارنيه ده اتمسح قبل كده النهارده
-                      {result.scanCountToday > 1 ? ` (${result.scanCountToday} مرات)` : ''}.
-                    </div>
-                  )}
                   <p className="mt-3 text-xs font-bold tracking-wider text-muted" dir="ltr">
                     {result.serial ? `MT-${String(result.serial).padStart(4, '0')}` : cardShortCode({ token: '', serial: result.serial })}
                   </p>

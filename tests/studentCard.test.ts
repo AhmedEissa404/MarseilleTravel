@@ -207,7 +207,7 @@ test('supervisor scan screen: dedicated result page, exact labels (Ahmed, 2026-1
   assert.match(view, /phase === 'ready' && !result/);
   assert.match(view, /phase === 'ready' && result/);
   assert.ok(view.includes('استعلام آخر'));
-  assert.ok(view.includes('موجود بالفعل'));
+  assert.ok(view.includes('الطالب مُسجل'));
   assert.ok(view.includes('غير مسجل'));
   assert.ok(view.includes('سعر الاشتراك'));
   assert.ok(view.includes('حالة السداد'));
@@ -284,4 +284,11 @@ test('registered follows subscription, not ID issuance (Ahmed, 2026-12-22)', asy
   assert.match(view, /result\.registered \? \(/);
   assert.ok(view.includes('max-w-sm'), 'result card sized for mobile');
   assert.ok(view.includes('h-28 w-28'), 'smaller photo');
+});
+
+
+test('supervisor scan result has no scanned-today notice (Ahmed, 2026-12-22)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('../src/components/SupervisorView.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /اتمسح قبل كده/);
 });

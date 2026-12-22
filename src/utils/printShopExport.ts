@@ -54,7 +54,7 @@ export interface PrintShopStudentPackageLayout {
   dataFileName: string;
   qrFileName: string;
   photoFileName: string;
-  notesFileName: string;
+  textFileName: string;
 }
 
 /** File-system-safe piece of a name: no separators, controls or trailing dots. */
@@ -89,7 +89,7 @@ export function printShopStudentPackageLayout(
     dataFileName: 'بيانات الطالب.xlsx',
     qrFileName: `qr/${baseName}.png`,
     photoFileName: photoExtension ? `photos/${baseName}.${photoExtension}` : '',
-    notesFileName: 'ملاحظات.txt',
+    textFileName: 'بيانات الطالب.txt',
   };
 }
 
@@ -150,26 +150,41 @@ function driveFileId(url: URL): string {
  * endpoints first; the original link stays last for non-Drive photos.
  */
 export function photoDownloadCandidates(value: string | null | undefined): string[] {
-  // A form-upload cell can hold several links; the personal photo is first.
   const raw = String(value ?? '').trim();
-  const url = raw.match(/https?:\/\/[^\s,;]+/)?.[0] || raw;
-  if (!url) return [];
-  if (/^(?:data:image\/|blob:)/i.test(url)) return [url];
-  try {
-    const fileId = driveFileId(new URL(url));
-    if (fileId) {
-      const id = encodeURIComponent(fileId);
-      return [
-        `https://lh3.googleusercontent.com/d/${id}=w1600`,
-        `https://drive.google.com/thumbnail?id=${id}&sz=w1600`,
-        `https://drive.google.com/uc?export=download&id=${id}`,
-        `https://drive.google.com/uc?export=view&id=${id}`,
-      ];
-    }
-  } catch {
-    return [url];
+  const urls = raw.match(/https?:\/\/[^\s,;]+/g) || (raw ? [raw] : []);
+  const candidates: string[] = [];
+  for (const url of urls) {
+    if (/^(?:data:image\/|blob:)/i.test(url)) { candidates.push(url); continue; }
+    try {
+      const fileId = driveFileId(new URL(url));
+      if (fileId) {
+        const id = encodeURIComponent(fileId);
+        candidates.push(
+          `https://lh3.googleusercontent.com/d/${id}=w1600`,
+          // Same-origin proxy (Cloudflare Pages Function): Drive often
+          // refuses the browser fetch even for link-shared files.
+          `/api/drive-photo?id=${id}`,
+          `https://drive.google.com/thumbnail?id=${id}&sz=w1600`,
+          `https://drive.usercontent.google.com/download?id=${id}&export=download`,
+          `https://drive.google.com/uc?export=download&id=${id}`,
+          `https://drive.google.com/uc?export=view&id=${id}`,
+        );
+        continue;
+      }
+    } catch { /* fall through to the raw URL */ }
+    candidates.push(url);
   }
-  return [url];
+  return [...new Set(candidates)];
+}
+
+/** Text file in the ZIP: code, name, university and town only. */
+export function printShopStudentText(student: PrintShopStudent): string {
+  return [
+    `كود الطالب: ${cardShortCode(student.card)}`,
+    `اسم الطالب: ${student.studentName}`,
+    `الجامعة: ${student.university}`,
+    `البلد: ${student.town || ''}`,
+  ].join('\n');
 }
 
 export function buildPrintShopManifestRows(
@@ -201,11 +216,11 @@ export function buildPrintShopManifestRows(
  * loads fine in an <img>. Drawing it to a canvas with crossOrigin
  * anonymous recovers the bytes so the form photo lands in the ZIP.
  */
-async function photoViaImage(url: string): Promise<{ blob: Blob; extension: string } | null> {
+async function photoViaImage(url: string, crossOrigin: 'anonymous' | 'use-credentials' = 'anonymous'): Promise<{ blob: Blob; extension: string } | null> {
   if (typeof document === 'undefined' || typeof Image === 'undefined') return null;
   return new Promise((resolve) => {
     const img = new Image();
-    img.crossOrigin = 'anonymous';
+    img.crossOrigin = crossOrigin;
     img.referrerPolicy = 'no-referrer';
     const timer = setTimeout(() => resolve(null), 15000);
     img.onload = () => {
@@ -247,8 +262,24 @@ async function downloadPhoto(photoUrl: string): Promise<{ blob: Blob; extension:
       // CORS, network or a dead link: try the next candidate.
     }
   }
+  // Signed-in owner session: form uploads are private to the form owner
+  // unless the Drive folder is link-shared, so also try with credentials.
   for (const candidate of photoDownloadCandidates(photoUrl)) {
-    const viaImage = await photoViaImage(candidate);
+    if (candidate.startsWith('/')) continue;
+    try {
+      const response = await fetch(candidate, { credentials: 'include', referrerPolicy: 'no-referrer' });
+      if (!response.ok) continue;
+      const blob = await response.blob();
+      if (blob.size === 0) continue;
+      const header = new Uint8Array(await blob.slice(0, 16).arrayBuffer());
+      const extension = photoExtensionForBytes(header) || photoExtensionForContentType(blob.type);
+      if (!extension) continue;
+      return { blob, extension };
+    } catch { /* try next */ }
+  }
+  for (const candidate of photoDownloadCandidates(photoUrl)) {
+    if (candidate.startsWith('/')) continue;
+    const viaImage = await photoViaImage(candidate) || await photoViaImage(candidate, 'use-credentials');
     if (viaImage) return viaImage;
   }
   return null;
@@ -312,9 +343,8 @@ function manifestWorkbookBytes(
 const PHOTO_CONCURRENCY = 4;
 
 /**
- * Builds the ZIP: بيانات الكارنيهات.xlsx + qr/ + photos/ + ملاحظات.txt.
- * Photos that cannot be downloaded are listed in the sheet and the notes
- * file instead of failing the whole export.
+ * Builds the ZIP: بيانات الكارنيهات.xlsx + qr/ + photos/ + بيانات الطلاب.txt
+ * (code, name, university, town only — no instructions file).
  */
 export async function buildPrintShopZip(
   students: PrintShopStudent[],
@@ -358,28 +388,7 @@ export async function buildPrintShopZip(
   const rows = buildPrintShopManifestRows(students, origin, photoFileNames);
   zip.file('بيانات الكارنيهات.xlsx', manifestWorkbookBytes(xlsx, rows, 'بيانات الكارنيهات'));
 
-  const notes = [
-    'ملف كارنيهات الطلاب للمطبعة - مارسيليا ترافيل',
-    '',
-    `عدد الطلاب: ${students.length}`,
-    `الصور الشخصية المرفقة: ${photoFileNames.size}`,
-    '',
-    'محتويات الملف:',
-    '- بيانات الكارنيهات.xlsx: اسم الطالب والجامعة والنوع والبلد والترم واسم ملف الصورة واسم ملف QR لكل طالب.',
-    '- qr: صورة QR لكل طالب، واسم الملف يبدأ بالكود القصير ثم اسم الطالب.',
-    '- photos: الصورة الشخصية لكل طالب بنفس اسم ملف الـ QR.',
-    '',
-    'كل كارنيه يطبع عليه الصورة الشخصية والاسم والجامعة وصورة الـ QR والكود القصير.',
-    'الـ QR خاص بكل طالب ولا يتكرر، فلا تستخدم QR طالب مكان طالب آخر.',
-  ];
-  if (missingPhotos.length > 0) {
-    notes.push(
-      '',
-      `طلاب صورهم الشخصية غير متاحة (${missingPhotos.length}) ومحتاجين صورة قبل الطباعة:`,
-      ...missingPhotos.map((name) => `- ${name}`),
-    );
-  }
-  zip.file('ملاحظات.txt', notes.join('\n'));
+  zip.file('بيانات الطلاب.txt', students.map(printShopStudentText).join('\n\n'));
 
   onProgress?.('جاري ضغط ملف المطبعة...');
   const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
@@ -395,8 +404,8 @@ export async function buildPrintShopZip(
 
 /**
  * Builds one student's print-shop ZIP, named by short code and student
- * name: بيانات الطالب.xlsx + qr/<base>.png + photos/<base>.<ext>. A notes
- * file is included only when the personal photo could not be downloaded.
+ * name: بيانات الطالب.xlsx + بيانات الطالب.txt (code, name, university,
+ * town only) + qr/<base>.png + photos/<base>.<ext>. No instructions file.
  */
 export async function buildPrintShopStudentZip(
   student: PrintShopStudent,
@@ -425,18 +434,7 @@ export async function buildPrintShopStudentZip(
   const missingPhotos = photo
     ? []
     : [`${cardShortCode(student.card)} - ${student.studentName}`];
-  if (!photo) {
-    zip.file(layout.notesFileName, [
-      'ملف كارنيه طالب للمطبعة - مارسيليا ترافيل',
-      '',
-      `اسم الطالب: ${student.studentName}`,
-      `الجامعة: ${student.university}`,
-      `الكود القصير: ${cardShortCode(student.card)}`,
-      '',
-      'الصورة الشخصية غير متاحة في هذا الملف ومحتاجة تتضاف قبل طباعة الكارنيه.',
-      'صورة الـ QR المرفقة خاصة بهذا الطالب فقط، فلا تستخدمها لطالب آخر.',
-    ].join('\n'));
-  }
+  zip.file(layout.textFileName, printShopStudentText(student));
 
   onProgress?.(`جاري ضغط ملف ${student.studentName} للمطبعة...`);
   const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });

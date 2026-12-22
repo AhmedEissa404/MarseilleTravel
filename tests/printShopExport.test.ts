@@ -96,7 +96,7 @@ test('single-student package is named by short code and student name', () => {
     dataFileName: 'بيانات الطالب.xlsx',
     qrFileName: 'qr/MT-0042-K7QX - أحمد محمد.png',
     photoFileName: 'photos/MT-0042-K7QX - أحمد محمد.jpg',
-    notesFileName: 'ملاحظات.txt',
+    textFileName: 'بيانات الطالب.txt',
   });
   // A PNG photo keeps the same base name without replacing the QR PNG.
   assert.equal(
@@ -121,10 +121,25 @@ test('QR png blob is decoded locally, never fetch(data:) which CSP blocks', asyn
 });
 
 
-test('form photo link with several URLs downloads the first (Ahmed, 2026-12-22)', () => {
+test('form photo link with several URLs tries each in order (Ahmed, 2026-12-22)', () => {
   const candidates = photoDownloadCandidates(
     'https://drive.google.com/file/d/ABC123_-x/view, https://drive.google.com/file/d/OTHER/view',
   );
   assert.ok(candidates[0].includes('ABC123_-x'));
-  assert.ok(!candidates.join(' ').includes('OTHER'));
+  assert.ok(candidates.some((url) => url === '/api/drive-photo?id=ABC123_-x'));
+  assert.ok(candidates.join(' ').includes('OTHER'));
+});
+
+test('ZIP text file is code, name, university and town only (Ahmed, 2026-12-22)', async () => {
+  const { printShopStudentText } = await import('../src/utils/printShopExport.ts');
+  assert.equal(printShopStudentText(student()), [
+    'كود الطالب: MT-0042-K7QX',
+    'اسم الطالب: أحمد محمد',
+    'الجامعة: الدلتا',
+    'البلد: ميت غمر',
+  ].join('\n'));
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('../src/utils/printShopExport.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /ملاحظات\.txt/);
+  assert.doesNotMatch(source, /محتويات الملف/);
 });
