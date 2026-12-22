@@ -47,6 +47,7 @@ import {
   canonicalUniversity,
   dedupeImport,
   dedupeFormRegistrations,
+  expenseWeekLabel,
   parseUniversityWorkbook,
   DEFAULT_TERM_ID,
   EXPENSE_CATEGORIES,
@@ -269,7 +270,7 @@ export default function StudentDispatchView() {
   const [showTermForm, setShowTermForm] = useState(false);
   const [ledgerFilters, setLedgerFilters] = useState({ university: '', type: '', source: '', status: '' });
   const [withdrawalForm, setWithdrawalForm] = useState({ id: '', name: '', university: '', paid: '', refunded: '', source: '', date: toLocalDateString(new Date()), notes: '' });
-  const [expenseForm, setExpenseForm] = useState({ id: '', category: 'مصاريف الشركة', description: '', amount: '', date: toLocalDateString(new Date()), week: '', paidBy: '', notes: '' });
+  const [expenseForm, setExpenseForm] = useState({ id: '', category: 'مصاريف الشركة', description: '', amount: '', periodType: 'date' as 'date' | 'week', date: toLocalDateString(new Date()), weekFrom: '', weekTo: '', paidBy: '', notes: '' });
   const [debtForm, setDebtForm] = useState({ id: '', title: '', amount: '', date: '', notes: '', settled: false });
   const [importPreview, setImportPreview] = useState<WorkbookImport | null>(null);
   const [importFileName, setImportFileName] = useState('');
@@ -923,6 +924,10 @@ export default function StudentDispatchView() {
 
   const saveExpense = async () => {
     if (!parseMoney(expenseForm.amount)) return notifyError('اكتب مبلغ المصروف.');
+    if (expenseForm.periodType === 'week') {
+      if (!expenseForm.weekFrom || !expenseForm.weekTo) return notifyError('حدد الأسبوع من وإلى.');
+      if (expenseForm.weekFrom > expenseForm.weekTo) return notifyError('تاريخ بداية الأسبوع بعد نهايته.');
+    } else if (!expenseForm.date) return notifyError('حدد التاريخ.');
     const payload = {
       term_id: selectedTermId,
       category: expenseForm.category,
@@ -930,15 +935,15 @@ export default function StudentDispatchView() {
       amount: parseMoney(expenseForm.amount),
       marseille_amount: null,
       mohamed_amount: null,
-      date: expenseForm.date || null,
-      week_label: expenseForm.week,
+      date: expenseForm.periodType === 'week' ? expenseForm.weekFrom : expenseForm.date,
+      week_label: expenseForm.periodType === 'week' ? expenseWeekLabel(expenseForm.weekFrom, expenseForm.weekTo) : '',
       paid_by: expenseForm.paidBy,
       notes: expenseForm.notes,
     };
     try {
       if (expenseForm.id) await updateUniversityExpense(expenseForm.id, payload);
       else await addUniversityExpense(payload);
-      setExpenseForm({ id: '', category: 'مصاريف الشركة', description: '', amount: '', date: toLocalDateString(new Date()), week: '', paidBy: '', notes: '' });
+      setExpenseForm({ id: '', category: 'مصاريف الشركة', description: '', amount: '', periodType: 'date', date: toLocalDateString(new Date()), weekFrom: '', weekTo: '', paidBy: '', notes: '' });
       await loadLedger();
       notifyInfo('اتحفظ المصروف.');
     } catch (err: any) { notifyError(arabicUserError(err, 'مش قادر أحفظ المصروف.')); }

@@ -26,3 +26,18 @@ test('university expenses: add opens a window named إضافة مصاريف, no 
   assert.equal(panel.includes('محمد ممدوح بكام'), false);
   assert.equal(dispatch.includes('مارسيليا بكام'), false);
 });
+
+import { expenseWeekLabel, parseExpenseWeekLabel } from '../src/services/universitySubscriptions.ts';
+
+test('university expense period: one day or a week from-to', () => {
+  assert.equal(expenseWeekLabel('2026-12-19', '2026-12-24'), 'من 2026-12-19 إلى 2026-12-24');
+  assert.deepEqual(parseExpenseWeekLabel('من 2026-12-19 إلى 2026-12-24'), { from: '2026-12-19', to: '2026-12-24' });
+  assert.equal(parseExpenseWeekLabel('الأسبوع الأول'), null);
+  assert.match(panel, /periodType: 'week'/);
+  assert.match(panel, />تاريخ<\/button>/);
+  assert.match(panel, />أسبوع<\/button>/);
+  assert.match(panel, /expenseForm\.weekFrom/);
+  assert.match(panel, /expenseForm\.weekTo/);
+  assert.match(dispatch, /expenseWeekLabel\(expenseForm\.weekFrom, expenseForm\.weekTo\)/);
+  assert.match(dispatch, /حدد الأسبوع من وإلى/);
+});

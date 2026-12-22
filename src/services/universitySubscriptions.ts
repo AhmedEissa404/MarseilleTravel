@@ -101,6 +101,18 @@ export function expenseWeekRange(reference: Date = new Date(), weekOffset = 0): 
   return { start: ymd(d), end: ymd(end) };
 }
 
+// An expense is either one day (date only) or a week range stored in
+// week_label as «من YYYY-MM-DD إلى YYYY-MM-DD» with date = the range start,
+// so sorting and existing rows keep working without a schema change.
+export function expenseWeekLabel(from: string, to: string): string {
+  return `من ${from} إلى ${to}`;
+}
+
+export function parseExpenseWeekLabel(label: unknown): { from: string; to: string } | null {
+  const match = String(label ?? '').trim().match(/^من\s+(\d{4}-\d{2}-\d{2})\s+إلى\s+(\d{4}-\d{2}-\d{2})$/);
+  return match ? { from: match[1], to: match[2] } : null;
+}
+
 const round2 = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
 
 export function canonicalUniversity(raw: unknown): string {

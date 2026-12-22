@@ -5,7 +5,7 @@ import type {
   UniversityExpense,
 } from '../types';
 import type { BreakdownRow, UniversityDashboard } from '../services/universitySubscriptions';
-import { EXPENSE_CATEGORIES, realExternalDebts, separatedExpenseRows, SOURCE_CHANNELS, UNIVERSITY_NAMES } from '../services/universitySubscriptions';
+import { EXPENSE_CATEGORIES, expenseWeekRange, parseExpenseWeekLabel, realExternalDebts, separatedExpenseRows, SOURCE_CHANNELS, UNIVERSITY_NAMES } from '../services/universitySubscriptions';
 
 export function moneyText(value: number): string {
   const rounded = Math.round((Number(value) || 0) * 100) / 100;
@@ -199,7 +199,7 @@ export function WithdrawalsPanel(props: {
   );
 }
 
-export interface ExpenseFormState { id: string; category: string; description: string; amount: string; date: string; week: string; paidBy: string; notes: string }
+export interface ExpenseFormState { id: string; category: string; description: string; amount: string; periodType: 'date' | 'week'; date: string; weekFrom: string; weekTo: string; paidBy: string; notes: string }
 export interface DebtFormState { id: string; title: string; amount: string; date: string; notes: string; settled: boolean }
 
 function PanelWindow({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
@@ -270,7 +270,15 @@ export function ExpensesPanel(props: {
   const openEditExpense = (row: UniversityExpense) => {
     expenseSubmittedRef.current = false;
     const original = originalById.get(row.id) || row;
-    setExpenseForm({ id: original.id, category: original.category, description: original.description || '', amount: String(original.amount ?? ''), date: original.date || '', week: original.week_label || '', paidBy: original.paid_by || '', notes: original.notes || '' });
+    const weekRange = parseExpenseWeekLabel(original.week_label);
+    setExpenseForm({
+      id: original.id, category: original.category, description: original.description || '', amount: String(original.amount ?? ''),
+      periodType: weekRange || original.week_label ? 'week' : 'date',
+      date: original.date || '',
+      weekFrom: weekRange?.from || original.date || '',
+      weekTo: weekRange?.to || '',
+      paidBy: original.paid_by || '', notes: original.notes || '',
+    });
     setOpenCategory(null);
     setExpenseFormOpen(true);
   };
@@ -330,7 +338,7 @@ export function ExpensesPanel(props: {
                   <tr key={`${row.id}-${row.category}`} className="hover:bg-canvas">
                     <td className="py-2 px-3">{row.description || '-'}{row.notes ? <span className="block text-[11px] text-slate-500">{row.notes}</span> : null}</td>
                     <td className="py-2 px-3 text-center tabular-nums font-bold">{moneyText(row.amount)}</td>
-                    <td className="py-2 px-3">{row.week_label || row.date || '-'}{row.week_label && row.date ? <span className="block text-[11px] text-slate-500 tabular-nums">{row.date}</span> : null}</td>
+                    <td className="py-2 px-3">{row.week_label || row.date || '-'}{row.week_label && row.date && !parseExpenseWeekLabel(row.week_label) ? <span className="block text-[11px] text-slate-500 tabular-nums">{row.date}</span> : null}</td>
                     <td className="py-2 px-3 text-center whitespace-nowrap">
                       <button type="button" className="font-bold px-1" onClick={() => openEditExpense(row)}>تعديل</button>
                       <button type="button" className="font-bold px-1 text-slate-400" onClick={() => props.onDeleteExpense(originalById.get(row.id) || row)}>حذف</button>
@@ -361,8 +369,20 @@ export function ExpensesPanel(props: {
                 </select></div>
               <div><label className={labelClass}>البيان</label><input className={inputClass} value={expenseForm.description} onChange={(e) => setExpenseForm({ ...expenseForm, description: e.target.value })} /></div>
               <div><label className={labelClass}>المبلغ</label><input className={inputClass} type="number" min="0" step="0.01" dir="ltr" value={expenseForm.amount} onChange={(e) => setExpenseForm({ ...expenseForm, amount: e.target.value })} /></div>
-              <div><label className={labelClass}>التاريخ</label><input className={inputClass} type="date" value={expenseForm.date} onChange={(e) => setExpenseForm({ ...expenseForm, date: e.target.value })} /></div>
-              <div><label className={labelClass}>الأسبوع</label><input className={inputClass} value={expenseForm.week} onChange={(e) => setExpenseForm({ ...expenseForm, week: e.target.value })} /></div>
+              <div className="sm:col-span-2">
+                <div className="flex gap-2" role="group" aria-label="تاريخ أو أسبوع">
+                  <button type="button" onClick={() => setExpenseForm({ ...expenseForm, periodType: 'date' })} className={`min-h-10 flex-1 rounded-xl px-4 text-xs font-bold ${expenseForm.periodType === 'date' ? 'bg-brand-800 text-white' : 'border border-line bg-white text-ink hover:bg-canvas'}`}>تاريخ</button>
+                  <button type="button" onClick={() => { const range = expenseWeekRange(); setExpenseForm({ ...expenseForm, periodType: 'week', weekFrom: expenseForm.weekFrom || range.start, weekTo: expenseForm.weekTo || range.end }); }} className={`min-h-10 flex-1 rounded-xl px-4 text-xs font-bold ${expenseForm.periodType === 'week' ? 'bg-brand-800 text-white' : 'border border-line bg-white text-ink hover:bg-canvas'}`}>أسبوع</button>
+                </div>
+              </div>
+              {expenseForm.periodType === 'week' ? (
+                <>
+                  <div><label className={labelClass}>من</label><input className={inputClass} type="date" value={expenseForm.weekFrom} onChange={(e) => setExpenseForm({ ...expenseForm, weekFrom: e.target.value })} /></div>
+                  <div><label className={labelClass}>إلى</label><input className={inputClass} type="date" value={expenseForm.weekTo} onChange={(e) => setExpenseForm({ ...expenseForm, weekTo: e.target.value })} /></div>
+                </>
+              ) : (
+                <div><label className={labelClass}>التاريخ</label><input className={inputClass} type="date" value={expenseForm.date} onChange={(e) => setExpenseForm({ ...expenseForm, date: e.target.value })} /></div>
+              )}
               <div><label className={labelClass}>مين دفع / استلم</label><input className={inputClass} value={expenseForm.paidBy} onChange={(e) => setExpenseForm({ ...expenseForm, paidBy: e.target.value })} /></div>
               <div><label className={labelClass}>ملاحظات</label><input className={inputClass} value={expenseForm.notes} onChange={(e) => setExpenseForm({ ...expenseForm, notes: e.target.value })} /></div>
             </div>
