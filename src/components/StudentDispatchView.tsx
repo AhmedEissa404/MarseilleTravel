@@ -46,6 +46,7 @@ import {
   buildUniversityDashboard,
   canonicalUniversity,
   dedupeImport,
+  dedupeFormRegistrations,
   parseUniversityWorkbook,
   DEFAULT_TERM_ID,
   EXPENSE_CATEGORIES,
@@ -713,7 +714,7 @@ export default function StudentDispatchView() {
         setSyncNotice(res.message);
         return;
       }
-      const { fresh, duplicates } = dedupeImport(res.registrations, formRegistrations);
+      const { fresh, duplicates } = dedupeFormRegistrations(res.registrations, formRegistrations);
       let added = 0;
       let failed = 0;
       for (const row of fresh) {
@@ -822,7 +823,7 @@ export default function StudentDispatchView() {
     const w = dedupeImport(importPreview.withdrawals, withdrawals);
     const ex = dedupeImport(importPreview.expenses, uniExpenses);
     const debts = dedupeImport(importPreview.externalDebts, externalDebts);
-    const form = dedupeImport(importPreview.formRegistrations, formRegistrations);
+    const form = dedupeFormRegistrations(importPreview.formRegistrations, formRegistrations);
     return { subs, w, ex, debts, form };
   }, [importPreview, rawSubscriptions, withdrawals, uniExpenses, externalDebts, formRegistrations]);
 

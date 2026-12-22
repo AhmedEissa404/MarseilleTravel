@@ -1706,6 +1706,55 @@ begin
    where subscription_id = p_subscription_id and status = 'active';
 end $$;
 
+
+-- Photo matching keys, mirroring src/utils/studentPhoto.ts: a form
+-- response seeded from the workbook has no matched_subscription_id, so
+-- the scan finds its photo by mobile, then by normalized name.
+create or replace function public._photo_phone_key(p_phone text)
+returns text language sql immutable as $$
+  select case
+    when d like '0020%' then substr(d, 5)
+    when length(d) = 12 and d like '20%' then substr(d, 3)
+    when length(d) = 10 and d like '1%' then '0' || d
+    else d end
+  from (select regexp_replace(
+      translate(coalesce(p_phone, ''), '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹', '01234567890123456789'),
+      '\D', '', 'g') as d) t;
+$$;
+
+create or replace function public._photo_name_key(p_name text)
+returns text language sql immutable as $$
+  select lower(regexp_replace(
+    translate(btrim(coalesce(p_name, '')), 'أإآٱةىـ', 'ااااهي'),
+    '\s+', ' ', 'g'));
+$$;
+
+-- The form photo for a subscription with no photo of its own and no
+-- linked response: same term, same mobile first, then same name, and
+-- only when every match agrees on one photo (never a wrong student).
+create or replace function public._form_photo_for(p_sub public.student_subscriptions)
+returns text language sql stable as $$
+  select coalesce(
+    (select case when count(distinct f.photo_url) = 1 then max(f.photo_url) else '' end
+       from public.form_registrations f
+      where coalesce(f.term_id, '') = coalesce(p_sub.term_id, '')
+        and btrim(coalesce(f.photo_url, '')) <> ''
+        and public._photo_phone_key(f.phone) <> ''
+        and public._photo_phone_key(f.phone) = public._photo_phone_key(p_sub.phone)),
+    '');
+$$;
+
+create or replace function public._form_photo_by_name(p_sub public.student_subscriptions)
+returns text language sql stable as $$
+  select coalesce(
+    (select case when count(distinct f.photo_url) = 1 then max(f.photo_url) else '' end
+       from public.form_registrations f
+      where coalesce(f.term_id, '') = coalesce(p_sub.term_id, '')
+        and btrim(coalesce(f.photo_url, '')) <> ''
+        and public._photo_name_key(f.student_name) = public._photo_name_key(p_sub.student_name)),
+    '');
+$$;
+
 create or replace function public.verify_student_card(p_token text)
 returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -1745,6 +1794,12 @@ begin
      order by f.created_at desc
      limit 1;
     v_photo := coalesce(v_photo, '');
+  end if;
+  if v_photo = '' then
+    v_photo := public._form_photo_for(v_sub);
+  end if;
+  if v_photo = '' then
+    v_photo := public._form_photo_by_name(v_sub);
   end if;
 
   if coalesce(v_sub.registration_status, '') like '%سحب%'
@@ -1896,6 +1951,12 @@ begin
      order by f.created_at desc
      limit 1;
     v_photo := coalesce(v_photo, '');
+  end if;
+  if v_photo = '' then
+    v_photo := public._form_photo_for(v_sub);
+  end if;
+  if v_photo = '' then
+    v_photo := public._form_photo_by_name(v_sub);
   end if;
 
   if coalesce(v_sub.registration_status, '') like '%سحب%'

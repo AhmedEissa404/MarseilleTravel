@@ -8,7 +8,7 @@ import type {
   UniversityExpense,
   UniversityExpenseInput,
 } from '../types';
-import { cleanPhoneNumber, normalizeText, parseMoney, parseSheetDate } from './studentDispatchService';
+import { cleanPhoneNumber, normalizeText, parseMoney, parseSheetDate, parseSheetTimestamp } from './studentDispatchService';
 import { effectiveSubscriptionAmounts } from '../utils/subscriptionAmounts';
 import { studentIdentityKey } from '../utils/studentCard';
 
@@ -561,7 +561,7 @@ export function parseUniversityWorkbook(
         const r = formRows[i] || [];
         const name = cellText(r[2]);
         if (!name || isFormulaText(r[2])) continue;
-        const submitted = r[0] instanceof Date ? r[0].toISOString() : cellText(r[0]) || null;
+        const submitted = parseSheetTimestamp(r[0]);
         out.formRegistrations.push({
           term_id: termId,
           submitted_at: submitted,
@@ -576,7 +576,7 @@ export function parseUniversityWorkbook(
           id_photo_url: /^https?:\/\//i.test(cellText(r[9])) ? cellText(r[9]) : '',
           declaration: cellText(r[10]),
           status: 'جديد',
-          import_key: importKey(['form', submitted, name, r[4]]),
+          import_key: importKey(['form', submitted, name, cleanPhoneNumber(cellText(r[4]))]),
         });
         count += 1;
       }
@@ -598,6 +598,53 @@ export function dedupeImport<T extends { import_key?: string }>(
     const key = row.import_key || '';
     if (key && seen.has(key)) { duplicates += 1; continue; }
     if (key) seen.add(key);
+    fresh.push(row);
+  }
+  return { fresh, duplicates };
+}
+
+/**
+ * فورم الاشتراك sync dedupe. The 1,389 responses already in the ledger
+ * came from his workbook seed with a different import_key shape, so key
+ * equality alone re-adds every one of them. A response is the same one
+ * when name + mobile match and the submitted day or an uploaded-file
+ * link matches; a genuinely new response from the same student (new
+ * day, new uploads) still comes in.
+ */
+export function dedupeFormRegistrations(
+  incoming: FormRegistrationInput[],
+  existing: {
+    import_key?: string | null; student_name?: string | null; phone?: string | null;
+    submitted_at?: string | null; photo_url?: string | null; receipt_url?: string | null;
+  }[]
+): { fresh: FormRegistrationInput[]; duplicates: number } {
+  const { fresh: byKey, duplicates: keyDuplicates } = dedupeImport(incoming, existing);
+  const identity = (name?: string | null, phone?: string | null) =>
+    `${normalizeText(String(name || ''))}|${cleanPhoneNumber(String(phone || ''))}`;
+  const day = (value?: string | null) => {
+    const parsed = parseSheetTimestamp(value);
+    return parsed ? parsed.slice(0, 10) : '';
+  };
+  const known = new Map<string, { days: Set<string>; links: Set<string> }>();
+  for (const row of existing) {
+    const key = identity(row.student_name, row.phone);
+    if (!key.replace('|', '')) continue;
+    const entry = known.get(key) || { days: new Set<string>(), links: new Set<string>() };
+    const submittedDay = day(row.submitted_at);
+    if (submittedDay) entry.days.add(submittedDay);
+    for (const link of [row.photo_url, row.receipt_url]) {
+      if (link && String(link).trim()) entry.links.add(String(link).trim());
+    }
+    known.set(key, entry);
+  }
+  const fresh: FormRegistrationInput[] = [];
+  let duplicates = keyDuplicates;
+  for (const row of byKey) {
+    const entry = known.get(identity(row.student_name, row.phone));
+    const sameDay = Boolean(entry && day(row.submitted_at) && entry.days.has(day(row.submitted_at)));
+    const sameLink = Boolean(entry && [row.photo_url, row.receipt_url]
+      .some((link) => link && entry.links.has(String(link).trim())));
+    if (entry && (sameDay || sameLink)) { duplicates += 1; continue; }
     fresh.push(row);
   }
   return { fresh, duplicates };

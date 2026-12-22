@@ -472,3 +472,39 @@ test('فورم الخطوط sync: station change updates, sheet deletion removes
   assert.equal(moved.merged[0].station, 'ميت غمر');
   assert.equal(moved.merged[0].id, 'r1', 'stable id for bus assignments');
 });
+
+test('form sync: day-first sheet timestamps normalize, seeded responses are duplicates', async () => {
+  const { parseSheetTimestamp } = await import('../src/services/studentDispatchService');
+  const { dedupeFormRegistrations } = await import('../src/services/universitySubscriptions');
+  // Google CSV in his locale: 14/9 would be rejected by Postgres month-first.
+  assert.equal(parseSheetTimestamp('14/9/2026 18:23:45'), '2026-09-14T18:23:45+02:00');
+  assert.equal(parseSheetTimestamp('2026-09-14 18:23:45'), '2026-09-14T18:23:45+02:00');
+  assert.equal(parseSheetTimestamp('مش تاريخ'), null);
+  assert.equal(parseSheetDate('9/14/2026'), '2026-09-14');
+  assert.equal(parseSheetDate('31/2/2026'), '');
+
+  const parsed = parseSubscriptionFormRows([
+    ['طابع زمني', 'نوع الاشتراك', 'اسم الطالب رباعي', 'البلد', 'رقم الهاتف', 'الجامعة',
+      'تاريخ دفع ايصال البريد', 'صورة ايصال الدفع', 'الصورة الشخصية', 'صورة بطاقة الهوية', 'الاقرار'],
+    ['14/9/2026 18:23:45', 'جامعي', 'طالب فورم صناعي', 'بلد', '01000000008', 'الدلتا',
+      '13/9/2026', 'https://example.com/receipt.jpg', 'https://example.com/photo.jpg', '', 'أقر'],
+    ['20/12/2026 10:00:00', 'جامعي', 'طالب فورم صناعي', 'بلد', '01000000008', 'الدلتا',
+      '19/12/2026', 'https://example.com/receipt2.jpg', 'https://example.com/photo2.jpg', '', 'أقر'],
+  ], 'term-1-2026-2027');
+  assert.equal(parsed.registrations[0].submitted_at, '2026-09-14T18:23:45+02:00');
+  assert.equal(parsed.registrations[0].receipt_date, '2026-09-13');
+
+  // The seeded row carries the old workbook import_key shape and an ISO
+  // submitted_at; the same response from the sheet is still a duplicate,
+  // while his genuinely new December response comes in.
+  const seeded = [{
+    import_key: 'form|2026-09-14t15:23:45.000z|طالب فورم صناعي|01000000008',
+    student_name: 'طالب فورم صناعي', phone: '01000000008',
+    submitted_at: '2026-09-14T15:23:45.000Z',
+    photo_url: 'https://example.com/photo.jpg', receipt_url: 'https://example.com/receipt.jpg',
+  }];
+  const result = dedupeFormRegistrations(parsed.registrations, seeded);
+  assert.equal(result.duplicates, 1);
+  assert.equal(result.fresh.length, 1);
+  assert.equal(result.fresh[0].photo_url, 'https://example.com/photo2.jpg');
+});

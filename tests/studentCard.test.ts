@@ -191,6 +191,12 @@ test('schema: supervisor RPC authenticated only, scans carry supervisor email', 
   // The public verify RPC never carries money.
   const publicRpc = schema.slice(schema.indexOf('create or replace function public.verify_student_card'));
   const publicBody = publicRpc.slice(0, publicRpc.indexOf('$$;'));
+  // Form photo by mobile/name when no response is linked (seeded rows):
+  // both scan surfaces show it, like the print-shop download does.
+  assert.match(supervisorBody, /_form_photo_for\(v_sub\)/);
+  assert.match(supervisorBody, /_form_photo_by_name\(v_sub\)/);
+  assert.match(publicBody, /_form_photo_for\(v_sub\)/);
+  assert.match(schema, /count\(distinct f\.photo_url\) = 1/);
   assert.ok(!publicBody.includes('subscription_price'));
   assert.ok(!publicBody.includes('remaining_amount'));
 });

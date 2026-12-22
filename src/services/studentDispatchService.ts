@@ -430,23 +430,64 @@ export function parseMoney(raw: unknown): number {
 }
 
 /** A cell from his sheet, as YYYY-MM-DD. Empty when it is not a date we know. */
+/** Day-first d/m/Y (his sheets); swaps only when month-first is the only
+ * reading that can be a real date, and rejects impossible dates outright
+ * so an invalid value never reaches a date column. */
+function sheetDayMonthYear(a: number, b: number, year: number): [number, number, number] | null {
+  let day = a; let month = b;
+  if (month > 12 && day <= 12) { day = b; month = a; }
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const probe = new Date(Date.UTC(year, month - 1, day));
+  if (probe.getUTCFullYear() !== year || probe.getUTCMonth() !== month - 1 || probe.getUTCDate() !== day) return null;
+  return [year, month, day];
+}
+
 export function parseSheetDate(raw: unknown): string {
   if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
     return `${raw.getFullYear()}-${String(raw.getMonth() + 1).padStart(2, '0')}-${String(raw.getDate()).padStart(2, '0')}`;
   }
   const text = String(raw ?? '').trim();
   if (!text) return '';
-  const western = text.replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
+  const western = westernDigits(text);
   const iso = western.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
   if (iso) {
-    return `${iso[1]}-${iso[2].padStart(2, '0')}-${iso[3].padStart(2, '0')}`;
+    const parts = sheetDayMonthYear(Number(iso[3]), Number(iso[2]), Number(iso[1]));
+    if (!parts) return '';
+    return `${parts[0]}-${String(parts[1]).padStart(2, '0')}-${String(parts[2]).padStart(2, '0')}`;
   }
   const dmy = western.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
   if (dmy) {
-    // His sheets are written day first.
-    return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+    const parts = sheetDayMonthYear(Number(dmy[1]), Number(dmy[2]), Number(dmy[3]));
+    if (!parts) return '';
+    return `${parts[0]}-${String(parts[1]).padStart(2, '0')}-${String(parts[2]).padStart(2, '0')}`;
   }
   return '';
+}
+
+/**
+ * A Google Form timestamp as stored in submitted_at (timestamptz).
+ * The sheet CSV writes it in the sheet locale — day-first d/m/Y H:M:S for
+ * Ahmed's form — which Postgres reads month-first and rejects whenever
+ * the day is past the 12th («في قيمة مش مقبولة»). Normalize to ISO here;
+ * an unreadable timestamp becomes null, never a rejected row.
+ */
+export function parseSheetTimestamp(raw: unknown): string | null {
+  if (raw instanceof Date && !Number.isNaN(raw.getTime())) return raw.toISOString();
+  const text = westernDigits(String(raw ?? '').trim());
+  if (!text) return null;
+  const time = text.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(ص|م|AM|PM)?/i);
+  let hour = time ? Number(time[1]) : 0;
+  const minute = time ? Number(time[2]) : 0;
+  const second = time?.[3] ? Number(time[3]) : 0;
+  const meridiem = time?.[4] || '';
+  if (/م|PM/i.test(meridiem) && hour < 12) hour += 12;
+  if (/ص|AM/i.test(meridiem) && hour === 12) hour = 0;
+  if (hour > 23 || minute > 59 || second > 59) return null;
+  const date = parseSheetDate(text);
+  if (!date) return null;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  // Sheet wall-clock is Cairo time; keep the instant honest for ordering.
+  return `${date}T${pad(hour)}:${pad(minute)}:${pad(second)}+02:00`;
 }
 
 function findColumn(header: string[], hints: string[], notHints: string[] = []): number {
@@ -940,12 +981,11 @@ export function parseSubscriptionFormRows(
     const r = rows[i] || [];
     const name = cellText(r[nameCol]);
     if (!name || name.startsWith('=')) continue;
-    const submittedRaw = r[submittedCol];
-    const submitted = submittedRaw instanceof Date
-      ? submittedRaw.toISOString()
-      : cellText(submittedRaw) || null;
+    const submitted = parseSheetTimestamp(r[submittedCol]);
     const phone = cleanPhoneNumber(cellText(r[phoneCol]));
-    const importKey = ['subscription-form', submitted || '', normalizeText(name), phone]
+    // Same key shape the workbook import writes, so a response already
+    // seeded from his Excel is a duplicate here, not a fresh row.
+    const importKey = ['form', submitted || '', normalizeText(name), phone]
       .filter(Boolean).join('|').slice(0, 500);
     if (seen.has(importKey)) { duplicateCount += 1; continue; }
     seen.add(importKey);

@@ -62,7 +62,11 @@ export const OfflineIndicator: React.FC = () => {
         message: detail.message || 'خطأ أثناء الحفظ في Supabase',
         isTableMissing: detail.isTableMissing,
       };
-      setSyncErrors((prev) => [newErr, ...prev.slice(0, 2)]);
+      // One warning per identical failure: a bulk sync rejecting many rows
+      // for the same reason must not stack the same card three times.
+      setSyncErrors((prev) => (prev.some((err) => err.message === newErr.message && err.table === newErr.table)
+        ? prev
+        : [newErr, ...prev.slice(0, 2)]));
     };
 
     // Any queued write that lands (or fails) updates the panel immediately.
