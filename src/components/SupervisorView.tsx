@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { BrandLoader } from './BrandLoader';
-import { BadgeCheck, BadgeX, CalendarDays, Camera, CameraOff, GraduationCap, LogOut, MapPin, Phone, ScanLine } from 'lucide-react';
+import { ArrowRight, BadgeCheck, BadgeX, CalendarDays, Camera, CameraOff, GraduationCap, LogOut, MapPin, Phone, ScanLine, Wallet } from 'lucide-react';
 import { getSupabase, isSupabaseConfigured } from '../services/supabase';
 import {
   canAccessSupervisor,
@@ -22,13 +22,8 @@ import {
   validateSupervisorUsername,
 } from '../utils/supervisorUsername';
 import { purgeDeviceOperationalData } from '../services/deviceData';
+import { supervisorVerifyStudentCard } from '../services/studentCards';
 import {
-  getSupervisorRecentScans,
-  supervisorVerifyStudentCard,
-  type SupervisorRecentScan,
-} from '../services/studentCards';
-import {
-  CARD_SUBSCRIPTION_STATUS_LABEL,
   cardShortCode,
   parseScannedCardInput,
   type CardVerification,
@@ -50,6 +45,10 @@ import UsernameAvailability from './UsernameAvailability';
 
 type Phase = 'loading' | 'signedOut' | 'denied' | 'pending' | 'rejected' | 'ready' | 'configError';
 type AuthMode = 'login' | 'signup';
+
+function formatMoney(value: number): string {
+  return `${Number(value || 0).toLocaleString('ar-EG')} جنيه`;
+}
 
 function formatPaymentDate(value: string): string {
   const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -76,7 +75,6 @@ export default function SupervisorView() {
   const [cameraState, setCameraState] = useState<'off' | 'starting' | 'on' | 'denied' | 'unsupported'>('off');
   const [result, setResult] = useState<CardVerification | null>(null);
   const [scanError, setScanError] = useState('');
-  const [recent, setRecent] = useState<SupervisorRecentScan[]>([]);
   const [photoIndex, setPhotoIndex] = useState(0);
   const [photoLoaded, setPhotoLoaded] = useState(false);
 
@@ -96,14 +94,6 @@ export default function SupervisorView() {
     setCameraState((state) => (state === 'on' || state === 'starting' ? 'off' : state));
   }, []);
 
-  const refreshRecent = useCallback(async () => {
-    try {
-      setRecent(await getSupervisorRecentScans());
-    } catch {
-      /* the scan itself matters more than the list */
-    }
-  }, []);
-
   const runScan = useCallback(
     async (rawInput: string) => {
       if (busyRef.current) return;
@@ -121,7 +111,6 @@ export default function SupervisorView() {
         setPhotoIndex(0);
         setPhotoLoaded(false);
         stopCamera();
-        void refreshRecent();
       } catch (err: any) {
         setScanError(err?.message || 'تعذر التحقق من الكارنيه. اتأكد من النت وحاول تاني.');
       } finally {
@@ -129,7 +118,7 @@ export default function SupervisorView() {
         setIsScanning(false);
       }
     },
-    [refreshRecent, stopCamera]
+    [stopCamera]
   );
 
   const startCamera = useCallback(async () => {
@@ -181,7 +170,6 @@ export default function SupervisorView() {
       const access = await loadMyAccess(sessionEmail);
       if (access.ok && canAccessSupervisor(access.row)) {
         setPhase('ready');
-        void refreshRecent();
         return;
       }
       if (!access.ok && access.reason === 'pending') {
@@ -208,7 +196,6 @@ export default function SupervisorView() {
           const again = await loadMyAccess(sessionEmail);
           if (again.ok && canAccessSupervisor(again.row)) {
             setPhase('ready');
-            void refreshRecent();
             return;
           }
         }
@@ -216,7 +203,7 @@ export default function SupervisorView() {
       }
       setPhase('denied');
     },
-    [refreshRecent]
+    []
   );
 
   // The auth listener and an explicit post-signup resolve can fire for
@@ -381,6 +368,14 @@ export default function SupervisorView() {
     setSupervisorEmail('');
   };
 
+  const backToScan = () => {
+    setResult(null);
+    setManualCode('');
+    setScanError('');
+    setPhotoIndex(0);
+    setPhotoLoaded(false);
+  };
+
   const photoCandidates = studentPhotoUrlCandidates(result?.photoUrl);
   const photoSrc = photoCandidates[photoIndex] ?? '';
 
@@ -495,7 +490,7 @@ export default function SupervisorView() {
           </div>
         )}
 
-        {phase === 'ready' && (
+        {phase === 'ready' && !result && (
           <>
             <div className="mt-4 flex items-center justify-between gap-3">
               <p className="text-xs font-bold text-muted" dir="ltr">{supervisorUsernameFromEmail(supervisorEmail) || supervisorEmail}</p>
@@ -526,7 +521,7 @@ export default function SupervisorView() {
                 <Button type="button" variant="secondary" size="lg" onClick={stopCamera} className="mt-3 w-full">اقفل الكاميرا</Button>
               ) : (
                 <Button type="button" variant="primary" size="lg" onClick={startCamera} disabled={cameraState === 'starting'} className="mt-3 w-full">
-                  <ScanLine className="h-5 w-5" /> افتح الكاميرا وامسح
+                  <ScanLine className="h-5 w-5" /> فتح الكاميرا
                 </Button>
               )}
 
@@ -552,19 +547,31 @@ export default function SupervisorView() {
                 <div className="mt-3 rounded-lg border border-danger-700/20 bg-danger-50 px-3.5 py-3 text-sm text-danger-700" role="alert">{scanError}</div>
               ) : null}
             </section>
+          </>
+        )}
 
-            {result && !result.found && (
-              <div className="mt-4 rounded-2xl border border-line bg-surface p-5 text-center shadow-card">
-                <p className="text-4xl" aria-hidden>✕</p>
-                <p className="mt-2 text-lg font-extrabold text-danger-700">كارنيه غير معروف</p>
-              </div>
-            )}
+        {phase === 'ready' && result && (
+          <>
+            <div className="mt-4 flex items-center justify-between gap-3">
+              <button type="button" onClick={backToScan} className="flex min-h-10 items-center gap-1.5 text-sm font-extrabold text-brand-700">
+                <ArrowRight className="h-4 w-4" /> رجوع
+              </button>
+              <button type="button" onClick={handleSignOut} className="flex min-h-10 items-center gap-1.5 text-sm font-bold text-brand-700">
+                <LogOut className="h-4 w-4" /> خروج
+              </button>
+            </div>
 
-            {result && result.found && (
-              <section className="mt-4 overflow-hidden rounded-3xl border border-line bg-surface shadow-card">
-                <div className={`px-5 py-3.5 text-center text-lg font-extrabold tracking-wide text-white ${result.valid ? 'bg-emerald-600' : 'bg-danger-700'}`}>
-                  {result.valid ? 'كارنيه ساري ✓' : result.cardStatus === 'revoked' ? 'كارنيه ملغي ✕' : 'كارنيه غير ساري للترم الحالي ✕'}
-                </div>
+            {!result.found ? (
+              <section className="mt-2 rounded-3xl border border-line bg-surface p-6 text-center shadow-card">
+                <p className="mx-auto flex w-fit items-center gap-2 rounded-full bg-danger-50 px-5 py-2 text-base font-extrabold text-danger-700 ring-1 ring-danger-700/20">
+                  <BadgeX className="h-5 w-5" /> غير مسجل
+                </p>
+                <Button type="button" variant="primary" size="lg" onClick={backToScan} className="mt-6 w-full">
+                  <ScanLine className="h-5 w-5" /> استعلام آخر
+                </Button>
+              </section>
+            ) : (
+              <section className="mt-2 overflow-hidden rounded-3xl border border-line bg-surface shadow-card">
                 <div className="flex flex-col items-center px-5 pb-5 pt-6">
                   <span className="relative flex h-40 w-40 items-center justify-center overflow-hidden rounded-full border-4 border-brand-50 bg-brand-50 text-4xl font-extrabold text-brand-800 shadow-card ring-1 ring-line">
                     {studentPhotoInitials(result.studentName)}
@@ -585,10 +592,15 @@ export default function SupervisorView() {
                   </span>
                   <p className="mt-4 text-center text-2xl font-extrabold leading-snug">{result.studentName}</p>
 
-                  <p className={`mt-3 flex items-center gap-2 rounded-full px-5 py-2 text-base font-extrabold ${result.idIssued ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' : 'bg-danger-50 text-danger-700 ring-1 ring-danger-700/20'}`}>
-                    {result.idIssued ? <BadgeCheck className="h-5 w-5" /> : <BadgeX className="h-5 w-5" />}
-                    {result.idIssued ? 'تم إصدار ID' : 'لم يتم إصدار ID'}
-                  </p>
+                  {result.valid && result.subscriptionStatus !== 'withdrawn' ? (
+                    <p className="mt-3 flex items-center gap-2 rounded-full bg-emerald-50 px-5 py-2 text-base font-extrabold text-emerald-700 ring-1 ring-emerald-200">
+                      <BadgeCheck className="h-5 w-5" /> موجود بالفعل
+                    </p>
+                  ) : (
+                    <p className="mt-3 flex items-center gap-2 rounded-full bg-danger-50 px-5 py-2 text-base font-extrabold text-danger-700 ring-1 ring-danger-700/20">
+                      <BadgeX className="h-5 w-5" /> غير مسجل
+                    </p>
+                  )}
 
                   <dl className="mt-5 w-full divide-y divide-line rounded-2xl border border-line bg-canvas/60 px-4">
                     <div className="flex items-center justify-between gap-3 py-3">
@@ -619,13 +631,26 @@ export default function SupervisorView() {
                       </dt>
                       <dd className="text-left text-base font-extrabold">{formatPaymentDate(result.paymentDate)}</dd>
                     </div>
+                    <div className="flex items-center justify-between gap-3 py-3">
+                      <dt className="flex items-center gap-2 text-sm font-bold text-muted">
+                        <Wallet className="h-4.5 w-4.5 text-brand-700" /> سعر الاشتراك
+                      </dt>
+                      <dd className="text-left text-base font-extrabold">{result.subscriptionPrice > 0 ? formatMoney(result.subscriptionPrice) : '—'}</dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 py-3">
+                      <dt className="flex items-center gap-2 text-sm font-bold text-muted">
+                        <Wallet className="h-4.5 w-4.5 text-brand-700" /> حالة السداد
+                      </dt>
+                      <dd className={`text-left text-base font-extrabold ${result.subscriptionStatus === 'settled' ? 'text-emerald-700' : 'text-danger-700'}`}>
+                        {result.subscriptionStatus === 'withdrawn'
+                          ? 'سحب الاشتراك'
+                          : result.remainingAmount > 0
+                            ? `عليه باقي ${formatMoney(result.remainingAmount)}`
+                            : 'سدد بالكامل'}
+                      </dd>
+                    </div>
                   </dl>
 
-                  {result.subscriptionStatus && (
-                    <p className={`mt-4 rounded-full px-4 py-1.5 text-sm font-extrabold ${result.subscriptionStatus === 'settled' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
-                      {CARD_SUBSCRIPTION_STATUS_LABEL[result.subscriptionStatus]}
-                    </p>
-                  )}
                   {result.duplicateWarning && (
                     <div className="mt-4 w-full rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-center text-sm font-bold text-amber-800">
                       تنبيه: الكارنيه ده اتمسح قبل كده النهارده
@@ -635,30 +660,10 @@ export default function SupervisorView() {
                   <p className="mt-5 text-xs font-bold tracking-wider text-muted" dir="ltr">
                     {result.serial ? `MT-${String(result.serial).padStart(4, '0')}` : cardShortCode({ token: '', serial: result.serial })}
                   </p>
-                  <Button type="button" variant="primary" size="lg" onClick={startCamera} className="mt-4 w-full">
-                    <ScanLine className="h-5 w-5" /> امسح اللي بعده
+                  <Button type="button" variant="primary" size="lg" onClick={backToScan} className="mt-4 w-full">
+                    <ScanLine className="h-5 w-5" /> استعلام آخر
                   </Button>
                 </div>
-              </section>
-            )}
-
-            {recent.length > 0 && (
-              <section className="mt-4 rounded-2xl border border-line bg-surface p-4 shadow-card">
-                <h2 className="text-sm font-extrabold">مسحاتك النهارده ({recent.length})</h2>
-                <ul className="mt-2 divide-y divide-line">
-                  {recent.map((scan, index) => (
-                    <li key={`${scan.scannedAt}-${index}`} className="flex items-center justify-between gap-3 py-2 text-sm">
-                      <span className="font-bold">{scan.studentName || 'كارنيه غير معروف'}</span>
-                      <span className={scan.result === 'valid' ? 'font-bold text-emerald-700' : 'font-bold text-danger-700'}>
-                        {scan.result === 'valid' ? 'ساري' : scan.result === 'revoked' ? 'ملغي' : 'غير صالح'}
-                        {scan.duplicateWarning ? ' · مكرر' : ''}
-                      </span>
-                      <span className="text-xs text-muted" dir="ltr">
-                        {scan.scannedAt ? new Date(scan.scannedAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : ''}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
               </section>
             )}
           </>

@@ -1831,6 +1831,9 @@ declare
   v_supervisor text := public.current_email();
   v_phone text := '';
   v_payment_date date;
+  v_price numeric := 0;
+  v_paid numeric := 0;
+  v_remaining numeric := 0;
 begin
   -- Supervisor page only: owner/admin, or staff granted the supervisor
   -- section. Re-checked here so the screen gate is never the security.
@@ -1871,6 +1874,29 @@ begin
      limit 1;
     v_photo := coalesce(v_photo, '');
   end if;
+  if v_photo = '' then
+    -- Duplicate ledger rows are one student: borrow the photo from a
+    -- sibling row or a form registration matched to any of his rows.
+    select coalesce(nullif(btrim(coalesce(s.photo_url, '')), ''), '') into v_photo
+      from public.student_subscriptions s
+     where btrim(s.student_name) = btrim(v_sub.student_name)
+       and coalesce(s.term_id, '') = coalesce(v_sub.term_id, '')
+       and btrim(coalesce(s.photo_url, '')) <> ''
+     order by s.date desc
+     limit 1;
+    v_photo := coalesce(v_photo, '');
+  end if;
+  if v_photo = '' then
+    select coalesce(f.photo_url, '') into v_photo
+      from public.form_registrations f
+      join public.student_subscriptions s on s.id = f.matched_subscription_id
+     where btrim(s.student_name) = btrim(v_sub.student_name)
+       and coalesce(s.term_id, '') = coalesce(v_sub.term_id, '')
+       and btrim(coalesce(f.photo_url, '')) <> ''
+     order by f.created_at desc
+     limit 1;
+    v_photo := coalesce(v_photo, '');
+  end if;
 
   if coalesce(v_sub.registration_status, '') like '%سحب%'
      or exists (select 1 from public.student_withdrawals w
@@ -1902,6 +1928,20 @@ begin
    where btrim(s.student_name) = btrim(v_sub.student_name)
      and coalesce(s.term_id, '') = coalesce(v_sub.term_id, '');
   v_payment_date := coalesce(v_payment_date, v_sub.date);
+  -- Supervisor-only money: price / paid / remaining across the student's
+  -- rows in this term. A settled student's price is exactly what he paid.
+  select coalesce(sum(coalesce(s.amount, 0)), 0),
+         coalesce(sum(coalesce(s.paid_amount, 0)), 0)
+    into v_price, v_paid
+    from public.student_subscriptions s
+   where btrim(s.student_name) = btrim(v_sub.student_name)
+     and coalesce(s.term_id, '') = coalesce(v_sub.term_id, '');
+  if v_status = 'settled' then
+    v_price := v_paid;
+    v_remaining := 0;
+  else
+    v_remaining := greatest(v_price - v_paid, 0);
+  end if;
 
   select max(scanned_at), count(*) filter (
            where (scanned_at at time zone 'Africa/Cairo')::date
@@ -1936,6 +1976,9 @@ begin
     'town', coalesce(v_sub.town, ''),
     'phone', v_phone,
     'payment_date', v_payment_date,
+    'subscription_price', v_price,
+    'paid_amount', v_paid,
+    'remaining_amount', v_remaining,
     'id_issued', v_card.status = 'active',
     'term_name', coalesce(v_term.name, ''),
     'term_year', coalesce(v_term.academic_year, ''),

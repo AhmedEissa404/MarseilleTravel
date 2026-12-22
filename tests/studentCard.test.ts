@@ -183,6 +183,35 @@ test('schema: supervisor RPC authenticated only, scans carry supervisor email', 
   assert.match(supervisorBody, /'payment_date', v_payment_date/);
   assert.match(supervisorBody, /'id_issued', v_card\.status = 'active'/);
   assert.match(supervisorBody, /max\(coalesce\(s\.last_payment_date, s\.date\)\)/);
+  // Ahmed, 2026-12-22: price / paid / remaining on the scan result, and
+  // the photo falls back to sibling rows / form registrations.
+  assert.match(supervisorBody, /'subscription_price', v_price/);
+  assert.match(supervisorBody, /'remaining_amount', v_remaining/);
+  assert.match(supervisorBody, /v_remaining := greatest\(v_price - v_paid, 0\)/);
+  // The public verify RPC never carries money.
+  const publicRpc = schema.slice(schema.indexOf('create or replace function public.verify_student_card'));
+  const publicBody = publicRpc.slice(0, publicRpc.indexOf('$$;'));
+  assert.ok(!publicBody.includes('subscription_price'));
+  assert.ok(!publicBody.includes('remaining_amount'));
+});
+
+test('supervisor scan screen: dedicated result page, exact labels (Ahmed, 2026-12-22)', () => {
+  const view = readFileSync(new URL('../src/components/SupervisorView.tsx', import.meta.url), 'utf8');
+  // Result replaces the scan screen instead of sitting under the camera.
+  assert.match(view, /phase === 'ready' && !result/);
+  assert.match(view, /phase === 'ready' && result/);
+  assert.ok(view.includes('استعلام آخر'));
+  assert.ok(view.includes('موجود بالفعل'));
+  assert.ok(view.includes('غير مسجل'));
+  assert.ok(view.includes('سعر الاشتراك'));
+  assert.ok(view.includes('حالة السداد'));
+  assert.ok(view.includes('عليه باقي'));
+  assert.ok(view.includes('فتح الكاميرا'));
+  assert.ok(!view.includes('مسحاتك النهارده'));
+  assert.ok(!view.includes('امسح اللي بعده'));
+  assert.ok(!view.includes('كارنيه ساري'));
+  assert.ok(!view.includes('تم إصدار ID'));
+  assert.ok(!view.includes('افتح الكاميرا وامسح'));
 });
 
 test('duplicate rows share one active card; checkbox truth is the card', async () => {

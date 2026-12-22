@@ -35,6 +35,10 @@ export interface CardVerification {
   /** Supervisor RPC only; the public /verify result never carries these. */
   phone: string;
   paymentDate: string;
+  /** Supervisor RPC only: subscription price, paid and remaining. */
+  subscriptionPrice: number;
+  paidAmount: number;
+  remainingAmount: number;
   idIssued: boolean;
   supervisorEmail: string;
   termName: string;
@@ -161,6 +165,9 @@ export function mapCardVerification(raw: unknown): CardVerification {
     town: text(row.town),
     phone: text(row.phone),
     paymentDate: text(row.payment_date).slice(0, 10),
+    subscriptionPrice: Number(row.subscription_price) > 0 ? Number(row.subscription_price) : 0,
+    paidAmount: Number(row.paid_amount) > 0 ? Number(row.paid_amount) : 0,
+    remainingAmount: Number(row.remaining_amount) > 0 ? Number(row.remaining_amount) : 0,
     idIssued: bool(row.id_issued),
     supervisorEmail: text(row.supervisor_email),
     termName: text(row.term_name),
