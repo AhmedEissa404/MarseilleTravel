@@ -552,12 +552,9 @@ export default function SupervisorView() {
 
         {phase === 'ready' && result && (
           <>
-            <div className="mt-4 flex items-center justify-between gap-3">
+            <div className="mt-4 flex items-center gap-3">
               <button type="button" onClick={backToScan} className="flex min-h-10 items-center gap-1.5 text-sm font-extrabold text-brand-700">
                 <ArrowRight className="h-4 w-4" /> رجوع
-              </button>
-              <button type="button" onClick={handleSignOut} className="flex min-h-10 items-center gap-1.5 text-sm font-bold text-brand-700">
-                <LogOut className="h-4 w-4" /> خروج
               </button>
             </div>
 

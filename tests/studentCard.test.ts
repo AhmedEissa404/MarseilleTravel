@@ -218,6 +218,12 @@ test('supervisor scan screen: dedicated result page, exact labels (Ahmed, 2026-1
   assert.ok(!view.includes('كارنيه ساري'));
   assert.ok(!view.includes('تم إصدار ID'));
   assert.ok(!view.includes('افتح الكاميرا وامسح'));
+  // Result page: back only, no logout icon (Ahmed, 2026-12-22); the
+  // remaining balance shows its amount inside حالة السداد.
+  const resultPage = view.slice(view.indexOf("phase === 'ready' && result"));
+  assert.ok(!resultPage.includes('LogOut'));
+  assert.ok(resultPage.includes('رجوع'));
+  assert.ok(resultPage.includes('عليه باقي ${formatMoney(result.remainingAmount)}'));
 });
 
 test('duplicate rows share one active card; checkbox truth is the card', async () => {
