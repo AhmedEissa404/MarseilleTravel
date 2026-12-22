@@ -646,7 +646,9 @@ export default function SupervisorView() {
                           ? 'سحب الاشتراك'
                           : result.remainingAmount > 0
                             ? `عليه باقي ${formatMoney(result.remainingAmount)}`
-                            : 'سدد بالكامل'}
+                            : result.subscriptionStatus === 'remaining'
+                              ? 'عليه باقي'
+                              : 'سدد بالكامل'}
                       </dd>
                     </div>
                   </dl>
