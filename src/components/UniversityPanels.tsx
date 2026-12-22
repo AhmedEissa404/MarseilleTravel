@@ -94,7 +94,7 @@ export function UniversityDashboardPanel({ dashboard, termLabel, onNavigate }: {
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
         <BreakdownTable title="حسب الجامعة" rows={dashboard.byUniversity} />
         <section className="bg-white rounded-xl border border-line overflow-hidden">
-          <h3 className="px-4 py-3 text-sm font-bold text-ink border-b border-line">المصاريف حسب البند</h3>
+          <h3 className="px-4 py-3 text-sm font-bold text-ink border-b border-line">المصاريف</h3>
           {dashboard.expensesByCategory.length === 0 ? (
             <p className="px-4 py-6 text-xs font-bold text-slate-400">مفيش مصاريف مسجلة في الترم ده.</p>
           ) : (
