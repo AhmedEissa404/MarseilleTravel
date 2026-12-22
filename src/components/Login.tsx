@@ -255,6 +255,10 @@ export default function Login() {
           src={vanLogin}
           alt="أسطول مارسيليا ترافيل"
           className="absolute inset-0 h-full w-full object-cover object-top"
+          width={1000}
+          height={667}
+          fetchPriority="high"
+          decoding="async"
           referrerPolicy="no-referrer"
         />
         <div className="absolute inset-0 bg-brand-950/25" aria-hidden />

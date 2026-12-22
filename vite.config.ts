@@ -1,5 +1,6 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { imagetools } from 'vite-imagetools';
 import path from 'path';
 import { defineConfig } from 'vite';
 
@@ -9,6 +10,9 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
+      // Photos ship as sized WebP (see src/assets/images) instead of the
+      // full-size JPGs in the repo; conversion happens at build time.
+      imagetools(),
     ],
     resolve: {
       alias: {
