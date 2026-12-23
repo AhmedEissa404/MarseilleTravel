@@ -31,6 +31,7 @@ import {
 } from '../services/database';
 import { getSystemPricing } from '../services/systemPricing';
 import { allocateHotelAdvances } from '../utils/hotelAdvances';
+import { dailyRateFromMonthly, monthlyForRecord, dailyForRecord } from '../utils/hotelDriverRate';
 import {
   formatCurrency,
   formatArabicDate,
@@ -76,72 +77,6 @@ export default function HotelsView() {
   }, [selectedHotel]);
 
   // -------------------------------------------------------------------------
-  // 1. HOTEL RATES (فارغة افتراضياً ويملأها المستخدم عند المحاسبة أو الحساب التلقائي)
-  // -------------------------------------------------------------------------
-  const [hotelMonthlySalary, setHotelMonthlySalary] = useState<number | ''>(() => {
-    const saved = localStorage.getItem(`marsilia_hotel_month_${activeHotelName}`);
-    return saved ? Number(saved) : '';
-  });
-  const [hotelDailyRate, setHotelDailyRate] = useState<number | ''>(() => {
-    const saved = localStorage.getItem(`marsilia_hotel_day_${activeHotelName}`);
-    return saved ? Number(saved) : '';
-  });
-
-  // When hotel changes, reload saved rates or keep empty
-  useEffect(() => {
-    const savedMonth = localStorage.getItem(`marsilia_hotel_month_${activeHotelName}`);
-    const savedDay = localStorage.getItem(`marsilia_hotel_day_${activeHotelName}`);
-    setHotelMonthlySalary(savedMonth ? Number(savedMonth) : '');
-    setHotelDailyRate(savedDay ? Number(savedDay) : '');
-  }, [activeHotelName]);
-
-  // Handle month rate change from the main screen
-  const handleMainMonthlyChange = (val: number | '') => {
-    setHotelMonthlySalary(val);
-    if (val === '' || val <= 0) {
-      setHotelDailyRate('');
-      try {
-        localStorage.removeItem(`marsilia_hotel_month_${activeHotelName}`);
-        localStorage.removeItem(`marsilia_hotel_day_${activeHotelName}`);
-      } catch (e) {
-        console.warn('Could not clear rates:', e);
-      }
-      return;
-    }
-    const daily = Math.round((Number(val) / 30) * 100) / 100;
-    setHotelDailyRate(daily);
-    try {
-      localStorage.setItem(`marsilia_hotel_month_${activeHotelName}`, String(val));
-      localStorage.setItem(`marsilia_hotel_day_${activeHotelName}`, String(daily));
-    } catch (e) {
-      console.warn('Could not save hotel rates:', e);
-    }
-  };
-
-  // Handle day rate change from the main screen
-  const handleMainDailyChange = (val: number | '') => {
-    setHotelDailyRate(val);
-    if (val === '' || val <= 0) {
-      setHotelMonthlySalary('');
-      try {
-        localStorage.removeItem(`marsilia_hotel_month_${activeHotelName}`);
-        localStorage.removeItem(`marsilia_hotel_day_${activeHotelName}`);
-      } catch (e) {
-        console.warn('Could not clear rates:', e);
-      }
-      return;
-    }
-    const monthly = Math.round(Number(val) * 30);
-    setHotelMonthlySalary(monthly);
-    try {
-      localStorage.setItem(`marsilia_hotel_day_${activeHotelName}`, String(val));
-      localStorage.setItem(`marsilia_hotel_month_${activeHotelName}`, String(monthly));
-    } catch (e) {
-      console.warn('Could not save hotel rates:', e);
-    }
-  };
-
-  // -------------------------------------------------------------------------
   // 2. MODAL: REGISTER WORKER (Light, Direct, Zero Clutter)
   // -------------------------------------------------------------------------
   const [isWorkModalOpen, setIsWorkModalOpen] = useState(false);
@@ -149,6 +84,7 @@ export default function HotelsView() {
   const [workWorkerName, setWorkWorkerName] = useState('');
   const [workDriverId, setWorkDriverId] = useState('');
   const [workStartDate, setWorkStartDate] = useState(getTodayString());
+  const [workMonthlySalary, setWorkMonthlySalary] = useState<number | ''>('');
   const [workFormError, setWorkFormError] = useState('');
   const [isSavingWork, setIsSavingWork] = useState(false);
 
@@ -311,11 +247,13 @@ export default function HotelsView() {
       setWorkWorkerName(rec.worker_name);
       setWorkDriverId(rec.driver_id || '');
       setWorkStartDate(rec.start_date || getTodayString());
+      setWorkMonthlySalary(monthlyForRecord(rec) || '');
     } else {
       setEditingWorkRecord(null);
       setWorkWorkerName('');
       setWorkDriverId('');
       setWorkStartDate(getTodayString());
+      setWorkMonthlySalary('');
     }
     setIsWorkModalOpen(true);
   };
@@ -326,6 +264,8 @@ export default function HotelsView() {
     setWorkWorkerName(workerName);
     setWorkDriverId('');
     setWorkStartDate(getTodayString());
+    const last = [...workRecords].reverse().find((r) => r.worker_name === workerName);
+    setWorkMonthlySalary(last ? monthlyForRecord(last) || '' : '');
     setIsWorkModalOpen(true);
   };
 
@@ -408,7 +348,8 @@ export default function HotelsView() {
             { header: 'من تاريخ', key: 'start_date', align: 'center' },
             { header: 'إلى تاريخ', align: 'center', render: (r: any) => r.end_date || 'مستمر' },
             { header: 'الأيام', align: 'center', render: (r: any) => `${daysForRecord(r)} يوم` },
-            { header: 'اليومية', align: 'left', render: (r: any) => formatCurrency(r.daily_rate) },
+            { header: 'الشهر', align: 'left', render: (r: any) => formatCurrency(monthlyForRecord(r)) },
+            { header: 'اليومية', align: 'left', render: (r: any) => formatCurrency(dailyForRecord(r)) },
             { header: 'المستحق', align: 'left', render: (r: any) => formatCurrency(grossForRecord(r)) },
             { header: 'السلف', align: 'left', render: (r: any) => formatCurrency(allocatedAdvancesFor(r)) },
             { header: 'الصافي / المدفوع', align: 'left', render: (r: any) => formatCurrency(Math.max(0, grossForRecord(r) - allocatedAdvancesFor(r))) },
@@ -417,6 +358,7 @@ export default function HotelsView() {
           rows: filteredWorkRecords,
           footerCells: [
             { colSpan: 5, content: 'الإجمالي:', align: 'right' },
+            { content: '', align: 'center' },
             { content: '', align: 'center' },
             { content: formatCurrency(metrics.totalEntitled), align: 'left' },
             { content: formatCurrency(metrics.totalAdvancesDeducted), align: 'left' },
@@ -577,23 +519,38 @@ export default function HotelsView() {
       setWorkFormError(' تحديد تاريخ بداية الشغل');
       return;
     }
+    if (workMonthlySalary === '' || Number(workMonthlySalary) <= 0) {
+      setWorkFormError(' إدخال الشهر بكام للسواق ده');
+      return;
+    }
 
     setIsSavingWork(true);
     setWorkFormError('');
 
     try {
-      const dailyRate = Number(hotelDailyRate) || 400;
-      const monthlySalary = Number(hotelMonthlySalary) || 12000;
+      const monthlySalary = Number(workMonthlySalary);
+      const dailyRate = dailyRateFromMonthly(monthlySalary);
       const initialDays = 1;
       const total = initialDays * dailyRate;
 
       if (editingWorkRecord) {
         // If editing an existing record, preserve its status or keep intact
+        const days = editingWorkRecord.status === 'paid'
+          ? Number(editingWorkRecord.days_count) || 1
+          : computeDays(workStartDate, effectiveEndForRecord(editingWorkRecord));
+        const total = days * dailyRate;
         await updateHotelWorkRecord(editingWorkRecord.id, {
           worker_name: workWorkerName.trim(),
           driver_id: workDriverId || undefined,
           start_date: workStartDate,
           hotel_name: editingWorkRecord.hotel_name || activeHotelName,
+          monthly_salary: monthlySalary,
+          daily_rate: dailyRate,
+          calculation_mode: 'monthly',
+          days_count: days,
+          total_amount: total,
+          // Keep his paid/pending state exactly as it was.
+          status: editingWorkRecord.status,
         });
       } else {
         // New record: automatically preset as "لسة" (pending) with no notes needed
@@ -640,7 +597,7 @@ export default function HotelsView() {
       ? Number(rec.days_count) || 1
       : computeDays(rec.start_date, effectiveEndForRecord(rec));
   const grossForRecord = (rec: HotelWorkRecord) => {
-    const rate = Number(rec.daily_rate) || Number(hotelDailyRate) || 400;
+    const rate = dailyForRecord(rec);
     return rec.status === 'paid'
       ? Number(rec.total_amount) || daysForRecord(rec) * rate
       : daysForRecord(rec) * rate;
@@ -658,9 +615,8 @@ export default function HotelsView() {
 
   const advanceAllocations = useMemo(
     () => allocateHotelAdvances(workRecords.map(periodInputForRecord), advances).byPeriodId,
-    // periodInputForRecord reads hotelDailyRate via grossForRecord
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [workRecords, advances, hotelDailyRate]
+    [workRecords, advances]
   );
   const allocatedAdvancesFor = (rec: HotelWorkRecord) =>
     advanceAllocations.get(rec.id)?.allocated || 0;
@@ -696,9 +652,9 @@ export default function HotelsView() {
   const openPayoutModal = (rec: HotelWorkRecord) => {
     setPayoutRecord(rec);
     setPayoutDate(rec.payout_date || getTodayString());
-    const initialDaily = rec.daily_rate || (hotelDailyRate !== '' ? Number(hotelDailyRate) : '') || '';
+    const initialDaily = dailyForRecord(rec) || '';
     setPayoutCustomDailyRate(initialDaily);
-    setPayoutCustomMonthlyRate(initialDaily !== '' && Number(initialDaily) > 0 ? Math.round(Number(initialDaily) * 30) : '');
+    setPayoutCustomMonthlyRate(monthlyForRecord(rec) || '');
   };
 
   // Calculate payout values for the modal (خصم السلف تلقائياً من إجمالي المستحق)
@@ -707,13 +663,13 @@ export default function HotelsView() {
       return { days: 1, dailyRate: 0, total: 0, advances: 0, netTotal: 0 };
     }
     const days = computeDays(payoutRecord.start_date, payoutDate);
-    const dailyRate = Number(payoutCustomDailyRate) || Number(payoutRecord.daily_rate) || Number(hotelDailyRate) || 0;
+    const dailyRate = Number(payoutCustomDailyRate) || dailyForRecord(payoutRecord);
     const total = days * dailyRate;
     const advancesAmt = allocatedAdvancesForPayout(payoutRecord, total, payoutDate);
     const netTotal = Math.max(0, total - advancesAmt);
     return { days, dailyRate, total, advances: advancesAmt, netTotal };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [payoutRecord, payoutDate, payoutCustomDailyRate, hotelDailyRate, workRecords, advances]);
+  }, [payoutRecord, payoutDate, payoutCustomDailyRate, workRecords, advances]);
 
   // Confirm Payout (يحسب تلقائياً ويخصم السلف ويقفل الحالة كـ قبض)
   const handleConfirmPayout = async () => {
@@ -726,6 +682,8 @@ export default function HotelsView() {
         payout_date: payoutDate,
         days_count: days,
         daily_rate: dailyRate,
+        monthly_salary: Number(payoutCustomMonthlyRate) || monthlyForRecord(payoutRecord),
+        calculation_mode: 'monthly',
         total_amount: total,
         advances_amount: advancesAmt,
         paid_amount: netTotal,
@@ -749,7 +707,7 @@ export default function HotelsView() {
     try {
       const gross =
         Number(payoutRecord.total_amount) ||
-        (Number(payoutRecord.days_count) || 1) * (Number(payoutRecord.daily_rate) || 400);
+        (Number(payoutRecord.days_count) || 1) * dailyForRecord(payoutRecord);
       const advancesAmt = allocatedAdvancesForPayout(payoutRecord, gross, getTodayString());
       await updateHotelWorkRecord(payoutRecord.id, {
         payout_date: undefined,
@@ -773,7 +731,7 @@ export default function HotelsView() {
     try {
       const isCurrentlyPaid = rec.status === 'paid';
       const isVacation = Boolean(rec.is_vacation || rec.notes?.includes('إجازة'));
-      const rate = Number(rec.daily_rate) || Number(hotelDailyRate) || 400;
+      const rate = dailyForRecord(rec);
 
       if (isCurrentlyPaid) {
         // Uncheck: return to unpaid (لم يقبض)
@@ -827,7 +785,7 @@ export default function HotelsView() {
     try {
       const stopDate = vacationStopDate || getTodayString();
       const days = computeDays(vacationModalRecord.start_date, stopDate);
-      const rate = Number(vacationModalRecord.daily_rate) || Number(hotelDailyRate) || 400;
+      const rate = dailyForRecord(vacationModalRecord);
       const total = days * rate;
       const advancesAmt = allocatedAdvancesForPayout(
         vacationModalRecord,
@@ -884,8 +842,8 @@ export default function HotelsView() {
     setIsSavingReturn(true);
     try {
       const retDate = returnStartDate || getTodayString();
-      const dailyRate = Number(returnModalRecord.daily_rate) || Number(hotelDailyRate) || 400;
-      const monthlySalary = Number(returnModalRecord.monthly_salary) || Number(hotelMonthlySalary) || 12000;
+      const monthlySalary = monthlyForRecord(returnModalRecord);
+      const dailyRate = dailyForRecord(returnModalRecord);
 
       if (returnMode === 'resume_same') {
         // إلغاء الإجازة واستكمال نفس الفترة الحالية
@@ -1249,7 +1207,7 @@ export default function HotelsView() {
     filteredWorkRecords.forEach((r) => {
       const isPaid = r.status === 'paid';
       const isVacation = Boolean(r.is_vacation || r.notes?.includes('إجازة'));
-      const rate = Number(r.daily_rate) || Number(hotelDailyRate) || 400;
+      const rate = dailyForRecord(r);
       const advAmt = allocatedAdvancesFor(r);
       totalAdvancesDeducted += advAmt;
 
@@ -1283,7 +1241,7 @@ export default function HotelsView() {
       totalCount: filteredWorkRecords.length,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filteredWorkRecords, hotelDailyRate, advanceAllocations]);
+  }, [filteredWorkRecords, advanceAllocations]);
 
   // Filtered Fuel Records
   const filteredFuelRecords = useMemo(() => {
@@ -1441,45 +1399,6 @@ export default function HotelsView() {
         </div>
       </div>
 
-      {/* Simple Rate Box: الشهر بكام ويحسب اليومية تلقائياً */}
-      {activeMainTab === 'work' && (
-        <div className="bg-white p-3 rounded-xl border border-line flex flex-wrap items-center gap-3 text-xs">
-          <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
-            <label className="font-semibold text-slate-700 whitespace-nowrap">
-              الشهر بكام؟
-            </label>
-            <div className="relative min-w-0 flex-1 sm:w-32 sm:flex-none">
-              <input
-                type="number"
-                min="0"
-                step="100"
-                value={hotelMonthlySalary}
-                onChange={(e) =>
-                  handleMainMonthlyChange(
-                    e.target.value === '' ? '' : Number(e.target.value)
-                  )
-                }
-                className="w-full pl-7 pr-2.5 py-1.5 bg-canvas border border-line rounded-md text-xs font-bold text-ink font-mono focus:bg-white focus:border-slate-300 outline-hidden"
-              />
-              <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 font-bold pointer-events-none">
-                ج.م
-              </span>
-            </div>
-          </div>
-
-          <div className="text-slate-300 hidden sm:block">|</div>
-
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-slate-700 whitespace-nowrap">
-              اليوم:
-            </span>
-            <div className="px-3 py-1 bg-canvas border border-line rounded-md text-xs font-mono font-bold text-ink">
-              {hotelDailyRate ? `${hotelDailyRate} ج.م` : '—'}
-            </div>
-          </div>
-        </div>
-      )}
-
       {activeMainTab === 'work' && (
         <>
           {/* Search & Tabs */}
@@ -1615,7 +1534,7 @@ export default function HotelsView() {
                         ? Number(rec.days_count) || 1
                         : computeDays(rec.start_date, effectiveEndDate);
 
-                      const rate = Number(rec.daily_rate) || Number(hotelDailyRate) || 400;
+                      const rate = dailyForRecord(rec);
                       const currentTotal = isPaid
                         ? Number(rec.total_amount) || daysSoFar * rate
                         : daysSoFar * rate;
@@ -1703,6 +1622,7 @@ export default function HotelsView() {
                           {/* اليومية */}
                           <td className="py-3 px-3 text-center whitespace-nowrap font-mono font-bold text-slate-700 text-xs">
                             {formatCurrency(rate)}
+                            <div className="text-[10px] font-normal text-slate-500">الشهر {monthlyForRecord(rec) ? formatCurrency(monthlyForRecord(rec)) : '—'}</div>
                           </td>
 
                           {/* المستحق الإجمالي */}
@@ -1836,7 +1756,7 @@ export default function HotelsView() {
                   const isVacation = Boolean(rec.is_vacation || rec.notes?.includes('إجازة'));
                   const effectiveEndDate = isVacation && rec.end_date ? rec.end_date : getTodayString();
                   const daysSoFar = isPaid ? Number(rec.days_count) || 1 : computeDays(rec.start_date, effectiveEndDate);
-                  const rate = Number(rec.daily_rate) || Number(hotelDailyRate) || 400;
+                  const rate = dailyForRecord(rec);
                   const currentTotal = isPaid ? Number(rec.total_amount) || daysSoFar * rate : daysSoFar * rate;
                   const driverAdvances = allocatedAdvancesFor(rec);
                   const netPayable = Math.max(0, currentTotal - driverAdvances);
@@ -1861,6 +1781,9 @@ export default function HotelsView() {
                         بادئ شغل يوم{' '}
                         <span className="font-mono text-ink font-bold">{formatArabicDate(rec.start_date)}</span>{' '}
                         <span className="text-slate-400">{getArabicDayName(rec.start_date)}</span>
+                      </div>
+                      <div className="text-slate-600">
+                        الشهر: <span className="font-mono text-ink font-bold">{monthlyForRecord(rec) ? formatCurrency(monthlyForRecord(rec)) : '—'}</span>
                       </div>
                       <div className="text-slate-600">
                         {isPaid ? (
@@ -2491,6 +2414,38 @@ export default function HotelsView() {
                 <span className="text-2xs text-slate-500 font-normal mt-1 block">
                   اليوم: {getArabicDayName(workStartDate)}
                 </span>
+              </div>
+
+              {/* 3. His own month: الشهر بكام لهذا السائق، واليومية والأيام تتحسب منه */}
+              <div>
+                <label className="block text-xs font-normal text-slate-700 mb-1.5">
+                  الشهر بكام <span className="text-slate-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="100"
+                  value={workMonthlySalary}
+                  onChange={(e) => setWorkMonthlySalary(e.target.value === '' ? '' : Number(e.target.value))}
+                  className="w-full px-3.5 py-2.5 bg-canvas border border-line rounded-xl text-sm font-normal text-ink font-mono focus:bg-white focus:ring-2 focus:ring-slate-200 focus:border-slate-300 outline-hidden"
+                  required
+                />
+                {workMonthlySalary !== '' && Number(workMonthlySalary) > 0 && (
+                  <div className="mt-2 grid grid-cols-3 gap-1.5 text-center bg-canvas rounded-lg py-1.5 font-mono">
+                    <div>
+                      <div className="text-[10px] text-slate-500 font-sans">اليومية</div>
+                      <div className="text-xs font-bold text-ink">{formatCurrency(dailyRateFromMonthly(Number(workMonthlySalary)))}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-slate-500 font-sans">الأيام</div>
+                      <div className="text-xs font-bold text-ink">{computeDays(workStartDate, getTodayString())} يوم</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-slate-500 font-sans">المستحق</div>
+                      <div className="text-xs font-bold text-ink">{formatCurrency(computeDays(workStartDate, getTodayString()) * dailyRateFromMonthly(Number(workMonthlySalary)))}</div>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Submit Buttons */}
