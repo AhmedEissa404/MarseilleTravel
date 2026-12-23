@@ -94,3 +94,9 @@ test('white table-header text sits on navy, not the light canvas rule', () => {
   assert.equal(/main table thead th \{[^}]*background: var\(--color-canvas\)/.test(css), false);
   assert.match(css, /main table thead \{\s*background: var\(--color-canvas\);/);
 });
+
+test('form responses: mobile stacked like subscriptions, desktop table kept', () => {
+  assert.match(view, /hidden sm:block max-w-full overflow-x-auto max-h-\[560px\]/);
+  assert.match(view, /sm:hidden max-h-\[560px\] overflow-y-auto divide-y-2 divide-slate-300/);
+  assert.match(view, /each form response stacked vertically/);
+});

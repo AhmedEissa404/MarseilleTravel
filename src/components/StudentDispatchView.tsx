@@ -2800,7 +2800,8 @@ export default function StudentDispatchView() {
             {formRegistrations.length === 0 ? (
               <p className="px-4 py-6 text-xs font-bold text-slate-400">مفيش ردود فورم اشتراك محفوظة في الترم ده.</p>
             ) : (
-              <div className="max-w-full overflow-x-auto max-h-[560px] overflow-y-auto">
+              <>
+              <div className="hidden sm:block max-w-full overflow-x-auto max-h-[560px] overflow-y-auto">
                 <table className="w-full text-right text-xs">
                   <thead className="bg-brand-800 border-b border-brand-800 text-white font-bold sticky top-0"><tr>
                     <th className="py-2 px-3">الطالب</th><th className="py-2 px-3">الموبايل</th>
@@ -2854,6 +2855,47 @@ export default function StudentDispatchView() {
                   </tbody>
                 </table>
               </div>
+              {/* Mobile: each form response stacked vertically, gray line between students, like الاشتراكات */}
+              <div className="sm:hidden max-h-[560px] overflow-y-auto divide-y-2 divide-slate-300">
+                {formRegistrations
+                  .filter((row) => !formSearch.trim() || normalizeText(row.student_name).includes(normalizeText(formSearch)) || (row.phone || '').includes(formSearch.trim()))
+                  .slice(0, 200)
+                  .map((row) => (
+                    <div key={row.id} className="p-3 space-y-1.5 text-xs">
+                      <div className="flex items-center gap-2">
+                        <StudentPhotoAvatar name={row.student_name} photoUrl={row.photo_url} className="h-10 w-10" />
+                        <span className="font-bold text-ink break-words min-w-0">{row.student_name}</span>
+                      </div>
+                      <div className="space-y-1 text-slate-600">
+                        <div>الموبايل: <span className="font-mono dir-ltr">{row.phone || '-'}</span></div>
+                        <div className="break-words">الجامعة: {row.university || '-'}</div>
+                        <div className="break-words">النوع: {row.subscription_type || '-'}</div>
+                        <div className="break-words">البلد: {row.town || '-'}</div>
+                        <div>الحالة: {row.status || 'جديد'}</div>
+                        <div className="flex flex-wrap gap-3">
+                          {row.photo_url ? <a className="font-bold text-brand-700" href={row.photo_url} target="_blank" rel="noreferrer">الصورة الشخصية</a> : null}
+                          {row.receipt_url ? <a className="font-bold text-brand-700" href={row.receipt_url} target="_blank" rel="noreferrer">إيصال الدفع</a> : null}
+                          {row.id_photo_url ? <a className="font-bold text-brand-700" href={row.id_photo_url} target="_blank" rel="noreferrer">صورة البطاقة</a> : null}
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-end gap-2 pt-0.5">
+                        <button type="button" className="font-bold min-h-10 px-2 text-brand-700"
+                          onClick={() => void handleCreateOrLinkFromForm(row)}>
+                          {row.matched_subscription_id ? 'مربوط باشتراك' : 'ربط اشتراك'}
+                        </button>
+                        <button type="button" className="font-bold min-h-10 px-2 text-slate-500"
+                          onClick={async () => {
+                            if (!(await confirmDialog({ title: 'حذف رد فورم', message: `هيتحذف رد ${row.student_name}.`, confirmText: 'حذف' }))) return;
+                            try { await deleteFormRegistration(row.id); await loadLedger(); }
+                            catch (err: any) { notifyError(arabicUserError(err, 'مش قادر أحذف الرد.')); }
+                          }}>
+                          حذف
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+              </>
             )}
           </section>
         </div>
