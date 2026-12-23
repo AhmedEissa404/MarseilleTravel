@@ -84,6 +84,22 @@ function clearHash(): void {
   }
 }
 
+/** Email from the session already stored on this device, without any network. */
+function storedSessionEmail(): string | null {
+  try {
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (!key || !key.startsWith('sb-') || !key.endsWith('-auth-token')) continue;
+      const parsed = JSON.parse(localStorage.getItem(key) || 'null');
+      const email = parsed?.user?.email || parsed?.currentSession?.user?.email;
+      if (typeof email === 'string' && email) return email;
+    }
+  } catch {
+    /* storage unavailable */
+  }
+  return null;
+}
+
 export function AccessProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AccessStatus>('loading');
   const [email, setEmail] = useState<string | null>(null);
@@ -109,7 +125,11 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     clearAccessCache();
     purgeDeviceOperationalData();
     purgeLocalMemoryCaches();
-    await deleteAllAutoBackups();
+    // IndexedDB can hang on some phones; purging must never block entry.
+    await Promise.race([
+      deleteAllAutoBackups().catch(() => {}),
+      new Promise((resolve) => setTimeout(resolve, 3000)),
+    ]);
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('marsilia_data_changed', { detail: { action: 'purge' } }));
     }
@@ -193,7 +213,12 @@ export function AccessProvider({ children }: { children: ReactNode }) {
       if (result.reason === 'no-row' && target.endsWith('@supervisor.marseilletravel.local')) {
         // Fresh username account from the main sign-up: file its pending
         // request (no screens until the owner grants them + code entry).
-        const requested = await requestUserAccess('user');
+        const requested = await Promise.race([
+          requestUserAccess('user'),
+          new Promise<Awaited<ReturnType<typeof requestUserAccess>>>((resolve) =>
+            setTimeout(() => resolve({ ok: false, status: null, message: 'السحابة ما ردّتش. اتأكد من النت وحاول تاني.' }), 10000)
+          ),
+        ]);
         if (token !== readToken.current) return;
         if (requested.ok) {
           const again = await loadMyAccess(target);
@@ -272,14 +297,20 @@ export function AccessProvider({ children }: { children: ReactNode }) {
 
     let alive = true;
 
-    client.auth
-      .getSession()
+    // getSession can hang while refreshing a token on a weak connection,
+    // leaving the loader up for ever. After 8 seconds fall back to the
+    // session stored on this device (permissions then come from the device
+    // cache / owner fallback if the cloud is still unreachable).
+    Promise.race([
+      client.auth.getSession(),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('getSession timeout')), 8000)),
+    ])
       .then(({ data }) => {
         if (!alive) return;
         void resolveSession(data.session?.user?.email ?? null);
       })
       .catch(() => {
-        if (alive) void resolveSession(null);
+        if (alive) void resolveSession(storedSessionEmail());
       });
 
     const { data: listener } = client.auth.onAuthStateChange((event, session) => {

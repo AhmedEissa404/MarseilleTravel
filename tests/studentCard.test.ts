@@ -313,5 +313,5 @@ test('scan/verify: الطالب مُسجل plain, no scanned-today notice anywhe
   assert.match(publicRpc.slice(0, publicRpc.indexOf('$$;')), /'registered', v_sub\.id is not null and v_status <> 'withdrawn'/);
   // Cache bumped so phones drop the old bundle.
   const sw = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /marseille-travel-static-v4/);
+  assert.match(sw, /marseille-travel-static-v5/);
 });

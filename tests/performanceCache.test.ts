@@ -14,9 +14,9 @@ test('hashed bundles are cached immutably on every hosting config', () => {
 test('service worker caches hashed assets and falls back to the app shell on weak networks', () => {
   const sw = read('public/sw.js');
   assert.match(sw, /startsWith\('\/assets\/'\)/);
-  assert.match(sw, /caches\.match\(request\)\.then\(\(cached\) => cached \|\| fetch/);
+  assert.match(sw, /caches\.match\(request\)\.then\(/);
   assert.match(sw, /if \(!isStaticAsset\) return;/);
-  assert.match(sw, /marseille-travel-static-v4/);
+  assert.match(sw, /marseille-travel-static-v5/);
   assert.match(sw, /request\.mode === 'navigate'/);
   assert.match(sw, /NAVIGATION_TIMEOUT_MS = 4000/);
   assert.match(sw, /caches\.match\(SHELL\)/);

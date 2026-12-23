@@ -290,6 +290,8 @@ function rowFromCache(entry: AccessCacheEntry): AppUserRow {
  * not be reached. A device that has never signed
  * in has nothing to fall back on and stays shut.
  */
+export const ACCESS_QUERY_TIMEOUT_MS = 10000;
+
 export async function loadMyAccess(email: string): Promise<LoadAccessResult> {
   const target = normalizeEmail(email);
   if (!target) return { ok: false, reason: 'error', message: 'لا يوجد بريد إلكتروني لهذا الحساب.' };
@@ -303,11 +305,19 @@ export async function loadMyAccess(email: string): Promise<LoadAccessResult> {
   let failureMessage = '';
 
   try {
-    const { data, error } = await client
-      .from('app_users')
-      .select('email, role, sections, active, approval_status, username, user_id, display_name, note, created_at, last_seen_at')
-      .eq('email', target)
-      .maybeSingle();
+    // A hung request on a weak connection must not leave the loader up for
+    // ever: after the timeout this counts as "cloud unreachable", so the
+    // device cache (and the owner fallback below) can still open the app.
+    const { data, error } = await Promise.race([
+      client
+        .from('app_users')
+        .select('email, role, sections, active, approval_status, username, user_id, display_name, note, created_at, last_seen_at')
+        .eq('email', target)
+        .maybeSingle(),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('access query timeout')), ACCESS_QUERY_TIMEOUT_MS)
+      ),
+    ]);
 
     if (error) {
       failureMessage = error.message || 'تعذر قراءة صلاحيات هذا الحساب.';
