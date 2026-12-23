@@ -53,6 +53,10 @@ test('route distances: origins and universities, round trip', () => {
   assert.equal(routeKmForDescription('ميت العامل - المنصورة الجديدة', d), 161);
   assert.equal(routeKmForDescription('ميت العامل - المنصورة الأهلية', d), 161);
   assert.equal(routeKmForDescription('حورس', d), 230);
+  assert.equal(routeKmForDescription('المنصورة - اسكندرية', d), 491);
+  assert.equal(routeKmForDescription('المنصورة - القاهرة', d), 292);
+  assert.equal(routeKmForDescription('اسكندرية', d, 'ميت العامل'), 491);
+  assert.equal(routeKmForDescription('القاهرة', d, 'ميت غمر'), 292);
   assert.equal(routeKmForDescription('الجامعة', d), null);
 });
 

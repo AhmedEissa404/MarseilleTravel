@@ -89,7 +89,7 @@ export interface OilRouteDistance {
 }
 
 export const OIL_ORIGINS = ['ميت غمر', 'ميت العامل'] as const;
-export const OIL_DESTINATIONS = ['حورس', 'الدلتا', 'المنصورة الجديدة', 'المنصورة الأهلية'] as const;
+export const OIL_DESTINATIONS = ['حورس', 'الدلتا', 'المنصورة الجديدة', 'المنصورة الأهلية', 'اسكندرية', 'القاهرة'] as const;
 
 /** Round-trip road km, measured 2026-12-23 (one-way x2, rounded).
  *  Editable in the oil section; stored rows override these defaults. */
@@ -102,6 +102,9 @@ export const DEFAULT_OIL_ROUTE_DISTANCES: OilRouteDistance[] = [
   { id: 'ميت العامل|الدلتا', origin: 'ميت العامل', destination: 'الدلتا', round_trip_km: 157 },
   { id: 'ميت العامل|المنصورة الجديدة', origin: 'ميت العامل', destination: 'المنصورة الجديدة', round_trip_km: 161 },
   { id: 'ميت العامل|المنصورة الأهلية', origin: 'ميت العامل', destination: 'المنصورة الأهلية', round_trip_km: 161 },
+  // Ahmed, 2026-12-23: +20 km allowance on these two trips only.
+  { id: 'المنصورة|اسكندرية', origin: 'المنصورة', destination: 'اسكندرية', round_trip_km: 491 },
+  { id: 'المنصورة|القاهرة', origin: 'المنصورة', destination: 'القاهرة', round_trip_km: 292 },
 ];
 
 export function mergeOilRouteDistances(stored: OilRouteDistance[]): OilRouteDistance[] {
@@ -131,7 +134,9 @@ export function routeKmForDescription(
   const text = normalizeArabic(description);
   if (!text) return null;
   let destination: string | null = null;
-  if (text.includes('حورس')) destination = 'حورس';
+  if (text.includes('اسكندريه')) destination = 'اسكندرية';
+  else if (text.includes('القاهره') || text.includes('قاهره')) destination = 'القاهرة';
+  else if (text.includes('حورس')) destination = 'حورس';
   else if (text.includes('الدلتا') || text.includes('دلتا')) destination = 'الدلتا';
   else if (text.includes('المنصوره الجديده') || text.includes('منصوره جديده')) destination = 'المنصورة الجديدة';
   else if (text.includes('الاهليه') || text.includes('اهليه')) destination = 'المنصورة الأهلية';
@@ -139,7 +144,9 @@ export function routeKmForDescription(
   // The vehicle's own origin (set by Ahmed per vehicle) governs; an origin
   // written in the description is only a fallback.
   const origin =
-    vehicleOrigin === 'ميت العامل' || vehicleOrigin === 'ميت غمر'
+    destination === 'اسكندرية' || destination === 'القاهرة'
+      ? 'المنصورة'
+      : vehicleOrigin === 'ميت العامل' || vehicleOrigin === 'ميت غمر'
       ? vehicleOrigin
       : text.includes('ميت العامل')
         ? 'ميت العامل'
