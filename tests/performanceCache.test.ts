@@ -11,12 +11,15 @@ test('hashed bundles are cached immutably on every hosting config', () => {
   }
 });
 
-test('service worker is cache-first only for hashed assets, never pages or data', () => {
+test('service worker caches hashed assets and falls back to the app shell on weak networks', () => {
   const sw = read('public/sw.js');
   assert.match(sw, /startsWith\('\/assets\/'\)/);
   assert.match(sw, /caches\.match\(request\)\.then\(\(cached\) => cached \|\| fetch/);
   assert.match(sw, /if \(!isStaticAsset\) return;/);
-  assert.match(sw, /marseille-travel-static-v3/);
+  assert.match(sw, /marseille-travel-static-v4/);
+  assert.match(sw, /request\.mode === 'navigate'/);
+  assert.match(sw, /NAVIGATION_TIMEOUT_MS = 4000/);
+  assert.match(sw, /caches\.match\(SHELL\)/);
 });
 
 test('photos ship as sized WebP from build-time conversion', () => {
