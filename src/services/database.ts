@@ -2250,7 +2250,6 @@ export async function createOilChange(
 ): Promise<OilChange> {
   const newItem: OilChange = {
     ...item,
-    odometer_km: Number(item.odometer_km) || 0,
     notes: item.notes || '',
     id: generateId(),
     created_at: new Date().toISOString(),
@@ -2287,18 +2286,17 @@ export async function deleteOilChange(id: string): Promise<boolean> {
   return true;
 }
 
-/** Current odometer + interval live on the vehicle; the RPC lets the
- *  maintenance section update just those two columns. */
+/** Interval + origin live on the vehicle; the RPC lets the oil section
+ *  update just those two columns. */
 export async function setVehicleOilState(
   vehicleId: string,
-  currentOdometerKm: number | null,
   oilIntervalKm: number | null,
   oilOrigin?: string | null
 ): Promise<void> {
   const list = getLocal<Vehicle>(STORAGE_KEYS.VEHICLES);
   const idx = list.findIndex((v) => v.id === vehicleId);
   if (idx !== -1) {
-    list[idx] = { ...list[idx], current_odometer_km: currentOdometerKm, oil_interval_km: oilIntervalKm, ...(oilOrigin !== undefined ? { oil_origin: oilOrigin } : {}) };
+    list[idx] = { ...list[idx], oil_interval_km: oilIntervalKm, ...(oilOrigin !== undefined ? { oil_origin: oilOrigin } : {}) };
     setLocal(STORAGE_KEYS.VEHICLES, list, true);
   }
   const client = getActiveClient();
@@ -2306,7 +2304,6 @@ export async function setVehicleOilState(
     try {
       const { error } = await client.rpc('set_vehicle_oil_state', {
         p_vehicle_id: vehicleId,
-        p_current_odometer_km: currentOdometerKm,
         p_oil_interval_km: oilIntervalKm,
         p_oil_origin: oilOrigin ?? null,
       });

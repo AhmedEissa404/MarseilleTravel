@@ -6,7 +6,6 @@ export interface OilState {
   vehicle: Vehicle;
   intervalKm: number;
   lastChange: OilChange | null;
-  currentOdometerKm: number | null;
   drivenKm: number | null;
   remainingKm: number | null;
   status: OilStatus;
@@ -32,26 +31,19 @@ export function oilStateFor(vehicle: Vehicle, changes: OilChange[], routeKm = 0)
     .filter((c) => c.vehicle_id === vehicle.id)
     .sort((a, b) =>
       (b.date || '').localeCompare(a.date || '') ||
-      Number(b.odometer_km || 0) - Number(a.odometer_km || 0)
+      (b.created_at || '').localeCompare(a.created_at || '')
     );
   const lastChange = mine[0] || null;
-  const currentOdometerKm =
-    vehicle.current_odometer_km === null || vehicle.current_odometer_km === undefined
-      ? null
-      : Number(vehicle.current_odometer_km);
-  if (!lastChange || (currentOdometerKm === null && routeKm <= 0)) {
-    return { vehicle, intervalKm, lastChange, currentOdometerKm, drivenKm: null, remainingKm: null, status: 'unset' };
+  if (!lastChange) {
+    return { vehicle, intervalKm, lastChange, drivenKm: null, remainingKm: null, status: 'unset' };
   }
-  const manualDriven =
-    currentOdometerKm !== null && Number.isFinite(currentOdometerKm)
-      ? currentOdometerKm - Number(lastChange.odometer_km || 0)
-      : 0;
-  // Route km from operations and the hand-entered odometer both estimate
-  // the same driving; take the larger so a change is never missed.
-  const drivenKm = Math.max(manualDriven, routeKm);
+  // Ahmed, 2026-12-23: no odometer reading. The count is only the trips
+  // after the recorded change date, each trip at its route distance,
+  // starting again from zero until the vehicle's limit.
+  const drivenKm = Math.max(0, Number(routeKm) || 0);
   const remainingKm = intervalKm - drivenKm;
   const status: OilStatus = remainingKm <= 0 ? 'overdue' : remainingKm <= OIL_SOON_KM ? 'soon' : 'ok';
-  return { vehicle, intervalKm, lastChange, currentOdometerKm, drivenKm, remainingKm, status };
+  return { vehicle, intervalKm, lastChange, drivenKm, remainingKm, status };
 }
 
 const STATUS_ORDER: Record<OilStatus, number> = { overdue: 0, soon: 1, ok: 2, unset: 3 };
@@ -161,7 +153,8 @@ export interface RouteKmResult {
   uncountedOps: number;
 }
 
-/** Km driven since the last oil change, from the vehicle's operations. */
+/** Km driven since the last oil change, from the vehicle's operations.
+ *  Trips on or before the change date belong to the previous period. */
 export function routeKmSinceOilChange(
   vehicleId: string,
   lastChange: OilChange | null,

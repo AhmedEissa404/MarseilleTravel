@@ -21,8 +21,6 @@ export interface Vehicle {
   driver_id?: string;
   university_id?: string;
   notes?: string;
-  /** Oil tracking: latest odometer reading (km), entered by hand. */
-  current_odometer_km?: number | null;
   /** Oil tracking: change interval (km); null = default by vehicle name. */
   oil_interval_km?: number | null;
   /** Oil tracking: where this vehicle sets out from (ميت غمر / ميت العامل). */
@@ -30,12 +28,11 @@ export interface Vehicle {
   created_at?: string;
 }
 
-/** One oil change (غيار زيت) for a vehicle, by odometer reading. */
+/** One oil change for a vehicle; trips after this date count from zero. */
 export interface OilChange {
   id: string;
   date: string;
   vehicle_id: string;
-  odometer_km: number;
   notes?: string;
   created_at?: string;
 }

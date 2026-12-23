@@ -47,10 +47,9 @@ export default function OilTrackingSection({
   const [distances, setDistances] = useState<OilRouteDistance[]>([]);
   const [distancesOpen, setDistancesOpen] = useState(false);
   const [distanceDraft, setDistanceDraft] = useState<OilRouteDistance[]>([]);
-  const [modal, setModal] = useState<{ state: OilState; mode: 'change' | 'odometer' } | null>(null);
+  const [modal, setModal] = useState<OilState | null>(null);
   const [historyFor, setHistoryFor] = useState<OilState | null>(null);
   const [date, setDate] = useState(getTodayString());
-  const [odometer, setOdometer] = useState<number | ''>('');
   const [intervalKm, setIntervalKm] = useState<number | ''>('');
   const [isSaving, setIsSaving] = useState(false);
   const [formError, setFormError] = useState('');
@@ -83,10 +82,9 @@ export default function OilTrackingSection({
   }
   const states = oilStatesSorted(vehicles, changes, routeKmByVehicle);
 
-  const openModal = (state: OilState, mode: 'change' | 'odometer') => {
-    setModal({ state, mode });
+  const openModal = (state: OilState) => {
+    setModal(state);
     setDate(getTodayString());
-    setOdometer(state.currentOdometerKm ?? '');
     setIntervalKm(state.intervalKm);
     setFormError('');
   };
@@ -94,22 +92,19 @@ export default function OilTrackingSection({
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!modal) return;
-    const odo = Number(odometer);
-    if (!odometer || !Number.isFinite(odo) || odo <= 0) {
-      setFormError('يرجى إدخال قراءة العداد');
+    if (!date) {
+      setFormError('يرجى تحديد تاريخ التغيير');
       return;
     }
-    const interval = Number(intervalKm) > 0 ? Number(intervalKm) : modal.state.intervalKm;
+    const interval = Number(intervalKm) > 0 ? Number(intervalKm) : modal.intervalKm;
     setIsSaving(true);
     try {
-      if (modal.mode === 'change') {
-        await createOilChange({ vehicle_id: modal.state.vehicle.id, date, odometer_km: odo, notes: '' });
-      }
-      await setVehicleOilState(modal.state.vehicle.id, odo, interval, modal.state.vehicle.oil_origin ?? null);
+      await createOilChange({ vehicle_id: modal.vehicle.id, date, notes: '' });
+      await setVehicleOilState(modal.vehicle.id, interval, modal.vehicle.oil_origin ?? null);
       setModal(null);
       await load();
       onChanged();
-      notifyInfo(modal.mode === 'change' ? 'تم تسجيل تغيير الزيت' : 'تم تحديث قراءة العداد');
+      notifyInfo('تم تسجيل تغيير الزيت');
     } catch (err) {
       notifyError(arabicSaveError(err, 'تعذر الحفظ'));
     } finally {
@@ -159,14 +154,11 @@ export default function OilTrackingSection({
                 <div>
                   آخر تغيير:{' '}
                   <strong className="text-slate-800">
-                    {state.lastChange
-                      ? `${formatArabicDate(state.lastChange.date)} — ${km(state.lastChange.odometer_km)}`
-                      : 'غير مسجل'}
+                    {state.lastChange ? formatArabicDate(state.lastChange.date) : 'غير مسجل'}
                   </strong>
                 </div>
                 <div>
-                  العداد الحالي: <strong className="text-slate-800">{km(state.currentOdometerKm)}</strong>
-                  {' · '}فترة التغيير <strong className="text-slate-800">{km(state.intervalKm)}</strong>
+                  فترة التغيير: <strong className="text-slate-800">{km(state.intervalKm)}</strong>
                 </div>
                 <div>
                   المتبقي:{' '}
@@ -178,9 +170,9 @@ export default function OilTrackingSection({
                         : km(state.remainingKm)}
                   </strong>
                 </div>
-                {(routeKmByVehicle.get(state.vehicle.id) || 0) > 0 && (
+                {state.lastChange && (
                   <div>
-                    المسافة المحسوبة من الرحلات: <strong className="text-slate-800">{km(routeKmByVehicle.get(state.vehicle.id))}</strong>
+                    المسافة منذ آخر تغيير: <strong className="text-slate-800">{km(state.drivenKm)}</strong>
                     {' '}({routeInfoByVehicle.get(state.vehicle.id)?.countedOps || 0} رحلة)
                   </div>
                 )}
@@ -201,7 +193,6 @@ export default function OilTrackingSection({
                   onChange={async (e) => {
                     await setVehicleOilState(
                       state.vehicle.id,
-                      state.currentOdometerKm,
                       state.intervalKm,
                       e.target.value
                     );
@@ -217,17 +208,10 @@ export default function OilTrackingSection({
               <div className="flex items-center gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => openModal(state, 'change')}
+                  onClick={() => openModal(state)}
                   className="px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded-md text-xs font-bold cursor-pointer"
                 >
                   تسجيل تغيير الزيت
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openModal(state, 'odometer')}
-                  className="px-3 py-1.5 bg-canvas hover:bg-slate-100 text-slate-700 rounded-md text-xs font-bold cursor-pointer"
-                >
-                  تحديث العداد
                 </button>
                 <button
                   type="button"
@@ -247,7 +231,7 @@ export default function OilTrackingSection({
           <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-sm border border-line">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
               <h3 className="font-bold text-sm text-ink">
-                {modal.mode === 'change' ? 'تسجيل تغيير الزيت' : 'تحديث قراءة العداد'} — {modal.state.vehicle.name}
+                تسجيل تغيير الزيت — {modal.vehicle.name}
               </h3>
               <button onClick={() => setModal(null)} className="text-slate-500 hover:text-slate-800 p-1.5 rounded-md hover:bg-slate-100 cursor-pointer" aria-label="إغلاق">
                 <X className="w-5 h-5" />
@@ -257,18 +241,10 @@ export default function OilTrackingSection({
               <div className="mb-3.5 p-2.5 bg-canvas border border-line text-slate-800 text-xs rounded-xl">{formError}</div>
             )}
             <form onSubmit={handleSave} className="space-y-3.5">
-              {modal.mode === 'change' && (
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">التاريخ</label>
-                  <input type="date" required value={date} onChange={(e) => setDate(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-line rounded-md text-xs bg-canvas focus:bg-white outline-none font-mono" />
-                </div>
-              )}
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">قراءة العداد (كم)</label>
-                <input type="number" required min="1" step="any" autoFocus value={odometer}
-                  onChange={(e) => setOdometer(e.target.value === '' ? '' : Number(e.target.value))}
-                  className="w-full px-3 py-1.5 border border-line rounded-md text-xs font-mono font-bold bg-canvas focus:bg-white outline-none" />
+                <label className="block text-xs font-semibold text-slate-700 mb-1">تاريخ التغيير</label>
+                <input type="date" required autoFocus value={date} onChange={(e) => setDate(e.target.value)}
+                  className="w-full px-3 py-1.5 border border-line rounded-md text-xs bg-canvas focus:bg-white outline-none font-mono" />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">فترة التغيير (كم)</label>
@@ -309,7 +285,6 @@ export default function OilTrackingSection({
                   .map((c) => (
                     <div key={c.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
                       <span className="font-mono text-slate-700">{formatArabicDate(c.date)}</span>
-                      <span className="font-mono font-bold text-ink">{km(c.odometer_km)}</span>
                       <button type="button" onClick={() => void handleDeleteChange(c)}
                         className="px-2 py-1 font-semibold text-slate-600 hover:bg-slate-100 rounded-md cursor-pointer">
                         حذف

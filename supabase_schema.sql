@@ -395,7 +395,6 @@ create table if not exists public.vehicles (
   driver_id text,
   university_id text,
   notes text default '',
-  current_odometer_km numeric,
   oil_interval_km numeric,
   oil_origin text default 'ميت غمر',
   created_at timestamptz default timezone('utc'::text, now())
@@ -451,7 +450,6 @@ create table if not exists public.vehicle_oil_changes (
   id text primary key default gen_random_uuid()::text,
   date date not null,
   vehicle_id text,
-  odometer_km numeric default 0 not null,
   notes text default '',
   created_at timestamptz default timezone('utc'::text, now())
 );
@@ -918,12 +916,10 @@ alter table public.maintenance add column if not exists description text default
 alter table public.maintenance add column if not exists amount numeric default 0;
 alter table public.maintenance add column if not exists notes text default '';
 alter table public.maintenance add column if not exists created_at timestamptz default timezone('utc'::text, now());
-alter table public.vehicles add column if not exists current_odometer_km numeric;
 alter table public.vehicles add column if not exists oil_interval_km numeric;
 alter table public.vehicles add column if not exists oil_origin text default 'ميت غمر';
 alter table public.vehicle_oil_changes add column if not exists date date;
 alter table public.vehicle_oil_changes add column if not exists vehicle_id text;
-alter table public.vehicle_oil_changes add column if not exists odometer_km numeric default 0;
 alter table public.vehicle_oil_changes add column if not exists notes text default '';
 alter table public.vehicle_oil_changes add column if not exists created_at timestamptz default timezone('utc'::text, now());
 create index if not exists idx_vehicle_oil_changes_vehicle_date
@@ -3030,11 +3026,12 @@ grant execute on function public.supervisor_scan_log(date) to authenticated;
 grant execute on function public.clear_audit_log() to authenticated;
 grant execute on function public.clear_supervisor_scan_log() to authenticated;
 
--- Oil tracking: the maintenance section updates only the odometer/interval
+-- Oil tracking: trips after the recorded change date count from zero at
+-- their route distance. The oil section updates only the interval/origin
 -- columns on a vehicle, without opening the whole vehicles table to it.
+drop function if exists public.set_vehicle_oil_state(text, numeric, numeric, text);
 create or replace function public.set_vehicle_oil_state(
   p_vehicle_id text,
-  p_current_odometer_km numeric,
   p_oil_interval_km numeric,
   p_oil_origin text default null
 )
@@ -3048,13 +3045,12 @@ begin
     raise exception 'not allowed';
   end if;
   update public.vehicles
-     set current_odometer_km = p_current_odometer_km,
-         oil_interval_km = p_oil_interval_km,
+     set oil_interval_km = p_oil_interval_km,
          oil_origin = coalesce(p_oil_origin, oil_origin)
    where id = p_vehicle_id;
 end $$;
-revoke execute on function public.set_vehicle_oil_state(text, numeric, numeric, text) from public, anon;
-grant execute on function public.set_vehicle_oil_state(text, numeric, numeric, text) to authenticated;
+revoke execute on function public.set_vehicle_oil_state(text, numeric, text) from public, anon;
+grant execute on function public.set_vehicle_oil_state(text, numeric, text) to authenticated;
 
 -- Future objects: no anon/public access by default; authenticated table
 -- access still passes through RLS; future functions are not executable
