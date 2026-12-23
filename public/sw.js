@@ -5,7 +5,7 @@
 // when the network fails or takes too long, so a weak connection opens
 // the app instead of a browser error page. API/auth/data responses are
 // never cached.
-const CACHE = 'marseille-travel-static-v5';
+const CACHE = 'marseille-travel-static-v6';
 const SHELL = '/index.html';
 const NAVIGATION_TIMEOUT_MS = 4000;
 
@@ -22,7 +22,18 @@ self.addEventListener('install', (event) => {
         const html = await response.clone().text();
         await cache.put(SHELL, response);
         const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
-        await Promise.all(assets.map((asset) => cache.add(asset).catch(() => {})));
+        // Store each bundle only when the response really is that bundle.
+        // A stale name answered with the SPA fallback HTML (200) must never
+        // be cached under the asset name, or the loader spins for ever.
+        await Promise.all(assets.map(async (asset) => {
+          try {
+            const assetResponse = await fetch(asset);
+            const type = (assetResponse.headers.get('content-type') || '').toLowerCase();
+            if (assetResponse.ok && !type.includes('text/html')) {
+              await cache.put(asset, assetResponse);
+            }
+          } catch { /* offline install: bundles cache on first real open */ }
+        }));
       })
       .catch(() => {})
       .then(() => self.skipWaiting())
@@ -38,7 +49,10 @@ self.addEventListener('activate', (event) => {
 });
 
 function cacheCopy(request, response) {
-  if (response.ok) {
+  const type = (response.headers.get('content-type') || '').toLowerCase();
+  const path = typeof request === 'string' ? request : new URL(request.url).pathname;
+  // HTML is only ever the shell. Never store it under an asset name.
+  if (response.ok && !(path.startsWith('/assets/') && type.includes('text/html'))) {
     const copy = response.clone();
     caches.open(CACHE).then((cache) => cache.put(request, copy));
   }
@@ -69,12 +83,17 @@ self.addEventListener('fetch', (event) => {
         (cached) =>
           cached ||
           fetch(request).then((response) => {
-            if (!response.ok) {
+            const type = (response.headers.get('content-type') || '').toLowerCase();
+            if (!response.ok || type.includes('text/html')) {
               // A bundle the shell points to is gone (newer deploy): the
               // cached shell is stale, drop it so the next open fetches a
               // fresh shell instead of spinning on the loader.
               caches.open(CACHE).then((cache) => cache.delete(SHELL));
-              return response;
+              // Fallback HTML is not a bundle: answer a real 404 so the
+              // chunk-error recovery reloads into the current deploy.
+              return type.includes('text/html')
+                ? new Response('Not found', { status: 404, headers: { 'cache-control': 'no-store' } })
+                : response;
             }
             return cacheCopy(request, response);
           })

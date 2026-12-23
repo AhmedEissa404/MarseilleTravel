@@ -3,6 +3,12 @@
   command = "npm run build"
 
 [[redirects]]
+  # A missing hashed bundle is a real 404, never the SPA shell as HTML.
+  from = "/assets/*"
+  to = "/assets/404.html"
+  status = 404
+
+[[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
@@ -34,6 +40,11 @@
 
 [[headers]]
   for = "/manifest.webmanifest"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/loader-recovery.js"
   [headers.values]
     Cache-Control = "no-cache"
 

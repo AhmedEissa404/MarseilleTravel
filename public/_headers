@@ -16,6 +16,9 @@
 /manifest.webmanifest
   Cache-Control: no-cache
 
+/loader-recovery.js
+  Cache-Control: no-cache
+
 /*.jpg
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 

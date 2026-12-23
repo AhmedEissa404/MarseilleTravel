@@ -15,7 +15,7 @@ test('entry never waits for ever on a hung session or permission read', () => {
 
 test('service worker precaches the shell bundles and drops a stale shell', () => {
   const sw = read('public/sw.js');
-  assert.match(sw, /marseille-travel-static-v5/);
-  assert.match(sw, /cache\.add\(asset\)/);
+  assert.match(sw, /marseille-travel-static-v6/);
+  assert.match(sw, /cache\.put\(asset, assetResponse\)/);
   assert.match(sw, /cache\.delete\(SHELL\)/);
 });
