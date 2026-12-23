@@ -12,7 +12,7 @@ import {
   subscribeDataChanged,
 } from '../services/database';
 import { formatArabicDate, getTodayString } from '../utils/arabic';
-import { oilStatesSorted, routeKmSinceOilChange, type OilRouteDistance, type OilState } from '../utils/oilTracking';
+import { isCustomOilRoute, oilStatesSorted, routeKmSinceOilChange, type OilRouteDistance, type OilState } from '../utils/oilTracking';
 import { notifyError, notifyInfo, arabicSaveError } from '../services/notify';
 import { X } from 'lucide-react';
 
@@ -306,13 +306,60 @@ export default function OilTrackingSection({
               </button>
             </div>
             <div className="space-y-3">
-              {distanceDraft.map((row, i) => (
+              {distanceDraft.map((row, i) => isCustomOilRoute(row) ? (
+                <div key={row.id} className="flex items-end gap-2">
+                  <div className="flex-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">نقطة الانطلاق</label>
+                    <input
+                      type="text" value={row.origin}
+                      aria-label="نقطة الانطلاق"
+                      onChange={(e) => {
+                        const next = [...distanceDraft];
+                        next[i] = { ...row, origin: e.target.value };
+                        setDistanceDraft(next);
+                      }}
+                      className="w-full px-3 py-1.5 border border-line rounded-md text-xs font-semibold bg-canvas focus:bg-white outline-none"
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">الوجهة</label>
+                    <input
+                      type="text" value={row.destination}
+                      aria-label="الوجهة"
+                      onChange={(e) => {
+                        const next = [...distanceDraft];
+                        next[i] = { ...row, destination: e.target.value };
+                        setDistanceDraft(next);
+                      }}
+                      className="w-full px-3 py-1.5 border border-line rounded-md text-xs font-semibold bg-canvas focus:bg-white outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">المسافة</label>
+                    <input
+                      type="number" min="1" step="any" value={row.round_trip_km > 0 ? row.round_trip_km : ''}
+                      aria-label="المسافة"
+                      onChange={(e) => {
+                        const next = [...distanceDraft];
+                        next[i] = { ...row, round_trip_km: Number(e.target.value) || 0 };
+                        setDistanceDraft(next);
+                      }}
+                      className="w-20 px-3 py-1.5 border border-line rounded-md text-xs font-mono font-bold bg-canvas focus:bg-white outline-none"
+                    />
+                  </div>
+                  <button type="button" aria-label="حذف المسار"
+                    onClick={() => setDistanceDraft(distanceDraft.filter((_, j) => j !== i))}
+                    className="px-2 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-md cursor-pointer">
+                    حذف
+                  </button>
+                </div>
+              ) : (
                 <div key={row.id} className="flex items-center justify-between gap-3">
                   <label className="text-xs font-semibold text-slate-700">
                     {row.origin} — {row.destination}
                   </label>
                   <input
-                    type="number" min="1" step="any" value={row.round_trip_km}
+                    type="number" min="1" step="any" value={row.round_trip_km > 0 ? row.round_trip_km : ''}
                     aria-label={`${row.origin} ${row.destination}`}
                     onChange={(e) => {
                       const next = [...distanceDraft];
@@ -323,6 +370,14 @@ export default function OilTrackingSection({
                   />
                 </div>
               ))}
+              <button type="button"
+                onClick={() => setDistanceDraft([
+                  ...distanceDraft,
+                  { id: `custom-${Date.now()}`, origin: '', destination: '', round_trip_km: 0 },
+                ])}
+                className="px-3.5 py-1.5 border border-line text-slate-700 rounded-md text-xs font-semibold hover:bg-canvas cursor-pointer">
+                إضافة مسار
+              </button>
             </div>
             <div className="flex items-center justify-end gap-2 pt-4 mt-4 border-t border-slate-100 text-xs">
               <button type="button" onClick={() => setDistancesOpen(false)}
@@ -332,7 +387,20 @@ export default function OilTrackingSection({
               <button
                 type="button"
                 onClick={async () => {
-                  await saveOilRouteDistances(distanceDraft.filter((r) => r.round_trip_km > 0));
+                  const incomplete = distanceDraft.some((r) => isCustomOilRoute(r) &&
+                    (r.origin.trim() || r.destination.trim() || r.round_trip_km > 0) &&
+                    !(r.origin.trim() && r.destination.trim() && r.round_trip_km > 0));
+                  if (incomplete) {
+                    notifyError('يرجى استكمال بيانات المسار');
+                    return;
+                  }
+                  await saveOilRouteDistances(
+                    distanceDraft
+                      .filter((r) => r.round_trip_km > 0 && r.origin.trim() && r.destination.trim())
+                      .map((r) => isCustomOilRoute(r)
+                        ? { ...r, origin: r.origin.trim(), destination: r.destination.trim(), id: `${r.origin.trim()}|${r.destination.trim()}` }
+                        : r)
+                  );
                   setDistancesOpen(false);
                   await load();
                   onChanged();

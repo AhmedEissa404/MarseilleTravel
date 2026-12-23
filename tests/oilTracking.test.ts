@@ -5,7 +5,8 @@ import {
   oilStateFor,
   routeKmForDescription,
   routeKmSinceOilChange,
-  DEFAULT_OIL_ROUTE_DISTANCES,
+  OIL_ROUTE_DISTANCE_FIELDS,
+  mergeOilRouteDistances,
 } from '../src/utils/oilTracking.ts';
 import type { OilChange, Vehicle } from '../src/types.ts';
 import { readFileSync } from 'node:fs';
@@ -16,6 +17,13 @@ const vehicle = (name: string, extra: Partial<Vehicle> = {}): Vehicle => ({
 const change = (vehicle_id: string, date: string): OilChange => ({
   id: `${vehicle_id}-${date}`, vehicle_id, date,
 });
+// Distances Ahmed entered himself in the fields (test values only).
+const entered = mergeOilRouteDistances([
+  { id: 'ميت غمر|الجامعات', origin: 'ميت غمر', destination: 'الجامعات', round_trip_km: 200 },
+  { id: 'ميت العامل|الجامعات', origin: 'ميت العامل', destination: 'الجامعات', round_trip_km: 150 },
+  { id: 'المنصورة|اسكندرية', origin: 'المنصورة', destination: 'اسكندرية', round_trip_km: 400 },
+  { id: 'المنصورة|القاهرة', origin: 'المنصورة', destination: 'القاهرة', round_trip_km: 250 },
+]);
 
 test('الجيوشي and MCV change every 2000 km, the rest every 5000', () => {
   assert.equal(defaultOilIntervalKm('الجيوشي 1'), 2000);
@@ -48,31 +56,31 @@ test('a newly recorded change resets the count to zero', () => {
     { vehicle_id: 'MCV', date: '2026-12-20', description: 'ميت غمر - حورس' },
     { vehicle_id: 'MCV', date: '2026-12-21', description: 'ميت غمر - حورس' },
   ];
-  const before = routeKmSinceOilChange('MCV', change('MCV', '2026-12-01'), ops, DEFAULT_OIL_ROUTE_DISTANCES);
-  assert.equal(before.km, 645);
+  const before = routeKmSinceOilChange('MCV', change('MCV', '2026-12-01'), ops, entered);
+  assert.equal(before.km, 600);
   // Change recorded on 2026-12-20: that day and earlier drop out, only
   // the trip after it counts, from zero.
-  const after = routeKmSinceOilChange('MCV', change('MCV', '2026-12-20'), ops, DEFAULT_OIL_ROUTE_DISTANCES);
-  assert.equal(after.km, 215);
+  const after = routeKmSinceOilChange('MCV', change('MCV', '2026-12-20'), ops, entered);
+  assert.equal(after.km, 200);
   assert.equal(after.countedOps, 1);
 });
 
 test('route distances: university trips count the origin average', () => {
-  const d = DEFAULT_OIL_ROUTE_DISTANCES;
+  const d = entered;
   // Every university, named or just «الجامعة», counts the line average.
-  assert.equal(routeKmForDescription('ميت غمر - حورس', d), 215);
-  assert.equal(routeKmForDescription('ميت غمر - الدلتا', d), 215);
-  assert.equal(routeKmForDescription('ميت غمر - المنصورة الجديدة', d), 215);
-  assert.equal(routeKmForDescription('ميت غمر - المنصورة الأهلية', d), 215);
-  assert.equal(routeKmForDescription('الجامعة', d), 215);
-  assert.equal(routeKmForDescription('ميت العامل - حورس', d), 175);
-  assert.equal(routeKmForDescription('ميت العامل - الدلتا', d), 175);
-  assert.equal(routeKmForDescription('ميت العامل - الجامعة', d), 175);
-  assert.equal(routeKmForDescription('حورس', d), 215);
-  assert.equal(routeKmForDescription('المنصورة - اسكندرية', d), 491);
-  assert.equal(routeKmForDescription('المنصورة - القاهرة', d), 292);
-  assert.equal(routeKmForDescription('اسكندرية', d, 'ميت العامل'), 491);
-  assert.equal(routeKmForDescription('القاهرة', d, 'ميت غمر'), 292);
+  assert.equal(routeKmForDescription('ميت غمر - حورس', d), 200);
+  assert.equal(routeKmForDescription('ميت غمر - الدلتا', d), 200);
+  assert.equal(routeKmForDescription('ميت غمر - المنصورة الجديدة', d), 200);
+  assert.equal(routeKmForDescription('ميت غمر - المنصورة الأهلية', d), 200);
+  assert.equal(routeKmForDescription('الجامعة', d), 200);
+  assert.equal(routeKmForDescription('ميت العامل - حورس', d), 150);
+  assert.equal(routeKmForDescription('ميت العامل - الدلتا', d), 150);
+  assert.equal(routeKmForDescription('ميت العامل - الجامعة', d), 150);
+  assert.equal(routeKmForDescription('حورس', d), 200);
+  assert.equal(routeKmForDescription('المنصورة - اسكندرية', d), 400);
+  assert.equal(routeKmForDescription('المنصورة - القاهرة', d), 250);
+  assert.equal(routeKmForDescription('اسكندرية', d, 'ميت العامل'), 400);
+  assert.equal(routeKmForDescription('القاهرة', d, 'ميت غمر'), 250);
   assert.equal(routeKmForDescription('مشوار خاص', d), null);
 });
 
@@ -84,18 +92,18 @@ test('km since last change sums only later operations of that vehicle', () => {
     { vehicle_id: 'MCV', date: '2026-11-30', description: 'ميت غمر - حورس' },
     { vehicle_id: 'other', date: '2026-12-02', description: 'ميت غمر - حورس' },
   ];
-  const result = routeKmSinceOilChange('MCV', change('MCV', '2026-12-01'), ops, DEFAULT_OIL_ROUTE_DISTANCES);
-  assert.equal(result.km, 390);
+  const result = routeKmSinceOilChange('MCV', change('MCV', '2026-12-01'), ops, entered);
+  assert.equal(result.km, 350);
   assert.equal(result.countedOps, 2);
   assert.equal(result.uncountedOps, 1);
 });
 
 test('vehicle origin governs route km', () => {
-  const d = DEFAULT_OIL_ROUTE_DISTANCES;
-  assert.equal(routeKmForDescription('حورس', d, 'ميت العامل'), 175);
-  assert.equal(routeKmForDescription('ميت غمر - حورس', d, 'ميت العامل'), 175);
-  assert.equal(routeKmForDescription('الجامعة', d, 'ميت العامل'), 175);
-  assert.equal(routeKmForDescription('حورس', d, 'ميت غمر'), 215);
+  const d = entered;
+  assert.equal(routeKmForDescription('حورس', d, 'ميت العامل'), 150);
+  assert.equal(routeKmForDescription('ميت غمر - حورس', d, 'ميت العامل'), 150);
+  assert.equal(routeKmForDescription('الجامعة', d, 'ميت العامل'), 150);
+  assert.equal(routeKmForDescription('حورس', d, 'ميت غمر'), 200);
 });
 
 test('oil section has no odometer reading or update, only the change date', () => {
@@ -104,4 +112,31 @@ test('oil section has no odometer reading or update, only the change date', () =
   assert.match(section, /تسجيل تغيير الزيت/);
   assert.match(section, /تاريخ التغيير/);
   assert.match(section, /المسافة منذ آخر تغيير/);
+});
+
+test('distance fields start empty until Ahmed enters the numbers', () => {
+  assert.equal(OIL_ROUTE_DISTANCE_FIELDS.length, 4);
+  assert.ok(OIL_ROUTE_DISTANCE_FIELDS.every((r) => r.round_trip_km === 0));
+  const empty = mergeOilRouteDistances([]);
+  assert.ok(empty.every((r) => r.round_trip_km === 0));
+  // No entered distance: trips stay uncounted, never counted as zero km.
+  assert.equal(routeKmForDescription('ميت غمر - حورس', empty), null);
+  assert.equal(routeKmForDescription('ميت العامل - حورس', empty), null);
+  assert.equal(routeKmForDescription('المنصورة - اسكندرية', empty), null);
+  assert.equal(routeKmForDescription('المنصورة - القاهرة', empty), null);
+  const section = readFileSync(new URL('../src/components/OilTrackingSection.tsx', import.meta.url), 'utf8');
+  assert.match(section, /value=\{row\.round_trip_km > 0 \? row\.round_trip_km : ''\}/);
+});
+
+test('Ahmed can add a field for a different trip', () => {
+  const withCustom = mergeOilRouteDistances([
+    { id: 'المنصورة|طنطا', origin: 'المنصورة', destination: 'طنطا', round_trip_km: 180 },
+  ]);
+  assert.equal(withCustom.length, 5);
+  assert.equal(routeKmForDescription('المنصورة - طنطا', withCustom), 180);
+  assert.equal(routeKmForDescription('طنطا', withCustom), 180);
+  assert.equal(routeKmForDescription('مشوار خاص', withCustom), null);
+  const section = readFileSync(new URL('../src/components/OilTrackingSection.tsx', import.meta.url), 'utf8');
+  assert.match(section, /إضافة مسار/);
+  assert.match(section, /حذف المسار/);
 });

@@ -83,25 +83,36 @@ export interface OilRouteDistance {
 export const OIL_ORIGINS = ['ميت غمر', 'ميت العامل'] as const;
 export const OIL_DESTINATIONS = ['الجامعات', 'اسكندرية', 'القاهرة'] as const;
 
-/** Round-trip km. Ahmed, 2026-12-23: a university trip counts the average
- *  for its origin line, not a per-university distance, because which
- *  university the vehicle went to is not fixed. ميت غمر average 215 km,
- *  ميت العامل average 175 km. Editable in the oil section; stored rows
- *  override these defaults. */
-export const DEFAULT_OIL_ROUTE_DISTANCES: OilRouteDistance[] = [
-  { id: 'ميت غمر|الجامعات', origin: 'ميت غمر', destination: 'الجامعات', round_trip_km: 215 },
-  { id: 'ميت العامل|الجامعات', origin: 'ميت العامل', destination: 'الجامعات', round_trip_km: 175 },
-  // Ahmed, 2026-12-23: +20 km allowance on these two trips only.
-  { id: 'المنصورة|اسكندرية', origin: 'المنصورة', destination: 'اسكندرية', round_trip_km: 491 },
-  { id: 'المنصورة|القاهرة', origin: 'المنصورة', destination: 'القاهرة', round_trip_km: 292 },
+/** Round-trip km fields. Ahmed, 2026-12-23: every distance field starts
+ *  empty and he enters the numbers himself -- ميت غمر, ميت العامل,
+ *  اسكندرية and القاهرة alike, no preset values. A university trip counts
+ *  its origin line's entered average, not a per-university distance,
+ *  because which university the vehicle went to is not fixed. Zero here
+ *  means not entered yet; only stored rows carry a distance. */
+export const OIL_ROUTE_DISTANCE_FIELDS: OilRouteDistance[] = [
+  { id: 'ميت غمر|الجامعات', origin: 'ميت غمر', destination: 'الجامعات', round_trip_km: 0 },
+  { id: 'ميت العامل|الجامعات', origin: 'ميت العامل', destination: 'الجامعات', round_trip_km: 0 },
+  { id: 'المنصورة|اسكندرية', origin: 'المنصورة', destination: 'اسكندرية', round_trip_km: 0 },
+  { id: 'المنصورة|القاهرة', origin: 'المنصورة', destination: 'القاهرة', round_trip_km: 0 },
 ];
 
 export function mergeOilRouteDistances(stored: OilRouteDistance[]): OilRouteDistance[] {
   const byId = new Map(stored.map((r) => [r.id, r]));
-  return DEFAULT_OIL_ROUTE_DISTANCES.map((d) => {
+  const fields = OIL_ROUTE_DISTANCE_FIELDS.map((d) => {
     const s = byId.get(d.id);
     return s && Number(s.round_trip_km) > 0 ? { ...d, round_trip_km: Number(s.round_trip_km) } : d;
   });
+  // Ahmed, 2026-12-23: he can add a field for a different trip a vehicle
+  // may take; stored custom routes stay after the four empty fields.
+  const fieldIds = new Set(OIL_ROUTE_DISTANCE_FIELDS.map((d) => d.id));
+  const custom = stored.filter(
+    (r) => !fieldIds.has(r.id) && r.origin?.trim() && r.destination?.trim() && Number(r.round_trip_km) > 0
+  );
+  return [...fields, ...custom];
+}
+
+export function isCustomOilRoute(row: OilRouteDistance): boolean {
+  return !OIL_ROUTE_DISTANCE_FIELDS.some((d) => d.id === row.id);
 }
 
 function normalizeArabic(text: string): string {
@@ -123,6 +134,22 @@ export function routeKmForDescription(
 ): number | null {
   const text = normalizeArabic(description);
   if (!text) return null;
+  // A route Ahmed added himself: origin and destination both named in the
+  // trip counts first, then a destination named on its own.
+  const entered = distances.filter((d) => Number(d.round_trip_km) > 0 && d.destination?.trim());
+  const byLongestDestination = [...entered].sort(
+    (a, b) => normalizeArabic(b.destination).length - normalizeArabic(a.destination).length
+  );
+  const exact = byLongestDestination.find(
+    (d) => isCustomOilRoute(d) &&
+      text.includes(normalizeArabic(d.origin)) &&
+      text.includes(normalizeArabic(d.destination))
+  );
+  if (exact) return Number(exact.round_trip_km);
+  const customDestination = byLongestDestination.find(
+    (d) => isCustomOilRoute(d) && text.includes(normalizeArabic(d.destination))
+  );
+  if (customDestination) return Number(customDestination.round_trip_km);
   let destination: string | null = null;
   if (text.includes('اسكندريه')) destination = 'اسكندرية';
   else if (text.includes('القاهره') || text.includes('قاهره')) destination = 'القاهرة';
@@ -143,7 +170,8 @@ export function routeKmForDescription(
         ? 'ميت العامل'
         : 'ميت غمر';
   const row = distances.find((d) => d.origin === origin && d.destination === destination);
-  return row ? Number(row.round_trip_km) : null;
+  // Not entered yet (empty field): the trip stays uncounted, never zero km.
+  return row && Number(row.round_trip_km) > 0 ? Number(row.round_trip_km) : null;
 }
 
 export interface RouteKmResult {

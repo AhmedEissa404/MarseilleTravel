@@ -2346,8 +2346,18 @@ export async function saveOilRouteDistances(
   const client = getActiveClient();
   if (isSupabaseConfigured() && client) {
     try {
-      const { error } = await client.from('oil_route_distances').upsert(rows, { onConflict: 'id' });
-      if (error && isNetworkOrFetchError(error)) markSupabaseOffline();
+      // Clearing a field or deleting an added route must stick in the cloud
+      // too, not only on this device.
+      const ids = rows.map((r) => r.id);
+      const deleteQuery = client.from('oil_route_distances').delete();
+      const { error: deleteError } = ids.length
+        ? await deleteQuery.not('id', 'in', `(${ids.map((id) => `"${id.replace(/"/g, '')}"`).join(',')})`)
+        : await deleteQuery.neq('id', '');
+      if (deleteError && isNetworkOrFetchError(deleteError)) markSupabaseOffline();
+      if (rows.length) {
+        const { error } = await client.from('oil_route_distances').upsert(rows, { onConflict: 'id' });
+        if (error && isNetworkOrFetchError(error)) markSupabaseOffline();
+      }
     } catch (err) {
       if (isNetworkOrFetchError(err)) markSupabaseOffline();
     }
