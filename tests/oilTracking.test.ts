@@ -65,9 +65,9 @@ test('route distances: university trips count the origin average', () => {
   assert.equal(routeKmForDescription('ميت غمر - المنصورة الجديدة', d), 215);
   assert.equal(routeKmForDescription('ميت غمر - المنصورة الأهلية', d), 215);
   assert.equal(routeKmForDescription('الجامعة', d), 215);
-  assert.equal(routeKmForDescription('ميت العامل - حورس', d), 165);
-  assert.equal(routeKmForDescription('ميت العامل - الدلتا', d), 165);
-  assert.equal(routeKmForDescription('ميت العامل - الجامعة', d), 165);
+  assert.equal(routeKmForDescription('ميت العامل - حورس', d), 175);
+  assert.equal(routeKmForDescription('ميت العامل - الدلتا', d), 175);
+  assert.equal(routeKmForDescription('ميت العامل - الجامعة', d), 175);
   assert.equal(routeKmForDescription('حورس', d), 215);
   assert.equal(routeKmForDescription('المنصورة - اسكندرية', d), 491);
   assert.equal(routeKmForDescription('المنصورة - القاهرة', d), 292);
@@ -85,16 +85,16 @@ test('km since last change sums only later operations of that vehicle', () => {
     { vehicle_id: 'other', date: '2026-12-02', description: 'ميت غمر - حورس' },
   ];
   const result = routeKmSinceOilChange('MCV', change('MCV', '2026-12-01'), ops, DEFAULT_OIL_ROUTE_DISTANCES);
-  assert.equal(result.km, 380);
+  assert.equal(result.km, 390);
   assert.equal(result.countedOps, 2);
   assert.equal(result.uncountedOps, 1);
 });
 
 test('vehicle origin governs route km', () => {
   const d = DEFAULT_OIL_ROUTE_DISTANCES;
-  assert.equal(routeKmForDescription('حورس', d, 'ميت العامل'), 165);
-  assert.equal(routeKmForDescription('ميت غمر - حورس', d, 'ميت العامل'), 165);
-  assert.equal(routeKmForDescription('الجامعة', d, 'ميت العامل'), 165);
+  assert.equal(routeKmForDescription('حورس', d, 'ميت العامل'), 175);
+  assert.equal(routeKmForDescription('ميت غمر - حورس', d, 'ميت العامل'), 175);
+  assert.equal(routeKmForDescription('الجامعة', d, 'ميت العامل'), 175);
   assert.equal(routeKmForDescription('حورس', d, 'ميت غمر'), 215);
 });
 

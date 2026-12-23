@@ -86,11 +86,11 @@ export const OIL_DESTINATIONS = ['الجامعات', 'اسكندرية', 'الق
 /** Round-trip km. Ahmed, 2026-12-23: a university trip counts the average
  *  for its origin line, not a per-university distance, because which
  *  university the vehicle went to is not fixed. ميت غمر average 215 km,
- *  ميت العامل average 165 km. Editable in the oil section; stored rows
+ *  ميت العامل average 175 km. Editable in the oil section; stored rows
  *  override these defaults. */
 export const DEFAULT_OIL_ROUTE_DISTANCES: OilRouteDistance[] = [
   { id: 'ميت غمر|الجامعات', origin: 'ميت غمر', destination: 'الجامعات', round_trip_km: 215 },
-  { id: 'ميت العامل|الجامعات', origin: 'ميت العامل', destination: 'الجامعات', round_trip_km: 165 },
+  { id: 'ميت العامل|الجامعات', origin: 'ميت العامل', destination: 'الجامعات', round_trip_km: 175 },
   // Ahmed, 2026-12-23: +20 km allowance on these two trips only.
   { id: 'المنصورة|اسكندرية', origin: 'المنصورة', destination: 'اسكندرية', round_trip_km: 491 },
   { id: 'المنصورة|القاهرة', origin: 'المنصورة', destination: 'القاهرة', round_trip_km: 292 },
