@@ -58,9 +58,10 @@ export default function HomeQuickView({ onNavigate }: HomeQuickViewProps) {
   const hasQuickLinks = homeQuickLinksForAccess(can).length > 0;
 
   return (
-    <div dir="rtl">
+    <div dir="rtl" className="flex min-h-0 flex-1 flex-col">
       <PageHeader
         title="الصفحة الرئيسية"
+        className="mb-2 shrink-0"
       />
       {!hasQuickLinks ? (
         <Card>

@@ -273,8 +273,11 @@ function AppShell() {
       ? currentSection
       : 'home';
 
+  // The home screen fits the viewport exactly: no page scroll there.
+  const isHomeFit = activeSection === 'home' && !access.isManager;
+
   return (
-    <div className="flex min-h-screen w-full bg-canvas font-sans text-ink antialiased" dir="rtl">
+    <div className={`flex w-full bg-canvas font-sans text-ink antialiased ${isHomeFit ? 'h-dvh overflow-hidden' : 'min-h-screen'}`} dir="rtl">
       <Sidebar
         currentSection={activeSection}
         onSelectSection={(sec) => {
@@ -301,7 +304,7 @@ function AppShell() {
         </button>
       ) : null}
 
-      <main className="flex min-w-0 flex-1 flex-col">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Top bar: where you are, sync state, and the two global actions. */}
         <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-line bg-surface/95 px-4 backdrop-blur sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-2">
@@ -368,7 +371,7 @@ function AppShell() {
         </header>
 
           {/* View Content */}
-          <div className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8" key={`${activeSection}-${refreshTrigger}`}>
+          <div className={isHomeFit ? 'mx-auto flex min-h-0 w-full max-w-[1440px] flex-1 flex-col px-4 py-3 sm:px-6 sm:py-4 lg:px-8' : 'mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8'} key={`${activeSection}-${refreshTrigger}`}>
             {/* One failing page never white-screens the shell: a stale chunk
                 after a deploy reloads once by itself, anything else shows
                 an Arabic message with retry/reload. */}

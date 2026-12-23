@@ -347,9 +347,10 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
   }, [selectedDriverId, drivers, monthOps, monthPayments, monthExpenses]);
 
   return (
-    <div dir="rtl">
+    <div dir="rtl" className={`flex min-h-0 flex-1 flex-col ${activeTab !== 'home' ? 'overflow-y-auto' : ''}`}>
       <PageHeader
         title="الصفحة الرئيسية"
+        className="mb-2 shrink-0"
       />
       {loadError ? (
         <Card>

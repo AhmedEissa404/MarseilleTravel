@@ -78,12 +78,14 @@ export function Card({
 export function PageHeader({
   title,
   actions,
+  className = 'mb-5',
 }: {
   title: string;
   actions?: ReactNode;
+  className?: string;
 }) {
   return (
-    <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+    <div className={`${className} flex flex-wrap items-start justify-between gap-3`}>
       <div className="min-w-0">
         <h1 className="text-xl font-bold leading-snug text-ink sm:text-2xl">{title}</h1>
       </div>

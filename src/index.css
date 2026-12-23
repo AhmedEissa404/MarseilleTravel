@@ -56,6 +56,17 @@
   --shadow-pop: 0 8px 24px rgb(13 39 71 / 0.12);
 }
 
+/* Home quick-link cards fill the height left on the home screen (no page
+   scroll), capped so each row stays near its usual card height. */
+.home-quick-grid {
+  height: min(100%, calc(var(--hq-rows) * 9.5rem + (var(--hq-rows) - 1) * 0.75rem));
+}
+@media (min-width: 640px) {
+  .home-quick-grid {
+    height: min(100%, calc(var(--hq-rows-sm) * 11rem + (var(--hq-rows-sm) - 1) * 1.25rem));
+  }
+}
+
 @layer base {
   html,
   body,
