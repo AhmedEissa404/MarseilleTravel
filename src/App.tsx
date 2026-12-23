@@ -154,7 +154,7 @@ function AppShell() {
       // تشغيل مارسيليا card/sidebar entry opens the first tab this account
       // may open; each tab keeps its own permission.
       const firstTab = (['trip_booking', 'maintenance', 'oil', 'weekly_settlements', 'driver_expenses', 'fuel_station', 'drivers'] as NavSection[])
-        .find((tab) => access.can(tab));
+        .find((tab) => access.can(tab === 'oil' ? 'maintenance' : tab));
       if (!firstTab) return;
       setCurrentSection(firstTab);
       return;
@@ -269,7 +269,9 @@ function AppShell() {
   // What is actually drawn. The saved section may belong to someone else's
   // permissions; this makes sure a screen never renders without a grant.
   const activeSection: NavSection =
-    currentSection !== 'supervisor' && access.can(currentSection) ? currentSection : 'home';
+    currentSection !== 'supervisor' && access.can(currentSection === 'oil' ? 'maintenance' : currentSection)
+      ? currentSection
+      : 'home';
 
   return (
     <div className="flex min-h-screen w-full bg-canvas font-sans text-ink antialiased" dir="rtl">

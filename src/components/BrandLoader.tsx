@@ -19,7 +19,7 @@ export function BrandLoader({
   barOnly?: boolean;
 }) {
   const bar = (
-    <div className={`h-[3px] overflow-hidden rounded-full bg-line ${compact || barOnly ? 'w-[120px]' : 'w-[140px]'}`}>
+    <div className={`h-[2px] overflow-hidden rounded-full bg-line ${compact || barOnly ? 'w-[96px]' : 'w-[112px]'}`}>
       <div className="app-loading-bar h-full w-2/5 rounded-full bg-brand-800" />
     </div>
   );
@@ -37,8 +37,8 @@ export function BrandLoader({
     <div
       className={
         fullScreen
-          ? 'min-h-screen w-full flex flex-col items-center justify-center gap-3.5 bg-canvas'
-          : `flex flex-col items-center justify-center ${compact ? 'gap-2.5 py-8' : 'gap-3.5 py-16'}`
+          ? 'min-h-screen w-full flex flex-col items-center justify-center gap-3 bg-canvas'
+          : `flex flex-col items-center justify-center ${compact ? 'gap-2.5 py-8' : 'gap-3 py-14'}`
       }
       dir="rtl"
       role="status"
@@ -47,9 +47,9 @@ export function BrandLoader({
       <img
         src={marsiliaLogo}
         alt=""
-        className={`${compact ? 'h-16 w-16' : 'h-24 w-24'} rounded-full object-cover shadow-card`}
+        className={`${compact ? 'h-12 w-12' : 'h-16 w-16'} rounded-full object-cover`}
       />
-      <div className={`${compact ? 'text-base' : 'text-xl'} font-extrabold text-brand-900`}>مارسيليا ترافيل</div>
+      <div className={`${compact ? 'text-sm' : 'text-base'} font-bold text-brand-900`}>مارسيليا ترافيل</div>
       {bar}
       {label ? <div className="text-sm font-bold text-muted">{label}</div> : null}
     </div>

@@ -39,3 +39,13 @@ test('no plain-text page loading states remain in components', () => {
     assert.doesNotMatch(src, />بيتحمّل…</, `${name} still shows plain loading text`);
   }
 });
+
+test('oil tab stays open under the maintenance grant and loader stays simple', () => {
+  const app = read('src/App.tsx');
+  assert.match(app, /access\.can\(currentSection === 'oil' \? 'maintenance' : currentSection\)/);
+  assert.doesNotMatch(app, /access\.can\(currentSection\) \? currentSection/);
+  const loader = read('src/components/BrandLoader.tsx');
+  assert.match(loader, /h-16 w-16/);
+  assert.doesNotMatch(loader, /shadow-card/);
+  assert.match(read('index.html'), /width:64px;height:64px/);
+});
