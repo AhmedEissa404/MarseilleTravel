@@ -348,10 +348,9 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
 
   return (
     <div dir="rtl" className={`flex min-h-0 flex-1 flex-col ${activeTab !== 'home' ? 'overflow-y-auto' : ''}`}>
-      <PageHeader
-        title="الصفحة الرئيسية"
-        className="mb-2 shrink-0"
-      />
+      {activeTab !== 'home' || loadError || isLoading ? (
+        <PageHeader title="الصفحة الرئيسية" className="mb-2 shrink-0" />
+      ) : null}
       {loadError ? (
         <Card>
           <ErrorState
@@ -368,7 +367,7 @@ export default function ManagerDashboardView({ onNavigate }: ManagerDashboardVie
         {/* ========================================================================= */}
         {activeTab === 'home' && (
           <>
-          <HomeQuickLinks can={access.can} onNavigate={(sec) => onNavigate?.(sec)} />
+          <HomeQuickLinks can={access.can} onNavigate={(sec) => onNavigate?.(sec)} displayName={access.displayName} />
           </>
         )}
 
