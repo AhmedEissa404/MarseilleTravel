@@ -49,51 +49,53 @@ test('a newly recorded change resets the count to zero', () => {
     { vehicle_id: 'MCV', date: '2026-12-21', description: 'ميت غمر - حورس' },
   ];
   const before = routeKmSinceOilChange('MCV', change('MCV', '2026-12-01'), ops, DEFAULT_OIL_ROUTE_DISTANCES);
-  assert.equal(before.km, 690);
+  assert.equal(before.km, 645);
   // Change recorded on 2026-12-20: that day and earlier drop out, only
   // the trip after it counts, from zero.
   const after = routeKmSinceOilChange('MCV', change('MCV', '2026-12-20'), ops, DEFAULT_OIL_ROUTE_DISTANCES);
-  assert.equal(after.km, 230);
+  assert.equal(after.km, 215);
   assert.equal(after.countedOps, 1);
 });
 
-test('route distances: origins and universities, round trip', () => {
+test('route distances: university trips count the origin average', () => {
   const d = DEFAULT_OIL_ROUTE_DISTANCES;
-  assert.equal(routeKmForDescription('ميت غمر - حورس', d), 230);
-  assert.equal(routeKmForDescription('ميت غمر - الدلتا', d), 207);
-  assert.equal(routeKmForDescription('ميت غمر - المنصورة الجديدة', d), 211);
-  assert.equal(routeKmForDescription('ميت غمر - المنصورة الأهلية', d), 211);
-  assert.equal(routeKmForDescription('ميت العامل - حورس', d), 180);
-  assert.equal(routeKmForDescription('ميت العامل - الدلتا', d), 157);
-  assert.equal(routeKmForDescription('ميت العامل - المنصورة الجديدة', d), 161);
-  assert.equal(routeKmForDescription('ميت العامل - المنصورة الأهلية', d), 161);
-  assert.equal(routeKmForDescription('حورس', d), 230);
+  // Every university, named or just «الجامعة», counts the line average.
+  assert.equal(routeKmForDescription('ميت غمر - حورس', d), 215);
+  assert.equal(routeKmForDescription('ميت غمر - الدلتا', d), 215);
+  assert.equal(routeKmForDescription('ميت غمر - المنصورة الجديدة', d), 215);
+  assert.equal(routeKmForDescription('ميت غمر - المنصورة الأهلية', d), 215);
+  assert.equal(routeKmForDescription('الجامعة', d), 215);
+  assert.equal(routeKmForDescription('ميت العامل - حورس', d), 165);
+  assert.equal(routeKmForDescription('ميت العامل - الدلتا', d), 165);
+  assert.equal(routeKmForDescription('ميت العامل - الجامعة', d), 165);
+  assert.equal(routeKmForDescription('حورس', d), 215);
   assert.equal(routeKmForDescription('المنصورة - اسكندرية', d), 491);
   assert.equal(routeKmForDescription('المنصورة - القاهرة', d), 292);
   assert.equal(routeKmForDescription('اسكندرية', d, 'ميت العامل'), 491);
   assert.equal(routeKmForDescription('القاهرة', d, 'ميت غمر'), 292);
-  assert.equal(routeKmForDescription('الجامعة', d), null);
+  assert.equal(routeKmForDescription('مشوار خاص', d), null);
 });
 
 test('km since last change sums only later operations of that vehicle', () => {
   const ops = [
     { vehicle_id: 'MCV', date: '2026-12-02', description: 'ميت غمر - حورس' },
     { vehicle_id: 'MCV', date: '2026-12-03', description: 'ميت العامل - الدلتا' },
-    { vehicle_id: 'MCV', date: '2026-12-04', description: 'الجامعة' },
+    { vehicle_id: 'MCV', date: '2026-12-04', description: 'مشوار خاص' },
     { vehicle_id: 'MCV', date: '2026-11-30', description: 'ميت غمر - حورس' },
     { vehicle_id: 'other', date: '2026-12-02', description: 'ميت غمر - حورس' },
   ];
   const result = routeKmSinceOilChange('MCV', change('MCV', '2026-12-01'), ops, DEFAULT_OIL_ROUTE_DISTANCES);
-  assert.equal(result.km, 387);
+  assert.equal(result.km, 380);
   assert.equal(result.countedOps, 2);
   assert.equal(result.uncountedOps, 1);
 });
 
 test('vehicle origin governs route km', () => {
   const d = DEFAULT_OIL_ROUTE_DISTANCES;
-  assert.equal(routeKmForDescription('حورس', d, 'ميت العامل'), 180);
-  assert.equal(routeKmForDescription('ميت غمر - حورس', d, 'ميت العامل'), 180);
-  assert.equal(routeKmForDescription('حورس', d, 'ميت غمر'), 230);
+  assert.equal(routeKmForDescription('حورس', d, 'ميت العامل'), 165);
+  assert.equal(routeKmForDescription('ميت غمر - حورس', d, 'ميت العامل'), 165);
+  assert.equal(routeKmForDescription('الجامعة', d, 'ميت العامل'), 165);
+  assert.equal(routeKmForDescription('حورس', d, 'ميت غمر'), 215);
 });
 
 test('oil section has no odometer reading or update, only the change date', () => {
