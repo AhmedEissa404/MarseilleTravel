@@ -17,16 +17,16 @@ import { notifyError, notifyInfo, arabicSaveError } from '../services/notify';
 import { X } from 'lucide-react';
 
 const STATUS_LABEL: Record<OilState['status'], string> = {
-  ok: 'تمام',
-  soon: 'قريب',
-  overdue: 'متأخر',
-  unset: 'مش متسجل',
+  ok: 'ضمن الفترة',
+  soon: 'يقترب الموعد',
+  overdue: 'تجاوز الموعد',
+  unset: 'غير مسجل',
 };
 const STATUS_CLASS: Record<OilState['status'], string> = {
-  ok: 'bg-emerald-100 text-emerald-800',
-  soon: 'bg-amber-100 text-amber-800',
-  overdue: 'bg-red-100 text-red-800',
-  unset: 'bg-slate-100 text-slate-600',
+  ok: 'bg-canvas text-slate-700',
+  soon: 'bg-canvas text-slate-700',
+  overdue: 'bg-red-50 text-red-700',
+  unset: 'bg-canvas text-slate-500',
 };
 
 function km(n: number | null | undefined): string {
@@ -96,7 +96,7 @@ export default function OilTrackingSection({
     if (!modal) return;
     const odo = Number(odometer);
     if (!odometer || !Number.isFinite(odo) || odo <= 0) {
-      setFormError('اكتب قراءة العداد');
+      setFormError('يرجى إدخال قراءة العداد');
       return;
     }
     const interval = Number(intervalKm) > 0 ? Number(intervalKm) : modal.state.intervalKm;
@@ -109,7 +109,7 @@ export default function OilTrackingSection({
       setModal(null);
       await load();
       onChanged();
-      notifyInfo(modal.mode === 'change' ? 'اتسجل الغيار' : 'اتحدث العداد');
+      notifyInfo(modal.mode === 'change' ? 'تم تسجيل تغيير الزيت' : 'تم تحديث قراءة العداد');
     } catch (err) {
       notifyError(arabicSaveError(err, 'تعذر الحفظ'));
     } finally {
@@ -134,7 +134,7 @@ export default function OilTrackingSection({
           onClick={() => { setDistanceDraft(distances); setDistancesOpen(true); }}
           className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 rounded-md text-xs font-bold border border-line cursor-pointer"
         >
-          مسافات الخطوط
+          مسافات المسارات
         </button>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
@@ -157,16 +157,16 @@ export default function OilTrackingSection({
               </div>
               <div className="text-xs text-slate-600 space-y-1">
                 <div>
-                  آخر غيار:{' '}
+                  آخر تغيير:{' '}
                   <strong className="text-slate-800">
                     {state.lastChange
                       ? `${formatArabicDate(state.lastChange.date)} — ${km(state.lastChange.odometer_km)}`
-                      : 'مش متسجل'}
+                      : 'غير مسجل'}
                   </strong>
                 </div>
                 <div>
                   العداد الحالي: <strong className="text-slate-800">{km(state.currentOdometerKm)}</strong>
-                  {' · '}كل <strong className="text-slate-800">{km(state.intervalKm)}</strong>
+                  {' · '}فترة التغيير <strong className="text-slate-800">{km(state.intervalKm)}</strong>
                 </div>
                 <div>
                   المتبقي:{' '}
@@ -174,27 +174,27 @@ export default function OilTrackingSection({
                     {state.remainingKm === null
                       ? '—'
                       : state.remainingKm <= 0
-                        ? `عدّى ${km(Math.abs(state.remainingKm))}`
+                        ? `تجاوز بمقدار ${km(Math.abs(state.remainingKm))}`
                         : km(state.remainingKm)}
                   </strong>
                 </div>
                 {(routeKmByVehicle.get(state.vehicle.id) || 0) > 0 && (
                   <div>
-                    من التشغيل: <strong className="text-slate-800">{km(routeKmByVehicle.get(state.vehicle.id))}</strong>
-                    {' '}({routeInfoByVehicle.get(state.vehicle.id)?.countedOps || 0} تشغيلة)
+                    المسافة المحسوبة من الرحلات: <strong className="text-slate-800">{km(routeKmByVehicle.get(state.vehicle.id))}</strong>
+                    {' '}({routeInfoByVehicle.get(state.vehicle.id)?.countedOps || 0} رحلة)
                   </div>
                 )}
               </div>
               <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
                 <div
                   className={`h-full rounded-full ${
-                    state.status === 'overdue' ? 'bg-red-500' : state.status === 'soon' ? 'bg-amber-500' : 'bg-emerald-500'
+                    state.status === 'overdue' ? 'bg-red-400' : 'bg-brand-700'
                   }`}
                   style={{ width: `${pct}%` }}
                 />
               </div>
               <div className="flex items-center gap-2 text-xs">
-                <label className="font-semibold text-slate-600" htmlFor={`oil-origin-${state.vehicle.id}`}>طالعة من</label>
+                <label className="font-semibold text-slate-600" htmlFor={`oil-origin-${state.vehicle.id}`}>نقطة الانطلاق</label>
                 <select
                   id={`oil-origin-${state.vehicle.id}`}
                   value={state.vehicle.oil_origin === 'ميت العامل' ? 'ميت العامل' : 'ميت غمر'}
@@ -220,7 +220,7 @@ export default function OilTrackingSection({
                   onClick={() => openModal(state, 'change')}
                   className="px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded-md text-xs font-bold cursor-pointer"
                 >
-                  تم الغيار
+                  تسجيل تغيير الزيت
                 </button>
                 <button
                   type="button"
@@ -234,7 +234,7 @@ export default function OilTrackingSection({
                   onClick={() => setHistoryFor(state)}
                   className="px-3 py-1.5 bg-canvas hover:bg-slate-100 text-slate-700 rounded-md text-xs font-bold cursor-pointer"
                 >
-                  السجل
+                  سجل التغييرات
                 </button>
               </div>
             </div>
@@ -247,7 +247,7 @@ export default function OilTrackingSection({
           <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-sm border border-line">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
               <h3 className="font-bold text-sm text-ink">
-                {modal.mode === 'change' ? 'تم الغيار' : 'تحديث العداد'} — {modal.state.vehicle.name}
+                {modal.mode === 'change' ? 'تسجيل تغيير الزيت' : 'تحديث قراءة العداد'} — {modal.state.vehicle.name}
               </h3>
               <button onClick={() => setModal(null)} className="text-slate-500 hover:text-slate-800 p-1.5 rounded-md hover:bg-slate-100 cursor-pointer" aria-label="إغلاق">
                 <X className="w-5 h-5" />
@@ -271,7 +271,7 @@ export default function OilTrackingSection({
                   className="w-full px-3 py-1.5 border border-line rounded-md text-xs font-mono font-bold bg-canvas focus:bg-white outline-none" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">الغيار كل (كم)</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">فترة التغيير (كم)</label>
                 <input type="number" required min="1" step="any" value={intervalKm}
                   onChange={(e) => setIntervalKm(e.target.value === '' ? '' : Number(e.target.value))}
                   className="w-full px-3 py-1.5 border border-line rounded-md text-xs font-mono font-bold bg-canvas focus:bg-white outline-none" />
@@ -295,13 +295,13 @@ export default function OilTrackingSection({
         <div className="fixed inset-0 bg-brand-800/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-sm border border-line max-h-[80dvh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
-              <h3 className="font-bold text-sm text-ink">سجل الزيت — {historyFor.vehicle.name}</h3>
+              <h3 className="font-bold text-sm text-ink">سجل تغييرات الزيت — {historyFor.vehicle.name}</h3>
               <button onClick={() => setHistoryFor(null)} className="text-slate-500 hover:text-slate-800 p-1.5 rounded-md hover:bg-slate-100 cursor-pointer" aria-label="إغلاق">
                 <X className="w-5 h-5" />
               </button>
             </div>
             {changes.filter((c) => c.vehicle_id === historyFor.vehicle.id).length === 0 ? (
-              <div className="py-8 text-center text-slate-400 text-xs">لا يوجد غيار متسجل</div>
+              <div className="py-8 text-center text-slate-400 text-xs">لا توجد تغييرات مسجلة</div>
             ) : (
               <div className="divide-y divide-slate-100">
                 {changes
@@ -325,7 +325,7 @@ export default function OilTrackingSection({
         <div className="fixed inset-0 bg-brand-800/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-sm border border-line max-h-[85dvh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
-              <h3 className="font-bold text-sm text-ink">مسافات الخطوط — رايح جاي (كم)</h3>
+              <h3 className="font-bold text-sm text-ink">مسافات المسارات — ذهابًا وإيابًا (كم)</h3>
               <button onClick={() => setDistancesOpen(false)} className="text-slate-500 hover:text-slate-800 p-1.5 rounded-md hover:bg-slate-100 cursor-pointer" aria-label="إغلاق">
                 <X className="w-5 h-5" />
               </button>
@@ -361,7 +361,7 @@ export default function OilTrackingSection({
                   setDistancesOpen(false);
                   await load();
                   onChanged();
-                  notifyInfo('اتحفظت المسافات');
+                  notifyInfo('تم حفظ المسافات');
                 }}
                 className="px-5 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded-md font-semibold cursor-pointer"
               >
