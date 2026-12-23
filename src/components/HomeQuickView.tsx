@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { NavSection } from './Sidebar';
-import { getPendingDriverExpensesCount } from '../services/database';
+import { getPendingDriverExpensesCount, getOilDueCount } from '../services/database';
 import { useAccess } from '../context/AccessContext';
 import { Card, EmptyState, PageHeader } from './ui/primitives';
 import HomeQuickLinks from './HomeQuickLinks';
@@ -20,18 +20,22 @@ export default function HomeQuickView({ onNavigate }: HomeQuickViewProps) {
   const { can } = useAccess();
   const [pendingExpensesCount, setPendingExpensesCount] = useState<number>(0);
   const canSeeDriverExpenses = can('driver_expenses');
+  const canSeeMaintenance = can('maintenance');
 
   useEffect(() => {
-    if (!canSeeDriverExpenses) {
+    if (!canSeeDriverExpenses && !canSeeMaintenance) {
       setPendingExpensesCount(0);
       return;
     }
     let isMounted = true;
     const loadSummary = async () => {
       try {
-        const pending = await getPendingDriverExpensesCount();
+        const [pending, oilDue] = await Promise.all([
+          canSeeDriverExpenses ? getPendingDriverExpensesCount() : Promise.resolve(0),
+          canSeeMaintenance ? getOilDueCount().catch(() => 0) : Promise.resolve(0),
+        ]);
         if (isMounted) {
-          setPendingExpensesCount(pending);
+          setPendingExpensesCount(pending + oilDue);
         }
       } catch (err) {
         console.error('Error loading pending expenses:', err);
@@ -49,7 +53,7 @@ export default function HomeQuickView({ onNavigate }: HomeQuickViewProps) {
       window.removeEventListener('marsilia-expenses-changed', handleUpdate);
       window.removeEventListener('marsilia_data_changed', handleUpdate);
     };
-  }, [canSeeDriverExpenses]);
+  }, [canSeeDriverExpenses, canSeeMaintenance]);
 
   const hasQuickLinks = homeQuickLinksForAccess(can).length > 0;
 

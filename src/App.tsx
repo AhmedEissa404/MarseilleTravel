@@ -10,7 +10,7 @@ import { installModalKeyboard } from './services/modalKeyboard';
 import { AccessProvider, useAccess } from './context/AccessContext';
 import { AccessRefused, ConfigErrorScreen, FullScreenLoading, SetPasswordScreen } from './components/AccessScreens';
 import { formatDateArabic, getTodayString } from './utils/arabic';
-import { getPendingDriverExpensesCount } from './services/database';
+import { getPendingDriverExpensesCount, getOilDueCount } from './services/database';
 import { runDailyAutoBackup } from './services/autoBackup';
 import { loadSystemPricingFromCloud } from './services/systemPricing';
 import { Settings, Menu, Search, LogOut, ChevronLeft, ScanBarcode, ArrowRight } from 'lucide-react';
@@ -31,6 +31,7 @@ const UniversitiesView = lazy(() => import('./components/UniversitiesView'));
 const DriversView = lazy(() => import('./components/DriversView'));
 const DriverExpensesView = lazy(() => import('./components/DriverExpensesView'));
 const MaintenanceView = lazy(() => import('./components/MaintenanceView'));
+const OilView = lazy(() => import('./components/OilView'));
 const WalletView = lazy(() => import('./components/WalletView'));
 const WeeklySettlementView = lazy(() => import('./components/WeeklySettlementView'));
 const HotelsView = lazy(() => import('./components/HotelsView'));
@@ -152,13 +153,13 @@ function AppShell() {
     if (sec === 'universities' && !access.can(sec)) {
       // تشغيل مارسيليا card/sidebar entry opens the first tab this account
       // may open; each tab keeps its own permission.
-      const firstTab = (['trip_booking', 'maintenance', 'weekly_settlements', 'driver_expenses', 'fuel_station', 'drivers'] as NavSection[])
+      const firstTab = (['trip_booking', 'maintenance', 'oil', 'weekly_settlements', 'driver_expenses', 'fuel_station', 'drivers'] as NavSection[])
         .find((tab) => access.can(tab));
       if (!firstTab) return;
       setCurrentSection(firstTab);
       return;
     }
-    if (sec !== 'home' && !access.can(sec)) return;
+    if (sec !== 'home' && !access.can(sec === 'oil' ? 'maintenance' : sec)) return;
     // Supervisor scan is its own page with nothing but the scan.
     if (sec === 'supervisor') {
       window.location.assign('/supervisor');
@@ -171,7 +172,7 @@ function AppShell() {
   // from a previous session falls back to the home screen.
   useEffect(() => {
     if (access.status !== 'ready' && access.status !== 'local') return;
-    if (!access.can(currentSection)) {
+    if (!access.can(currentSection === 'oil' ? 'maintenance' : currentSection)) {
       setCurrentSection('home');
     }
   }, [access, currentSection]);
@@ -181,8 +182,11 @@ function AppShell() {
     let isMounted = true;
     const fetchPending = async () => {
       try {
-        const count = await getPendingDriverExpensesCount();
-        if (isMounted) setPendingExpensesCount(count);
+        const [count, oilDue] = await Promise.all([
+          getPendingDriverExpensesCount(),
+          access.can('maintenance') ? getOilDueCount().catch(() => 0) : Promise.resolve(0),
+        ]);
+        if (isMounted) setPendingExpensesCount(count + oilDue);
       } catch (err) {
         console.error('Error in App pending count fetch:', err);
       }
@@ -255,6 +259,7 @@ function AppShell() {
     driver_expenses: 'مصاريف السائقين',
     hotels: 'الفنادق',
     maintenance: 'الصيانة',
+    oil: 'الزيت',
     wallet: 'المحفظة',
     reports: 'التقارير',
     audit_log: 'سجل التعديلات',
@@ -312,7 +317,7 @@ function AppShell() {
               <p className="truncate text-[15px] font-bold text-ink">
                 {activeSection === 'home' && access.isAdmin
                   ? 'الصفحة الرئيسية'
-                  : ['universities', 'trip_booking', 'maintenance', 'weekly_settlements', 'driver_expenses', 'fuel_station', 'drivers'].includes(activeSection)
+                  : ['universities', 'trip_booking', 'maintenance', 'oil', 'weekly_settlements', 'driver_expenses', 'fuel_station', 'drivers'].includes(activeSection)
                     ? 'تشغيل مارسيليا'
                     : sectionTitles[activeSection]}
               </p>
@@ -404,19 +409,20 @@ function AppShell() {
 
             {activeSection === 'student_dispatch' && <StudentDispatchView />}
 
-            {['universities', 'trip_booking', 'maintenance', 'weekly_settlements', 'driver_expenses', 'fuel_station', 'drivers'].includes(activeSection) && (
+            {['universities', 'trip_booking', 'maintenance', 'oil', 'weekly_settlements', 'driver_expenses', 'fuel_station', 'drivers'].includes(activeSection) && (
               <>
                 <nav aria-label="تشغيل مارسيليا" className="mb-5 flex flex-wrap justify-center gap-1.5 pb-1">
                   {([
                     ['universities', 'التشغيل'],
                     ['trip_booking', 'حجز الرحلات'],
                     ['maintenance', 'الصيانة'],
+                    ['oil', 'الزيت'],
                     ['weekly_settlements', 'الحسابات الأسبوعية'],
                     ['driver_expenses', 'مصاريف السائقين'],
                     ['fuel_station', 'حساب البنزينة'],
                     ['drivers', 'السائقين والسيارات'],
                   ] as [NavSection, string][])
-                    .filter(([tab]) => access.can(tab))
+                    .filter(([tab]) => access.can(tab === 'oil' ? 'maintenance' : tab))
                     .map(([tab, label]) => (
                       <button
                         key={tab}
@@ -439,6 +445,7 @@ function AppShell() {
                 {activeSection === 'universities' && <UniversitiesView />}
                 {activeSection === 'trip_booking' && <TripBookingView />}
                 {activeSection === 'maintenance' && <MaintenanceView />}
+                {activeSection === 'oil' && <OilView />}
                 {activeSection === 'weekly_settlements' && (
                   <WeeklySettlementView initialDriverId={selectedDriverForWeekly} />
                 )}

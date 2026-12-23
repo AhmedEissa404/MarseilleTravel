@@ -24,6 +24,7 @@ export type NavSection =
   | 'drivers'
   | 'driver_expenses'
   | 'maintenance'
+  | 'oil'
   | 'wallet'
   | 'weekly_settlements'
   | 'external_weekly'
@@ -73,7 +74,7 @@ export default function Sidebar({
     { id: 'reports', label: 'التقارير', icon: BarChart3 },
   ];
 
-  const operationsTabs = ['universities', 'trip_booking', 'maintenance', 'weekly_settlements', 'driver_expenses', 'fuel_station', 'drivers'];
+  const operationsTabs = ['universities', 'trip_booking', 'maintenance', 'oil', 'weekly_settlements', 'driver_expenses', 'fuel_station', 'drivers'];
   const canOpenItem = (id: NavSection) =>
     id === 'home' ||
     !allowedSections ||

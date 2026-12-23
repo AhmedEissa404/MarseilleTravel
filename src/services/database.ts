@@ -23,6 +23,7 @@ import {
   Operation,
   DriverExpense,
   MaintenanceRecord,
+  OilChange,
   WalletTransaction,
   DriverPayment,
   WeeklySettlementRecord,
@@ -104,6 +105,8 @@ export const STORAGE_KEYS = {
   OPERATIONS: 'marsilia_operations',
   DRIVER_EXPENSES: 'marsilia_driver_expenses',
   MAINTENANCE: 'marsilia_maintenance',
+  OIL_CHANGES: 'marsilia_oil_changes',
+  OIL_ROUTE_DISTANCES: 'marsilia_oil_route_distances',
   WALLET_TRANSACTIONS: 'marsilia_wallet_transactions',
   DRIVER_PAYMENTS: 'marsilia_driver_payments',
   WEEKLY_SETTLEMENTS: 'marsilia_weekly_settlements',
@@ -2212,6 +2215,159 @@ export async function deleteMaintenanceRecord(id: string): Promise<boolean> {
   }
 
   return true;
+}
+
+
+/* =========================================================================
+   OIL CHANGES (غيارات الزيت بالكيلومترات)
+   ========================================================================= */
+export async function getOilChanges(): Promise<OilChange[]> {
+  let list: OilChange[] = [];
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      const query = client.from('vehicle_oil_changes').select('*').order('date', { ascending: false });
+      const { data, error } = await runPagedQuery(query);
+      if (!error && Array.isArray(data)) {
+        list = mergeRemoteAndLocal<OilChange>(data, STORAGE_KEYS.OIL_CHANGES, 'vehicle_oil_changes');
+      } else {
+        if (isNetworkOrFetchError(error)) markSupabaseOffline();
+        else if (isTableMissingError(error)) markTableMissing('vehicle_oil_changes');
+        list = getLocal<OilChange>(STORAGE_KEYS.OIL_CHANGES, []);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+      list = getLocal<OilChange>(STORAGE_KEYS.OIL_CHANGES, []);
+    }
+  } else {
+    list = getLocal<OilChange>(STORAGE_KEYS.OIL_CHANGES, []);
+  }
+  return list.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+}
+
+export async function createOilChange(
+  item: Omit<OilChange, 'id' | 'created_at'>
+): Promise<OilChange> {
+  const newItem: OilChange = {
+    ...item,
+    odometer_km: Number(item.odometer_km) || 0,
+    notes: item.notes || '',
+    id: generateId(),
+    created_at: new Date().toISOString(),
+  };
+  const list = getLocal<OilChange>(STORAGE_KEYS.OIL_CHANGES);
+  list.unshift(newItem);
+  setLocal(STORAGE_KEYS.OIL_CHANGES, list, true);
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client) {
+    try {
+      const { data, error } = await safeSupabaseInsert<OilChange>('vehicle_oil_changes', newItem);
+      if (!error && data) {
+        const cur = getLocal<OilChange>(STORAGE_KEYS.OIL_CHANGES);
+        const idx = cur.findIndex((c) => c.id === newItem.id);
+        if (idx !== -1) { cur[idx] = data; setLocal(STORAGE_KEYS.OIL_CHANGES, cur, true); }
+        return data;
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+  queuePendingInsert('vehicle_oil_changes', newItem);
+  return newItem;
+}
+
+export async function deleteOilChange(id: string): Promise<boolean> {
+  const list = getLocal<OilChange>(STORAGE_KEYS.OIL_CHANGES);
+  setLocal(STORAGE_KEYS.OIL_CHANGES, list.filter((c) => c.id !== id), true);
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client) {
+    try { await safeSupabaseDelete('vehicle_oil_changes', id); }
+    catch (err) { if (isNetworkOrFetchError(err)) markSupabaseOffline(); }
+  }
+  return true;
+}
+
+/** Current odometer + interval live on the vehicle; the RPC lets the
+ *  maintenance section update just those two columns. */
+export async function setVehicleOilState(
+  vehicleId: string,
+  currentOdometerKm: number | null,
+  oilIntervalKm: number | null,
+  oilOrigin?: string | null
+): Promise<void> {
+  const list = getLocal<Vehicle>(STORAGE_KEYS.VEHICLES);
+  const idx = list.findIndex((v) => v.id === vehicleId);
+  if (idx !== -1) {
+    list[idx] = { ...list[idx], current_odometer_km: currentOdometerKm, oil_interval_km: oilIntervalKm, ...(oilOrigin !== undefined ? { oil_origin: oilOrigin } : {}) };
+    setLocal(STORAGE_KEYS.VEHICLES, list, true);
+  }
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client) {
+    try {
+      const { error } = await client.rpc('set_vehicle_oil_state', {
+        p_vehicle_id: vehicleId,
+        p_current_odometer_km: currentOdometerKm,
+        p_oil_interval_km: oilIntervalKm,
+        p_oil_origin: oilOrigin ?? null,
+      });
+      if (error && isNetworkOrFetchError(error)) markSupabaseOffline();
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+}
+
+export async function getOilRouteDistances(): Promise<import('../utils/oilTracking').OilRouteDistance[]> {
+  const { mergeOilRouteDistances } = await import('../utils/oilTracking');
+  let stored: import('../utils/oilTracking').OilRouteDistance[] = [];
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client && !isSupabaseConnectionOffline()) {
+    try {
+      const { data, error } = await runPagedQuery(client.from('oil_route_distances').select('*'));
+      if (!error && Array.isArray(data)) {
+        stored = data;
+        setLocal(STORAGE_KEYS.OIL_ROUTE_DISTANCES, stored, false);
+      } else {
+        if (isNetworkOrFetchError(error)) markSupabaseOffline();
+        else if (isTableMissingError(error)) markTableMissing('oil_route_distances');
+        stored = getLocal(STORAGE_KEYS.OIL_ROUTE_DISTANCES, []);
+      }
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+      stored = getLocal(STORAGE_KEYS.OIL_ROUTE_DISTANCES, []);
+    }
+  } else {
+    stored = getLocal(STORAGE_KEYS.OIL_ROUTE_DISTANCES, []);
+  }
+  return mergeOilRouteDistances(stored);
+}
+
+export async function saveOilRouteDistances(
+  rows: import('../utils/oilTracking').OilRouteDistance[]
+): Promise<void> {
+  setLocal(STORAGE_KEYS.OIL_ROUTE_DISTANCES, rows, true);
+  const client = getActiveClient();
+  if (isSupabaseConfigured() && client) {
+    try {
+      const { error } = await client.from('oil_route_distances').upsert(rows, { onConflict: 'id' });
+      if (error && isNetworkOrFetchError(error)) markSupabaseOffline();
+    } catch (err) {
+      if (isNetworkOrFetchError(err)) markSupabaseOffline();
+    }
+  }
+}
+
+export async function getOilDueCount(): Promise<number> {
+  const [vehicles, changes, distances, operations] = await Promise.all([
+    getVehicles(), getOilChanges(), getOilRouteDistances(), getOperations(),
+  ]);
+  const { oilDueCount, oilStateFor, routeKmSinceOilChange } = await import('../utils/oilTracking');
+  const routeKmByVehicle = new Map<string, number>();
+  for (const v of vehicles) {
+    const last = oilStateFor(v, changes).lastChange;
+    routeKmByVehicle.set(v.id, routeKmSinceOilChange(v.id, last, operations, distances, v.oil_origin).km);
+  }
+  return oilDueCount(vehicles, changes, routeKmByVehicle);
 }
 
 /* =========================================================================

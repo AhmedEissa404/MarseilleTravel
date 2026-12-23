@@ -187,7 +187,11 @@ export default function UniversitiesView() {
     return (
       normalized === 'الجامعه' ||
       normalized === 'جامعه' ||
-      normalized === 'تشغيل الجامعه'
+      normalized === 'تشغيل الجامعه' ||
+      // Oil-tracking route names count as university trips, not red rows.
+      ['حورس', 'الدلتا', 'المنصوره الجديده', 'الاهليه', 'ميت غمر', 'ميت العامل'].some((name) =>
+        normalized.includes(name)
+      )
     );
   };
 
@@ -721,6 +725,13 @@ export default function UniversitiesView() {
   const currentVehicleObj = vehicles.find((v) => v.id === filterVehicleId);
 
   return (
+    <>
+      <datalist id="oil-route-destinations">
+        {['ميت غمر - حورس', 'ميت غمر - الدلتا', 'ميت غمر - المنصورة الجديدة', 'ميت غمر - المنصورة الأهلية',
+          'ميت العامل - حورس', 'ميت العامل - الدلتا', 'ميت العامل - المنصورة الجديدة', 'ميت العامل - المنصورة الأهلية'].map((route) => (
+          <option key={route} value={route} />
+        ))}
+      </datalist>
     <div className="space-y-6 max-w-7xl mx-auto select-none" dir="rtl">
       {/* Top Professional Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-line">
@@ -1066,6 +1077,7 @@ export default function UniversitiesView() {
                     <input
                       type="text"
                       value={inlineDescription}
+                      list="oil-route-destinations"
                       onChange={(e) => setInlineDescription(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
@@ -1357,6 +1369,7 @@ export default function UniversitiesView() {
                             <input
                               type="text"
                               value={editDescription}
+                              list="oil-route-destinations"
                               onChange={(e) => setEditDescription(e.target.value)}
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter') {
@@ -1922,5 +1935,6 @@ export default function UniversitiesView() {
         onCancel={() => setOpToDelete(null)}
       />
     </div>
+    </>
   );
 }

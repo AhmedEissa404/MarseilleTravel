@@ -395,6 +395,9 @@ create table if not exists public.vehicles (
   driver_id text,
   university_id text,
   notes text default '',
+  current_odometer_km numeric,
+  oil_interval_km numeric,
+  oil_origin text default 'ميت غمر',
   created_at timestamptz default timezone('utc'::text, now())
 );
 create table if not exists public.operations (
@@ -442,6 +445,21 @@ create table if not exists public.maintenance (
   description text default '',
   amount numeric default 0 not null,
   notes text default '',
+  created_at timestamptz default timezone('utc'::text, now())
+);
+create table if not exists public.vehicle_oil_changes (
+  id text primary key default gen_random_uuid()::text,
+  date date not null,
+  vehicle_id text,
+  odometer_km numeric default 0 not null,
+  notes text default '',
+  created_at timestamptz default timezone('utc'::text, now())
+);
+create table if not exists public.oil_route_distances (
+  id text primary key,
+  origin text default '' not null,
+  destination text default '' not null,
+  round_trip_km numeric default 0 not null,
   created_at timestamptz default timezone('utc'::text, now())
 );
 create table if not exists public.wallet_transactions (
@@ -900,6 +918,16 @@ alter table public.maintenance add column if not exists description text default
 alter table public.maintenance add column if not exists amount numeric default 0;
 alter table public.maintenance add column if not exists notes text default '';
 alter table public.maintenance add column if not exists created_at timestamptz default timezone('utc'::text, now());
+alter table public.vehicles add column if not exists current_odometer_km numeric;
+alter table public.vehicles add column if not exists oil_interval_km numeric;
+alter table public.vehicles add column if not exists oil_origin text default 'ميت غمر';
+alter table public.vehicle_oil_changes add column if not exists date date;
+alter table public.vehicle_oil_changes add column if not exists vehicle_id text;
+alter table public.vehicle_oil_changes add column if not exists odometer_km numeric default 0;
+alter table public.vehicle_oil_changes add column if not exists notes text default '';
+alter table public.vehicle_oil_changes add column if not exists created_at timestamptz default timezone('utc'::text, now());
+create index if not exists idx_vehicle_oil_changes_vehicle_date
+  on public.vehicle_oil_changes(vehicle_id, date desc);
 alter table public.wallet_transactions add column if not exists date date;
 alter table public.wallet_transactions add column if not exists type text default 'in';
 alter table public.wallet_transactions add column if not exists category text default '';
@@ -2661,7 +2689,7 @@ declare
   r record;
   audited text[] := array['universities','drivers','vehicles',
     'operations','driver_expenses','driver_payments',
-    'weekly_settlements','wallet_transactions','maintenance','hotel_work',
+    'weekly_settlements','wallet_transactions','maintenance','vehicle_oil_changes','hotel_work',
     'hotel_fuel','hotel_vehicle_expenses','hotel_driver_advances',
     'fuel_station_payments','fuel_station_oil_entries',
     'fuel_station_settings','external_weekly_settlements','trip_bookings',
@@ -2702,6 +2730,7 @@ begin
       ('operations', array['driver_id','vehicle_id','university_id']),
       ('driver_expenses', array['driver_id','vehicle_id']),
       ('maintenance', array['vehicle_id']),
+      ('vehicle_oil_changes', array['vehicle_id']),
       ('wallet_transactions', array['driver_id']),
       ('driver_payments', array['driver_id','wallet_transaction_id','settlement_id']),
       ('hotel_work', array['driver_id']),
@@ -2755,7 +2784,7 @@ do $$
 declare t text;
 begin
   foreach t in array array['universities','drivers','vehicles','operations',
-    'driver_expenses','maintenance','wallet_transactions','driver_payments',
+    'driver_expenses','maintenance','vehicle_oil_changes','oil_route_distances','wallet_transactions','driver_payments',
     'weekly_settlements','hotel_work','hotel_fuel','hotel_vehicle_expenses',
     'hotel_driver_advances','fuel_station_settings','fuel_station_payments',
     'fuel_station_oil_entries','external_weekly_settlements','trip_bookings',
@@ -2797,6 +2826,12 @@ begin
        'public.can(''driver_expenses'') or public.can(''weekly_settlements'') or public.can(''reports'')',
        'public.can(''driver_expenses'') or public.can(''weekly_settlements'')'),
       ('maintenance',
+       'public.can(''maintenance'') or public.can(''drivers'') or public.can(''reports'')',
+       'public.can(''maintenance'')'),
+      ('vehicle_oil_changes',
+       'public.can(''maintenance'') or public.can(''drivers'') or public.can(''reports'')',
+       'public.can(''maintenance'')'),
+      ('oil_route_distances',
        'public.can(''maintenance'') or public.can(''drivers'') or public.can(''reports'')',
        'public.can(''maintenance'')'),
       ('wallet_transactions',
@@ -2913,7 +2948,8 @@ revoke execute on all functions in schema public from public, anon;
 
 grant select, insert, update, delete on
   public.universities, public.drivers, public.vehicles, public.operations,
-  public.driver_expenses, public.maintenance, public.wallet_transactions,
+  public.driver_expenses, public.maintenance, public.vehicle_oil_changes,
+  public.oil_route_distances, public.wallet_transactions,
   public.driver_payments, public.weekly_settlements, public.hotel_work,
   public.hotel_fuel, public.hotel_vehicle_expenses, public.hotel_driver_advances,
   public.fuel_station_settings, public.fuel_station_payments,
@@ -2993,6 +3029,32 @@ grant execute on function public.reject_supervisor_request(text) to authenticate
 grant execute on function public.supervisor_scan_log(date) to authenticated;
 grant execute on function public.clear_audit_log() to authenticated;
 grant execute on function public.clear_supervisor_scan_log() to authenticated;
+
+-- Oil tracking: the maintenance section updates only the odometer/interval
+-- columns on a vehicle, without opening the whole vehicles table to it.
+create or replace function public.set_vehicle_oil_state(
+  p_vehicle_id text,
+  p_current_odometer_km numeric,
+  p_oil_interval_km numeric,
+  p_oil_origin text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not (public.can('maintenance') or public.can('drivers')) then
+    raise exception 'not allowed';
+  end if;
+  update public.vehicles
+     set current_odometer_km = p_current_odometer_km,
+         oil_interval_km = p_oil_interval_km,
+         oil_origin = coalesce(p_oil_origin, oil_origin)
+   where id = p_vehicle_id;
+end $$;
+revoke execute on function public.set_vehicle_oil_state(text, numeric, numeric, text) from public, anon;
+grant execute on function public.set_vehicle_oil_state(text, numeric, numeric, text) to authenticated;
 
 -- Future objects: no anon/public access by default; authenticated table
 -- access still passes through RLS; future functions are not executable
