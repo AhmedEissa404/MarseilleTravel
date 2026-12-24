@@ -38,6 +38,8 @@ test('home cards have no arrow, number, available label, green dot or navy fill;
 test('home coaches are a transparent cutout standing on the page floor', () => {
   const asset = fs.readFileSync('src/assets/images/homeBuses.ts', 'utf8');
   assert.match(links, /homeBuses/);
+  // Coaches hidden on mobile only (text overlapped), shown on large screens.
+  assert.match(links, /relative mr-auto hidden .* md:block/);
   assert.match(asset, /data:image\/webp;base64,/);
   // Soft elliptical shadow under the wheels + hairline floor.
   assert.match(links, /rounded-\[50%\] bg-brand-950\/25 blur-md/);
