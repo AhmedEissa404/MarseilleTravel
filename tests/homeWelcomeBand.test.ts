@@ -11,8 +11,11 @@ test('home welcome band uses the company logo, not a portrait', () => {
   assert.doesNotMatch(links, /portrait|signature/);
 });
 
-test('home cards are numbered with a status line and one accent', () => {
-  assert.match(links, /padStart\(2, '0'\)/);
+test('home cards keep the arrow, with no number, available label or green dot', () => {
+  assert.doesNotMatch(links, /padStart\(2, '0'\)/);
+  assert.doesNotMatch(links, /'متاح'/);
+  assert.doesNotMatch(links, /bg-success-700/);
+  assert.match(links, /ArrowUpLeft/);
   assert.match(links, /متابعة:/);
   assert.match(links, /bg-accent-400/);
   assert.match(links, /bg-brand-800/);

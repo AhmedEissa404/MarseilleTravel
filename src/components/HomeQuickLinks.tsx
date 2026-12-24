@@ -34,7 +34,7 @@ interface HomeQuickLinksProps {
 
 /**
  * Home: a calm welcome band built around the company logo ,
- * then the numbered section cards. Everything fits the viewport height
+ * then the section cards. Everything fits the viewport height
  * left by the shell — the home page never scrolls.
  */
 export default function HomeQuickLinks({
@@ -163,14 +163,6 @@ export default function HomeQuickLinks({
                     : 'border-line bg-surface shadow-card hover:-translate-y-0.5 hover:border-accent-400 focus:border-accent-400'
                 } ${spansPhone ? 'col-span-2 sm:col-span-1' : ''}`}
               >
-                <span
-                  aria-hidden="true"
-                  className={`num absolute right-3 top-2.5 font-mono text-[11px] font-bold tracking-widest ${
-                    isPrimary ? 'text-accent-300' : 'text-faint'
-                  }`}
-                >
-                  {String(index + 1).padStart(2, '0')}
-                </span>
                 <ArrowUpLeft
                   aria-hidden="true"
                   className={`absolute left-3 top-2.5 h-4 w-4 transition-transform duration-200 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 ${
@@ -196,17 +188,19 @@ export default function HomeQuickLinks({
                 >
                   {link.title}
                 </span>
-                <span
-                  className={`num mt-1 flex items-center gap-1.5 text-[11px] font-semibold ${
-                    isPrimary ? 'text-brand-100' : 'text-muted'
-                  }`}
-                >
+                {badge !== undefined ? (
                   <span
-                    aria-hidden="true"
-                    className={`h-1.5 w-1.5 rounded-full ${badge !== undefined ? 'bg-accent-400' : 'bg-success-700'}`}
-                  />
-                  {badge !== undefined ? `متابعة: ${badge}` : 'متاح'}
-                </span>
+                    className={`num mt-1 flex items-center gap-1.5 text-[11px] font-semibold ${
+                      isPrimary ? 'text-brand-100' : 'text-muted'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full bg-accent-400"
+                    />
+                    متابعة: {badge}
+                  </span>
+                ) : null}
               </button>
             );
           })}
