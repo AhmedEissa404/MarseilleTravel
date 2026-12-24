@@ -326,7 +326,9 @@ function AppShell() {
                     ? 'تشغيل مارسيليا'
                     : sectionTitles[activeSection]}
               </p>
-              <p className="hidden truncate text-xs text-muted sm:block">{todayFormatted}</p>
+              {activeSection !== 'home' ? (
+                <p className="hidden truncate text-xs text-muted sm:block">{todayFormatted}</p>
+              ) : null}
             </div>
           </div>
 

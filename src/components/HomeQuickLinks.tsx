@@ -63,7 +63,7 @@ export default function HomeQuickLinks({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {/* Welcome band: logo inside thin route rings, one accent dot. */}
+      {/* Welcome band: logo inside a complete grey circle. */}
       <header className="relative mx-auto flex w-full max-w-4xl shrink-0 items-center gap-4 overflow-hidden px-1 py-[clamp(0.5rem,2.5dvh,1.75rem)] sm:gap-6">
         <div
           aria-hidden="true"
@@ -76,11 +76,7 @@ export default function HomeQuickLinks({
         <div className="relative shrink-0">
           <span
             aria-hidden="true"
-            className="absolute inset-[-0.45rem] rounded-full border border-brand-200/80"
-          />
-          <span
-            aria-hidden="true"
-            className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-accent-400"
+            className="absolute inset-[-0.45rem] rounded-full border border-slate-300"
           />
           <img
             src={marsiliaLogo}
@@ -91,7 +87,7 @@ export default function HomeQuickLinks({
         <div className="relative min-w-0">
           <p className="num text-[11px] font-semibold tracking-wide text-muted sm:text-xs">
             {dateLine}
-            <span aria-hidden="true" className="mx-2 inline-block h-1.5 w-1.5 rounded-full bg-accent-400 align-middle" />
+            <span aria-hidden="true" className="mx-2 inline-block h-1.5 w-1.5 rounded-full bg-black align-middle" />
             مارسيليا ترافيل لخدمات النقل
           </p>
           <h1 className="mt-1 truncate text-[clamp(1.35rem,4.5dvh,2.5rem)] font-extrabold leading-tight text-brand-900">

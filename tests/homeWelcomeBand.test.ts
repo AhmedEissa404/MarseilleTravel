@@ -3,12 +3,20 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const links = fs.readFileSync('src/components/HomeQuickLinks.tsx', 'utf8');
+const app = fs.readFileSync('src/App.tsx', 'utf8');
 
 test('home welcome band uses the company logo, not a portrait', () => {
   assert.match(links, /marsiliaLogo/);
   assert.match(links, /مارسيليا ترافيل لخدمات النقل/);
   assert.match(links, /صباح الخير/);
   assert.doesNotMatch(links, /portrait|signature/);
+  // Date/company separator dot is black; logo sits in a complete grey
+  // circle with no orange dot above it.
+  assert.match(links, /h-1\.5 w-1\.5 rounded-full bg-black/);
+  assert.match(links, /inset-\[-0\.45rem\] rounded-full border border-slate-300/);
+  assert.doesNotMatch(links, /-top-1 left-1\/2 h-2 w-2/);
+  // No date under «الصفحة الرئيسية» in the navbar (welcome band has it).
+  assert.match(app, /activeSection !== 'home' \? \(\s*<p className="hidden truncate text-xs text-muted sm:block">\{todayFormatted\}<\/p>/);
 });
 
 test('home cards keep the arrow, with no number, available label or green dot', () => {
