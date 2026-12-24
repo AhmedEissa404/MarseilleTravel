@@ -14,6 +14,7 @@ import {
   type HomeQuickLinkId,
 } from '../utils/homeQuickLinks';
 import { marsiliaLogo } from '../assets/images';
+import { homeBuses } from '../assets/images/homeBuses';
 
 const QUICK_LINK_ICONS: Record<HomeQuickLinkId, ComponentType<{ className?: string }>> = {
   universities: MarseilleOperationsIcon,
@@ -65,7 +66,7 @@ export default function HomeQuickLinks({
       {/* Welcome band: logo inside a complete grey circle. Header padding
           (px-4 / py >= 0.75rem) exceeds the circle's 0.45rem overhang so
           overflow-hidden never clips a piece of it. */}
-      <header className="relative mx-auto flex w-full max-w-4xl shrink-0 items-center gap-4 overflow-hidden px-4 py-[clamp(0.75rem,2.5dvh,1.75rem)] sm:gap-6">
+      <header className="relative mx-auto flex w-full max-w-5xl shrink-0 items-center gap-3 overflow-hidden px-4 pb-[clamp(0.5rem,1.5dvh,1rem)] pt-[clamp(0.75rem,2.5dvh,1.75rem)] sm:gap-6">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -left-16 top-1/2 hidden h-56 w-56 -translate-y-1/2 rounded-full border border-brand-100 sm:block"
@@ -102,38 +103,25 @@ export default function HomeQuickLinks({
           ) : null}
         </div>
 
-        {/* Designed bus illustration (no photo): two Marseille buses on a route arc. */}
-        <svg
+        {/* Coaches cut out of their photo, standing on the home page
+            floor: a soft elliptical shadow under the wheels and a
+            hairline floor across the band ground them in the page. */}
+        <figure
           aria-hidden="true"
-          viewBox="0 0 320 120"
-          className="relative mr-auto hidden h-[clamp(4rem,13dvh,6.5rem)] w-auto shrink-0 md:block"
-          fill="none"
+          className="relative mr-auto w-[clamp(9.5rem,42vw,27rem)] shrink-0 self-end pb-2 md:w-[clamp(18rem,36vw,27rem)]"
         >
-          <path d="M6 104 C90 78 220 78 314 100" stroke="var(--color-brand-200)" strokeWidth="2" strokeDasharray="1 7" strokeLinecap="round" />
-          <circle cx="314" cy="100" r="4" fill="var(--color-accent-400)" />
-          {/* rear bus */}
-          <g opacity="0.45">
-            <rect x="176" y="34" width="118" height="52" rx="12" fill="var(--color-brand-300)" />
-            <rect x="186" y="44" width="20" height="18" rx="3" fill="#fff" />
-            <rect x="212" y="44" width="20" height="18" rx="3" fill="#fff" />
-            <rect x="238" y="44" width="20" height="18" rx="3" fill="#fff" />
-            <rect x="264" y="44" width="20" height="18" rx="3" fill="#fff" />
-            <circle cx="204" cy="90" r="9" fill="var(--color-brand-800)" />
-            <circle cx="268" cy="90" r="9" fill="var(--color-brand-800)" />
-          </g>
-          {/* front bus */}
-          <rect x="34" y="22" width="150" height="64" rx="14" fill="var(--color-brand-800)" />
-          <rect x="34" y="66" width="150" height="7" fill="var(--color-accent-400)" />
-          <rect x="46" y="33" width="24" height="22" rx="4" fill="#fff" />
-          <rect x="76" y="33" width="24" height="22" rx="4" fill="#fff" />
-          <rect x="106" y="33" width="24" height="22" rx="4" fill="#fff" />
-          <rect x="136" y="33" width="24" height="22" rx="4" fill="#fff" />
-          <rect x="162" y="33" width="14" height="34" rx="4" fill="var(--color-brand-100)" />
-          <circle cx="68" cy="90" r="11" fill="var(--color-brand-950)" />
-          <circle cx="68" cy="90" r="4.5" fill="#fff" />
-          <circle cx="150" cy="90" r="11" fill="var(--color-brand-950)" />
-          <circle cx="150" cy="90" r="4.5" fill="#fff" />
-        </svg>
+          <span className="absolute inset-x-4 bottom-1 h-3 rounded-[50%] bg-brand-950/25 blur-md md:inset-x-8 md:h-4" />
+          <img
+            src={homeBuses}
+            alt=""
+            className="relative block h-auto w-full select-none drop-shadow-[0_10px_14px_rgba(8,32,72,0.18)]"
+            draggable={false}
+          />
+        </figure>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-4 bottom-0 h-px bg-gradient-to-l from-transparent via-brand-200 to-transparent"
+        />
       </header>
 
       <nav aria-label="روابط سريعة" className="flex min-h-0 flex-1 items-center">
