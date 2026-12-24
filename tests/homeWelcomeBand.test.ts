@@ -14,6 +14,9 @@ test('home welcome band uses the company logo, not a portrait', () => {
   // circle with no orange dot above it.
   assert.match(links, /h-1\.5 w-1\.5 rounded-full bg-black/);
   assert.match(links, /inset-\[-0\.45rem\] rounded-full border border-slate-300/);
+  // The circle overhangs the logo by 0.45rem; the header must pad more
+  // than that on every side or overflow-hidden clips a piece of it.
+  assert.match(links, /overflow-hidden px-4 py-\[clamp\(0\.75rem,2\.5dvh,1\.75rem\)\]/);
   assert.doesNotMatch(links, /-top-1 left-1\/2 h-2 w-2/);
   // No date under «الصفحة الرئيسية» in the navbar (welcome band has it).
   assert.match(app, /activeSection !== 'home' \? \(\s*<p className="hidden truncate text-xs text-muted sm:block">\{todayFormatted\}<\/p>/);

@@ -63,8 +63,10 @@ export default function HomeQuickLinks({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {/* Welcome band: logo inside a complete grey circle. */}
-      <header className="relative mx-auto flex w-full max-w-4xl shrink-0 items-center gap-4 overflow-hidden px-1 py-[clamp(0.5rem,2.5dvh,1.75rem)] sm:gap-6">
+      {/* Welcome band: logo inside a complete grey circle. Header padding
+          (px-4 / py >= 0.75rem) exceeds the circle's 0.45rem overhang so
+          overflow-hidden never clips a piece of it. */}
+      <header className="relative mx-auto flex w-full max-w-4xl shrink-0 items-center gap-4 overflow-hidden px-4 py-[clamp(0.75rem,2.5dvh,1.75rem)] sm:gap-6">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -left-16 top-1/2 hidden h-56 w-56 -translate-y-1/2 rounded-full border border-brand-100 sm:block"
