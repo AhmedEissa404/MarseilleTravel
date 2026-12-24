@@ -67,14 +67,6 @@ export default function HomeQuickLinks({
           (px-4 / py >= 0.75rem) exceeds the circle's 0.45rem overhang so
           overflow-hidden never clips a piece of it. */}
       <header className="relative mx-auto flex w-full max-w-5xl shrink-0 items-center gap-3 overflow-hidden px-4 pb-[clamp(0.5rem,1.5dvh,1rem)] pt-[clamp(0.75rem,2.5dvh,1.75rem)] sm:gap-6">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -left-16 top-1/2 hidden h-56 w-56 -translate-y-1/2 rounded-full border border-brand-100 sm:block"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -left-8 top-1/2 hidden h-40 w-40 -translate-y-1/2 rounded-full border border-brand-100/70 sm:block"
-        />
         <div className="relative shrink-0">
           <span
             aria-hidden="true"

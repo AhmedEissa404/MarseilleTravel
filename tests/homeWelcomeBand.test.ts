@@ -45,4 +45,8 @@ test('home coaches are a transparent cutout standing on the page floor', () => {
   assert.match(links, /bg-gradient-to-l from-transparent via-brand-200 to-transparent/);
   // The old drawn bus illustration is gone.
   assert.doesNotMatch(links, /Designed bus illustration|viewBox="0 0 320 120"/);
+  // The old decorative orbit circles behind the coaches are gone too;
+  // only the complete grey circle around the logo remains.
+  assert.doesNotMatch(links, /h-56 w-56|h-40 w-40/);
+  assert.doesNotMatch(links, /border-brand-100/);
 });
