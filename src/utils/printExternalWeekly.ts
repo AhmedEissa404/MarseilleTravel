@@ -258,6 +258,21 @@ export function formatExternalWeekPeriod(
   return `الأسبوع من ${clean}`;
 }
 
+/**
+ * Centered line under «الحساب الأسبوعي للسيارات الخارجية» (Ahmed, 2026-12-24):
+ * «من السبت .. إلى الخميس ..» — no «الميعاد» label, not in the meta bar.
+ */
+export function formatExternalWeekSubtitle(
+  period?: string,
+  days?: { dayName: string; dateLabel?: string }[]
+): string {
+  const full = formatExternalWeekPeriod(period, days);
+  if (full.startsWith('الأسبوع من ')) return full.replace(/^الأسبوع /, '');
+  const first = days?.[0]?.dayName || 'السبت';
+  const last = days?.[days.length - 1]?.dayName || 'الخميس';
+  return `من ${first} إلى ${last}`;
+}
+
 export async function printExternalMasterReport(data: ExternalWeeklyData): Promise<void> {
   const { stats, days } = data;
 
@@ -268,7 +283,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
 
   const grandTotalExternalWithExpenses = (stats.totalExternalAmount || 0) + (stats.totalExpenses || 0);
 
-  const displayPeriod = formatExternalWeekPeriod(data.period, days);
+  const displayPeriod = formatExternalWeekSubtitle(data.period, days);
 
   const summaryCards: SummaryCard[] = [
     {
@@ -498,7 +513,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
 
   await printOfficialReport({
     title: 'الحساب الأسبوعي للسيارات الخارجية',
-    period: displayPeriod,
+    subtitle: displayPeriod,
     metaItems,
     summaryCards: [],
     tables: tablesToPrint,
@@ -525,7 +540,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
         .meta-bar-item {
           font-size: 10.5px !important;
           font-weight: 700 !important;
-          /* Three per row: الميعاد/التاريخ/تشغيل مارسيليا, then
+          /* Three per row: التاريخ/تشغيل مارسيليا, then
              المقاولين/المصاريف/المقابلات side by side (Ahmed, 2026-12-21). */
           flex: 1 1 30% !important;
           text-align: center !important;
@@ -980,7 +995,7 @@ export async function printExternalContractorsSummaryReport(data: ExternalWeekly
     { label: 'الإجمالي', value: `${toArabicDigits(stats.totalExternalAmount.toLocaleString('ar-EG'))} ج.م` },
   ];
 
-  const displaySummaryPeriod = formatExternalWeekPeriod(data.period, days);
+  const displaySummaryPeriod = formatExternalWeekSubtitle(data.period, days);
 
   const externalTableColumns = [
     {
@@ -1067,7 +1082,7 @@ export async function printExternalContractorsSummaryReport(data: ExternalWeekly
 
   await printOfficialReport({
     title: 'الحساب الأسبوعي للسيارات الخارجية',
-    period: displaySummaryPeriod,
+    subtitle: displaySummaryPeriod,
     metaItems,
     summaryCards,
     summaryPosition: 'top',

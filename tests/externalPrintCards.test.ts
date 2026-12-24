@@ -34,3 +34,10 @@ test('meetings print totals row covers only the final total column', () => {
   assert.match(source, /colSpan: 2 \+ days\.length, content: 'إجمالي المقابلات'/);
   assert.match(source, /colSpan: 2 \+ weeksList\.length, content: 'إجمالي المقابلات'/);
 });
+
+test('weekly external print: من السبت إلى الخميس centered under title, no الميعاد', () => {
+  assert.match(source, /formatExternalWeekSubtitle/);
+  assert.match(source, /من \$\{first\} إلى \$\{last\}/);
+  assert.equal((source.match(/subtitle: display/g) || []).length, 2);
+  assert.doesNotMatch(source, /period: display/);
+});
