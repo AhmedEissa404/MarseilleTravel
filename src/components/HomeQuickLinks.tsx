@@ -1,5 +1,4 @@
 import type { ComponentType, CSSProperties } from 'react';
-import { ArrowUpLeft } from 'lucide-react';
 import type { NavSection } from './Sidebar';
 import {
   MarseilleOperationsIcon,
@@ -141,7 +140,6 @@ export default function HomeQuickLinks({
         <div style={gridStyle} className="home-quick-grid mx-auto grid w-full max-w-4xl auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
           {links.map((link, index) => {
             const Icon = QUICK_LINK_ICONS[link.id];
-            const isPrimary = index === 0;
             const badge =
               link.id === 'universities' && pendingExpensesCount > 0
                 ? pendingExpensesCount
@@ -155,42 +153,26 @@ export default function HomeQuickLinks({
                 onClick={() => {
                   if (canOpenHomeQuickLink(can, link.id)) onNavigate(link.id);
                 }}
-                className={`group relative flex min-h-0 flex-col items-center justify-center overflow-hidden rounded-2xl border p-3 text-center transition-all duration-200 focus:outline-none sm:p-5 ${
-                  isPrimary
-                    ? 'border-brand-800 bg-brand-800 text-white shadow-card hover:bg-brand-700 focus:border-accent-400'
-                    : 'border-line bg-surface shadow-card hover:-translate-y-0.5 hover:border-accent-400 focus:border-accent-400'
-                } ${spansPhone ? 'col-span-2 sm:col-span-1' : ''}`}
+                className={`group relative flex min-h-0 flex-col items-center justify-center overflow-hidden rounded-2xl border border-line bg-surface p-3 text-center shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-800 focus:border-brand-800 focus:outline-none sm:p-5 ${spansPhone ? 'col-span-2 sm:col-span-1' : ''}`}
               >
-                <ArrowUpLeft
-                  aria-hidden="true"
-                  className={`absolute left-3 top-2.5 h-4 w-4 transition-transform duration-200 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 ${
-                    isPrimary ? 'text-accent-300' : 'text-faint group-hover:text-accent-500'
-                  }`}
-                />
                 {badge !== undefined ? (
                   <span className="num absolute bottom-2.5 left-3 rounded-full bg-accent-400 px-2 py-0.5 text-[11px] font-bold text-brand-950">
                     {badge}
                   </span>
                 ) : null}
                 <span
-                  className={`mb-2 flex h-[clamp(2.5rem,9dvh,4.25rem)] w-[clamp(2.5rem,9dvh,4.25rem)] shrink-0 items-center justify-center rounded-2xl p-1.5 transition-all duration-200 group-hover:scale-105 sm:mb-3 sm:p-2 ${
-                    isPrimary ? 'bg-white/10' : 'bg-canvas/70 group-hover:bg-canvas'
-                  }`}
+                  className="mb-2 flex h-[clamp(2.5rem,9dvh,4.25rem)] w-[clamp(2.5rem,9dvh,4.25rem)] shrink-0 items-center justify-center rounded-2xl bg-canvas/70 p-1.5 transition-all duration-200 group-hover:scale-105 group-hover:bg-canvas sm:mb-3 sm:p-2"
                 >
                   <Icon className="h-full w-full" />
                 </span>
                 <span
-                  className={`block text-sm font-bold leading-snug sm:text-base ${
-                    isPrimary ? 'text-white' : 'text-ink'
-                  }`}
+                  className="block text-sm font-bold leading-snug text-ink sm:text-base"
                 >
                   {link.title}
                 </span>
                 {badge !== undefined ? (
                   <span
-                    className={`num mt-1 flex items-center gap-1.5 text-[11px] font-semibold ${
-                      isPrimary ? 'text-brand-100' : 'text-muted'
-                    }`}
+                    className="num mt-1 flex items-center gap-1.5 text-[11px] font-semibold text-muted"
                   >
                     <span
                       aria-hidden="true"

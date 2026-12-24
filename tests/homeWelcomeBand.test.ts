@@ -22,12 +22,15 @@ test('home welcome band uses the company logo, not a portrait', () => {
   assert.match(app, /activeSection !== 'home' \? \(\s*<p className="hidden truncate text-xs text-muted sm:block">\{todayFormatted\}<\/p>/);
 });
 
-test('home cards keep the arrow, with no number, available label or green dot', () => {
+test('home cards have no arrow, number, available label, green dot or navy fill; frame is navy', () => {
   assert.doesNotMatch(links, /padStart\(2, '0'\)/);
   assert.doesNotMatch(links, /'متاح'/);
   assert.doesNotMatch(links, /bg-success-700/);
-  assert.match(links, /ArrowUpLeft/);
+  assert.doesNotMatch(links, /ArrowUpLeft/);
   assert.match(links, /متابعة:/);
   assert.match(links, /bg-accent-400/);
-  assert.match(links, /bg-brand-800/);
+  // No navy-filled card; the hover/focus frame is navy, not orange.
+  assert.doesNotMatch(links, /border-brand-800 bg-brand-800/);
+  assert.doesNotMatch(links, /hover:border-accent-400|focus:border-accent-400/);
+  assert.match(links, /hover:border-brand-800 focus:border-brand-800/);
 });
