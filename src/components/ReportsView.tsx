@@ -61,6 +61,8 @@ import { useAccess } from '../context/AccessContext';
 import PageErrorBoundary from './PageErrorBoundary';
 import SignatureAhmed from './icons/SignatureAhmed';
 import { Printer } from 'lucide-react';
+import UniversitySummaryReport from './UniversitySummaryReport';
+import { isOwnerEmail } from '../services/accessControl';
 // The donut (and the whole chart library behind it) loads only when a chart
 // section renders, not with the rest of the Reports screen.
 const ReportsDonutChart = React.lazy(() => import('./ReportsDonutChart'));
@@ -82,7 +84,7 @@ const VEHICLE_CHART_COLORS = [
   '#9333ea', // purple-600
 ];
 
-export type AuditTab = 'vehicles' | 'drivers' | 'maintenance' | 'hotels' | 'wallet' | 'summary';
+export type AuditTab = 'vehicles' | 'drivers' | 'maintenance' | 'hotels' | 'wallet' | 'summary' | 'university';
 
 export interface ReportsViewProps {
   initialTab?: AuditTab;
@@ -99,6 +101,8 @@ const SHOW_SUMMARY_TAB = false;
 export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
   const access = useAccess();
   const readOnly = access.isManager;
+  // اشتراكات الجامعة للمالك فقط، فتاب ملخصها في التقارير له وحده.
+  const isOwner = isOwnerEmail(access.email);
   const now = new Date();
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth() + 1; // 1-indexed
@@ -1479,7 +1483,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
 
         {/* Action Buttons */}
         <div className="flex items-center gap-2">
-          {activeTab !== 'hotels' && (
+          {activeTab !== 'hotels' && activeTab !== 'university' && (
             <button
               type="button"
               onClick={() => handleExportPdf()}
@@ -1495,6 +1499,7 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
       </div>
 
       {/* Date Filters Bar */}
+      {activeTab !== 'university' && (
       <div className="bg-white rounded-xl border border-line p-4">
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-2">
@@ -1571,6 +1576,8 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
         </div>
       </div>
 
+      )}
+
       {/* Tabs Selection Bar */}
       <div className="bg-white rounded-xl border border-line/80 shadow-card p-2 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-1">
@@ -1624,6 +1631,18 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
             <span> المحفظة </span>
           </button>
 
+          {isOwner && (
+            <button
+              onClick={() => setActiveTab('university')}
+              className={`px-3.5 py-2 rounded-xl font-bold transition cursor-pointer flex items-center gap-1.5 ${activeTab === 'university'
+                ? 'bg-brand-800 text-white shadow-card'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-ink'
+                }`}
+            >
+              <span>اشتراكات الجامعة</span>
+            </button>
+          )}
+
           {SHOW_SUMMARY_TAB && (
             <button
               onClick={() => setActiveTab('summary')}
@@ -1657,6 +1676,8 @@ export default function ReportsView({ initialTab }: ReportsViewProps = {}) {
           </div>
         )}
       </div>
+
+      {isOwner && activeTab === 'university' && <UniversitySummaryReport />}
 
       {/* TAB 1: VEHICLES AUDIT (حساب كل سيارة منفصل نهاية الشهر) */}
       {activeTab === 'vehicles' && (
