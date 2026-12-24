@@ -340,12 +340,12 @@ export default function ManagerReportsView() {
             <div className="space-y-5">
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Stat navy label="تشغيل مارسيليا" value={money(sum(externalTotals, (w) => w.s.totalMarsiliaAmount))} />
-                <Stat label="المقاولين" value={money(sum(externalTotals, (w) => w.s.totalExternalAmount))} />
+                <Stat label="السيارات الخارجية" value={money(sum(externalTotals, (w) => w.s.totalExternalAmount))} />
                 <Stat label="المصاريف" value={money(sum(externalTotals, (w) => w.s.totalExpensesOnly))} />
                 <Stat label="المقابلات" value={money(sum(externalTotals, (w) => w.s.totalMeetingsOnly))} />
                 <Stat label="الأسابيع" value={formatNumber(externalTotals.length)} />
               </div>
-              <Table head={['الأسبوع', 'الفترة', 'السيارات', 'تشغيل مارسيليا', 'المقاولين', 'المصاريف', 'المقابلات']}
+              <Table head={['الأسبوع', 'الفترة', 'السيارات', 'تشغيل مارسيليا', 'السيارات الخارجية', 'المصاريف', 'المقابلات']}
                 rows={externalTotals.map((w) => [w.title, w.period, formatNumber(w.s.totalCars),
                   money(w.s.totalMarsiliaAmount), money(w.s.totalExternalAmount),
                   money(w.s.totalExpensesOnly), money(w.s.totalMeetingsOnly)])} />

@@ -54,17 +54,17 @@ test('meetings totals row only for the final total column in weekly and monthly 
   assert.match(html, /colspan="3"[\s\S]*?إجمالي المقابلات/);
 });
 
-test('weekly print top box puts المقاولين/المصاريف/المقابلات three side by side', () => {
+test('weekly print top box puts السيارات الخارجية/المصاريف/المقابلات three side by side', () => {
   const source = readFileSync(new URL('../src/utils/printExternalWeekly.ts', import.meta.url), 'utf8');
   const weekly = source.slice(
     source.indexOf('printExternalMasterReport'),
     source.indexOf('printMarsiliaMatrixReport')
   );
   // Six meta items at 30% each wrap as two rows of three, so the second row is
-  // المقاولين, المصاريف, المقابلات together (Ahmed, 2026-12-21).
+  // السيارات الخارجية, المصاريف, المقابلات together (Ahmed, 2026-12-21).
   assert.match(weekly, /\.meta-bar-item \{[^}]*flex: 1 1 30% !important;/s);
   const labels = [...weekly.matchAll(/\{ label: '([^']+)', value:/g)].map((m) => m[1]);
-  assert.deepEqual(labels.slice(0, 4), ['تشغيل مارسيليا', 'المقاولين', 'المصاريف', 'المقابلات']);
+  assert.deepEqual(labels.slice(0, 4), ['تشغيل مارسيليا', 'السيارات الخارجية', 'المصاريف', 'المقابلات']);
 });
 
 test('top period reads الأسبوع من .. إلى ..', () => {

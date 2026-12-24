@@ -1273,7 +1273,7 @@ export default function ExternalWeeklySettlementView() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Card 1: External Cars Total */}
             <div className="bg-surface border border-line rounded-xl p-5 shadow-card flex flex-col justify-between">
-              <span className="text-xs font-bold text-muted">المقاولين</span>
+              <span className="text-xs font-bold text-muted">السيارات الخارجية</span>
               <div className="my-1.5">
                 <span className="text-2xl font-bold text-ink tabular-nums">
                   {formatCurrency(summary.totalExternalAmount)}
@@ -1768,7 +1768,7 @@ export default function ExternalWeeklySettlementView() {
                   <tr className="bg-brand-800 text-white">
                     <th className="py-3 px-4 text-right font-bold">الأسبوع</th>
                     <th className="py-3 px-4 text-right font-bold">تشغيل مارسيليا</th>
-                    <th className="py-3 px-4 text-right font-bold">المقاولين</th>
+                    <th className="py-3 px-4 text-right font-bold">السيارات الخارجية</th>
                     <th className="py-3 px-4 text-right font-bold">المصاريف</th>
                     <th className="py-3 px-4 text-right font-bold">المقابلات</th>
                     <th className="py-3 px-4 text-right font-bold"></th>
@@ -1883,7 +1883,7 @@ export default function ExternalWeeklySettlementView() {
                   <tr className="bg-brand-800 text-white">
                     <th className="py-3 px-4 text-right font-bold">الشهر</th>
                     <th className="py-3 px-4 text-right font-bold">تشغيل مارسيليا</th>
-                    <th className="py-3 px-4 text-right font-bold">المقاولين</th>
+                    <th className="py-3 px-4 text-right font-bold">السيارات الخارجية</th>
                     <th className="py-3 px-4 text-right font-bold">المصاريف</th>
                     <th className="py-3 px-4 text-right font-bold">المقابلات</th>
                     <th className="py-3 px-4 text-right font-bold"></th>
@@ -2065,7 +2065,7 @@ export default function ExternalWeeklySettlementView() {
                 {/* Card 1: External Cars */}
                 <div className="bg-surface p-5 rounded-xl border border-line shadow-card">
                   <div className="flex items-center justify-between text-muted text-xs font-bold mb-1">
-                    <span>المقاولين</span>
+                    <span>السيارات الخارجية</span>
                   </div>
                   <div className="text-2xl font-bold text-ink tabular-nums">
                     {formatCurrency(consolidatedSummary.stats.totalExternalAmount)}

@@ -506,7 +506,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
   // Top header metadata bar: Only period, date, external cars total, expenses, and meetings (NO grand total, NO contractors count, NO cars count)
   const metaItems = [
     { label: 'تشغيل مارسيليا', value: `${toArabicDigits((stats.totalMarsiliaAmount || 0).toLocaleString('ar-EG'))} ج.م` },
-    { label: 'المقاولين', value: `${toArabicDigits(stats.totalExternalAmount.toLocaleString('ar-EG'))} ج.م` },
+    { label: 'السيارات الخارجية', value: `${toArabicDigits(stats.totalExternalAmount.toLocaleString('ar-EG'))} ج.م` },
     { label: 'المصاريف', value: `${toArabicDigits(expenseOnlyTotal.toLocaleString('ar-EG'))} ج.م` },
     { label: 'المقابلات', value: `${toArabicDigits(meetingOnlyTotal.toLocaleString('ar-EG'))} ج.م` },
   ];
@@ -541,7 +541,7 @@ export async function printExternalMasterReport(data: ExternalWeeklyData): Promi
           font-size: 10.5px !important;
           font-weight: 700 !important;
           /* Three per row: التاريخ/تشغيل مارسيليا, then
-             المقاولين/المصاريف/المقابلات side by side (Ahmed, 2026-12-21). */
+             السيارات الخارجية/المصاريف/المقابلات side by side (Ahmed, 2026-12-21). */
           flex: 1 1 30% !important;
           text-align: center !important;
         }
@@ -1456,7 +1456,7 @@ export function buildConsolidatedMonthlyReportHtml(
 
   const metaItems = [
     { label: 'تشغيل مارسيليا', value: `${toArabicDigits((stats.totalMarsiliaAmount || 0).toLocaleString('ar-EG'))} ج.م` },
-    { label: 'المقاولين', value: `${toArabicDigits(stats.totalExternalAmount.toLocaleString('ar-EG'))} ج.م` },
+    { label: 'السيارات الخارجية', value: `${toArabicDigits(stats.totalExternalAmount.toLocaleString('ar-EG'))} ج.م` },
     { label: 'المصاريف', value: `${toArabicDigits(expenseOnlyTotal.toLocaleString('ar-EG'))} ج.م` },
     { label: 'المقابلات', value: `${toArabicDigits(meetingOnlyTotal.toLocaleString('ar-EG'))} ج.م` },
     { label: 'عدد الأسابيع المجمعة', value: `${toArabicDigits(weeksList.length)} أسابيع` },
