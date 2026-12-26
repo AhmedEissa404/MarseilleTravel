@@ -1412,7 +1412,6 @@ export function buildConsolidatedMonthlyReportHtml(
 
     tablesToPrint.push({
       title: 'مصاريف التشغيل المجمعة للفترة',
-      pageBreakBefore: true,
       columns: expCols,
       rows: expenseOnlyRows,
       footerCells: expFooters,
@@ -1443,7 +1442,6 @@ export function buildConsolidatedMonthlyReportHtml(
 
     tablesToPrint.push({
       title: 'المقابلات المجمعة للفترة',
-      pageBreakBefore: true,
       columns: meetCols,
       rows: meetingOnlyRows,
       // Totals row for the final total column only (Ahmed, 2026-12-21).
@@ -1479,7 +1477,7 @@ export function buildConsolidatedMonthlyReportHtml(
       table.report-table td { white-space: normal !important; word-break: break-word; overflow-wrap: anywhere; }
       table.report-table thead { display: table-header-group !important; }
       table.report-table tr { page-break-inside: avoid !important; break-inside: avoid !important; }
-      .table-container { page-break-inside: auto !important; }
+      .table-container { page-break-inside: auto !important; break-inside: auto !important; page-break-before: auto !important; break-before: auto !important; }
       .contractors-cards-wrapper { page-break-inside: auto !important; }
     `,
   });
