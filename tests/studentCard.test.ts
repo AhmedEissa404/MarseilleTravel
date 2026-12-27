@@ -101,7 +101,7 @@ test('verify result mapping: valid, revoked and invalid', () => {
   assert.equal(lying.valid, false);
 });
 
-test('duplicate scan warning inside 12 hours only', () => {
+test('duplicate scan warning same Cairo day only (Ahmed, 2026-12-27)', () => {
   const now = new Date('2026-12-14T10:00:00Z');
   assert.equal(isDuplicateScan('2026-12-14T09:00:00Z', now), true);
   assert.equal(isDuplicateScan('2026-12-13T22:00:01Z', now), true);
@@ -289,9 +289,37 @@ test('registered follows subscription, not ID issuance (Ahmed, 2026-12-22)', asy
 });
 
 
-test('scan/verify: الطالب مُسجل plain, no scanned-today notice anywhere (Ahmed, 2026-12-22)', async () => {
+test('supervisor today scans: calm repeat notice + collapsible list (Ahmed, 2026-12-27)', () => {
+  const view = readFileSync(new URL('../src/components/SupervisorView.tsx', import.meta.url), 'utf8');
+  assert.ok(view.includes('اتمسح النهارده الساعة'));
+  assert.ok(view.includes('بواسطة'));
+  assert.ok(view.includes('مسحات النهارده'));
+  assert.match(view, /aria-expanded=\{todayOpen\}/);
+  assert.match(view, /getSupervisorRecentScans/);
+  // Calm only: the repeat notice is neutral, never red/amber.
+  const notice = view.slice(view.indexOf('result.previousScanAt ?'));
+  assert.doesNotMatch(notice.slice(0, 500), /danger|amber|red-/);
+  assert.match(notice.slice(0, 500), /border-line bg-canvas/);
+  const schema = readFileSync(new URL('../supabase_schema.sql', import.meta.url), 'utf8');
+  const sup = schema.slice(schema.indexOf('create or replace function public.supervisor_verify_student_card'));
+  const supBody = sup.slice(0, sup.indexOf('$$;'));
+  assert.match(supBody, /previous_supervisor_name/);
+  assert.match(supBody, /Africa\/Cairo/);
+  const recent = schema.slice(schema.indexOf('create or replace function public.supervisor_recent_card_scans'));
+  const recentBody = recent.slice(0, recent.indexOf('$$;'));
+  // Every supervisor's scans today, so a shared QR shows across supervisors;
+  // the Cairo-date filter is what empties the list on a new day.
+  assert.ok(!recentBody.includes('c.supervisor_email = public.current_email()'));
+  assert.match(recentBody, /supervisor_name/);
+  assert.match(recentBody, /Africa\/Cairo/);
+  // Public verify never learns who scanned before.
+  const pub = schema.slice(schema.indexOf('create or replace function public.verify_student_card'));
+  assert.ok(!pub.slice(0, pub.indexOf('$$;')).includes('previous_supervisor'));
+});
+
+test('scan/verify: الطالب مُسجل plain, no scanned-today notice on public verify (Ahmed, 2026-12-22/27)', async () => {
   const { readFileSync } = await import('node:fs');
-  for (const file of ['SupervisorView.tsx', 'VerifyCardView.tsx', 'SupervisorScanLogCard.tsx']) {
+  for (const file of ['VerifyCardView.tsx', 'SupervisorScanLogCard.tsx']) {
     const source = readFileSync(new URL(`../src/components/${file}`, import.meta.url), 'utf8');
     assert.doesNotMatch(source, /اتمسح قبل كده/, file);
     assert.doesNotMatch(source, /duplicateWarning/, file);

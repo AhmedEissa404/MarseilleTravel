@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { BrandLoader } from './BrandLoader';
-import { ArrowRight, BadgeCheck, BadgeX, CalendarDays, Camera, CameraOff, GraduationCap, LogOut, MapPin, Phone, ScanLine, Wallet } from 'lucide-react';
+import { ArrowRight, BadgeCheck, BadgeX, CalendarDays, Camera, CameraOff, ChevronDown, GraduationCap, LogOut, MapPin, Phone, ScanLine, Wallet } from 'lucide-react';
 import { getSupabase, isSupabaseConfigured } from '../services/supabase';
 import {
   canAccessSupervisor,
@@ -22,7 +22,7 @@ import {
   validateSupervisorUsername,
 } from '../utils/supervisorUsername';
 import { purgeDeviceOperationalData } from '../services/deviceData';
-import { supervisorVerifyStudentCard } from '../services/studentCards';
+import { getSupervisorRecentScans, supervisorVerifyStudentCard, type SupervisorRecentScan } from '../services/studentCards';
 import {
   cardShortCode,
   parseScannedCardInput,
@@ -58,6 +58,18 @@ function formatPaymentDate(value: string): string {
   return date.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
+function formatScanTime(value: string): string {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return '—';
+  return date.toLocaleTimeString('ar-EG', {
+    hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo',
+  });
+}
+
+function supervisorLabel(name: string, email: string): string {
+  return name || supervisorUsernameFromEmail(email) || email || 'مشرف';
+}
+
 export default function SupervisorView() {
   const [phase, setPhase] = useState<Phase>('loading');
   const [authMode, setAuthMode] = useState<AuthMode>('login');
@@ -79,6 +91,8 @@ export default function SupervisorView() {
   const [photoIndex, setPhotoIndex] = useState(0);
   const [photoLoaded, setPhotoLoaded] = useState(false);
   const [photoZoomOpen, setPhotoZoomOpen] = useState(false);
+  const [todayScans, setTodayScans] = useState<SupervisorRecentScan[]>([]);
+  const [todayOpen, setTodayOpen] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -96,6 +110,15 @@ export default function SupervisorView() {
     setCameraState((state) => (state === 'on' || state === 'starting' ? 'off' : state));
   }, []);
 
+  const loadTodayScans = useCallback(async () => {
+    try {
+      setTodayScans(await getSupervisorRecentScans());
+    } catch {
+      // The list is a heads-up only; scanning itself must keep working
+      // before the migration that widens it to every supervisor runs.
+    }
+  }, []);
+
   const runScan = useCallback(
     async (rawInput: string) => {
       if (busyRef.current) return;
@@ -110,6 +133,7 @@ export default function SupervisorView() {
       try {
         const verification = await supervisorVerifyStudentCard(parsed);
         setResult(verification);
+        void loadTodayScans();
         setPhotoIndex(0);
         setPhotoLoaded(false);
         stopCamera();
@@ -120,7 +144,7 @@ export default function SupervisorView() {
         setIsScanning(false);
       }
     },
-    [stopCamera]
+    [loadTodayScans, stopCamera]
   );
 
   const startCamera = useCallback(async () => {
@@ -159,6 +183,13 @@ export default function SupervisorView() {
   }, [runScan]);
 
   useEffect(() => stopCamera, [stopCamera]);
+
+  useEffect(() => {
+    if (phase !== 'ready') return;
+    void loadTodayScans();
+    const timer = window.setInterval(() => void loadTodayScans(), 60_000);
+    return () => window.clearInterval(timer);
+  }, [phase, loadTodayScans]);
 
   // Session + permission gate.
   const resolveSessionInner = useCallback(
@@ -359,6 +390,7 @@ export default function SupervisorView() {
   const handleSignOut = async () => {
     stopCamera();
     setResult(null);
+    setTodayScans([]);
     clearAccessCache();
     purgeDeviceOperationalData();
     try {
@@ -371,6 +403,7 @@ export default function SupervisorView() {
   };
 
   const backToScan = () => {
+    void loadTodayScans();
     setResult(null);
     setManualCode('');
     setScanError('');
@@ -550,6 +583,38 @@ export default function SupervisorView() {
                 <div className="mt-3 rounded-lg border border-danger-700/20 bg-danger-50 px-3.5 py-3 text-sm text-danger-700" role="alert">{scanError}</div>
               ) : null}
             </section>
+
+            <section className="mt-3 rounded-2xl border border-line bg-surface shadow-card">
+              <button
+                type="button"
+                onClick={() => setTodayOpen((open) => !open)}
+                aria-expanded={todayOpen}
+                className="flex min-h-12 w-full items-center justify-between gap-3 px-4 text-sm font-extrabold text-ink"
+              >
+                <span>مسحات النهارده ({todayScans.length.toLocaleString('ar-EG')})</span>
+                <ChevronDown className={`h-4 w-4 text-muted transition-transform ${todayOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {todayOpen ? (
+                todayScans.length === 0 ? (
+                  <p className="border-t border-line px-4 py-3 text-sm text-muted">لسه مفيش مسحات النهارده</p>
+                ) : (
+                  <ul className="divide-y divide-line border-t border-line">
+                    {todayScans.map((scan, index) => (
+                      <li key={`${scan.scannedAt}-${scan.serial ?? ''}-${index}`} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-bold text-ink">{scan.studentName || 'كارنيه غير معروف'}</span>
+                          <span className="block truncate text-xs text-muted">
+                            {supervisorLabel(scan.supervisorName, scan.supervisorEmail)}
+                            {scan.serial ? <span dir="ltr"> · {cardShortCode({ token: '', serial: scan.serial })}</span> : null}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-xs font-bold text-muted">{formatScanTime(scan.scannedAt)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )
+              ) : null}
+            </section>
           </>
         )}
 
@@ -607,6 +672,12 @@ export default function SupervisorView() {
                       <BadgeX className="h-5 w-5" /> غير مسجل
                     </p>
                   )}
+
+                  {result.previousScanAt ? (
+                    <p className="mt-3 w-full rounded-xl border border-line bg-canvas px-3 py-2.5 text-center text-sm font-bold text-muted">
+                      اتمسح النهارده الساعة {formatScanTime(result.previousScanAt)} بواسطة {supervisorLabel(result.previousSupervisorName, result.previousSupervisorEmail)}
+                    </p>
+                  ) : null}
 
                   <dl className="mt-4 w-full divide-y divide-line rounded-xl border border-line bg-canvas/60 px-3">
                     <div className="flex items-center justify-between gap-2 py-2">

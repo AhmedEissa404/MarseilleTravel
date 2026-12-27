@@ -139,6 +139,8 @@ export async function verifyStudentCard(token: string): Promise<CardVerification
 }
 
 export interface SupervisorRecentScan {
+  supervisorName: string;
+  supervisorEmail: string;
   studentName: string;
   result: string;
   duplicateWarning: boolean;
@@ -160,13 +162,15 @@ export async function supervisorVerifyStudentCard(input: string): Promise<CardVe
   return mapCardVerification(data);
 }
 
-/** This supervisor's scans today (Africa/Cairo), newest first. */
+/** Every supervisor's scans today (Africa/Cairo), newest first. */
 export async function getSupervisorRecentScans(): Promise<SupervisorRecentScan[]> {
   const client = requireClient();
   const { data, error } = await client.rpc('supervisor_recent_card_scans');
   if (error) throw cardError(error);
   const rows = Array.isArray(data) ? data : [];
   return rows.map((row: any) => ({
+    supervisorName: String(row?.supervisor_name || ''),
+    supervisorEmail: String(row?.supervisor_email || ''),
     studentName: String(row?.student_name || ''),
     result: String(row?.result || ''),
     duplicateWarning: row?.duplicate_warning === true,

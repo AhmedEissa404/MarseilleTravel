@@ -1906,6 +1906,8 @@ declare
   v_previous timestamptz;
   v_count_today integer := 0;
   v_duplicate boolean := false;
+  v_previous_supervisor text := '';
+  v_previous_supervisor_name text := '';
   v_now timestamptz := now();
   v_input text := btrim(coalesce(p_input, ''));
   v_supervisor text := public.current_email();
@@ -2035,15 +2037,24 @@ begin
     v_remaining := greatest(v_price - v_paid, 0);
   end if;
 
-  select max(scanned_at), count(*) filter (
-           where (scanned_at at time zone 'Africa/Cairo')::date
-               = (v_now at time zone 'Africa/Cairo')::date)
-    into v_previous, v_count_today
+  -- Earlier scan of this same card today (Africa/Cairo), whoever did it:
+  -- a calm heads-up on the supervisor page, resetting with the new day.
+  select c.scanned_at, coalesce(c.supervisor_email, ''),
+         coalesce(u.username, u.display_name, '')
+    into v_previous, v_previous_supervisor, v_previous_supervisor_name
+    from public.card_scans c
+    left join public.app_users u on u.email = c.supervisor_email
+   where c.card_id = v_card.id
+     and (c.scanned_at at time zone 'Africa/Cairo')::date
+         = (v_now at time zone 'Africa/Cairo')::date
+   order by c.scanned_at desc
+   limit 1;
+  select count(*) into v_count_today
     from public.card_scans
-   where card_id = v_card.id;
-  v_duplicate := v_previous is not null
-                 and v_now - v_previous < interval '12 hours'
-                 and v_now >= v_previous;
+   where card_id = v_card.id
+     and (scanned_at at time zone 'Africa/Cairo')::date
+         = (v_now at time zone 'Africa/Cairo')::date;
+  v_duplicate := v_previous is not null;
   v_count_today := coalesce(v_count_today, 0) + 1;
 
   v_result := case
@@ -2084,6 +2095,8 @@ begin
     'supervisor_email', v_supervisor,
     'scanned_at', v_now,
     'previous_scan_at', v_previous,
+    'previous_supervisor_email', coalesce(v_previous_supervisor, ''),
+    'previous_supervisor_name', coalesce(v_previous_supervisor_name, ''),
     'scan_count_today', v_count_today,
     'duplicate_warning', v_duplicate);
 end $$;
@@ -2100,7 +2113,9 @@ begin
   select coalesce(jsonb_agg(row_to_json(t) order by t.scanned_at desc), '[]'::jsonb)
     into v_rows
     from (
-      select coalesce(s.student_name, '') as student_name,
+      select coalesce(u.username, u.display_name, '') as supervisor_name,
+             coalesce(c.supervisor_email, '') as supervisor_email,
+             coalesce(s.student_name, '') as student_name,
              c.result,
              c.duplicate_warning,
              c.scanned_at,
@@ -2108,11 +2123,12 @@ begin
         from public.card_scans c
         left join public.student_subscriptions s on s.id = c.subscription_id
         left join public.student_cards k on k.id = c.card_id
-       where c.supervisor_email = public.current_email()
+        left join public.app_users u on u.email = c.supervisor_email
+       where c.supervisor_email <> ''
          and (c.scanned_at at time zone 'Africa/Cairo')::date
              = (now() at time zone 'Africa/Cairo')::date
        order by c.scanned_at desc
-       limit 50
+       limit 200
     ) t;
   return v_rows;
 end $$;

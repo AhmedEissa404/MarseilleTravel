@@ -51,6 +51,9 @@ export interface CardVerification {
   issuedAt: string;
   scannedAt: string;
   previousScanAt: string;
+  /** Supervisor RPC only: who scanned this card earlier today (Cairo). */
+  previousSupervisorName: string;
+  previousSupervisorEmail: string;
   scanCountToday: number;
   duplicateWarning: boolean;
 }
@@ -188,6 +191,8 @@ export function mapCardVerification(raw: unknown): CardVerification {
     issuedAt: text(row.issued_at),
     scannedAt: text(row.scanned_at),
     previousScanAt: text(row.previous_scan_at),
+    previousSupervisorName: text(row.previous_supervisor_name),
+    previousSupervisorEmail: text(row.previous_supervisor_email),
     scanCountToday: Number.isFinite(scanCount) && scanCount > 0 ? scanCount : 0,
     duplicateWarning: bool(row.duplicate_warning),
   };
@@ -199,7 +204,7 @@ export const CARD_SUBSCRIPTION_STATUS_LABEL: Record<CardSubscriptionStatus, stri
   withdrawn: 'سحب الاشتراك',
 };
 
-/** Duplicate-scan rule shared by the RPC and the tests: same card, < 12h. */
+/** Duplicate-scan rule shared by the RPC and the tests: same card, same Cairo day. */
 export function isDuplicateScan(
   previousScanAt: string | null | undefined,
   now: Date = new Date()
@@ -207,8 +212,11 @@ export function isDuplicateScan(
   if (!previousScanAt) return false;
   const previous = new Date(previousScanAt).getTime();
   if (!Number.isFinite(previous)) return false;
-  const diff = now.getTime() - previous;
-  return diff >= 0 && diff < 12 * 60 * 60 * 1000;
+  if (previous > now.getTime()) return false;
+  const cairoDay = (date: Date) => new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(date);
+  return cairoDay(new Date(previous)) === cairoDay(now);
 }
 
 /**
