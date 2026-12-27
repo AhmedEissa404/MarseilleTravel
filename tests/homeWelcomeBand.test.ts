@@ -35,10 +35,10 @@ test('home cards have no arrow, number, available label, green dot or navy fill;
   assert.match(links, /hover:border-brand-800 focus:border-brand-800/);
 });
 
-test('home coaches are a transparent cutout standing on the page floor', () => {
+test('home coach photo is a transparent cutout standing on the page floor', () => {
   const asset = fs.readFileSync('src/assets/images/homeBuses.ts', 'utf8');
   assert.match(links, /homeBuses/);
-  // Coaches hidden on mobile only (text overlapped), shown on large screens.
+  // Coach hidden on mobile only (text overlapped), shown on large screens.
   assert.match(links, /relative mr-auto hidden .* md:block/);
   assert.match(asset, /data:image\/webp;base64,/);
   // Soft elliptical shadow under the wheels + hairline floor.
@@ -47,7 +47,7 @@ test('home coaches are a transparent cutout standing on the page floor', () => {
   assert.match(links, /bg-gradient-to-l from-transparent via-brand-200 to-transparent/);
   // The old drawn bus illustration is gone.
   assert.doesNotMatch(links, /Designed bus illustration|viewBox="0 0 320 120"/);
-  // The old decorative orbit circles behind the coaches are gone too;
+  // The old decorative orbit circles behind the coach are gone too;
   // only the complete grey circle around the logo remains.
   assert.doesNotMatch(links, /h-56 w-56|h-40 w-40/);
   assert.doesNotMatch(links, /border-brand-100/);

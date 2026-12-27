@@ -95,12 +95,12 @@ export default function HomeQuickLinks({
           ) : null}
         </div>
 
-        {/* Coaches cut out of their photo, standing on the home page
+        {/* Coach cut out of its photo, standing on the home page
             floor: a soft elliptical shadow under the wheels and a
-            hairline floor across the band ground them in the page. */}
+            hairline floor across the band ground it in the page. */}
         <figure
           aria-hidden="true"
-          className="relative mr-auto hidden w-[clamp(18rem,36vw,27rem)] shrink-0 self-end pb-2 md:block"
+          className="relative mr-auto hidden w-[clamp(18rem,38vw,29rem)] shrink-0 self-end pb-2 md:block"
         >
           <span className="absolute inset-x-4 bottom-1 h-3 rounded-[50%] bg-brand-950/25 blur-md md:inset-x-8 md:h-4" />
           <img
