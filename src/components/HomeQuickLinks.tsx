@@ -95,18 +95,17 @@ export default function HomeQuickLinks({
           ) : null}
         </div>
 
-        {/* Coach cut out of its photo, standing on the home page
-            floor: a soft elliptical shadow under the wheels and a
-            hairline floor across the band ground it in the page. */}
+        {/* Coach photo in its own rounded frame: the flat side
+            profile looked wrong cut out, so the full photo sits
+            in a calm card at a proportionate size instead. */}
         <figure
           aria-hidden="true"
-          className="relative mr-auto hidden w-[clamp(18rem,38vw,29rem)] shrink-0 self-end pb-2 md:block"
+          className="relative mr-auto hidden w-[clamp(14rem,27vw,20rem)] shrink-0 self-center md:block"
         >
-          <span className="absolute inset-x-4 bottom-1 h-3 rounded-[50%] bg-brand-950/25 blur-md md:inset-x-8 md:h-4" />
           <img
             src={homeBuses}
             alt=""
-            className="relative block h-auto w-full select-none drop-shadow-[0_10px_14px_rgba(8,32,72,0.18)]"
+            className="block aspect-[16/9] w-full select-none rounded-2xl object-cover shadow-[0_14px_30px_rgba(8,32,72,0.18)] ring-1 ring-brand-950/10"
             draggable={false}
           />
         </figure>
