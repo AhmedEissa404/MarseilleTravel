@@ -14,7 +14,6 @@ import {
   type HomeQuickLinkId,
 } from '../utils/homeQuickLinks';
 import { marsiliaLogo } from '../assets/images';
-import { homeBuses } from '../assets/images/homeBuses';
 
 const QUICK_LINK_ICONS: Record<HomeQuickLinkId, ComponentType<{ className?: string }>> = {
   universities: MarseilleOperationsIcon,
@@ -95,20 +94,6 @@ export default function HomeQuickLinks({
           ) : null}
         </div>
 
-        {/* Coach photo in its own rounded frame: the flat side
-            profile looked wrong cut out, so the full photo sits
-            in a calm card at a proportionate size instead. */}
-        <figure
-          aria-hidden="true"
-          className="relative mr-auto hidden w-[clamp(14rem,27vw,20rem)] shrink-0 self-center md:block"
-        >
-          <img
-            src={homeBuses}
-            alt=""
-            className="block aspect-[16/9] w-full select-none rounded-2xl object-cover shadow-[0_14px_30px_rgba(8,32,72,0.18)] ring-1 ring-brand-950/10"
-            draggable={false}
-          />
-        </figure>
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-4 bottom-0 h-px bg-gradient-to-l from-transparent via-brand-200 to-transparent"

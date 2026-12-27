@@ -35,21 +35,11 @@ test('home cards have no arrow, number, available label, green dot or navy fill;
   assert.match(links, /hover:border-brand-800 focus:border-brand-800/);
 });
 
-test('home coach photo sits in a rounded frame at a proportionate size', () => {
-  const asset = fs.readFileSync('src/assets/images/homeBuses.ts', 'utf8');
-  assert.match(links, /homeBuses/);
-  // Coach hidden on mobile only (text overlapped), shown on large screens.
-  assert.match(links, /relative mr-auto hidden .* md:block/);
-  assert.match(asset, /data:image\/webp;base64,/);
-  // Framed photo, not a cutout: rounded card, no floor shadow.
-  assert.match(links, /aspect-\[16\/9\].*rounded-2xl object-cover/);
-  assert.doesNotMatch(links, /rounded-\[50%\] bg-brand-950\/25|drop-shadow-/);
-  assert.match(links, /w-\[clamp\(14rem,27vw,20rem\)\]/);
+test('home has no bus image', () => {
+  assert.doesNotMatch(links, /homeBuses/);
+  assert.equal(fs.existsSync('src/assets/images/homeBuses.ts'), false);
   assert.match(links, /bg-gradient-to-l from-transparent via-brand-200 to-transparent/);
-  // The old drawn bus illustration is gone.
   assert.doesNotMatch(links, /Designed bus illustration|viewBox="0 0 320 120"/);
-  // The old decorative orbit circles behind the coach are gone too;
-  // only the complete grey circle around the logo remains.
   assert.doesNotMatch(links, /h-56 w-56|h-40 w-40/);
   assert.doesNotMatch(links, /border-brand-100/);
 });
