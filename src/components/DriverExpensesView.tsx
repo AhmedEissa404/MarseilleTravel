@@ -10,6 +10,7 @@ import {
 } from '../utils/driverExpenseStatus';
 import { DriverExpense, DriverPayment, Driver, Vehicle } from '../types';
 import { isAdvanceOutstanding } from '../utils/driverAdvances';
+import { linkedMaintenanceId } from '../utils/maintenanceDriverExpense';
 import {
   getDriverExpenses,
   createDriverExpense,
@@ -24,6 +25,9 @@ import {
   STORAGE_KEYS,
   subscribeDataChanged,
   restoreRowById,
+  updateMaintenanceRecord,
+  deleteMaintenanceRecord,
+  getMaintenanceRecords,
 } from '../services/database';
 import {
   formatCurrency,
@@ -44,6 +48,8 @@ export default function DriverExpensesView() {
 
   // Filters
   const [filterDriverId, setFilterDriverId] = useState('');
+  // null = driver cards; open one driver to see his expenses/advances
+  const [openDriverId, setOpenDriverId] = useState<string | null>(null);
   const [filterVehicleId, setFilterVehicleId] = useState('');
   const [filterPaymentStatus, setFilterPaymentStatus] = useState<'all' | 'unpaid' | 'paid' | 'advances'>('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -253,8 +259,13 @@ export default function DriverExpensesView() {
     const removedItem: any = isExpense
       ? expenses.find((e) => e.id === itemToDelete.id)
       : payments.find((p) => p.id === itemToDelete.id);
+    const linkedMaintId = isExpense ? linkedMaintenanceId(removedItem?.notes) : null;
+    const linkedMaint = linkedMaintId
+      ? (await getMaintenanceRecords()).find((m) => m.id === linkedMaintId)
+      : undefined;
     if (isExpense) {
       await deleteDriverExpense(itemToDelete.id);
+      if (linkedMaintId) await deleteMaintenanceRecord(linkedMaintId);
     } else {
       await deleteDriverPayment(itemToDelete.id);
     }
@@ -264,6 +275,7 @@ export default function DriverExpensesView() {
     if (removedItem) {
       notifyUndo(isExpense ? 'اتحذف المصروف' : 'اتحذفت السلفة', async () => {
         const result = await restoreRowById(isExpense ? 'driver_expenses' : 'driver_payments', removedItem);
+        if (result.ok && linkedMaint) await restoreRowById('maintenance', linkedMaint as unknown as Record<string, any>);
         if (result.ok) notifyInfo('رجع زي ما كان');
         else notifyError(result.message);
         await loadData();
@@ -322,13 +334,20 @@ export default function DriverExpensesView() {
         | 'rejected',
       is_paid: isPaid,
       receipt_url: receiptUrl,
-      notes: '',
+      notes: editingExpense?.notes || '',
     };
 
     setIsSaving(true);
     try {
       if (editingExpense) {
         await updateDriverExpense(editingExpense.id, payload);
+        const maintId = linkedMaintenanceId(editingExpense.notes);
+        if (maintId) {
+          await updateMaintenanceRecord(maintId, {
+            date, vehicle_id: vehicleId, description: description.trim(),
+            type: description.trim(), amount: Number(amount),
+          });
+        }
       } else {
         await createDriverExpense(payload);
       }
@@ -512,6 +531,22 @@ export default function DriverExpensesView() {
     }
   };
 
+  const openDriver = (id: string) => { setOpenDriverId(id); setFilterDriverId(id); setSearchTerm(''); };
+  const closeDriver = () => { setOpenDriverId(null); setFilterDriverId(''); setSearchTerm(''); };
+  const cardDriverIds = Array.from(new Set([
+    ...drivers.map((d) => d.id),
+    ...expenses.map((e) => e.driver_id),
+    ...payments.map((e) => e.driver_id),
+  ].filter(Boolean)));
+  const visibleCardDrivers = cardDriverIds.filter((id) => {
+    if (!searchTerm) return true;
+    const name = drivers.find((d) => d.id === id)?.name || '';
+    return name.toLowerCase().includes(searchTerm.toLowerCase());
+  });
+  const allUnpaid = sumDueDriverExpenses(expenses);
+  const allPaid = expenses.filter(checkIsPaid).reduce((sum, i) => sum + toNumber(i.amount), 0);
+  const allAdvances = payments.filter(isAdvanceOutstanding).reduce((sum, i) => sum + toNumber(i.amount), 0);
+
   return (
     <div className="driver-expenses-view space-y-6 max-w-7xl mx-auto pb-10 select-none" dir="rtl">
       {/* Top Header */}
@@ -552,6 +587,63 @@ export default function DriverExpensesView() {
         </div>
       </div>
 
+      {!openDriverId && (
+        <>
+          <div className="bg-white p-3.5 rounded-xl border border-line shadow-card flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-3 font-mono font-bold text-slate-700 flex-wrap">
+              <span>الإجمالي: <strong className="text-ink">{formatCurrency(allUnpaid + allPaid)}</strong></span>
+              <span className="text-slate-300">|</span>
+              <span>غير خالص: <strong className="text-ink">{formatCurrency(allUnpaid)}</strong></span>
+              <span className="text-slate-300">|</span>
+              <span>خالص: <strong className="text-slate-700">{formatCurrency(allPaid)}</strong></span>
+              <span className="text-slate-300">|</span>
+              <span>السلف: <strong className="text-ink">{formatCurrency(allAdvances)}</strong></span>
+            </div>
+            <div className="w-full sm:w-72">
+              <input type="text" value={searchTerm} aria-label="بحث" placeholder="بحث..."
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full px-3 py-1.5 border border-line rounded-md bg-canvas text-xs outline-none focus:bg-white focus:border-slate-400" />
+            </div>
+          </div>
+          <div className="flex flex-col gap-3">
+            {visibleCardDrivers.length === 0 ? (
+              <div className="bg-white rounded-xl border border-line p-12 text-center text-slate-400 text-xs">لا يوجد سائقون</div>
+            ) : visibleCardDrivers.map((id) => {
+              const driver = drivers.find((d) => d.id === id);
+              const vehicle = vehicles.find((v) => v.driver_id === id);
+              const own = expenses.filter((e) => e.driver_id === id);
+              const ownUnpaid = sumDueDriverExpenses(own);
+              const ownTotal = ownUnpaid + own.filter(checkIsPaid).reduce((sum, i) => sum + toNumber(i.amount), 0);
+              const ownAdvances = payments.filter((e) => e.driver_id === id && isAdvanceOutstanding(e))
+                .reduce((sum, i) => sum + toNumber(i.amount), 0);
+              return (
+                <div key={id} onClick={() => openDriver(id)}
+                  className="bg-white rounded-xl border border-line hover:border-slate-400 hover:shadow-sm transition p-3.5 sm:p-4 cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <h3 className="font-bold text-ink text-sm">{driver?.name || 'غير محدد'}</h3>
+                      <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-700">{own.length} مصروف</span>
+                    </div>
+                    {vehicle && <div className="text-xs text-slate-500 mt-1.5">السيارة: <strong className="text-slate-800">{vehicle.name}</strong></div>}
+                  </div>
+                  <div className="flex items-center justify-between md:justify-end gap-5 pt-3 md:pt-0 border-t md:border-t-0 border-slate-100 shrink-0 text-xs">
+                    <div><div className="text-[11px] text-slate-400 font-semibold">الإجمالي</div>
+                      <div className="font-bold text-ink font-mono">{formatCurrency(ownTotal)}</div></div>
+                    <div><div className="text-[11px] text-slate-400 font-semibold">غير خالص</div>
+                      <div className="font-bold text-ink font-mono">{formatCurrency(ownUnpaid)}</div></div>
+                    <div><div className="text-[11px] text-slate-400 font-semibold">السلف</div>
+                      <div className="font-bold text-ink font-mono">{formatCurrency(ownAdvances)}</div></div>
+                    <button type="button" onClick={(e) => { e.stopPropagation(); openDriver(id); }}
+                      className="px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold transition cursor-pointer">عرض الكشف</button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      {openDriverId && (<>
       {/* Filter Row & Status Tabs */}
       <div className="bg-white p-3 rounded-xl border border-line shadow-card space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
@@ -624,19 +716,11 @@ export default function DriverExpensesView() {
         {/* Filters and search */}
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex items-center gap-1.5">
-              <span className="text-slate-500 font-medium">السائق:</span>
-              <select
-                value={filterDriverId}
-                onChange={(e) => setFilterDriverId(e.target.value)}
-                className="px-2.5 py-1 border border-line rounded-md bg-canvas outline-none text-slate-800 focus:bg-white focus:border-slate-400 cursor-pointer"
-              >
-                <option value="">كل السائقين ({drivers.length})</option>
-                {drivers.map((d) => (
-                  <option key={d.id} value={d.id}>{d.name}</option>
-                ))}
-              </select>
-            </div>
+            <button type="button" onClick={closeDriver}
+              className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 rounded-md text-xs font-bold border border-line transition cursor-pointer">
+              رجوع للسواقين
+            </button>
+            <span className="font-bold text-ink">{drivers.find((d) => d.id === openDriverId)?.name || 'غير محدد'}</span>
 
             <span className="text-slate-300">|</span>
 
@@ -675,9 +759,9 @@ export default function DriverExpensesView() {
           </div>
 
           <div className="w-full sm:w-64 relative">
-            <input placeholder="بحث..."
+            <input
               type="text"
-              value={searchTerm} aria-label="بحث"
+              value={searchTerm} aria-label="بحث" placeholder="بحث..."
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full px-3 py-1 border border-line rounded-md bg-canvas text-xs outline-none focus:bg-white focus:border-slate-400"
             />
@@ -1040,6 +1124,8 @@ export default function DriverExpensesView() {
           <Pager pager={paymentPager} />
         </div>
       )}
+
+      </>)}
 
       {/* Add / Edit Expense Modal */}
       {isModalOpen && (

@@ -2,7 +2,8 @@ import { usePager } from '../services/usePager';
 import Pager from './Pager';
 import { useState, useEffect, useRef } from 'react';
 import { toNumber } from '../utils/numbers';
-import { MaintenanceRecord, Vehicle, Driver } from '../types';
+import { MaintenanceRecord, Vehicle, Driver, DriverExpense } from '../types';
+import { maintenanceExpenseMarker, findLinkedDriverExpense } from '../utils/maintenanceDriverExpense';
 import {
   getMaintenanceRecords,
   createMaintenanceRecord,
@@ -14,6 +15,10 @@ import {
   STORAGE_KEYS,
   subscribeDataChanged,
   restoreRowById,
+  getDriverExpenses,
+  createDriverExpense,
+  updateDriverExpense,
+  deleteDriverExpense,
 } from '../services/database';
 import {
   formatCurrency,
@@ -47,6 +52,9 @@ export default function MaintenanceView() {
   const [date, setDate] = useState(getTodayString());
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState<number | ''>('');
+  const [asDriverExpense, setAsDriverExpense] = useState(false);
+  const [expenseDriverId, setExpenseDriverId] = useState('');
+  const [driverExpenses, setDriverExpenses] = useState<DriverExpense[]>([]);
 
   // Delete State
   const [recordToDelete, setRecordToDelete] = useState<{ id: string; desc: string } | null>(null);
@@ -57,11 +65,13 @@ export default function MaintenanceView() {
   const [isExportingPdf, setIsExportingPdf] = useState(false);
 
   const loadData = async () => {
-    const [recList, vehs, drvs] = await Promise.all([
+    const [recList, vehs, drvs, exps] = await Promise.all([
       getMaintenanceRecords(),
       getVehicles(),
       getDrivers(),
+      getDriverExpenses(),
     ]);
+    setDriverExpenses(exps);
     recList.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
     setRecords(recList);
     setVehicles(vehs);
@@ -76,7 +86,7 @@ export default function MaintenanceView() {
     };
     // Only the tables this screen reads: a save elsewhere no longer reloads it.
     return subscribeDataChanged(
-      [STORAGE_KEYS.MAINTENANCE, STORAGE_KEYS.VEHICLES, STORAGE_KEYS.DRIVERS],
+      [STORAGE_KEYS.MAINTENANCE, STORAGE_KEYS.VEHICLES, STORAGE_KEYS.DRIVERS, STORAGE_KEYS.DRIVER_EXPENSES],
       handleDataChanged
     );
   }, []);
@@ -90,6 +100,8 @@ export default function MaintenanceView() {
     setDate(getTodayString());
     setDescription('');
     setAmount('');
+    setAsDriverExpense(false);
+    setExpenseDriverId(vehicles.find((v) => v.id === targetVehId)?.driver_id || '');
     setFormError('');
     setIsModalOpen(true);
   };
@@ -102,6 +114,9 @@ export default function MaintenanceView() {
     setDate(item.date);
     setDescription(item.description || item.type || '');
     setAmount(item.amount);
+    const linked = findLinkedDriverExpense(driverExpenses, item.id);
+    setAsDriverExpense(Boolean(linked));
+    setExpenseDriverId(linked?.driver_id || vehicles.find((v) => v.id === item.vehicle_id)?.driver_id || '');
     setFormError('');
     setIsModalOpen(true);
   };
@@ -119,13 +134,16 @@ export default function MaintenanceView() {
     setRecords((prev) => prev.filter((r) => r.id !== targetId));
     setRecordToDelete(null);
     setIsDeleting(false);
+    const linkedExpense = findLinkedDriverExpense(driverExpenses, targetId);
     try {
       await deleteMaintenanceRecord(targetId);
+      if (linkedExpense) await deleteDriverExpense(linkedExpense.id);
       await loadData();
       if (removedRec) {
         const gone = removedRec;
         notifyUndo('اتحذف سجل الصيانة', async () => {
           const result = await restoreRowById('maintenance', gone as unknown as Record<string, any>);
+          if (result.ok && linkedExpense) await restoreRowById('driver_expenses', linkedExpense as unknown as Record<string, any>);
           if (result.ok) notifyInfo('رجع زي ما كان');
           else notifyError(result.message);
           await loadData();
@@ -176,6 +194,10 @@ export default function MaintenanceView() {
       setFormError('يرجى كتابة مبلغ صحيح ');
       return;
     }
+    if (asDriverExpense && !expenseDriverId) {
+      setFormError('يرجى اختيار السائق');
+      return;
+    }
 
     const payload = {
       vehicle_id: finalVehicleId,
@@ -188,10 +210,20 @@ export default function MaintenanceView() {
 
     setIsSaving(true);
     try {
-      if (editingRecord) {
-        await updateMaintenanceRecord(editingRecord.id, payload);
-      } else {
-        await createMaintenanceRecord(payload);
+      const saved = editingRecord
+        ? (await updateMaintenanceRecord(editingRecord.id, payload)) || editingRecord
+        : await createMaintenanceRecord(payload);
+      const linked = findLinkedDriverExpense(driverExpenses, saved.id);
+      if (asDriverExpense) {
+        const expensePayload = {
+          date, driver_id: expenseDriverId, vehicle_id: finalVehicleId,
+          category: description.trim(), description: description.trim(),
+          amount: Number(amount), notes: maintenanceExpenseMarker(saved.id),
+        };
+        if (linked) await updateDriverExpense(linked.id, expensePayload);
+        else await createDriverExpense({ ...expensePayload, status: 'unpaid', is_paid: false, receipt_url: '' });
+      } else if (linked) {
+        await deleteDriverExpense(linked.id);
       }
       setIsModalOpen(false);
       await loadData();
@@ -746,6 +778,22 @@ export default function MaintenanceView() {
                   }
                   className="w-full px-3 py-1.5 border border-line rounded-md text-xs font-mono font-bold bg-canvas focus:bg-white focus:border-brand-600 focus:ring-1 focus:ring-brand-600 outline-none"
                 />
+              </div>
+
+              <div>
+                <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
+                  <input type="checkbox" checked={asDriverExpense}
+                    onChange={(e) => setAsDriverExpense(e.target.checked)}
+                    className="w-4 h-4 accent-emerald-600 cursor-pointer" />
+                  <span>مصاريف سائق</span>
+                </label>
+                {asDriverExpense && (
+                  <select required value={expenseDriverId} onChange={(e) => setExpenseDriverId(e.target.value)}
+                    className="mt-2 w-full px-3 py-1.5 border border-line rounded-md text-xs font-semibold bg-canvas focus:bg-white focus:border-brand-600 outline-none cursor-pointer">
+                    <option value="">-- اختر السائق --</option>
+                    {drivers.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                  </select>
+                )}
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 text-xs">
