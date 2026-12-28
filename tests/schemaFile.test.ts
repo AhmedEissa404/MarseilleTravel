@@ -196,7 +196,11 @@ test('supervisor username registration: owner-held 6-digit code, 360s, scan log 
   );
   assert.match(available, /returns boolean/);
   assert.match(available, /auth\.users/);
-  assert.match(schema, /grant execute on function public\.supervisor_username_available\(text\) to anon, authenticated;/);
+  assert.match(schema, /grant execute on function public\.supervisor_username_available\(text, boolean\) to anon, authenticated;/);
+  // Plain supervisor names: digit required only when p_require_digit /
+  // for main accounts, never for supervisors.
+  assert.match(available, /p_require_digit boolean default true/);
+  assert.match(available, /coalesce\(p_require_digit, true\) and v_username !~ '\[0-9\]'/);
   // Request derives the username from the synthetic address and only ever
   // creates a pending row plus a 360-second code.
   const request = schema.slice(
@@ -207,6 +211,8 @@ test('supervisor username registration: owner-held 6-digit code, 360s, scan log 
   assert.match(request, /supervisor\\.marseilletravel\\.local/);
   assert.match(request, /case when v_type = 'supervisor' then array\['supervisor'\] else '\{\}'::text\[\] end/);
   assert.match(request, /request_user_access\('supervisor'\)/);
+  assert.match(request, /v_type <> 'supervisor' and v_username !~ '\[0-9\]'/);
+  assert.match(schema, /account_type = ''supervisor'' or username ~ ''\[0-9\]''/);
   assert.match(request, /owner_set_pending_sections/);
   assert.match(request, /owner_set_username/);
   assert.match(request, /interval '360 seconds'/);

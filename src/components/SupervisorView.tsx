@@ -272,7 +272,7 @@ export default function SupervisorView() {
   }, [resolveSession]);
 
   // Live username availability with the green check.
-  const usernameCheck = validateSupervisorUsername(username);
+  const usernameCheck = validateSupervisorUsername(username, { requireDigit: false });
   useEffect(() => {
     if (authMode !== 'signup' || !usernameCheck.ok) {
       setUsernameState('idle');
@@ -281,7 +281,7 @@ export default function SupervisorView() {
     setUsernameState('checking');
     let alive = true;
     const timer = window.setTimeout(() => {
-      void supervisorUsernameAvailable(usernameCheck.username).then((available) => {
+      void supervisorUsernameAvailable(usernameCheck.username, false).then((available) => {
         // null = the check failed (e.g. RPC missing pre-reset): show
         // neither the check nor «موجود بالفعل», and do not block submit.
         if (alive) setUsernameState(supervisorUsernameAvailabilityState(available));

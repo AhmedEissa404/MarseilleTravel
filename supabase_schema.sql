@@ -55,7 +55,7 @@
 -- Manual dashboard checklist (SQL cannot do these) / خطوات يدوية في اللوحة:
 --   [ ] Authentication -> Providers -> Email: "Allow new users to sign
 --       up" ON and "Confirm email" OFF. Supervisors register from
---       /supervisor with a USERNAME (letters+numbers) mapped to a
+--       /supervisor with a USERNAME (plain name, no digit required) mapped to a
 --       synthetic internal address; no email is sent to them and no
 --       SMTP/email template is needed. The account stays pending with
 --       NO access until the supervisor enters the 6-digit activation
@@ -1570,7 +1570,7 @@ select public._add_constraint('app_users','app_users_pending_inactive',
 select public._add_constraint('app_users','app_users_account_type_valid',
   'check (account_type in (''user'',''supervisor'')) not valid');
 select public._add_constraint('app_users','app_users_username_valid',
-  'check (username is null or (username = lower(username) and username ~ ''^[a-z0-9]{4,30}$'' and username ~ ''[a-z]'' and username ~ ''[0-9]'')) not valid');
+  'check (username is null or (username = lower(username) and username ~ ''^[a-z0-9]{4,30}$'' and username ~ ''[a-z]'' and (account_type = ''supervisor'' or username ~ ''[0-9]''))) not valid');
 select public._add_constraint('app_users','app_users_email_lower',
   'check (email = lower(btrim(email)) and position(''@'' in email) > 1) not valid');
 select public._add_constraint('app_users','app_users_sections_known',
@@ -2150,14 +2150,16 @@ $$;
 -- Live availability for the sign-up form (before any account exists, so
 -- anon may call it). Returns only a boolean; a username is taken when an
 -- app_users row or an Auth account already holds it.
-create or replace function public.supervisor_username_available(p_username text)
+drop function if exists public.supervisor_username_available(text);
+create or replace function public.supervisor_username_available(p_username text, p_require_digit boolean default true)
 returns boolean
 language plpgsql security definer set search_path = public as $$
 declare
   v_username text := lower(btrim(coalesce(p_username, '')));
   v_auth_taken boolean := false;
 begin
-  if v_username !~ '^[a-z0-9]{4,30}$' or v_username !~ '[a-z]' or v_username !~ '[0-9]' then
+  if v_username !~ '^[a-z0-9]{4,30}$' or v_username !~ '[a-z]'
+     or (coalesce(p_require_digit, true) and v_username !~ '[0-9]') then
     return false;
   end if;
   if exists (select 1 from public.app_users
@@ -2195,7 +2197,9 @@ begin
     raise exception 'إنشاء الحساب باسم مستخدم بس.';
   end if;
   v_username := split_part(v_email, '@', 1);
-  if v_username !~ '[a-z]' or v_username !~ '[0-9]' then
+  -- Supervisors may use a plain name with no digit; main accounts still
+  -- need letters and numbers. Uniqueness holds for both.
+  if v_username !~ '[a-z]' or (v_type <> 'supervisor' and v_username !~ '[0-9]') then
     raise exception 'اسم المستخدم لازم حروف وأرقام.';
   end if;
   select * into v_row from public.app_users where email = v_email;
@@ -3015,8 +3019,8 @@ grant execute on function public.supervisor_verify_student_card(text) to authent
 grant execute on function public.supervisor_recent_card_scans() to authenticated;
 revoke all on public.supervisor_activation_codes from public, anon, authenticated;
 revoke execute on function public._supervisor_activation_code() from public, anon, authenticated;
-revoke execute on function public.supervisor_username_available(text) from public;
-grant execute on function public.supervisor_username_available(text) to anon, authenticated;
+revoke execute on function public.supervisor_username_available(text, boolean) from public;
+grant execute on function public.supervisor_username_available(text, boolean) to anon, authenticated;
 revoke execute on function public.request_supervisor_access() from public, anon;
 revoke execute on function public.request_user_access(text) from public, anon;
 revoke execute on function public.owner_set_pending_sections(text, text[]) from public, anon;

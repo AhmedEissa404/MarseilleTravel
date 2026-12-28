@@ -499,12 +499,13 @@ export type SupervisorRequestStatus = ApprovalStatus;
  * unexpected reply). Unknown is not taken; the server still enforces
  * uniqueness at sign-up.
  */
-export async function supervisorUsernameAvailable(username: string): Promise<boolean | null> {
+export async function supervisorUsernameAvailable(username: string, requireDigit = true): Promise<boolean | null> {
   const client = getSupabase();
   if (!client) return null;
   try {
     const { data, error } = await client.rpc('supervisor_username_available', {
       p_username: username.trim().toLowerCase(),
+      p_require_digit: requireDigit,
     });
     if (error) return null;
     if (data === true) return true;

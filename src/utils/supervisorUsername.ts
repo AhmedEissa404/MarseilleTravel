@@ -36,17 +36,22 @@ export type SupervisorUsernameCheck =
   | { ok: false; message: string };
 
 /**
- * Letters and numbers only, at least one of each, 4–30 characters. The
- * letters-only case gets its own message, as Ahmed asked; there is no
+ * Letters and numbers only, 4–30 characters, at least one letter. Main
+ * accounts must also contain a digit (the default); supervisors may use
+ * a plain name with no digit (Ahmed, 2026-12-28) — uniqueness is still
+ * enforced by the availability check and the database. There is no
  * explanatory hint text in the form itself.
  */
-export function validateSupervisorUsername(value: string): SupervisorUsernameCheck {
+export function validateSupervisorUsername(
+  value: string,
+  options: { requireDigit?: boolean } = {},
+): SupervisorUsernameCheck {
   const username = normalizeSupervisorUsername(value);
   if (!username) return { ok: false, message: 'اكتب اسم المستخدم.' };
   if (!/^[a-z0-9]+$/.test(username)) {
     return { ok: false, message: 'اسم المستخدم حروف وأرقام بس.' };
   }
-  if (!/[0-9]/.test(username)) {
+  if (options.requireDigit !== false && !/[0-9]/.test(username)) {
     return { ok: false, message: 'لازم تضيف أرقام لاسم المستخدم.' };
   }
   if (!/[a-z]/.test(username)) {

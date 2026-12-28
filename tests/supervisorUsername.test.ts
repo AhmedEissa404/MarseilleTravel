@@ -13,13 +13,26 @@ import {
   validateSupervisorUsername,
 } from '../src/utils/supervisorUsername.ts';
 
-test('supervisor username: letters and numbers, at least one of each', () => {
+test('username: main accounts need a digit, supervisors may use a plain name', () => {
   assert.deepEqual(validateSupervisorUsername('Ahmed1'), { ok: true, username: 'ahmed1' });
   assert.deepEqual(validateSupervisorUsername('  s2upervisor9 '), { ok: true, username: 's2upervisor9' });
-  // Letters only: Ahmed's exact case gets the add-numbers message.
+  // Main account, letters only: gets the add-numbers message.
   const lettersOnly = validateSupervisorUsername('ahmed');
   assert.equal(lettersOnly.ok, false);
   assert.match(lettersOnly.ok ? '' : lettersOnly.message, /أرقام/);
+  // Supervisor, plain name with no digit: accepted (uniqueness is the
+  // availability check / database, not the format).
+  assert.deepEqual(
+    validateSupervisorUsername('Ahmed', { requireDigit: false }),
+    { ok: true, username: 'ahmed' },
+  );
+  assert.deepEqual(
+    validateSupervisorUsername('supervisor9', { requireDigit: false }),
+    { ok: true, username: 'supervisor9' },
+  );
+  for (const bad of ['12345', 'ahmed_1', 'أحمد', 'abc']) {
+    assert.equal(validateSupervisorUsername(bad, { requireDigit: false }).ok, false, bad);
+  }
   // Digits only, symbols, spaces and Arabic letters are refused.
   for (const bad of ['12345', 'ahmed_1', 'ahmed 1', 'ahmed-1', 'أحمد1', 'a1', 'a'.repeat(30) + '1']) {
     assert.equal(validateSupervisorUsername(bad).ok, false, bad);
