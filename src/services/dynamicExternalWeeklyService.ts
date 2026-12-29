@@ -27,6 +27,7 @@ import {
 } from './supabase';
 import { toNumber } from '../utils/numbers';
 import { arabicUserError } from './notify';
+import { getDefaultSettlementWeek } from '../utils/arabic';
 
 /**
  * The updated_at stamp each week had when this device last read it from the
@@ -142,6 +143,39 @@ export function findSavedWeekCopyIds(items: SavedWeekArchiveItem[], weekId: stri
   const key = savedWeekRangeKey(target);
   const ids = items.filter((w) => savedWeekRangeKey(w) === key).map((w) => w.id);
   return Array.from(new Set(ids));
+}
+
+
+/**
+ * Which week the external screen opens on. The active row can still hold
+ * last week after Saturday arrives, while this week's Sat-Thu week may
+ * already sit in the saved weeks; opening on the stale active row made
+ * «الأسبوع الحالي» show a past week and forced picking the real current
+ * week from the archive by hand.
+ */
+export type DefaultExternalWeek =
+  | { kind: 'active'; data: DynamicExternalWeeklyData; startDate: string }
+  | { kind: 'saved'; week: SavedWeekArchiveItem; startDate: string }
+  | { kind: 'rollover'; previous: DynamicExternalWeeklyData; startDate: string };
+
+export function resolveDefaultExternalWeek(
+  active: DynamicExternalWeeklyData,
+  savedWeeks: SavedWeekArchiveItem[],
+  referenceDate: Date = new Date()
+): DefaultExternalWeek {
+  const { startDate: currentStart } = getDefaultSettlementWeek(referenceDate);
+  const activeStart = getWeekDateRange(active).startDate;
+  // Current week already active, or a future week started early: keep it.
+  // A legacy active week with no readable dates but real records also
+  // stays, rather than risking its data on a guess.
+  if (activeStart >= currentStart || (!activeStart && (active.owners || []).length > 0)) {
+    return { kind: 'active', data: active, startDate: currentStart };
+  }
+  const savedCurrent = groupSavedWeeksByRange(savedWeeks).find(
+    (w) => w.data && getWeekDateRange(w.data).startDate === currentStart
+  );
+  if (savedCurrent) return { kind: 'saved', week: savedCurrent, startDate: currentStart };
+  return { kind: 'rollover', previous: active, startDate: currentStart };
 }
 
 /**
@@ -523,8 +557,10 @@ export async function fetchDynamicExternalWeeklyDataFromSupabase(
       }
 
       const merged: DynamicExternalWeeklyData = {
+        id: weekId,
         title: data.title || 'كشف حساب سيارات الخارج الأسبوعي',
         period: data.period || 'أسبوع السبت إلى الخميس',
+        startDate: data.week_start_date || data.startDate || getWeekDateRange({ days: data.days }).startDate || undefined,
         days: data.days.length > 0 ? data.days : DEFAULT_WEEK_DAYS,
         owners: data.owners,
         marsiliaOwners: Array.isArray(data.marsilia_owners)

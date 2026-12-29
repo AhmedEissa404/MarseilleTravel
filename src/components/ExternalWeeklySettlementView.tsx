@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { toLocalDateString } from '../utils/dates';
 import {
   Printer,
@@ -56,6 +56,8 @@ import {
   createNewWeekWithPreviousContractors,
   fetchAllExternalWeeklySettlementsFromSupabase,
   consolidateWeeks,
+  resolveDefaultExternalWeek,
+  getWeekDateRange,
 } from '../services/dynamicExternalWeeklyService';
 import {
   syncMatrixToDiscreteEntries,
@@ -102,8 +104,16 @@ function monthLabel(month: string): string {
 }
 
 export default function ExternalWeeklySettlementView() {
+  // Open on this week's Sat-Thu week: if the active row still holds a past
+  // week and the real current week is in the saved weeks, start there
+  // instead of showing the past week as «الأسبوع الحالي».
+  const [initialWeek] = useState(() =>
+    resolveDefaultExternalWeek(getStoredDynamicExternalWeeklyData(), getSavedWeeksArchive())
+  );
   const [data, setData] = useState<DynamicExternalWeeklyData>(() =>
-    getStoredDynamicExternalWeeklyData()
+    initialWeek.kind === 'saved'
+      ? { ...initialWeek.week.data, id: initialWeek.week.id }
+      : getStoredDynamicExternalWeeklyData()
   );
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [viewMode, setViewMode] = useState<ViewMode>('single_week');
@@ -116,7 +126,13 @@ export default function ExternalWeeklySettlementView() {
   const [deletedWeeks, setDeletedWeeks] = useState<DeletedWeekArchiveItem[]>(() => getDeletedWeeksArchive());
   const [showDeletedWeeks, setShowDeletedWeeks] = useState(false);
   const [isDeletingTarget, setIsDeletingTarget] = useState(false);
-  const [selectedWeekId, setSelectedWeekId] = useState<string>('current');
+  const [selectedWeekId, setSelectedWeekId] = useState<string>(
+    initialWeek.kind === 'saved' ? initialWeek.week.id : 'current'
+  );
+  const selectedWeekIdRef = useRef(selectedWeekId);
+  selectedWeekIdRef.current = selectedWeekId;
+  // Once he picks a week or edits, the opening default must not override him.
+  const weekTouchedRef = useRef(false);
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [selectedConsolidatedWeekIds, setSelectedConsolidatedWeekIds] = useState<string[]>([]);
   const [newWeekToast, setNewWeekToast] = useState<string | null>(null);
@@ -161,27 +177,69 @@ export default function ExternalWeeklySettlementView() {
   const [cloudStatus, setCloudStatus] = useState<'saved' | 'saving'>('saved');
   const [weekConflict, setWeekConflict] = useState<{ remoteUpdatedAt: string } | null>(null);
 
-  // Load from Supabase on mount
+  // Load from Supabase on mount, then settle on the current Sat-Thu week.
   useEffect(() => {
+    let cancelled = false;
     const stored = getStoredDynamicExternalWeeklyData();
-    setData(stored);
-    setSavedWeeks(getSavedWeeksArchive());
-
-    fetchDynamicExternalWeeklyDataFromSupabase().then((remote) => {
-      if (remote && remote.owners && remote.owners.length > 0) {
-        setData(remote);
-      }
-    });
-
-    fetchAllExternalWeeklySettlementsFromSupabase().then((allRemote) => {
-      if (Array.isArray(allRemote) && allRemote.length > 0) {
-        setSavedWeeks(allRemote);
-      }
-    });
+    const localSaved = getSavedWeeksArchive();
+    setSavedWeeks(localSaved);
     setDeletedWeeks(getDeletedWeeksArchive());
 
+    const applyDefaultWeek = async (
+      active: DynamicExternalWeeklyData,
+      saved: SavedWeekArchiveItem[]
+    ) => {
+      const resolution = resolveDefaultExternalWeek(active, saved);
+      if (resolution.kind === 'active') {
+        setData(resolution.data);
+        setSelectedWeekId('current');
+        return;
+      }
+      // The past active week is archived before anything replaces it, so
+      // rolling into the current week never loses it.
+      const activeStart = getWeekDateRange(active).startDate;
+      const pastAlreadySaved = saved.some(
+        (w) => w.data && getWeekDateRange(w.data).startDate === activeStart
+      );
+      if (activeStart && (active.owners || []).length > 0 && !pastAlreadySaved) {
+        await saveCurrentWeekToArchive(active);
+      }
+      if (cancelled || weekTouchedRef.current) return;
+      if (resolution.kind === 'saved') {
+        const currentData = { ...resolution.week.data, id: resolution.week.id };
+        setData(currentData);
+        setSelectedWeekId(resolution.week.id);
+        // Promote it to the active week on this device, so «الأسبوع
+        // الحالي» is this week too, not the past one.
+        saveStoredDynamicExternalWeeklyData(currentData);
+      } else {
+        const nextWeek =
+          (resolution.previous.owners || []).length > 0
+            ? createNewWeekWithPreviousContractors(resolution.previous, resolution.startDate)
+            : createNewEmptyWeek(resolution.startDate);
+        setData(nextWeek);
+        setSelectedWeekId('current');
+        saveStoredDynamicExternalWeeklyData(nextWeek);
+      }
+      setSavedWeeks(getSavedWeeksArchive());
+    };
+
+    Promise.all([
+      fetchDynamicExternalWeeklyDataFromSupabase().catch(() => null),
+      fetchAllExternalWeeklySettlementsFromSupabase().catch(() => localSaved),
+    ]).then(async ([remote, allRemote]) => {
+      if (cancelled || weekTouchedRef.current) return;
+      const saved = Array.isArray(allRemote) && allRemote.length > 0 ? allRemote : localSaved;
+      setSavedWeeks(saved);
+      await applyDefaultWeek(remote || stored, saved);
+    });
+
     const handleExternalChanged = () => {
-      setData(getStoredDynamicExternalWeeklyData());
+      // A save elsewhere refreshes the archive list; it must not yank the
+      // screen back to the active row while a saved week is open.
+      if (selectedWeekIdRef.current === 'current' && !weekTouchedRef.current) {
+        setData(getStoredDynamicExternalWeeklyData());
+      }
       setSavedWeeks(getSavedWeeksArchive());
       setDeletedWeeks(getDeletedWeeksArchive());
     };
@@ -196,6 +254,7 @@ export default function ExternalWeeklySettlementView() {
     window.addEventListener('marsilia-external-archive-changed', handleExternalChanged);
     window.addEventListener('marsilia-external-weekly-conflict', handleConflict);
     return () => {
+      cancelled = true;
       window.removeEventListener('marsilia-external-weekly-changed', handleExternalChanged);
       window.removeEventListener('marsilia-external-archive-changed', handleExternalChanged);
       window.removeEventListener('marsilia-external-weekly-conflict', handleConflict);
@@ -219,6 +278,7 @@ export default function ExternalWeeklySettlementView() {
 
   // Central auto-save wrapper: immediately updates React state and saves to localStorage/Supabase
   const updateDataAndAutoSave = (newData: DynamicExternalWeeklyData) => {
+    weekTouchedRef.current = true;
     setData(newData);
     setCloudStatus('saving');
     saveStoredDynamicExternalWeeklyData(newData);
@@ -446,6 +506,7 @@ export default function ExternalWeeklySettlementView() {
   };
 
   const handleSelectArchivedWeek = (weekId: string) => {
+    weekTouchedRef.current = true;
     setSelectedWeekId(weekId);
     if (weekId === 'current') {
       const current = getStoredDynamicExternalWeeklyData();
