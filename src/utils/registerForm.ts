@@ -7,9 +7,17 @@
  * same Google Sheet the subscription form sync already reads.
  */
 export const REGISTER_FORM_EMBED_URL =
-  'https://docs.google.com/forms/d/e/1FAIpQLScBnGyLeO92csIBsMnQdtQ0rOici62Qt8rwriDdSup7zhgtJw/viewform?embedded=true';
+  'https://docs.google.com/forms/d/e/1FAIpQLSdyvVmwGLQaPMi2yaMgGV6P8KHxIx1nFwGerBXdPE-YIkZatg/viewform?embedded=true';
 
-export const REGISTER_FORM_URL = 'https://forms.gle/WiwQg75gb8uwsXA17';
+export const REGISTER_FORM_URL =
+  'https://docs.google.com/forms/d/e/1FAIpQLSdyvVmwGLQaPMi2yaMgGV6P8KHxIx1nFwGerBXdPE-YIkZatg/viewform?usp=sharing';
+
+/** Previous term form links still possibly stored in settings; they no longer win. */
+export const SUPERSEDED_REGISTER_FORM_URLS = [
+  'https://forms.gle/WiwQg75gb8uwsXA17',
+  'https://docs.google.com/forms/d/e/1FAIpQLScBnGyLeO92csIBsMnQdtQ0rOici62Qt8rwriDdSup7zhgtJw/viewform',
+  'https://docs.google.com/forms/d/e/1FAIpQLScBnGyLeO92csIBsMnQdtQ0rOici62Qt8rwriDdSup7zhgtJw/viewform?embedded=true',
+];
 
 export function isRegisterPath(pathname: string): boolean {
   return /^\/register\/?$/.test(String(pathname || ''));

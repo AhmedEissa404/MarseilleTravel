@@ -81,6 +81,8 @@ export interface StudentDispatchSettings {
   dispatchGoogleSheetUrl: string;
   /** فورم الاشتراك: subscription data + receipt + personal photo for the ID card. */
   subscriptionFormGoogleSheetUrl: string;
+  /** Bumped when the subscription form sheet default moves to a new term. */
+  subscriptionFormSheetVersion?: number;
   timeSlots: TimeSlotConfig[];
   universities: string[];
   lines: DispatchLine[];

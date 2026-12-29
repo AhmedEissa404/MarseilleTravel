@@ -35,7 +35,9 @@ export const STORAGE_DISPATCH_BUSES_PREFIX = 'marsilia_student_buses_';
 export const DEFAULT_DISPATCH_SETTINGS: StudentDispatchSettings = {
   googleSheetUrl: '',
   dispatchGoogleSheetUrl: '',
-  subscriptionFormGoogleSheetUrl: '',
+  subscriptionFormGoogleSheetUrl:
+    'https://docs.google.com/spreadsheets/d/1Fx0bz0W6406C9sXy1YwIpT-bkzUI45LO_YV8rhrSEwg/edit',
+  subscriptionFormSheetVersion: 1,
   universities: [
     'جامعة الدلتا للعلوم والتكنولوجيا',
     'جامعة حورس مصر',
@@ -89,7 +91,13 @@ export function migrateDispatchSettings(parsed: any): StudentDispatchSettings {
     // The one old link was the lines form (فورم الخطوط): it migrates there.
     // فورم الاشتراك is a different form and starts empty.
     dispatchGoogleSheetUrl: base.dispatchGoogleSheetUrl ?? base.googleSheetUrl ?? '',
-    subscriptionFormGoogleSheetUrl: base.subscriptionFormGoogleSheetUrl ?? '',
+    // New term (2026-12-29): settings saved before version 1 still point at
+    // the previous term sheet, so move them once; later edits are kept.
+    subscriptionFormGoogleSheetUrl:
+      (base.subscriptionFormSheetVersion ?? 0) >= 1
+        ? (base.subscriptionFormGoogleSheetUrl ?? '')
+        : DEFAULT_DISPATCH_SETTINGS.subscriptionFormGoogleSheetUrl,
+    subscriptionFormSheetVersion: 1,
     googleSheetUrl: base.dispatchGoogleSheetUrl ?? base.googleSheetUrl ?? '',
     lines: base.lines && base.lines.length > 0 ? base.lines : DEFAULT_DISPATCH_SETTINGS.lines,
     timeSlots: base.timeSlots && base.timeSlots.length > 0 ? base.timeSlots : DEFAULT_DISPATCH_SETTINGS.timeSlots,

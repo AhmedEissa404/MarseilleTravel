@@ -245,11 +245,12 @@ test('فورم الخطوط merge is dispatch-only and the old link migrates to 
 
   const migrated = migrateDispatchSettings({ googleSheetUrl: 'https://example.com/lines' });
   assert.equal(migrated.dispatchGoogleSheetUrl, 'https://example.com/lines');
-  assert.equal(migrated.subscriptionFormGoogleSheetUrl, '', 'subscription form link starts empty');
+  assert.match(migrated.subscriptionFormGoogleSheetUrl, /1Fx0bz0W6406C9sXy1YwIpT-bkzUI45LO_YV8rhrSEwg/, 'new term sheet is the default');
   const both = migrateDispatchSettings({
     googleSheetUrl: 'https://example.com/old',
     dispatchGoogleSheetUrl: 'https://example.com/lines',
     subscriptionFormGoogleSheetUrl: 'https://example.com/subscribe',
+    subscriptionFormSheetVersion: 1,
   });
   assert.equal(both.dispatchGoogleSheetUrl, 'https://example.com/lines');
   assert.equal(both.subscriptionFormGoogleSheetUrl, 'https://example.com/subscribe');

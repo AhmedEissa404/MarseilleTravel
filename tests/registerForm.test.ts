@@ -20,7 +20,8 @@ test('embedded form stays on Google Forms', () => {
     REGISTER_FORM_EMBED_URL,
     /^https:\/\/docs\.google\.com\/forms\/d\/e\/[\w-]+\/viewform\?embedded=true$/,
   );
-  assert.equal(REGISTER_FORM_URL, 'https://forms.gle/WiwQg75gb8uwsXA17');
+  assert.equal(REGISTER_FORM_URL, 'https://docs.google.com/forms/d/e/1FAIpQLSdyvVmwGLQaPMi2yaMgGV6P8KHxIx1nFwGerBXdPE-YIkZatg/viewform?usp=sharing');
+  assert.match(REGISTER_FORM_EMBED_URL, /1FAIpQLSdyvVmwGLQaPMi2yaMgGV6P8KHxIx1nFwGerBXdPE-YIkZatg/);
 });
 
 test('hosting CSP allows framing the Google form', () => {

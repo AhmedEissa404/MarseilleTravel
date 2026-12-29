@@ -1,5 +1,10 @@
 import { supabase } from './supabase';
-import { REGISTER_FORM_EMBED_URL, REGISTER_FORM_URL, normalizeRegisterFormUrl } from '../utils/registerForm';
+import {
+  REGISTER_FORM_EMBED_URL,
+  REGISTER_FORM_URL,
+  SUPERSEDED_REGISTER_FORM_URLS,
+  normalizeRegisterFormUrl,
+} from '../utils/registerForm';
 
 export interface RegistrationFormLink { embedUrl: string; openUrl: string; rawUrl: string }
 
@@ -12,8 +17,8 @@ export async function fetchRegistrationFormLink(): Promise<RegistrationFormLink>
     if (error || !data?.form_url) return fallback;
     const normalized = normalizeRegisterFormUrl(data.form_url);
     if (!normalized) return fallback;
-    // Stored short link for the current form keeps the known embed URL.
-    if (data.form_url === REGISTER_FORM_URL) return fallback;
+    // Current or previous-term stored link uses the new term form above.
+    if (data.form_url === REGISTER_FORM_URL || SUPERSEDED_REGISTER_FORM_URLS.includes(data.form_url)) return fallback;
     return { ...normalized, rawUrl: data.form_url };
   } catch { return fallback; }
 }

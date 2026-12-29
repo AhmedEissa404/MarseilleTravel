@@ -585,11 +585,11 @@ create table if not exists public.fuel_station_settings (
 );
 create table if not exists public.registration_settings (
   id text primary key default 'default',
-  form_url text default 'https://forms.gle/WiwQg75gb8uwsXA17' not null,
+  form_url text default 'https://docs.google.com/forms/d/e/1FAIpQLSdyvVmwGLQaPMi2yaMgGV6P8KHxIx1nFwGerBXdPE-YIkZatg/viewform?usp=sharing' not null,
   updated_at timestamptz default timezone('utc'::text, now())
 );
 insert into public.registration_settings (id, form_url)
-values ('default', 'https://forms.gle/WiwQg75gb8uwsXA17')
+values ('default', 'https://docs.google.com/forms/d/e/1FAIpQLSdyvVmwGLQaPMi2yaMgGV6P8KHxIx1nFwGerBXdPE-YIkZatg/viewform?usp=sharing')
 on conflict (id) do nothing;
 
 create table if not exists public.fuel_station_payments (
