@@ -24,6 +24,12 @@ export default defineConfig(() => {
       // code does not force the browser to download the whole world again, and so
       // the heavy ones (Excel, charts) only load with the screen that uses them.
       rollupOptions: {
+        // /register is a plain static page (register.html) so students reach
+        // the Google form without downloading the operations app first.
+        input: {
+          main: path.resolve(import.meta.dirname, 'index.html'),
+          register: path.resolve(import.meta.dirname, 'register.html'),
+        },
         output: {
           manualChunks(id: string) {
             if (!id.includes('node_modules')) return;

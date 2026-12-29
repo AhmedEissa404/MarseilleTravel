@@ -45,12 +45,18 @@ test('editable form link accepts only Google Forms links', () => {
   assert.equal(normalizeRegisterFormUrl(''), null);
 });
 
-test('register page loads without the whole operations app', () => {
+test('register page is static HTML with the form in the markup', () => {
+  const page = readFileSync(new URL('../register.html', import.meta.url), 'utf8');
+  // The Google iframe is in the HTML itself and eager, so it starts loading
+  // immediately — no app bundle, CSS file, webfont or loader before it.
+  assert.match(page, /<iframe[^>]*src="https:\/\/docs\.google\.com\/forms\/d\/e\/[\w-]+\/viewform\?embedded=true"/);
+  assert.match(page, /loading="eager"/);
+  assert.ok(!page.includes('type="module"'));
+  assert.ok(!page.includes('fonts.googleapis.com'));
+  assert.ok(!page.includes('app-loader'));
   const main = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8');
-  assert.ok(!main.includes("import App from './App.tsx'"));
-  assert.ok(main.includes("import('./components/RegisterView')"));
+  assert.ok(!main.includes('RegisterView'));
   assert.ok(main.includes('!isRegisterPage'));
-  const view = readFileSync(new URL('../src/components/RegisterView.tsx', import.meta.url), 'utf8');
-  assert.ok(view.includes('loading="eager"'));
-  assert.ok(!view.includes('loading="lazy"'));
+  const script = readFileSync(new URL('../public/register.js', import.meta.url), 'utf8');
+  assert.match(script, /registration_settings/);
 });

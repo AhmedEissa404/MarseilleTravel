@@ -27,21 +27,13 @@ if ('serviceWorker' in navigator && import.meta.env.PROD && !isRegisterPage) {
   });
 }
 
+// /register is served as the static register.html page, so this bundle
+// never runs for students at all.
 const root = createRoot(document.getElementById('root')!);
-if (isRegisterPage) {
-  void import('./components/RegisterView').then(({ default: RegisterView }) => {
-    root.render(
-      <StrictMode>
-        <RegisterView />
-      </StrictMode>,
-    );
-  });
-} else {
-  void import('./App.tsx').then(({ default: App }) => {
-    root.render(
-      <StrictMode>
-        <App />
-      </StrictMode>,
-    );
-  });
-}
+void import('./App.tsx').then(({ default: App }) => {
+  root.render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+});

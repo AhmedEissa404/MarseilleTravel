@@ -20,7 +20,6 @@ import InstallAppButton from './components/InstallAppButton';
 import PageErrorBoundary from './components/PageErrorBoundary';
 import VerifyCardView from './components/VerifyCardView';
 import SupervisorView from './components/SupervisorView';
-import RegisterView from './components/RegisterView';
 import { isRegisterPath } from './utils/registerForm';
 import { cardTokenFromPath, isSupervisorPath, isVerifyPath } from './utils/studentCard';
 
@@ -536,10 +535,12 @@ export default function App() {
   if (typeof window !== 'undefined' && isSupervisorPath(window.location.pathname)) {
     return <SupervisorView />;
   }
-  // Public student registration: branded shell around the Google form, so
-  // uploads and responses stay on Google and never load this site.
+  // Public student registration is the static register.html page (served at
+  // /register), so students never download this app. If a host ever falls
+  // back to the SPA shell for /register, send them to the static page.
   if (typeof window !== 'undefined' && isRegisterPath(window.location.pathname)) {
-    return <RegisterView />;
+    window.location.replace('/register.html');
+    return null;
   }
   return (
     <AccessProvider>

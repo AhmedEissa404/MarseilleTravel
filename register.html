@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0d2747" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <title>مارسيليا ترافيل</title>
+    <!-- Students must reach the Google form as fast as opening it directly:
+         this page is plain HTML with the iframe in the markup, so the form
+         starts loading immediately — no app bundle, no CSS file, no fonts,
+         no loader. register.js only checks afterwards whether the owner
+         changed the form link in settings. -->
+    <link rel="preconnect" href="https://docs.google.com" />
+    <style>
+      *{box-sizing:border-box}
+      body{margin:0;min-height:100dvh;display:flex;flex-direction:column;background:#f4f6f9;color:#16283f;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+      header{padding:24px 16px 8px;text-align:center}
+      header img{width:80px;height:80px;border-radius:9999px;object-fit:cover;border:1px solid #dbe3ee;background:#fff}
+      h1{margin:12px 0 0;font-size:20px;font-weight:800}
+      .sub{margin:4px 0 0;font-size:14px;font-weight:700;color:#5b6b80}
+      .open{margin:12px 0 0}
+      .open a{font-size:14px;font-weight:700;color:#14457c;text-decoration:none}
+      .open a:hover{text-decoration:underline}
+      main{flex:1;width:100%;max-width:768px;margin:0 auto;padding:0 8px 16px;display:flex}
+      iframe{flex:1;width:100%;min-height:70dvh;border:1px solid #dbe3ee;border-radius:16px;background:#fff}
+      footer{border-top:1px solid #dbe3ee;background:#fff;padding:16px;text-align:center;font-size:13px;color:#5b6b80}
+      footer a{font-weight:700;color:#14457c;text-decoration:none}
+    </style>
+  </head>
+  <body data-supabase-url="%VITE_SUPABASE_URL%" data-supabase-anon-key="%VITE_SUPABASE_ANON_KEY%">
+    <header>
+      <img src="/marsilia-logo.svg" alt="" width="80" height="80" />
+      <h1>مارسيليا ترافيل</h1>
+      <p class="sub">لخدمات النقل</p>
+      <p class="open">
+        <a id="open-form" href="https://docs.google.com/forms/d/e/1FAIpQLSdyvVmwGLQaPMi2yaMgGV6P8KHxIx1nFwGerBXdPE-YIkZatg/viewform?usp=sharing" target="_blank" rel="noopener noreferrer">فتح الفورم</a>
+      </p>
+    </header>
+    <main>
+      <iframe
+        id="register-form"
+        src="https://docs.google.com/forms/d/e/1FAIpQLSdyvVmwGLQaPMi2yaMgGV6P8KHxIx1nFwGerBXdPE-YIkZatg/viewform?embedded=true"
+        title="فورم الاشتراك"
+        loading="eager"
+      ></iframe>
+    </main>
+    <footer dir="ltr">
+      © <span id="year">2026</span> Marseille Travel. All Rights Reserved. |
+      <a href="https://wa.me/201094910238" target="_blank" rel="noopener noreferrer" aria-label="EISSAIVX on WhatsApp">EISSAIVX</a>
+    </footer>
+    <script src="/register.js" defer></script>
+  </body>
+</html>
