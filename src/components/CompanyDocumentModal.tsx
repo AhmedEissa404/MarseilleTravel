@@ -39,7 +39,7 @@ import {
   type DocumentFontFamily,
 } from '../services/documentDraft';
 
-const SELECTION_FONT_SIZES = [10, 11, 12, 13, 14, 16, 18, 20, 24, 28];
+const SELECTION_FONT_SIZES = [10, 11, 12, 13, 14, 16, 18, 20, 24, 28, 32, 36];
 const FONT_STACKS: Record<DocumentFontFamily, string> = {
   Almarai: "'Almarai', 'Tajawal', 'Cairo', sans-serif",
   Cairo: "'Cairo', 'Almarai', 'Tajawal', sans-serif",

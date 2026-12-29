@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   countWords,
   DEFAULT_DOCUMENT_DRAFT,
+  DOCUMENT_BASE_FONT_SIZES,
   DOCUMENT_DRAFT_KEY,
   parseDocumentDraft,
   serializeDocumentDraft,
@@ -37,6 +38,12 @@ test('round-trips a full draft and falls back per-field on bad values', () => {
   assert.equal(mixed.fontFamily, DEFAULT_DOCUMENT_DRAFT.fontFamily);
   assert.equal(mixed.showDate, true);
   assert.equal(mixed.subject, 'طلب');
+});
+
+test('base font size goes up to 36 and survives a draft round-trip', () => {
+  assert.equal(Math.max(...DOCUMENT_BASE_FONT_SIZES), 36);
+  const draft = { ...DEFAULT_DOCUMENT_DRAFT, baseFontSize: 36 };
+  assert.equal(parseDocumentDraft(serializeDocumentDraft(draft)).baseFontSize, 36);
 });
 
 test('draft key is purged on sign-out with the rest of the device data', () => {

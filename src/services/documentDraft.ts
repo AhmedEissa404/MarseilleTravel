@@ -12,7 +12,7 @@ export const DOCUMENT_DRAFT_KEY = 'marsilia_company_document_draft';
 export const DOCUMENT_FONT_FAMILIES = ['Almarai', 'Cairo', 'Tajawal'] as const;
 export type DocumentFontFamily = (typeof DOCUMENT_FONT_FAMILIES)[number];
 
-export const DOCUMENT_BASE_FONT_SIZES = [11, 12, 13, 14, 16, 18] as const;
+export const DOCUMENT_BASE_FONT_SIZES = [11, 12, 13, 14, 16, 18, 20, 24, 28, 32, 36] as const;
 export const DOCUMENT_LINE_HEIGHTS = [1.4, 1.6, 1.8, 2] as const;
 
 export interface DocumentDraft {
