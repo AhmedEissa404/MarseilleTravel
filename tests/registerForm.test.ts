@@ -59,4 +59,5 @@ test('register page is static HTML with the form in the markup', () => {
   assert.ok(main.includes('!isRegisterPage'));
   const script = readFileSync(new URL('../public/register.js', import.meta.url), 'utf8');
   assert.match(script, /registration_settings/);
+  assert.ok(script.includes(String.raw`replace(/\/rest\/v1$/, '')`));
 });

@@ -17,7 +17,7 @@
     'https://docs.google.com/forms/d/e/1FAIpQLScBnGyLeO92csIBsMnQdtQ0rOici62Qt8rwriDdSup7zhgtJw/viewform?embedded=true',
   ];
 
-  fetch(url.replace(/\/$/, '') + '/rest/v1/registration_settings?id=eq.default&select=form_url', {
+  fetch(url.replace(/\/$/, '').replace(/\/rest\/v1$/, '') + '/rest/v1/registration_settings?id=eq.default&select=form_url', {
     headers: { apikey: key, Authorization: 'Bearer ' + key },
   })
     .then(function (res) { return res.ok ? res.json() : null; })
