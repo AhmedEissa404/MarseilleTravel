@@ -61,3 +61,9 @@ test('register page is static HTML with the form in the markup', () => {
   assert.match(script, /registration_settings/);
   assert.ok(script.includes(String.raw`replace(/\/rest\/v1$/, '')`));
 });
+
+test('register logo is the valid jpg, not the broken svg', () => {
+  const html = readFileSync(new URL('../register.html', import.meta.url), 'utf8');
+  assert.match(html, /src="\/marsilia-logo\.jpg"/);
+  assert.doesNotMatch(html, /marsilia-logo\.svg/);
+});
