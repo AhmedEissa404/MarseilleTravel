@@ -15,8 +15,10 @@ export default function RegisterView() {
     let alive = true;
     fetchRegistrationFormLink().then((link) => {
       if (!alive) return;
-      setEmbedUrl(link.embedUrl);
-      setOpenUrl(link.openUrl);
+      // Only swap when the stored link really differs: setting the same
+      // iframe src again reloads the Google form a second time.
+      setEmbedUrl((current) => (current === link.embedUrl ? current : link.embedUrl));
+      setOpenUrl((current) => (current === link.openUrl ? current : link.openUrl));
     });
     return () => { alive = false; };
   }, []);
@@ -46,7 +48,7 @@ export default function RegisterView() {
           src={embedUrl}
           title="فورم الاشتراك"
           className="min-h-[70dvh] w-full flex-1 rounded-2xl border border-line bg-surface shadow-card"
-          loading="lazy"
+          loading="eager"
         />
       </main>
       <AppFooter />

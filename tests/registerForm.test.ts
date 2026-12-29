@@ -44,3 +44,13 @@ test('editable form link accepts only Google Forms links', () => {
   assert.equal(normalizeRegisterFormUrl('http://forms.gle/AbC123'), null);
   assert.equal(normalizeRegisterFormUrl(''), null);
 });
+
+test('register page loads without the whole operations app', () => {
+  const main = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8');
+  assert.ok(!main.includes("import App from './App.tsx'"));
+  assert.ok(main.includes("import('./components/RegisterView')"));
+  assert.ok(main.includes('!isRegisterPage'));
+  const view = readFileSync(new URL('../src/components/RegisterView.tsx', import.meta.url), 'utf8');
+  assert.ok(view.includes('loading="eager"'));
+  assert.ok(!view.includes('loading="lazy"'));
+});

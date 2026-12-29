@@ -1,6 +1,5 @@
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
-import App from './App.tsx';
 import './index.css';
 import {reloadOnceForChunkError} from './utils/chunkError';
 
@@ -16,14 +15,33 @@ window.addEventListener('vite:preloadError', (event) => {
   }
 });
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+const isRegisterPage = /^\/register\/?$/.test(window.location.pathname);
+
+// Students opening /register must not download the whole operations app
+// (auth, database, every section) before the Google form appears: that was
+// the loader sitting on screen. The register page loads on its own, and no
+// service worker is registered for it.
+if ('serviceWorker' in navigator && import.meta.env.PROD && !isRegisterPage) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   });
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+const root = createRoot(document.getElementById('root')!);
+if (isRegisterPage) {
+  void import('./components/RegisterView').then(({ default: RegisterView }) => {
+    root.render(
+      <StrictMode>
+        <RegisterView />
+      </StrictMode>,
+    );
+  });
+} else {
+  void import('./App.tsx').then(({ default: App }) => {
+    root.render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+  });
+}
