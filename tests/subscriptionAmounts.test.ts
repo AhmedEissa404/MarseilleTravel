@@ -58,7 +58,7 @@ function sub(partial: Partial<StudentSubscription>): StudentSubscription {
     amount: 8000,
     paid_amount: 8000,
     date: '2026-09-01',
-    source_channel: 'بريد الدلتا',
+    source_channel: '',
     ...partial,
   };
 }
@@ -69,9 +69,9 @@ test('dashboard totals use effective price and overpayment offsets nobody', () =
       // Overpaid by 500: counts at price 8500, settled.
       sub({ student_name: 'طالب أول', amount: 8000, paid_amount: 8500 }),
       // Owes 2000: the 500 above must not reduce his balance.
-      sub({ student_name: 'طالب ثانٍ', amount: 5000, paid_amount: 3000, source_channel: 'هشام' }),
+      sub({ student_name: 'طالب ثانٍ', amount: 5000, paid_amount: 3000, source_channel: '' }),
       // New subscription, nothing set yet.
-      sub({ student_name: 'طالب ثالث', amount: 0, paid_amount: 0, source_channel: 'هشام' }),
+      sub({ student_name: 'طالب ثالث', amount: 0, paid_amount: 0, source_channel: '' }),
     ],
     withdrawals: [],
     expenses: [],
@@ -86,7 +86,7 @@ test('dashboard totals use effective price and overpayment offsets nobody', () =
   assert.equal(dashboard.byStatus.find((r) => r.name === 'سددوا بالكامل')?.students, 2);
   assert.equal(dashboard.byStatus.find((r) => r.name === 'عليهم باقي')?.remaining, 2000);
   assert.equal(
-    dashboard.bySource.reduce((sum, row) => sum + row.price, 0),
+    dashboard.byUniversity.reduce((sum, row) => sum + row.price, 0),
     dashboard.totals.price,
     'breakdown prices reconcile with the dashboard total'
   );

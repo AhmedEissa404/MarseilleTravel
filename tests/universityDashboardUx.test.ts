@@ -9,9 +9,11 @@ test('university dashboard is simple: money strip, stats line, two panels, folde
   for (const removed of ['حسب قناة التحصيل', 'حالة الطلبة', 'اتدفعت بعد التسجيل', 'رد فورم', '>المسحوب<', 'المصاريف حسب البند']) {
     assert.equal(panel.includes(removed), false, removed);
   }
-  for (const kept of ['الصافي', 'الاشتراكات', 'المصاريف', 'البواقي', 'حسب الجامعة', 'تفاصيل', 'حسب المصدر / الشيت', 'حسب نوع الاشتراك']) {
+  for (const kept of ['الصافي', 'الاشتراكات', 'المصاريف', 'البواقي', 'حسب الجامعة', 'تفاصيل', 'حسب نوع الاشتراك']) {
     assert.equal(panel.includes(kept), true, kept);
   }
   assert.match(panel, /<details/);
+  assert.equal(panel.includes('حسب المصدر'), false);
+  assert.equal(panel.includes('حساب البريد'), true);
   assert.match(dispatch, /onNavigate=\{\(tab\) => setActiveMainTab\(tab\)\}/);
 });

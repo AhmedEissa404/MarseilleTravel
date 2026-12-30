@@ -159,7 +159,7 @@ export interface StudentSubscription {
   later_paid_amount?: number;
   /** تاريخ آخر دفعة؛ null للقديم فيُستخدم تاريخ الاشتراك. */
   last_payment_date?: string | null;
-  /** الشيت/القناة التي جاء منها التسجيل، مثل بريد الدلتا أو هشام. */
+  /** Dormant legacy column: payment is post only, no source is recorded. */
   source_channel?: string;
   receipt_url?: string;
   /** الصورة الشخصية من فورم الاشتراك، لعمل الكارنيه. */
@@ -174,7 +174,7 @@ export interface StudentSubscription {
   /** Computed by the database: amount - paid_amount. Never written by hand. */
   remaining_amount?: number;
   payment_method?: string;
-  /** Who collected the money, for tracing it later. */
+  /** Dormant legacy column: no receiver is recorded. */
   collected_by?: string;
   /** الكارنيه اتسلّم */
   id_card_delivered?: boolean;
@@ -221,6 +221,31 @@ export interface UniversityExpense {
   updated_at?: string;
 }
 export type UniversityExpenseInput = Omit<UniversityExpense, 'id' | 'created_at' | 'updated_at'> & { id?: string };
+
+/** بند مصاريف يضيفه أحمد بنفسه، وتاريخه يومي أو أسبوعي. */
+export interface UniversityExpenseItem {
+  id: string;
+  term_id?: string | null;
+  name: string;
+  date_type: 'يومي' | 'أسبوعي';
+  created_at?: string;
+  updated_at?: string;
+}
+export type UniversityExpenseItemInput = Omit<UniversityExpenseItem, 'id' | 'created_at' | 'updated_at'> & { id?: string };
+
+/** سحب شيك من حساب البريد: يخصم من رصيد الاشتراكات المدفوعة. */
+export interface PostChequeWithdrawal {
+  id: string;
+  term_id?: string | null;
+  date?: string | null;
+  cheque_number: string;
+  reason?: string;
+  withdrawn_by?: string;
+  amount: number;
+  created_at?: string;
+  updated_at?: string;
+}
+export type PostChequeWithdrawalInput = Omit<PostChequeWithdrawal, 'id' | 'created_at' | 'updated_at'> & { id?: string };
 
 export interface ExternalDebt {
   id: string;

@@ -5,7 +5,7 @@ import {
   getFuelStationPayments, getFuelStationSettings, getHotelDriverAdvances,
   getHotelFuelRecords, getHotelVehicleExpenses, getHotelWorkRecords,
   getMaintenanceRecords, getOperations, getStudentSubscriptions,
-  getStudentWithdrawals, getUniversityExpenses, getVehicles,
+  getStudentWithdrawals, getUniversityExpenses, getVehicles, getPostChequeWithdrawals,
   getWalletTransactions, getWeeklySettlements,
 } from '../services/database';
 import { getTripBookings, tripRemainingAmount } from '../services/tripBookingService';
@@ -24,7 +24,7 @@ import type {
   FormRegistration, FuelStationOilEntry, FuelStationPayment,
   FuelStationSettings, HotelDriverAdvance, HotelFuelRecord,
   HotelVehicleExpenseRecord, HotelWorkRecord, MaintenanceRecord, Operation,
-  StudentSubscription, StudentWithdrawal, UniversityExpense, Vehicle,
+  StudentSubscription, StudentWithdrawal, UniversityExpense, Vehicle, PostChequeWithdrawal,
   WalletTransaction, WeeklySettlementRecord,
 } from '../types';
 import type { TripBooking } from '../types/tripBooking';
@@ -49,7 +49,7 @@ const TABS: { id: TabId; label: string }[] = [
 
 interface Data {
   terms: AcademicTerm[]; subs: StudentSubscription[]; withdrawals: StudentWithdrawal[];
-  uniExpenses: UniversityExpense[]; debts: ExternalDebt[]; forms: FormRegistration[];
+  uniExpenses: UniversityExpense[]; debts: ExternalDebt[]; forms: FormRegistration[]; cheques: PostChequeWithdrawal[];
   cardIds: string[]; operations: Operation[]; drivers: Driver[]; vehicles: Vehicle[];
   driverExpenses: DriverExpense[]; payments: DriverPayment[];
   settlements: WeeklySettlementRecord[]; wallet: WalletTransaction[];
@@ -62,7 +62,7 @@ interface Data {
 }
 
 const EMPTY: Data = {
-  terms: [], subs: [], withdrawals: [], uniExpenses: [], debts: [], forms: [],
+  terms: [], subs: [], withdrawals: [], uniExpenses: [], debts: [], forms: [], cheques: [],
   cardIds: [], operations: [], drivers: [], vehicles: [], driverExpenses: [],
   payments: [], settlements: [], wallet: [], fuelSettings: null, fuelPayments: [],
   oilEntries: [], hotelWork: [], hotelFuel: [], hotelExpenses: [], hotelAdvances: [],
@@ -135,7 +135,7 @@ export default function ManagerReportsView() {
         getFuelStationOilEntries(), getHotelWorkRecords(), getHotelFuelRecords(),
         getHotelVehicleExpenses(), getHotelDriverAdvances(), getMaintenanceRecords(),
         getTripBookings(), fetchAllExternalWeeklySettlementsFromSupabase(),
-        fetchDynamicExternalWeeklyDataFromSupabase(),
+        fetchDynamicExternalWeeklyDataFromSupabase(), getPostChequeWithdrawals(),
       ]);
       if (!alive) return;
       const v = <T,>(i: number, fallback: T): T =>
@@ -150,7 +150,7 @@ export default function ManagerReportsView() {
         wallet: v(13, []), fuelSettings: v(14, null), fuelPayments: v(15, []),
         oilEntries: v(16, []), hotelWork: v(17, []), hotelFuel: v(18, []),
         hotelExpenses: v(19, []), hotelAdvances: v(20, []), maintenance: v(21, []),
-        trips: v(22, []), externalWeeks: v(23, []), externalCurrent: v(24, null),
+        trips: v(22, []), externalWeeks: v(23, []), externalCurrent: v(24, null), cheques: v(25, []),
       });
       setLoading(false);
     })();
@@ -162,13 +162,14 @@ export default function ManagerReportsView() {
   const driverName = (id?: string) => data.drivers.find((d) => d.id === id)?.name || '';
   const vehicleName = (id?: string) => data.vehicles.find((x) => x.id === id)?.name || '';
 
-  const activeTerm = termId || data.terms.find((t) => t.is_active)?.id || data.terms[0]?.id || DEFAULT_TERM_ID;
+  const activeTerm = termId || [...data.terms].sort((a, b) => (b.sort_order || 0) - (a.sort_order || 0))[0]?.id || DEFAULT_TERM_ID;
   const uni = useMemo(() => buildUniversityDashboard({
     subscriptions: termScope(data.subs, activeTerm),
     withdrawals: termScope(data.withdrawals, activeTerm),
     expenses: termScope(data.uniExpenses, activeTerm),
     externalDebts: termScope(data.debts, activeTerm),
     formRegistrations: termScope(data.forms, activeTerm),
+    chequeWithdrawals: termScope(data.cheques, activeTerm),
     activeCardSubscriptionIds: data.cardIds,
   }), [data, activeTerm]);
 
@@ -297,11 +298,13 @@ export default function ManagerReportsView() {
                 <Stat label="سحب الاشتراك" value={`${formatNumber(uni.totals.withdrawalsCount)} · ${money(uni.totals.refunded)}`} />
                 <Stat label="كارنيهات طلعت" value={`${formatNumber(uni.totals.idCardsDelivered)} · لسه ${formatNumber(uni.totals.idCardsPending)}`} />
                 <Stat label="فورم الاشتراك" value={formatNumber(uni.totals.formRegistrations)} />
+                <Stat navy label="حساب البريد" value={money(uni.totals.postBalance)} />
+                <Stat label="سحب الشيكات" value={money(uni.totals.chequeWithdrawn)} />
               </div>
               <Table head={['الجامعة', 'الطلاب', 'المدفوع', 'الباقي', 'كارنيهات']}
                 rows={uni.byUniversity.map((r) => [r.name, formatNumber(r.students), money(r.paid), money(r.remaining), formatNumber(r.idCards)])} />
-              <Table head={['المصدر', 'الطلاب', 'المدفوع', 'الباقي', 'سحب']}
-                rows={uni.bySource.map((r) => [r.name, formatNumber(r.students), money(r.paid), money(r.remaining), money(r.withdrawn)])} />
+              <Table head={['التاريخ', 'رقم الشيك', 'سبب السحب', 'مين سحبه', 'المبلغ']}
+                rows={termScope(data.cheques, activeTerm).map((c) => [c.date || '', c.cheque_number, c.reason || '', c.withdrawn_by || '', money(n(c.amount))])} />
               <Table head={['بند المصاريف', 'العدد', 'المبلغ']}
                 rows={uni.expensesByCategory.map((r) => [r.name, formatNumber(r.count), money(r.amount)])} />
               <Table head={['الطالب', 'الجامعة', 'البلد', 'الموبايل', 'السعر', 'المدفوع', 'الباقي']}

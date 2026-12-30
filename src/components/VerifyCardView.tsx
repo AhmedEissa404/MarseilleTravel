@@ -9,6 +9,8 @@ import {
 import { studentPhotoInitials, studentPhotoLargeUrlCandidates, studentPhotoUrlCandidates } from '../utils/studentPhoto';
 import StudentPhotoZoom from './StudentPhotoZoom';
 import AppFooter from './AppFooter';
+import QRCode from 'qrcode';
+import { cardVerificationUrl } from '../utils/studentCard';
 
 /**
  * Public card verification (/verify/:token). No login: a supervisor scans
@@ -22,6 +24,21 @@ export default function VerifyCardView({ token }: { token: string }) {
   const [photoIndex, setPhotoIndex] = useState(0);
   const [photoLoaded, setPhotoLoaded] = useState(false);
   const [photoZoomOpen, setPhotoZoomOpen] = useState(false);
+  const [qrDataUrl, setQrDataUrl] = useState('');
+
+  // The student keeps this page as a screenshot on his phone: a large QR
+  // (of this same link) plus the numeric code, for the supervisor to scan.
+  useEffect(() => {
+    let cancelled = false;
+    QRCode.toDataURL(cardVerificationUrl(window.location.origin, token), {
+      width: 640,
+      margin: 2,
+      errorCorrectionLevel: 'M',
+    })
+      .then((url) => { if (!cancelled) setQrDataUrl(url); })
+      .catch(() => { if (!cancelled) setQrDataUrl(''); });
+    return () => { cancelled = true; };
+  }, [token]);
 
   useEffect(() => {
     let cancelled = false;
@@ -134,7 +151,14 @@ export default function VerifyCardView({ token }: { token: string }) {
                 </p>
               )}
 
-              <p className="mt-5 text-xs font-bold tracking-wider text-muted" dir="ltr">
+              {qrDataUrl ? (
+                <img
+                  src={qrDataUrl}
+                  alt="QR الطالب"
+                  className="mt-5 h-64 w-64 max-w-full rounded-2xl border border-line bg-white p-2"
+                />
+              ) : null}
+              <p className="mt-3 text-2xl font-extrabold tracking-wider" dir="ltr">
                 {cardShortCode({ token, serial: result.serial })}
               </p>
             </div>

@@ -40,6 +40,10 @@ import {
   ExternalDebtInput,
   FormRegistration,
   FormRegistrationInput,
+  UniversityExpenseItem,
+  UniversityExpenseItemInput,
+  PostChequeWithdrawal,
+  PostChequeWithdrawalInput,
   HotelWorkRecord,
   HotelFuelRecord,
   HotelVehicleExpenseRecord,
@@ -2527,19 +2531,26 @@ export async function deleteStudentSubscription(id: string): Promise<boolean> {
    ========================================================================= */
 
 const LOCAL_TERMS_KEY = 'marsilia_academic_terms_local';
+// The first term was deleted with all its data (2026-12-31); the fallback
+// is the second term, never the deleted one. Rows with no term_id are old
+// first-term rows, so they map to the deleted id and stay hidden.
+export const DELETED_FIRST_TERM_ID = 'term-1-2026-2027';
 export const DEFAULT_ACADEMIC_TERM: AcademicTerm = {
-  id: 'term-1-2026-2027',
-  name: 'الترم الأول',
+  id: 'term-2-2026-2027',
+  name: 'الترم الثاني',
   academic_year: '2026/2027',
   is_active: true,
-  sort_order: 1,
+  sort_order: 2,
 };
 
 function readLocalTerms(): AcademicTerm[] {
   try {
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(LOCAL_TERMS_KEY) : null;
     const parsed = raw ? JSON.parse(raw) : null;
-    if (Array.isArray(parsed) && parsed.length > 0) return parsed as AcademicTerm[];
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      const kept = (parsed as AcademicTerm[]).filter((t) => t.id !== DELETED_FIRST_TERM_ID);
+      if (kept.length > 0) return kept;
+    }
   } catch { /* fall through to the seed */ }
   return [{ ...DEFAULT_ACADEMIC_TERM }];
 }
@@ -2603,7 +2614,7 @@ async function listOwnerTable<T>(table: string, termId?: string): Promise<T[]> {
     throw subscriptionError(error);
   }
   const rows = (data || []) as (T & { term_id?: string | null })[];
-  return termId ? rows.filter((r) => (r.term_id || DEFAULT_ACADEMIC_TERM.id) === termId) : rows;
+  return termId ? rows.filter((r) => (r.term_id || DELETED_FIRST_TERM_ID) === termId) : rows;
 }
 
 async function insertOwnerRow<T>(table: string, input: Record<string, unknown>): Promise<T> {
@@ -2655,6 +2666,16 @@ export const getExternalDebts = (termId?: string) => listOwnerTable<ExternalDebt
 export const addExternalDebt = (input: ExternalDebtInput) => insertOwnerRow<ExternalDebt>('external_debts', { ...input });
 export const updateExternalDebt = (id: string, updates: Partial<ExternalDebt>) => updateOwnerRow<ExternalDebt>('external_debts', id, { ...updates });
 export const deleteExternalDebt = (id: string) => deleteOwnerRow('external_debts', id);
+
+export const getUniversityExpenseItems = (termId?: string) => listOwnerTable<UniversityExpenseItem>('university_expense_items', termId);
+export const addUniversityExpenseItem = (input: UniversityExpenseItemInput) => insertOwnerRow<UniversityExpenseItem>('university_expense_items', { ...input });
+export const updateUniversityExpenseItem = (id: string, updates: Partial<UniversityExpenseItem>) => updateOwnerRow<UniversityExpenseItem>('university_expense_items', id, { ...updates });
+export const deleteUniversityExpenseItem = (id: string) => deleteOwnerRow('university_expense_items', id);
+
+export const getPostChequeWithdrawals = (termId?: string) => listOwnerTable<PostChequeWithdrawal>('post_cheque_withdrawals', termId);
+export const addPostChequeWithdrawal = (input: PostChequeWithdrawalInput) => insertOwnerRow<PostChequeWithdrawal>('post_cheque_withdrawals', { ...input });
+export const updatePostChequeWithdrawal = (id: string, updates: Partial<PostChequeWithdrawal>) => updateOwnerRow<PostChequeWithdrawal>('post_cheque_withdrawals', id, { ...updates });
+export const deletePostChequeWithdrawal = (id: string) => deleteOwnerRow('post_cheque_withdrawals', id);
 
 export const getFormRegistrations = (termId?: string) => listOwnerTable<FormRegistration>('form_registrations', termId);
 export const addFormRegistration = (input: FormRegistrationInput) => insertOwnerRow<FormRegistration>('form_registrations', { ...input });

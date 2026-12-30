@@ -1,4 +1,4 @@
-import { Pencil, Trash2, Download, Loader2 } from 'lucide-react';
+import { Pencil, Trash2, Download, Loader2, Send } from 'lucide-react';
 import { BrandLoader } from './BrandLoader';
 import { usePager } from '../services/usePager';
 import Pager from './Pager';
@@ -14,7 +14,7 @@ import {
 } from '../types/studentDispatch';
 import {
   Driver, Vehicle, AcademicTerm, StudentSubscription, StudentWithdrawal,
-  UniversityExpense, ExternalDebt, FormRegistration,
+  UniversityExpense, ExternalDebt, FormRegistration, UniversityExpenseItem, PostChequeWithdrawal,
 } from '../types';
 import {
   addStudentSubscription,
@@ -37,6 +37,13 @@ import {
   addExternalDebt,
   updateExternalDebt,
   deleteExternalDebt,
+  getUniversityExpenseItems,
+  addUniversityExpenseItem,
+  deleteUniversityExpenseItem,
+  getPostChequeWithdrawals,
+  addPostChequeWithdrawal,
+  updatePostChequeWithdrawal,
+  deletePostChequeWithdrawal,
   getFormRegistrations,
   addFormRegistration,
   updateFormRegistration,
@@ -50,8 +57,6 @@ import {
   expenseWeekLabel,
   parseUniversityWorkbook,
   DEFAULT_TERM_ID,
-  EXPENSE_CATEGORIES,
-  SOURCE_CHANNELS,
   UNIVERSITY_NAMES,
   type WorkbookImport,
 } from '../services/universitySubscriptions';
@@ -79,19 +84,18 @@ import {
   effectiveSubscriptionAmounts,
   subscriptionStatus,
   SUBSCRIPTION_STATUS_LABEL,
-  summarizeByCollector,
   summarizeLedgerTotals,
   remainingPaymentError,
   mergeEditedRegistration,
   subscriptionToRegistration,
   buildRemainingReport,
 } from '../services/studentDispatchService';
-import type { CollectorSummary, RemainingRow } from '../services/studentDispatchService';
+import type { RemainingRow } from '../services/studentDispatchService';
 import { printDriverSheets, PrintableBusSheet } from '../utils/printDriverSheet';
 import { printOfficialReport } from '../utils/printReport';
 import { formatDateArabic, getTodayString } from '../utils/arabic';
 import { sanitizeSpreadsheetRecords } from '../utils/fileGuards';
-import { UniversityDashboardPanel, WithdrawalsPanel, ExpensesPanel, moneyText as panelMoney } from './UniversityPanels';
+import { UniversityDashboardPanel, WithdrawalsPanel, ExpensesPanel, PostAccountPanel, moneyText as panelMoney } from './UniversityPanels';
 import StudentRegistrationLink from './StudentRegistrationLink';
 import { arabicUserError } from '../services/notify';
 import { buildFormPhotoIndex, resolveSubscriptionPhotoUrl, studentPhotoInitials, studentPhotoUrlCandidates } from '../utils/studentPhoto';
@@ -106,6 +110,8 @@ import {
 } from '../utils/studentCard';
 import { buildPrintShopStudentZip, buildPrintShopZip, type PrintShopStudent } from '../utils/printShopExport';
 import type { PrintableStudentCard } from '../utils/printStudentCards';
+import { cardShortCode, cardVerificationUrl } from '../utils/studentCard';
+import { studentCardWhatsappUrl, whatsappNumber } from '../utils/whatsapp';
 
 /** YYYY-MM-DD -> DD/MM/YYYY for the remaining-balances table. */
 function dmy(iso: string): string {
@@ -134,12 +140,9 @@ interface StudentForm {
   type: string;
   price: string;
   paid: string;
-  method: string;
-  receiver: string;
   card: boolean;
   date: string;
   notes: string;
-  source: string;
   status: string;
   receiptUrl: string;
   photoUrl: string;
@@ -156,12 +159,9 @@ function emptyStudentForm(): StudentForm {
     type: 'جامعي',
     price: '',
     paid: '',
-    method: '',
-    receiver: '',
     card: false,
     date: toLocalDateString(new Date()),
     notes: '',
-    source: 'يدوي',
     status: '',
     receiptUrl: '',
     photoUrl: '',
@@ -243,7 +243,7 @@ export default function StudentDispatchView() {
   const [selectedLineId, setSelectedLineId] = useState<'line-mit-ghamr' | 'line-mit-elamel'>('line-mit-ghamr');
   const [selectedSlot, setSelectedSlot] = useState<string>('06:30 ص');
   const [activeMainTab, setActiveMainTab] = useState<
-    | 'dashboard' | 'all_students' | 'remaining' | 'withdrawals' | 'expenses'
+    | 'dashboard' | 'all_students' | 'remaining' | 'withdrawals' | 'expenses' | 'post_account'
     | 'dispatch' | 'sheet_connect'
   >('dashboard');
 
@@ -259,6 +259,9 @@ export default function StudentDispatchView() {
   const [rawSubscriptions, setRawSubscriptions] = useState<StudentSubscription[]>([]);
   const [withdrawals, setWithdrawals] = useState<StudentWithdrawal[]>([]);
   const [uniExpenses, setUniExpenses] = useState<UniversityExpense[]>([]);
+  const [expenseItems, setExpenseItems] = useState<UniversityExpenseItem[]>([]);
+  const [cheques, setCheques] = useState<PostChequeWithdrawal[]>([]);
+  const [chequeForm, setChequeForm] = useState({ id: '', date: toLocalDateString(new Date()), chequeNumber: '', reason: '', withdrawnBy: '', amount: '' });
   const [externalDebts, setExternalDebts] = useState<ExternalDebt[]>([]);
   const [formRegistrations, setFormRegistrations] = useState<FormRegistration[]>([]);
   const [studentCards, setStudentCards] = useState<Map<string, StudentCard>>(new Map());
@@ -268,9 +271,9 @@ export default function StudentDispatchView() {
   const [printShopDownloadId, setPrintShopDownloadId] = useState<string>('');
   const [termForm, setTermForm] = useState({ name: '', year: '' });
   const [showTermForm, setShowTermForm] = useState(false);
-  const [ledgerFilters, setLedgerFilters] = useState({ university: '', type: '', source: '', status: '' });
-  const [withdrawalForm, setWithdrawalForm] = useState({ id: '', name: '', university: '', paid: '', refunded: '', source: '', date: toLocalDateString(new Date()), notes: '' });
-  const [expenseForm, setExpenseForm] = useState({ id: '', category: 'مصاريف الشركة', description: '', amount: '', periodType: 'date' as 'date' | 'week', date: toLocalDateString(new Date()), weekFrom: '', weekTo: '', paidBy: '', notes: '' });
+  const [ledgerFilters, setLedgerFilters] = useState({ university: '', type: '', status: '' });
+  const [withdrawalForm, setWithdrawalForm] = useState({ id: '', name: '', university: '', paid: '', refunded: '', date: toLocalDateString(new Date()), notes: '' });
+  const [expenseForm, setExpenseForm] = useState({ id: '', category: '', description: '', amount: '', periodType: 'date' as 'date' | 'week', date: toLocalDateString(new Date()), weekFrom: '', weekTo: '', notes: '' });
   const [debtForm, setDebtForm] = useState({ id: '', title: '', amount: '', date: '', notes: '', settled: false });
   const [importPreview, setImportPreview] = useState<WorkbookImport | null>(null);
   const [importFileName, setImportFileName] = useState('');
@@ -304,10 +307,8 @@ export default function StudentDispatchView() {
   const [ledgerError, setLedgerError] = useState<string | null>(null);
 
   const [remainingAsOf, setRemainingAsOf] = useState<string>(getTodayString());
-  const [remainingCollector, setRemainingCollector] = useState<string>('');
   const [remainingRows, setRemainingRows] = useState<RemainingRow[]>([]);
   const [remainingAllRows, setRemainingAllRows] = useState<RemainingRow[]>([]);
-  const [remainingCollectors, setRemainingCollectors] = useState<CollectorSummary[]>([]);
   const [remainingTotals, setRemainingTotals] = useState({ count: 0, price: 0, paid: 0, remaining: 0 });
   const [remainingError, setRemainingError] = useState<string>('');
   const [isRemainingLoading, setIsRemainingLoading] = useState<boolean>(false);
@@ -316,24 +317,21 @@ export default function StudentDispatchView() {
   const [remainingRowLimit, setRemainingRowLimit] = useState<number>(200);
 
   /** Reads what is still owed up to the chosen day, from the subscriptions themselves. */
-  const loadRemaining = async (asOf: string, collector: string) => {
+  const loadRemaining = async (asOf: string) => {
     setIsRemainingLoading(true);
     setRemainingError('');
     try {
       const subs = await getStudentSubscriptions({ to: asOf, termId: selectedTermId });
       const registrations = subs.map((row) => subscriptionToRegistration(row, settings));
-      const all = buildRemainingReport(registrations, asOf, '');
-      const shown = collector ? buildRemainingReport(registrations, asOf, collector) : all;
+      const all = buildRemainingReport(registrations, asOf);
       setRemainingAllRows(all.rows);
-      setRemainingRows(shown.rows);
-      setRemainingCollectors(all.collectors);
-      setRemainingTotals(shown.totals);
+      setRemainingRows(all.rows);
+      setRemainingTotals(all.totals);
       setRemainingRowLimit(200);
       setRemainingLoaded(true);
     } catch (err: any) {
       setRemainingRows([]);
       setRemainingAllRows([]);
-      setRemainingCollectors([]);
       setRemainingTotals({ count: 0, price: 0, paid: 0, remaining: 0 });
       setRemainingLoaded(false);
       setRemainingError(arabicUserError(err, 'مش قادر أقرا البواقي. حاول تاني.'));
@@ -342,12 +340,12 @@ export default function StudentDispatchView() {
     }
   };
 
-  // البواقي ظاهرة على طول: أول ما التاب يفتح، ومع أي تغيير في التاريخ أو المحصّل.
+  // البواقي ظاهرة على طول: أول ما التاب يفتح، ومع أي تغيير في التاريخ.
   useEffect(() => {
     if (activeMainTab !== 'remaining') return;
-    void loadRemaining(remainingAsOf, remainingCollector);
+    void loadRemaining(remainingAsOf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeMainTab, remainingAsOf, remainingCollector, selectedTermId]);
+  }, [activeMainTab, remainingAsOf, selectedTermId]);
 
   /** One file for everyone with a remaining balance. */
   const exportRemaining = async () => {
@@ -366,7 +364,6 @@ export default function StudentDispatchView() {
       'الاشتراك': row.price,
       'المدفوع': row.paid,
       'الباقي': row.remaining,
-      'المحصّل': row.collectedBy,
     }));
     const total = source.reduce((sum, row) => sum + row.remaining, 0);
     sheetRows.push({
@@ -379,7 +376,6 @@ export default function StudentDispatchView() {
       'الاشتراك': source.reduce((sum, row) => sum + row.price, 0),
       'المدفوع': source.reduce((sum, row) => sum + row.paid, 0),
       'الباقي': Math.round(total * 100) / 100,
-      'المحصّل': '',
     });
     const { utils, writeFile } = await import('xlsx');
     const ws = utils.json_to_sheet(sanitizeSpreadsheetRecords(sheetRows));
@@ -397,9 +393,6 @@ export default function StudentDispatchView() {
   // The three numbers at the top of the ledger, grouped per student
   // exactly like the dashboard so the two can never disagree.
   const ledgerTotals = useMemo(() => summarizeLedgerTotals(registrations), [registrations]);
-
-  // One line per collector, like the header strip on each of his sheets.
-  const collectorRows = useMemo(() => summarizeByCollector(registrations), [registrations]);
 
   // Search in all students tab
   const [searchTerm, setSearchTerm] = useState<string>('');
@@ -428,12 +421,14 @@ export default function StudentDispatchView() {
   const loadLedger = async (termId = selectedTermId) => {
     setIsLedgerLoading(true);
     try {
-      const [rows, wRows, eRows, dRows, fRows] = await Promise.all([
+      const [rows, wRows, eRows, dRows, fRows, itemRows, chequeRows] = await Promise.all([
         getStudentSubscriptions({ termId }),
         getStudentWithdrawals(termId).catch(() => [] as StudentWithdrawal[]),
         getUniversityExpenses(termId).catch(() => [] as UniversityExpense[]),
         getExternalDebts(termId).catch(() => [] as ExternalDebt[]),
         getFormRegistrations(termId).catch(() => [] as FormRegistration[]),
+        getUniversityExpenseItems(termId).catch(() => [] as UniversityExpenseItem[]),
+        getPostChequeWithdrawals(termId).catch(() => [] as PostChequeWithdrawal[]),
       ]);
       // Cards are optional until the card migration runs: a missing table
       // leaves the map empty and the ID checkbox shows it needs setup.
@@ -450,6 +445,8 @@ export default function StudentDispatchView() {
       setUniExpenses(eRows);
       setExternalDebts(dRows);
       setFormRegistrations(fRows);
+      setExpenseItems(itemRows);
+      setCheques(chequeRows);
       setLedgerError(null);
     } catch (err: any) {
       setRawSubscriptions([]);
@@ -464,7 +461,7 @@ export default function StudentDispatchView() {
     void (async () => {
       const loaded = await getAcademicTerms();
       setTerms(loaded);
-      const active = loaded.find((t) => t.is_active) || loaded[0];
+      const active = [...loaded].sort((a, b) => (b.sort_order || 0) - (a.sort_order || 0))[0];
       const termId = active?.id || DEFAULT_TERM_ID;
       setSelectedTermId(termId);
       await loadLedger(termId);
@@ -637,7 +634,7 @@ export default function StudentDispatchView() {
         await addStudentSubscription(registrationToSubscription({
           ...row,
           termId: selectedTermId,
-          sourceChannel: row.sourceChannel || 'يدوي',
+          sourceChannel: '',
         }));
         added += 1;
       } catch {
@@ -890,6 +887,7 @@ export default function StudentDispatchView() {
       expenses: uniExpenses,
       externalDebts,
       formRegistrations,
+      chequeWithdrawals: cheques,
       // ID counts read the active cards, same as the checkbox; the flag is
       // only a fallback while the card tables are unreachable.
       activeCardSubscriptionIds: cardsUnavailable
@@ -898,7 +896,7 @@ export default function StudentDispatchView() {
             .filter((card) => card.status === 'active')
             .map((card) => card.subscription_id),
     }),
-    [rawSubscriptions, withdrawals, uniExpenses, externalDebts, formRegistrations, studentCards, cardsUnavailable]
+    [rawSubscriptions, withdrawals, uniExpenses, externalDebts, formRegistrations, cheques, studentCards, cardsUnavailable]
   );
 
   const saveWithdrawal = async () => {
@@ -909,20 +907,21 @@ export default function StudentDispatchView() {
       university: withdrawalForm.university,
       paid_amount: parseMoney(withdrawalForm.paid),
       refunded_amount: parseMoney(withdrawalForm.refunded),
-      source_channel: withdrawalForm.source,
+      source_channel: '',
       date: withdrawalForm.date || null,
       notes: withdrawalForm.notes,
     };
     try {
       if (withdrawalForm.id) await updateStudentWithdrawal(withdrawalForm.id, payload);
       else await addStudentWithdrawal(payload);
-      setWithdrawalForm({ id: '', name: '', university: '', paid: '', refunded: '', source: '', date: toLocalDateString(new Date()), notes: '' });
+      setWithdrawalForm({ id: '', name: '', university: '', paid: '', refunded: '', date: toLocalDateString(new Date()), notes: '' });
       await loadLedger();
       notifyInfo('اتحفظ سحب الاشتراك.');
     } catch (err: any) { notifyError(arabicUserError(err, 'مش قادر أحفظ سحب الاشتراك.')); }
   };
 
   const saveExpense = async () => {
+    if (!expenseForm.category) return notifyError('ضيف بند مصاريف الأول.');
     if (!parseMoney(expenseForm.amount)) return notifyError('اكتب مبلغ المصروف.');
     if (expenseForm.periodType === 'week') {
       if (!expenseForm.weekFrom || !expenseForm.weekTo) return notifyError('حدد الأسبوع من وإلى.');
@@ -937,13 +936,13 @@ export default function StudentDispatchView() {
       mohamed_amount: null,
       date: expenseForm.periodType === 'week' ? expenseForm.weekFrom : expenseForm.date,
       week_label: expenseForm.periodType === 'week' ? expenseWeekLabel(expenseForm.weekFrom, expenseForm.weekTo) : '',
-      paid_by: expenseForm.paidBy,
+      paid_by: '',
       notes: expenseForm.notes,
     };
     try {
       if (expenseForm.id) await updateUniversityExpense(expenseForm.id, payload);
       else await addUniversityExpense(payload);
-      setExpenseForm({ id: '', category: 'مصاريف الشركة', description: '', amount: '', periodType: 'date', date: toLocalDateString(new Date()), weekFrom: '', weekTo: '', paidBy: '', notes: '' });
+      setExpenseForm({ id: '', category: expenseForm.category, description: '', amount: '', periodType: expenseForm.periodType, date: toLocalDateString(new Date()), weekFrom: '', weekTo: '', notes: '' });
       await loadLedger();
       notifyInfo('اتحفظ المصروف.');
     } catch (err: any) { notifyError(arabicUserError(err, 'مش قادر أحفظ المصروف.')); }
@@ -968,6 +967,36 @@ export default function StudentDispatchView() {
     } catch (err: any) { notifyError(arabicUserError(err, 'مش قادر أحفظ الدين.')); }
   };
 
+  const saveCheque = async () => {
+    if (!chequeForm.chequeNumber.trim()) return notifyError('اكتب رقم الشيك.');
+    if (!parseMoney(chequeForm.amount)) return notifyError('اكتب مبلغ الشيك.');
+    if (!chequeForm.date) return notifyError('حدد تاريخ السحب.');
+    const payload = {
+      term_id: selectedTermId,
+      date: chequeForm.date,
+      cheque_number: chequeForm.chequeNumber.trim(),
+      reason: chequeForm.reason.trim(),
+      withdrawn_by: chequeForm.withdrawnBy.trim(),
+      amount: parseMoney(chequeForm.amount),
+    };
+    try {
+      if (chequeForm.id) await updatePostChequeWithdrawal(chequeForm.id, payload);
+      else await addPostChequeWithdrawal(payload);
+      setChequeForm({ id: '', date: toLocalDateString(new Date()), chequeNumber: '', reason: '', withdrawnBy: '', amount: '' });
+      await loadLedger();
+      notifyInfo('اتحفظ سحب الشيك.');
+    } catch (err: any) { notifyError(arabicUserError(err, 'مش قادر أحفظ سحب الشيك. شغّل ملف SQL الأول.')); }
+  };
+
+  const addExpenseItem = async (name: string, dateType: 'يومي' | 'أسبوعي') => {
+    if (expenseItems.some((item) => item.name === name)) { notifyError('البند ده موجود.'); return; }
+    try {
+      await addUniversityExpenseItem({ term_id: selectedTermId, name, date_type: dateType });
+      await loadLedger();
+      notifyInfo('اتضاف البند.');
+    } catch (err: any) { notifyError(arabicUserError(err, 'مش قادر أضيف البند. شغّل ملف SQL الأول.')); }
+  };
+
   const recordRemainingPayment = async () => {
     if (!paymentRow || paymentBusyRef.current) return;
     const amount = parseMoney(paymentAmount);
@@ -986,7 +1015,7 @@ export default function StudentDispatchView() {
       setPaymentRow(null);
       setPaymentAmount('');
       await loadLedger();
-      await loadRemaining(remainingAsOf, remainingCollector);
+      await loadRemaining(remainingAsOf);
       notifyInfo('اتسجلت الدفعة.');
     } catch (err: any) {
       notifyError(arabicUserError(err, 'مش قادر أسجل الدفعة.'));
@@ -1185,12 +1214,9 @@ export default function StudentDispatchView() {
       type: st.subscriptionType || 'جامعي',
       price: st.price === undefined ? '' : String(st.price),
       paid: st.paid === undefined ? '' : String(st.paid),
-      method: st.paymentMethod || '',
-      receiver: st.collectedBy || '',
       card: isStudentCardIssued(st, registrations, studentCards, !cardsUnavailable),
       date: st.date || toLocalDateString(new Date()),
       notes: st.notes || '',
-      source: st.sourceChannel || 'يدوي',
       status: st.registrationStatus || '',
       receiptUrl: st.receiptUrl || '',
       photoUrl: st.photoUrl || '',
@@ -1221,12 +1247,12 @@ export default function StudentDispatchView() {
       price,
       paid,
       remaining: subscriptionRemaining(price, paid),
-      paymentMethod: studentForm.method.trim(),
-      collectedBy: studentForm.receiver.trim(),
+      paymentMethod: 'بريد',
+      collectedBy: '',
       idCardDelivered: studentForm.card,
       notes: studentForm.notes.trim(),
       termId: selectedTermId,
-      sourceChannel: studentForm.source,
+      sourceChannel: '',
       registrationStatus: studentForm.status,
       receiptUrl: studentForm.receiptUrl,
       photoUrl: studentForm.photoUrl,
@@ -1420,8 +1446,7 @@ export default function StudentDispatchView() {
       'سعر الاشتراك': amounts.price,
       'المدفوع': amounts.paid,
       'الباقي': amounts.remaining,
-      'طريقة الدفع': r.paymentMethod || '',
-      'المصدر': r.sourceChannel || '',
+      'طريقة الدفع': 'بريد',
       'ID': isStudentCardIssued(r, registrations, studentCards, !cardsUnavailable) ? 'تم التسليم' : 'لم يُسلّم',
       };
     });
@@ -1666,12 +1691,42 @@ export default function StudentDispatchView() {
     }
   };
 
+  // إرسال: WhatsApp to the student's registered mobile with his numeric
+  // code and card/verify link. Issues the card first if he has none, the
+  // same way the print-shop download does. The tab is opened on the click
+  // itself so the browser does not block it after the async issue.
+  const handleSendWhatsapp = async (st: StudentRegistration) => {
+    if (!whatsappNumber(st.phone)) {
+      notifyError('رقم موبايل الطالب مش مظبوط.');
+      return;
+    }
+    const tab = window.open('', '_blank');
+    try {
+      let card = activeCardFor(st);
+      if (!card) {
+        card = await issueStudentCard(st.id, siblingIdsOf(st));
+        setStudentCards((prev) => new Map(prev).set(st.id, card as StudentCard));
+        syncLocalIdCardFlag(st, true);
+      }
+      const url = studentCardWhatsappUrl({
+        phone: st.phone,
+        studentName: st.studentName,
+        code: cardShortCode(card),
+        verifyUrl: cardVerificationUrl(window.location.origin, card.token),
+      });
+      if (tab) tab.location.href = url;
+      else window.open(url, '_blank');
+    } catch (err: any) {
+      tab?.close();
+      notifyError(arabicUserError(err, 'مش قادر أبعت واتساب. حاول تاني.'));
+    }
+  };
+
   const filteredLedgerRows = useMemo(() => {
     const term = searchTerm.trim();
     return registrations.filter((st) => {
       if (ledgerFilters.university && canonicalUniversity(st.university) !== ledgerFilters.university) return false;
       if (ledgerFilters.type && (st.subscriptionType || '') !== ledgerFilters.type) return false;
-      if (ledgerFilters.source && (st.sourceChannel || '') !== ledgerFilters.source) return false;
       if (ledgerFilters.status) {
         const status = (st.registrationStatus || '').includes('سحب')
           ? (st.registrationStatus || '')
@@ -1680,7 +1735,7 @@ export default function StudentDispatchView() {
       }
       if (!term) return true;
       const needle = normalizeText(term);
-      return [st.studentName, st.phone || '', st.station, st.studentNumber || '', st.university || '', st.sourceChannel || '']
+      return [st.studentName, st.phone || '', st.station, st.studentNumber || '', st.university || '']
         .some((value) => normalizeText(value).includes(needle) || value.includes(term));
     });
   }, [registrations, searchTerm, ledgerFilters]);
@@ -1783,6 +1838,7 @@ export default function StudentDispatchView() {
             ['remaining', 'البواقي'],
             ['withdrawals', 'سحب الاشتراك'],
             ['expenses', 'المصاريف'],
+            ['post_account', 'حساب البريد'],
             ['sheet_connect', 'فورم الاشتراك'],
           ] as const).map(([id, label]) => (
             <button key={id} onClick={() => setActiveMainTab(id)}
@@ -1853,6 +1909,13 @@ export default function StudentDispatchView() {
       {activeMainTab === 'expenses' && (
         <ExpensesPanel
           expenses={uniExpenses}
+          items={expenseItems}
+          onAddItem={(name, dateType) => void addExpenseItem(name, dateType)}
+          onDeleteItem={async (item) => {
+            if (!(await confirmDialog({ title: 'حذف بند', message: `هيتحذف بند ${item.name}.`, confirmText: 'حذف' }))) return;
+            try { await deleteUniversityExpenseItem(item.id); await loadLedger(); }
+            catch (err: any) { notifyError(arabicUserError(err, 'مش قادر أحذف البند.')); }
+          }}
           debts={externalDebts}
           expenseForm={expenseForm}
           setExpenseForm={setExpenseForm}
@@ -1877,6 +1940,21 @@ export default function StudentDispatchView() {
             if (!(await confirmDialog({ title: 'حذف دين خارجي', message: `هيتحذف ${row.title}.`, confirmText: 'حذف' }))) return;
             try { await deleteExternalDebt(row.id); await loadLedger(); }
             catch (err: any) { notifyError(arabicUserError(err, 'مش قادر أحذف الدين.')); }
+          }}
+        />
+      )}
+
+      {activeMainTab === 'post_account' && (
+        <PostAccountPanel
+          paid={dashboard.totals.paid}
+          cheques={cheques}
+          form={chequeForm}
+          setForm={setChequeForm}
+          onSave={() => void saveCheque()}
+          onDelete={async (row) => {
+            if (!(await confirmDialog({ title: 'حذف سحب شيك', message: `هيتحذف شيك ${row.cheque_number}.`, confirmText: 'حذف' }))) return;
+            try { await deletePostChequeWithdrawal(row.id); await loadLedger(); }
+            catch (err: any) { notifyError(arabicUserError(err, 'مش قادر أحذف سحب الشيك.')); }
           }}
         />
       )}
@@ -2271,12 +2349,6 @@ export default function StudentDispatchView() {
                 <option value="">كل الأنواع</option>
                 <option value="جامعي">جامعي</option><option value="سكن">سكن</option><option value="معيد">معيد</option>
               </select>
-              <select aria-label="المصدر" value={ledgerFilters.source}
-                onChange={(e) => setLedgerFilters({ ...ledgerFilters, source: e.target.value })}
-                className="px-2 py-2 bg-canvas border border-line rounded-xl text-xs font-bold outline-none w-full sm:w-auto min-w-0 min-h-10">
-                <option value="">كل المصادر</option>
-                {SOURCE_CHANNELS.map((source) => <option key={source} value={source}>{source}</option>)}
-              </select>
               <select aria-label="الحالة" value={ledgerFilters.status}
                 onChange={(e) => setLedgerFilters({ ...ledgerFilters, status: e.target.value })}
                 className="px-2 py-2 bg-canvas border border-line rounded-xl text-xs font-bold outline-none w-full sm:w-auto min-w-0 min-h-10">
@@ -2340,44 +2412,11 @@ export default function StudentDispatchView() {
             </div>
           </div>
 
-          {collectorRows.length > 0 && (
-            <div className="overflow-hidden border border-line rounded-xl">
-              <table className="w-full table-fixed text-right text-[11px] sm:text-xs">
-                <thead className="bg-brand-800 border-b border-brand-800 text-white font-bold">
-                  <tr>
-                    <th className="py-1.5 px-2 break-words">المحصّل</th>
-                    <th className="py-1.5 px-2 text-center">عدد الاشتراكات</th>
-                    <th className="py-1.5 px-2 text-center">إجمالي الاشتراكات</th>
-                    <th className="py-1.5 px-2 text-center">المتحصّل</th>
-                    <th className="py-1.5 px-2 text-center">الباقي</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {collectorRows.map((row) => (
-                    <tr key={row.name} className="hover:bg-canvas">
-                      <td className="py-1.5 px-2 font-bold text-ink">{row.name}</td>
-                      <td className="py-1.5 px-2 text-center font-mono text-slate-600">{row.count}</td>
-                      <td className="py-1.5 px-2 text-center font-mono text-slate-700">
-                        {moneyText(row.price)}
-                      </td>
-                      <td className="py-1.5 px-2 text-center font-mono text-slate-700">
-                        {moneyText(row.paid)}
-                      </td>
-                      <td className="py-1.5 px-2 text-center font-mono font-bold text-ink">
-                        {moneyText(row.remaining)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
           <div className="hidden sm:block overflow-hidden border border-line rounded-xl">
             <table className="w-full table-fixed text-right text-[11px]">
               <thead className="bg-brand-800 border-b border-brand-800 text-white font-bold">
                 <tr>
-                  <th className="py-2 px-1 w-[16%]">اسم الطالب</th>
+                  <th className="py-2 px-1 w-[20.5%]">اسم الطالب</th>
                   <th className="py-2 px-1 text-center whitespace-nowrap w-[7%]">التاريخ</th>
                   <th className="py-2 px-1 text-center whitespace-nowrap w-[9%]">الموبايل</th>
                   <th className="py-2 px-1 w-[10%]">الجامعة</th>
@@ -2388,9 +2427,8 @@ export default function StudentDispatchView() {
                   <th className="py-2 px-1 text-center whitespace-nowrap w-[5.5%]">الباقي</th>
                   <th className="py-2 px-1 text-center whitespace-nowrap w-[7%]">الحالة</th>
                   <th className="py-2 px-1 w-[7%]">طريقة الدفع</th>
-                  <th className="py-2 px-1 w-[6%]">المصدر</th>
                   <th className="py-2 px-1 text-center whitespace-nowrap w-[5%]">ID</th>
-                  <th className="py-2 px-1 text-center whitespace-nowrap w-[5.5%]">إجراءات</th>
+                  <th className="py-2 px-1 text-center whitespace-nowrap w-[7%]">إجراءات</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -2437,12 +2475,19 @@ export default function StudentDispatchView() {
                           {SUBSCRIPTION_STATUS_LABEL[amounts.status]}
                         </td>
                         <td className="py-2 px-1.5 break-words text-slate-600">{st.paymentMethod || '-'}</td>
-                        <td className="py-2 px-1.5 break-words text-slate-600">{st.sourceChannel || '-'}</td>
                         <td className="py-2 px-1.5 text-center whitespace-nowrap">
                           {renderIdCheckbox(st)}
                           {st.receiptUrl ? <a className="font-bold text-brand-700 px-1 text-2xs" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a> : null}
                         </td>
                         <td className="py-2 px-1.5 text-center whitespace-nowrap">
+                          <button
+                            onClick={() => void handleSendWhatsapp(st)}
+                            className="text-slate-500 hover:text-ink px-1 inline-flex items-center"
+                            title="إرسال واتساب"
+                            aria-label="إرسال واتساب"
+                          >
+                            <Send className="w-3.5 h-3.5" />
+                          </button>
                           <button
                             onClick={() => handleDownloadPrintShopStudent(st)}
                             disabled={isCardBusy}
@@ -2474,14 +2519,14 @@ export default function StudentDispatchView() {
                   })}
                 {registrations.length === 0 && !isLedgerLoading && (
                   <tr>
-                    <td colSpan={15} className="py-6 text-center text-slate-400 font-bold">
+                    <td colSpan={13} className="py-6 text-center text-slate-400 font-bold">
                       مفيش اشتراكات مسجلة لسه.
                     </td>
                   </tr>
                 )}
                 {registrations.length > 0 && filteredLedgerRows.length === 0 && (
                   <tr>
-                    <td colSpan={15} className="py-6 text-center text-slate-400 font-bold">
+                    <td colSpan={13} className="py-6 text-center text-slate-400 font-bold">
                       مفيش اشتراك مطابق للبحث.
                     </td>
                   </tr>
@@ -2525,10 +2570,12 @@ export default function StudentDispatchView() {
                     <div>المدفوع: <span className="tabular-nums">{moneyText(st.paid || 0)}</span></div>
                     <div>الباقي: <span className={`tabular-nums ${remaining > 0 ? 'text-ink font-bold' : 'text-slate-400'}`}>{moneyText(remaining)}</span></div>
                     <div className="break-words">الدفع: {st.paymentMethod || '-'}</div>
-                    <div className="break-words">المصدر: {st.sourceChannel || '-'}</div>
                     <div className="flex items-center gap-2">ID: {renderIdCheckbox(st)}{st.receiptUrl ? <a className="font-bold text-brand-700" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a> : null}</div>
                   </div>
                   <div className="flex items-center justify-end gap-1 pt-0.5">
+                    <button onClick={() => void handleSendWhatsapp(st)} className="text-slate-600 hover:text-ink min-h-10 min-w-10 justify-center cursor-pointer inline-flex items-center" title="إرسال واتساب" aria-label="إرسال واتساب">
+                      <Send className="w-4 h-4" />
+                    </button>
                     <button onClick={() => handleDownloadPrintShopStudent(st)} disabled={isCardBusy} className="text-slate-600 hover:text-ink min-h-10 min-w-10 justify-center cursor-pointer inline-flex items-center disabled:opacity-60" title="تنزيل للمطبعة" aria-label="تنزيل للمطبعة">
                       {printShopDownloadId === st.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                     </button>
@@ -2561,21 +2608,6 @@ export default function StudentDispatchView() {
                 onChange={(e) => setRemainingAsOf(e.target.value)}
                 className="w-full min-h-10 px-3 py-2 bg-white border border-line rounded-xl text-xs font-medium outline-none sm:w-auto"
               />
-            </div>
-            <div>
-              <label className="block text-2xs font-bold text-slate-500 mb-1">المحصّل</label>
-              <select
-                value={remainingCollector}
-                onChange={(e) => setRemainingCollector(e.target.value)}
-                className="w-full sm:w-44 px-3 py-2 bg-white border border-line rounded-xl text-xs font-medium outline-none min-h-10"
-              >
-                <option value="">كل الطلبة</option>
-                {remainingCollectors.map((collector) => (
-                  <option key={collector.name} value={collector.name}>
-                    {collector.name}
-                  </option>
-                ))}
-              </select>
             </div>
             <button
               type="button"
@@ -2618,44 +2650,6 @@ export default function StudentDispatchView() {
                 </div>
               </div>
 
-              {remainingCollectors.length > 1 && (
-                <div className="max-w-full overflow-x-auto border border-line rounded-xl">
-                  <table className="w-full text-right text-xs">
-                    <thead className="bg-brand-800 border-b border-brand-800 text-white font-bold">
-                      <tr>
-                        <th className="py-1.5 px-2">المحصّل</th>
-                        <th className="py-1.5 px-2 text-center">عدد الطلبة</th>
-                        <th className="py-1.5 px-2 text-center">الاشتراكات</th>
-                        <th className="py-1.5 px-2 text-center">المدفوع</th>
-                        <th className="py-1.5 px-2 text-center">الباقي</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {remainingCollectors.map((collector) => (
-                        <tr
-                          key={collector.name}
-                          className={`hover:bg-canvas cursor-pointer ${
-                            remainingCollector === collector.name ? 'bg-slate-100' : ''
-                          }`}
-                          onClick={() => {
-                            setRemainingCollector(collector.name);
-                            void loadRemaining(remainingAsOf, collector.name);
-                          }}
-                        >
-                          <td className="py-1.5 px-2 font-bold text-ink">{collector.name}</td>
-                          <td className="py-1.5 px-2 text-center font-mono text-slate-600">{collector.count}</td>
-                          <td className="py-1.5 px-2 text-center font-mono text-slate-700">{moneyText(collector.price)}</td>
-                          <td className="py-1.5 px-2 text-center font-mono text-slate-700">{moneyText(collector.paid)}</td>
-                          <td className="py-1.5 px-2 text-center font-mono font-bold text-ink">
-                            {moneyText(collector.remaining)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
               {remainingRows.length === 0 ? (
                 <p className="text-xs text-slate-500 font-bold">مفيش بواقي في الفترة دي.</p>
               ) : (
@@ -2672,7 +2666,6 @@ export default function StudentDispatchView() {
                         <th className="py-1.5 px-2 text-center">الاشتراك</th>
                         <th className="py-1.5 px-2 text-center">المدفوع</th>
                         <th className="py-1.5 px-2 text-center">الباقي</th>
-                        <th className="py-1.5 px-2">المحصّل</th>
                         <th className="py-1.5 px-2 text-center">دفعة</th>
                       </tr>
                     </thead>
@@ -2690,7 +2683,6 @@ export default function StudentDispatchView() {
                           <td className="py-1.5 px-2 text-center font-mono font-bold text-ink">
                             {moneyText(row.remaining)}
                           </td>
-                          <td className="py-1.5 px-2 text-slate-600">{row.collectedBy}</td>
                           <td className="py-1.5 px-2 text-center">
                             <button type="button" className="font-bold text-brand-700 hover:text-brand-800"
                               onClick={() => { setPaymentRow(row); setPaymentAmount(String(row.remaining)); }}>
@@ -3150,36 +3142,7 @@ export default function StudentDispatchView() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">طريقة الدفع:</label>
-                  <select
-                    value={studentForm.method}
-                    onChange={(e) => setField('method', e.target.value)}
-                    className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold"
-                  >
-                    <option value="">-</option>
-                    <option value="نقدي">نقدي</option>
-                    <option value="فودافون كاش">فودافون كاش</option>
-                    <option value="انستا باي">انستا باي</option>
-                    <option value="تحويل بنكي">تحويل بنكي</option>
-                    <option value="حساب بريد">حساب بريد</option>
-                  </select>
-                </div>
 
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">المستلم:</label>
-                  <select
-                    value={studentForm.receiver}
-                    onChange={(e) => setField('receiver', e.target.value)}
-                    className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold"
-                  >
-                    <option value="">-</option>
-                    <option value="أيمن">أيمن</option>
-                    <option value="هشام">هشام</option>
-                    <option value="بسنت">بسنت</option>
-                    <option value="حساب بريد">حساب بريد</option>
-                  </select>
-                </div>
 
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">تاريخ التسجيل:</label>
@@ -3205,13 +3168,6 @@ export default function StudentDispatchView() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">المصدر / الشيت:</label>
-                  <select value={studentForm.source} onChange={(e) => setField('source', e.target.value)}
-                    className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold">
-                    {SOURCE_CHANNELS.map((source) => <option key={source} value={source}>{source}</option>)}
-                  </select>
-                </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">حالة التسجيل:</label>
                   <select value={studentForm.status} onChange={(e) => setField('status', e.target.value)}

@@ -12,45 +12,36 @@ import { cleanPhoneNumber, normalizeText, parseMoney, parseSheetDate, parseSheet
 import { effectiveSubscriptionAmounts } from '../utils/subscriptionAmounts';
 import { studentIdentityKey } from '../utils/studentCard';
 
-export const DEFAULT_TERM_ID = 'term-1-2026-2027';
+// The first term was deleted with all its data (2026-12-31). Its id stays
+// only so rows with no term_id (old first-term rows) map to it and never
+// show inside the second term.
+export const DELETED_FIRST_TERM_ID = 'term-1-2026-2027';
+export const DEFAULT_TERM_ID = 'term-2-2026-2027';
 export const DEFAULT_TERM = {
   id: DEFAULT_TERM_ID,
-  name: 'الترم الأول',
+  name: 'الترم الثاني',
   academic_year: '2026/2027',
   is_active: true,
-  sort_order: 1,
+  sort_order: 2,
 };
 
+/** Payment is post only: no receiver, no source, anywhere. */
+export const POST_PAYMENT_METHOD = 'بريد';
+
 export const LEDGER_SHEET_NAMES = [
-  'هشام | نقدي',
   'بريد الدلتا',
   'بريد المنصورة الجديدة',
   'بريد حورس',
   'بريد المنصورة الأهلية',
   'بريد السكن والمعيدين',
-  'هشام',
-  'بسنت',
-  'رضا شلبي',
-  'انستا ايمن',
 ] as const;
 
-export const SOURCE_CHANNELS = [...LEDGER_SHEET_NAMES, 'يدوي', 'فورم الاشتراك'] as const;
+export const SOURCE_CHANNELS = [POST_PAYMENT_METHOD] as const;
 export const UNIVERSITY_NAMES = ['الدلتا', 'المنصورة الجديدة', 'المنصورة الأهلية', 'حورس'] as const;
 export const SUBSCRIPTION_TYPES = ['جامعي', 'سكن', 'معيد'] as const;
-export const EXPENSE_CATEGORIES = [
-  'مصاريف الشركة',
-  'مصاريف خارج الجامعة',
-  'مارسيليا',
-  'محمد ممدوح',
-  'عربيات غير ثابتة',
-  'مقابلات',
-  'مصاريف',
-  'عربيات ثابتة',
-  'قبض مشرفين',
-  'سحب الاشتراك',
-] as const;
-
-const LEGACY_SHARED_EXPENSE_CATEGORY = 'مارسيليا | محمد ممدوح';
+// Expense items are added by Ahmed himself (university_expense_items);
+// there are no fixed categories any more.
+export const EXPENSE_CATEGORIES = [] as const;
 
 /** The workbook's ديون خارجية sheet ends with an «الإجمالي» summary row;
  * it was seeded as a debt itself, double-counting the unpaid total.
@@ -63,34 +54,8 @@ export function realExternalDebts<T extends { title?: string | null }>(debts: T[
   return (debts || []).filter((d) => !isExternalDebtTotalRow(d.title));
 }
 
-/**
- * Marseille and Mohamed Mamdouh are separate expense items. Rows saved
- * under the old combined item are shown under their own item: split rows
- * expand into their two amounts, and seeded rows follow their بيان
- * (قبض مارسيليا / محمد ممدوح). The stored row itself is untouched.
- */
 export function separatedExpenseRows(expenses: UniversityExpense[]): UniversityExpense[] {
-  const out: UniversityExpense[] = [];
-  for (const expense of expenses) {
-    if (expense.category !== LEGACY_SHARED_EXPENSE_CATEGORY) { out.push(expense); continue; }
-    const marseille = expense.marseille_amount != null ? Number(expense.marseille_amount) || 0 : null;
-    const mohamed = expense.mohamed_amount != null ? Number(expense.mohamed_amount) || 0 : null;
-    if (marseille != null || mohamed != null) {
-      if (marseille) out.push({ ...expense, category: 'مارسيليا', amount: marseille });
-      if (mohamed) out.push({ ...expense, category: 'محمد ممدوح', amount: mohamed });
-      if (!marseille && !mohamed) out.push(expense);
-      continue;
-    }
-    const description = expense.description || '';
-    if (description.includes('محمد ممدوح') && !description.includes('مارسيليا')) {
-      out.push({ ...expense, category: 'محمد ممدوح' });
-    } else if (description.includes('مارسيليا')) {
-      out.push({ ...expense, category: 'مارسيليا' });
-    } else {
-      out.push(expense);
-    }
-  }
-  return out;
+  return expenses;
 }
 
 export function expenseWeekRange(reference: Date = new Date(), weekOffset = 0): { start: string; end: string } {
@@ -128,12 +93,8 @@ export function canonicalUniversity(raw: unknown): string {
   return String(raw).trim();
 }
 
-export function channelGroup(source: unknown): string {
-  const text = String(source ?? '').trim();
-  if (text === 'هشام | نقدي') return 'بداية استلام احمد';
-  if (text.startsWith('بريد') || text === 'انستا ايمن') return 'اشتراكات البريد وأيمن';
-  if (['هشام', 'بسنت', 'رضا شلبي'].includes(text)) return 'اشتراكات هشام · بسنت · رضا';
-  return text || 'غير محدد';
+export function channelGroup(_source?: unknown): string {
+  return POST_PAYMENT_METHOD;
 }
 
 export function isWithdrawnSubscription(row: Pick<StudentSubscription, 'registration_status'>): boolean {
@@ -171,9 +132,9 @@ export interface UniversityDashboard {
     net: number;
     externalDebts: number;
     formRegistrations: number;
+    chequeWithdrawn: number;
+    postBalance: number;
   };
-  byChannelGroup: BreakdownRow[];
-  bySource: BreakdownRow[];
   byUniversity: BreakdownRow[];
   byType: BreakdownRow[];
   byStatus: { name: string; students: number; paid: number; remaining: number }[];
@@ -304,6 +265,7 @@ export function buildUniversityDashboard(input: {
   expenses: UniversityExpense[];
   externalDebts?: { amount: number; is_settled?: boolean; title?: string | null }[];
   formRegistrations?: unknown[];
+  chequeWithdrawals?: { amount: number }[];
   /** Subscription ids with an active card; omit only when cards are unreadable. */
   activeCardSubscriptionIds?: Iterable<string>;
 }): UniversityDashboard {
@@ -369,9 +331,11 @@ export function buildUniversityDashboard(input: {
       net: round2(paid - expenseTotal - refunded),
       externalDebts: round2(realExternalDebts(input.externalDebts || []).filter((d) => !d.is_settled).reduce((s, d) => s + (Number(d.amount) || 0), 0)),
       formRegistrations: input.formRegistrations?.length || 0,
+      chequeWithdrawn: round2((input.chequeWithdrawals || []).reduce((s, c) => s + (Number(c.amount) || 0), 0)),
+      // حساب البريد: what students paid into the post account, minus the
+      // cheques withdrawn from it. Expenses are not deducted here.
+      postBalance: round2(paid - (input.chequeWithdrawals || []).reduce((s, c) => s + (Number(c.amount) || 0), 0)),
     },
-    byChannelGroup: breakdown(rows, withdrawals, (r) => channelGroup(r.source_channel), (w) => channelGroup(w.source_channel), activeCardIds),
-    bySource: breakdown(rows, withdrawals, (r) => r.source_channel || 'غير محدد', (w) => w.source_channel || 'غير محدد', activeCardIds),
     byUniversity: breakdown(rows, withdrawals, (r) => canonicalUniversity(r.university), (w) => canonicalUniversity(w.university), activeCardIds),
     byType: breakdown(rows, [], (r) => r.subscription_type?.trim() || 'غير محدد', undefined, activeCardIds),
     byStatus: [...statusMap.values(), cardStatus].map((s) => ({
@@ -384,7 +348,7 @@ export function buildUniversityDashboard(input: {
 }
 
 export function termScope<T extends { term_id?: string | null }>(rows: T[], termId: string): T[] {
-  return rows.filter((row) => (row.term_id || DEFAULT_TERM_ID) === termId);
+  return rows.filter((row) => (row.term_id || DELETED_FIRST_TERM_ID) === termId);
 }
 
 export interface WorkbookImport {
@@ -452,11 +416,11 @@ export function parseUniversityWorkbook(
         town: cellText(r[6]),
         time_slot: '',
         amount: parseMoney(r[7]),
-        payment_method: cellText(r[8]),
-        collected_by: cellText(r[9]),
+        payment_method: POST_PAYMENT_METHOD,
+        collected_by: '',
         paid_amount: round2(initialPaid + laterPaid),
         later_paid_amount: laterPaid,
-        source_channel: sheetName,
+        source_channel: '',
         id_card_delivered: ['✓', '✔', 'نعم', 'تم'].some((mark) => cellText(r[13]).includes(mark)),
         registration_status: status,
         notes: isFormulaText(r[18]) ? '' : cellText(r[18]),
@@ -491,7 +455,7 @@ export function parseUniversityWorkbook(
           paid_amount: paid,
           refunded_amount: refunded,
           notes: isFormulaText(r[7]) ? '' : cellText(r[7]),
-          source_channel: isFormulaText(r[8]) ? '' : cellText(r[8]),
+          source_channel: '',
           import_key: importKey(['withdrawal', i + 1, name, r[1], paid, refunded]),
         });
         count += 1;
@@ -505,7 +469,6 @@ export function parseUniversityWorkbook(
     const blocks = [
       { category: 'مصاريف الشركة', desc: 0, amount: 1 },
       { category: 'مصاريف خارج الجامعة', desc: 3, amount: 4 },
-      { category: 'مارسيليا | محمد ممدوح', week: 6, desc: 7, amount: 8 },
       { category: 'عربيات غير ثابتة', week: 11, amount: 12 },
       { category: 'مقابلات', week: 14, amount: 15 },
       { category: 'مصاريف', week: 17, amount: 18 },
@@ -523,9 +486,7 @@ export function parseUniversityWorkbook(
         const week = 'week' in block && block.week !== undefined ? cellText(r[block.week]) : '';
         out.expenses.push({
           term_id: termId,
-          category: block.category === LEGACY_SHARED_EXPENSE_CATEGORY
-            ? (description.includes('محمد ممدوح') && !description.includes('مارسيليا') ? 'محمد ممدوح' : 'مارسيليا')
-            : block.category,
+          category: block.category,
           description: description || block.category,
           amount,
           week_label: week,

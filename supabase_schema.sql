@@ -30,10 +30,12 @@
 --     student ledger. Audit log: admin read, trigger-written, immutable,
 --     with sensitive/long values redacted before storage.
 --   * University subscriptions (اشتراكات الجامعة): academic_terms (seeded
---     الترم الأول 2026/2027; adding a term never touches older terms),
---     student_subscriptions with term/source/receipt/status, plus
---     student_withdrawals, university_expenses, external_debts and
---     form_registrations. All owner-only under RLS, like the ledger.
+--     الترم الثاني 2026/2027; the first term was deleted with all its data
+--     on 2026-12-31), student_subscriptions (payment is post only: no
+--     receiver, no source), student_withdrawals, university_expenses with
+--     user-added university_expense_items (يومي/أسبوعي), external_debts,
+--     form_registrations and post_cheque_withdrawals (حساب البريد).
+--     All owner-only under RLS, like the ledger.
 --   * settle_driver_week(): admin-only, amounts recalculated server-side.
 --   * No Supabase Storage buckets are created: the app stores receipt
 --     images as data-URLs in text columns and never uses Storage. The
@@ -677,7 +679,7 @@ create table if not exists public.academic_terms (
 );
 create table if not exists public.student_subscriptions (
   id text primary key default gen_random_uuid()::text,
-  term_id text default 'term-1-2026-2027',
+  term_id text,
   student_name text default '' not null,
   student_number text default '',
   phone text default '',
@@ -710,7 +712,7 @@ create table if not exists public.student_subscriptions (
 );
 create table if not exists public.student_withdrawals (
   id text primary key default gen_random_uuid()::text,
-  term_id text default 'term-1-2026-2027',
+  term_id text,
   subscription_id text,
   student_name text default '' not null,
   university text default '',
@@ -726,7 +728,7 @@ create table if not exists public.student_withdrawals (
 );
 create table if not exists public.university_expenses (
   id text primary key default gen_random_uuid()::text,
-  term_id text default 'term-1-2026-2027',
+  term_id text,
   category text default '' not null,
   description text default '',
   amount numeric(12,2) default 0 not null,
@@ -752,9 +754,28 @@ create table if not exists public.external_debts (
   created_at timestamptz default now() not null,
   updated_at timestamptz default now() not null
 );
+create table if not exists public.university_expense_items (
+  id text primary key default gen_random_uuid()::text,
+  term_id text,
+  name text default '' not null,
+  date_type text default 'يومي' not null check (date_type in ('يومي', 'أسبوعي')),
+  created_at timestamptz default now() not null,
+  updated_at timestamptz default now() not null
+);
+create table if not exists public.post_cheque_withdrawals (
+  id text primary key default gen_random_uuid()::text,
+  term_id text,
+  date date,
+  cheque_number text default '' not null,
+  reason text default '',
+  withdrawn_by text default '',
+  amount numeric(12,2) default 0 not null check (amount >= 0),
+  created_at timestamptz default now() not null,
+  updated_at timestamptz default now() not null
+);
 create table if not exists public.form_registrations (
   id text primary key default gen_random_uuid()::text,
-  term_id text default 'term-1-2026-2027',
+  term_id text,
   submitted_at timestamptz,
   subscription_type text default '',
   student_name text default '' not null,
@@ -807,9 +828,9 @@ create index if not exists idx_card_scans_card_time
 create index if not exists idx_card_scans_supervisor_time
   on public.card_scans(supervisor_email, scanned_at desc);
 
--- Seed the first term before any foreign key below can reference it.
+-- Seed the second term before any foreign key below can reference it.
 insert into public.academic_terms (id, name, academic_year, is_active, sort_order)
-values ('term-1-2026-2027', 'الترم الأول', '2026/2027', true, 1)
+values ('term-2-2026-2027', 'الترم الثاني', '2026/2027', true, 2)
 on conflict (id) do nothing;
 create table if not exists public.sync_logs (
   id text primary key,
@@ -1104,7 +1125,7 @@ alter table public.academic_terms add column if not exists is_active boolean def
 alter table public.academic_terms add column if not exists sort_order integer default 1;
 alter table public.academic_terms add column if not exists created_at timestamptz default now();
 alter table public.academic_terms add column if not exists updated_at timestamptz default now();
-alter table public.student_subscriptions add column if not exists term_id text default 'term-1-2026-2027';
+alter table public.student_subscriptions add column if not exists term_id text;
 alter table public.student_subscriptions add column if not exists later_paid_amount numeric(12,2) default 0;
 alter table public.student_subscriptions add column if not exists last_payment_date date;
 alter table public.student_subscriptions add column if not exists source_channel text default '';
@@ -1115,7 +1136,7 @@ alter table public.student_subscriptions add column if not exists registration_s
 alter table public.student_subscriptions add column if not exists alert_note text default '';
 alter table public.student_subscriptions add column if not exists import_key text default '';
 alter table public.student_subscriptions add column if not exists updated_at timestamptz default now();
-alter table public.student_withdrawals add column if not exists term_id text default 'term-1-2026-2027';
+alter table public.student_withdrawals add column if not exists term_id text;
 alter table public.student_withdrawals add column if not exists subscription_id text;
 alter table public.student_withdrawals add column if not exists student_name text default '';
 alter table public.student_withdrawals add column if not exists university text default '';
@@ -1128,7 +1149,7 @@ alter table public.student_withdrawals add column if not exists import_key text 
 alter table public.student_withdrawals add column if not exists created_at timestamptz default now();
 alter table public.student_withdrawals add column if not exists updated_at timestamptz default now();
 alter table public.student_withdrawals add column if not exists remaining_amount numeric(12,2) generated always as (paid_amount - refunded_amount) stored;
-alter table public.university_expenses add column if not exists term_id text default 'term-1-2026-2027';
+alter table public.university_expenses add column if not exists term_id text;
 alter table public.university_expenses add column if not exists category text default '';
 alter table public.university_expenses add column if not exists description text default '';
 alter table public.university_expenses add column if not exists amount numeric(12,2) default 0;
@@ -1150,7 +1171,20 @@ alter table public.external_debts add column if not exists is_settled boolean de
 alter table public.external_debts add column if not exists import_key text default '';
 alter table public.external_debts add column if not exists created_at timestamptz default now();
 alter table public.external_debts add column if not exists updated_at timestamptz default now();
-alter table public.form_registrations add column if not exists term_id text default 'term-1-2026-2027';
+alter table public.university_expense_items add column if not exists term_id text;
+alter table public.university_expense_items add column if not exists name text default '';
+alter table public.university_expense_items add column if not exists date_type text default 'يومي';
+alter table public.university_expense_items add column if not exists created_at timestamptz default now();
+alter table public.university_expense_items add column if not exists updated_at timestamptz default now();
+alter table public.post_cheque_withdrawals add column if not exists term_id text;
+alter table public.post_cheque_withdrawals add column if not exists date date;
+alter table public.post_cheque_withdrawals add column if not exists cheque_number text default '';
+alter table public.post_cheque_withdrawals add column if not exists reason text default '';
+alter table public.post_cheque_withdrawals add column if not exists withdrawn_by text default '';
+alter table public.post_cheque_withdrawals add column if not exists amount numeric(12,2) default 0;
+alter table public.post_cheque_withdrawals add column if not exists created_at timestamptz default now();
+alter table public.post_cheque_withdrawals add column if not exists updated_at timestamptz default now();
+alter table public.form_registrations add column if not exists term_id text;
 alter table public.form_registrations add column if not exists submitted_at timestamptz;
 alter table public.form_registrations add column if not exists subscription_type text default '';
 alter table public.form_registrations add column if not exists student_name text default '';
@@ -1405,14 +1439,6 @@ update public.fuel_station_oil_entries set driver_id = null
  where driver_id is not null and (btrim(driver_id) = ''
     or not exists (select 1 from public.drivers d where d.id = fuel_station_oil_entries.driver_id));
 
-update public.student_subscriptions set term_id = 'term-1-2026-2027'
- where term_id is null or btrim(term_id) = '';
-update public.student_withdrawals set term_id = 'term-1-2026-2027'
- where term_id is null or btrim(term_id) = '';
-update public.university_expenses set term_id = 'term-1-2026-2027'
- where term_id is null or btrim(term_id) = '';
-update public.form_registrations set term_id = 'term-1-2026-2027'
- where term_id is null or btrim(term_id) = '';
 update public.student_withdrawals set subscription_id = null
  where subscription_id is not null and (btrim(subscription_id) = ''
     or not exists (select 1 from public.student_subscriptions s where s.id = student_withdrawals.subscription_id));
@@ -1504,6 +1530,10 @@ select public._add_constraint('university_expenses','university_expenses_term_fk
   'foreign key (term_id) references public.academic_terms(id) on delete restrict');
 select public._add_constraint('external_debts','external_debts_term_fk',
   'foreign key (term_id) references public.academic_terms(id) on delete set null');
+select public._add_constraint('university_expense_items','university_expense_items_term_fk',
+  'foreign key (term_id) references public.academic_terms(id) on delete restrict');
+select public._add_constraint('post_cheque_withdrawals','post_cheque_withdrawals_term_fk',
+  'foreign key (term_id) references public.academic_terms(id) on delete restrict');
 select public._add_constraint('form_registrations','form_registrations_term_fk',
   'foreign key (term_id) references public.academic_terms(id) on delete restrict');
 select public._add_constraint('form_registrations','form_registrations_matched_fk',
@@ -1613,6 +1643,10 @@ create index if not exists idx_student_subscriptions_phone on public.student_sub
 create index if not exists idx_student_withdrawals_term on public.student_withdrawals(term_id, date desc);
 create index if not exists idx_university_expenses_term on public.university_expenses(term_id, category, date desc);
 create index if not exists idx_external_debts_term on public.external_debts(term_id, is_settled);
+create unique index if not exists university_expense_items_term_name_unique
+  on public.university_expense_items(term_id, name);
+create index if not exists idx_post_cheque_withdrawals_term
+  on public.post_cheque_withdrawals(term_id, date desc);
 create index if not exists idx_form_registrations_term on public.form_registrations(term_id, submitted_at desc);
 create index if not exists idx_form_registrations_phone on public.form_registrations(phone);
 -- Re-importing the same workbook must not duplicate rows.
@@ -2711,6 +2745,7 @@ declare
     'fuel_station_settings','external_weekly_settlements','trip_bookings',
     'trip_external_fleet','student_subscriptions','academic_terms',
     'student_withdrawals','university_expenses','external_debts',
+    'university_expense_items','post_cheque_withdrawals',
     'form_registrations','student_cards','app_users'];
   t text;
 begin
@@ -2771,10 +2806,10 @@ begin
 end $$;
 
 -- Seed the owner (bootstrap) on the freshly reset app_users table.
--- Seed the first academic term; later terms are added from the section and
+-- Seed the second academic term; later terms are added from the section and
 -- never touch this term's rows.
 insert into public.academic_terms (id, name, academic_year, is_active, sort_order)
-values ('term-1-2026-2027', 'الترم الأول', '2026/2027', true, 1)
+values ('term-2-2026-2027', 'الترم الثاني', '2026/2027', true, 2)
 on conflict (id) do nothing;
 
 insert into public.app_users (email, role, sections, active, approval_status)
@@ -2806,6 +2841,7 @@ begin
     'fuel_station_oil_entries','external_weekly_settlements','trip_bookings',
     'trip_external_fleet','student_subscriptions','academic_terms',
     'student_withdrawals','university_expenses','external_debts',
+    'university_expense_items','post_cheque_withdrawals',
     'form_registrations','student_cards','card_scans','sync_logs','app_users',
     'supervisor_activation_codes','audit_log','registration_settings']
   loop
@@ -2916,7 +2952,8 @@ do $$
 declare t text;
 begin
   foreach t in array array['academic_terms','student_withdrawals',
-    'university_expenses','external_debts','form_registrations','student_cards']
+    'university_expenses','external_debts','university_expense_items',
+    'post_cheque_withdrawals','form_registrations','student_cards']
   loop
     execute format('create policy %I on public.%I for select to authenticated using (public.is_owner() or public.is_manager())', t || '_select', t);
     execute format('create policy %I on public.%I for insert to authenticated with check (public.is_owner())', t || '_insert', t);
@@ -2972,8 +3009,9 @@ grant select, insert, update, delete on
   public.fuel_station_oil_entries, public.external_weekly_settlements,
   public.trip_bookings, public.trip_external_fleet, public.student_subscriptions,
   public.academic_terms, public.student_withdrawals, public.university_expenses,
-  public.external_debts, public.form_registrations, public.student_cards,
-  public.app_users
+  public.external_debts, public.university_expense_items,
+  public.post_cheque_withdrawals, public.form_registrations,
+  public.student_cards, public.app_users
 to authenticated;
 grant select, insert on public.sync_logs to authenticated;
 grant select on public.audit_log to authenticated;

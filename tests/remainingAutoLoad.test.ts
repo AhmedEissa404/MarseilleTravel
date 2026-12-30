@@ -8,5 +8,6 @@ test('البواقي ظاهرة على طول من غير زرار عرض', () =
   assert.doesNotMatch(src, /اعرض البواقي/);
   assert.doesNotMatch(src, /تصدير للمحصّل/);
   assert.match(src, /activeMainTab !== 'remaining'/);
-  assert.match(src, /void loadRemaining\(remainingAsOf, remainingCollector\)/);
+  assert.match(src, /void loadRemaining\(remainingAsOf\)/);
+  assert.doesNotMatch(src, /remainingCollector|المحصّل/);
 });

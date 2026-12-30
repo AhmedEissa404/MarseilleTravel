@@ -15,7 +15,7 @@ test('university tabs keep their approved order, lines last after the form', () 
 
 test('every university table header is navy with white text', () => {
   const heads = [...`${view}\n${panels}`.matchAll(/<thead className="([^"]+)"/g)].map((m) => m[1]);
-  assert.equal(heads.length, 9);
+  assert.equal(heads.length, 8);
   for (const head of heads) {
     assert.match(head, /bg-brand-800/);
     assert.match(head, /text-white/);
@@ -62,14 +62,14 @@ test('subscriptions table and pager are untouched', () => {
 
 test('search placeholder only, no decorative icons added in the section', () => {
   assert.ok([...(view+panels).matchAll(/placeholder="([^"]*)"/g)].every(m=>m[1]==='بحث...'));
-  assert.match(view, /import \{ Pencil, Trash2, Download, Loader2 \} from 'lucide-react';/);
+  assert.match(view, /import \{ Pencil, Trash2, Download, Loader2, Send \} from 'lucide-react';/);
 });
 
 test('mobile students stacked vertically with gray separator', () => {
   const mobile = view.slice(view.indexOf('Mobile: each subscription stacked'), view.indexOf('<Pager pager={ledgerPager}'));
   assert.match(mobile, /sm:hidden border border-slate-300 rounded-xl divide-y-2 divide-slate-300/);
   assert.doesNotMatch(mobile, /grid-cols-3|flex flex-wrap gap-x-3/);
-  for (const label of ['التاريخ:', 'الحالة:', 'الجامعة:', 'النوع:', 'البلد:', 'الموبايل:', 'السعر:', 'المدفوع:', 'الباقي:', 'الدفع:', 'المصدر:']) {
+  for (const label of ['التاريخ:', 'الحالة:', 'الجامعة:', 'النوع:', 'البلد:', 'الموبايل:', 'السعر:', 'المدفوع:', 'الباقي:', 'الدفع:']) {
     assert.ok(mobile.includes(label), label);
   }
   // Desktop table untouched

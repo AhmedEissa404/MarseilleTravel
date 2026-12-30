@@ -6,6 +6,7 @@ import {
   getStudentSubscriptions,
   getStudentWithdrawals,
   getUniversityExpenses,
+  getPostChequeWithdrawals,
 } from '../services/database';
 import {
   buildUniversityDashboard,
@@ -35,13 +36,14 @@ export default function UniversitySummaryReport() {
     setLoading(true);
     setError('');
     try {
-      const [subscriptions, withdrawals, expenses, externalDebts] = await Promise.all([
+      const [subscriptions, withdrawals, expenses, externalDebts, cheques] = await Promise.all([
         getStudentSubscriptions({ termId: id }),
         getStudentWithdrawals(id).catch(() => []),
         getUniversityExpenses(id).catch(() => []),
         getExternalDebts(id).catch(() => []),
+        getPostChequeWithdrawals(id).catch(() => []),
       ]);
-      setDashboard(buildUniversityDashboard({ subscriptions, withdrawals, expenses, externalDebts }));
+      setDashboard(buildUniversityDashboard({ subscriptions, withdrawals, expenses, externalDebts, chequeWithdrawals: cheques }));
     } catch (err) {
       setDashboard(null);
       setError(arabicUserError(err, 'مش قادر أقرا ملخص اشتراكات الجامعة. حاول تاني.'));
@@ -54,7 +56,7 @@ export default function UniversitySummaryReport() {
     void (async () => {
       const loaded = await getAcademicTerms().catch(() => [] as AcademicTerm[]);
       setTerms(loaded);
-      const active = loaded.find((t) => t.is_active) || loaded[0];
+      const active = [...loaded].sort((a, b) => (b.sort_order || 0) - (a.sort_order || 0))[0];
       const id = active?.id || DEFAULT_TERM_ID;
       setTermId(id);
       await load(id);
@@ -77,6 +79,7 @@ export default function UniversitySummaryReport() {
           { label: 'المصاريف', value: formatCurrency(totals.expensesAndWithdrawals) },
           { label: 'البواقي', value: formatCurrency(totals.remaining) },
           { label: 'الصافي', value: formatCurrency(totals.net), highlight: true },
+          { label: 'حساب البريد', value: formatCurrency(totals.postBalance) },
         ],
         tables: [
           {
@@ -142,6 +145,7 @@ export default function UniversitySummaryReport() {
               { label: 'المصاريف', value: totals.expensesAndWithdrawals, navy: false },
               { label: 'البواقي', value: totals.remaining, navy: false },
               { label: 'الصافي', value: totals.net, navy: true },
+              { label: 'حساب البريد', value: totals.postBalance, navy: false },
             ].map((card) => (
               <div
                 key={card.label}

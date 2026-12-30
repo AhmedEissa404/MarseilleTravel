@@ -20,33 +20,32 @@ function sub(partial: Partial<StudentSubscription>): StudentSubscription {
     amount: 8000,
     paid_amount: 8000,
     date: '2026-09-01',
-    source_channel: 'بريد الدلتا',
+    source_channel: '',
     ...partial,
   };
 }
 
-test('term scope keeps old terms untouched and treats legacy rows as term one', () => {
+test('term scope: legacy rows with no term never show in the second term', () => {
   const rows = [
     { id: 'a', term_id: DEFAULT_TERM_ID },
     { id: 'b', term_id: null },
-    { id: 'c', term_id: 'term-2' },
+    { id: 'c', term_id: 'term-1-2026-2027' },
   ];
-  assert.deepEqual(termScope(rows, DEFAULT_TERM_ID).map((r) => r.id), ['a', 'b']);
-  assert.deepEqual(termScope(rows, 'term-2').map((r) => r.id), ['c']);
+  assert.deepEqual(termScope(rows, DEFAULT_TERM_ID).map((r) => r.id), ['a']);
 });
 
 test('dashboard math mirrors the workbook definitions', () => {
   const dashboard = buildUniversityDashboard({
     subscriptions: [
       sub({ student_name: 'طالب أول', phone: '01000000001', paid_amount: 8000, later_paid_amount: 1000, id_card_delivered: true }),
-      sub({ student_name: 'طالب ثانٍ', phone: '01000000002', university: 'حورس', subscription_type: 'سكن', amount: 5000, paid_amount: 3000, source_channel: 'هشام' }),
-      sub({ student_name: 'طالب ثالث', phone: '01000000003', amount: 6000, paid_amount: 6000, source_channel: 'هشام | نقدي', registration_status: 'سحب اشتراك' }),
+      sub({ student_name: 'طالب ثانٍ', phone: '01000000002', university: 'حورس', subscription_type: 'سكن', amount: 5000, paid_amount: 3000, source_channel: '' }),
+      sub({ student_name: 'طالب ثالث', phone: '01000000003', amount: 6000, paid_amount: 6000, source_channel: '', registration_status: 'سحب اشتراك' }),
       // Same student, second registration: student count stays unique.
-      sub({ student_name: 'طالب أول', phone: '01000000001', amount: 1000, paid_amount: 1000, source_channel: 'انستا ايمن' }),
+      sub({ student_name: 'طالب أول', phone: '01000000001', amount: 1000, paid_amount: 1000, source_channel: '' }),
     ],
     withdrawals: [{
       id: 'w1', term_id: DEFAULT_TERM_ID, student_name: 'طالب تجريبي', university: 'الدلتا',
-      paid_amount: 6000, refunded_amount: 5000, source_channel: 'هشام | نقدي',
+      paid_amount: 6000, refunded_amount: 5000, source_channel: '',
     }],
     expenses: [
       { id: 'e1', term_id: DEFAULT_TERM_ID, category: 'مصاريف الشركة', amount: 2000 },
@@ -56,6 +55,7 @@ test('dashboard math mirrors the workbook definitions', () => {
     ],
     externalDebts: [{ amount: 7000 }, { amount: 1000, is_settled: true }],
     formRegistrations: [{}, {}],
+    chequeWithdrawals: [{ amount: 3000 }, { amount: 500 }],
   });
 
   assert.equal(dashboard.totals.paid, 18000);
@@ -67,7 +67,8 @@ test('dashboard math mirrors the workbook definitions', () => {
   assert.equal(dashboard.totals.owingStudents, 1);
   assert.equal(dashboard.totals.idCardsDelivered, 1);
   assert.equal(dashboard.totals.externalDebts, 7000);
-  assert.equal(dashboard.byChannelGroup.find((r) => r.name === 'بداية استلام احمد')?.withdrawn, 5000);
+  assert.equal(dashboard.totals.chequeWithdrawn, 3500);
+  assert.equal(dashboard.totals.postBalance, 14500, 'post balance = paid - cheques, expenses not deducted');
   assert.equal(dashboard.byUniversity.find((r) => r.name === 'حورس')?.remaining, 2000);
   assert.equal(dashboard.expensesByCategory.find((r) => r.name === 'سحب الاشتراك')?.amount, 5000);
 });
@@ -88,7 +89,7 @@ test('workbook import maps ledger, withdrawals, expenses, debts and form sheets'
     'المصاريف': [
       [], [], [], [],
       ['المصاريف', 'المبلغ'],
-      ['كارنيهات', 1500, '', 'مصروف خارجي', 2500, '', 'أسبوع تجريبي', 'قبض مارسيليا', 9000],
+      ['كارنيهات', 1500, '', 'مصروف خارجي', 2500],
     ],
     'ديون خارجية': [
       [], [], [],
@@ -103,14 +104,16 @@ test('workbook import maps ledger, withdrawals, expenses, debts and form sheets'
   }, DEFAULT_TERM_ID);
 
   assert.equal(parsed.subscriptions.length, 1);
-  assert.equal(parsed.subscriptions[0].source_channel, 'بريد الدلتا');
+  assert.equal(parsed.subscriptions[0].source_channel, '');
+  assert.equal(parsed.subscriptions[0].payment_method, 'بريد');
+  assert.equal(parsed.subscriptions[0].collected_by, '');
   assert.equal(parsed.subscriptions[0].paid_amount, 7000);
   assert.equal(parsed.subscriptions[0].later_paid_amount, 1000);
   assert.equal(parsed.subscriptions[0].phone, '01000000009');
   assert.equal(parsed.subscriptions[0].id_card_delivered, true);
   assert.equal(parsed.withdrawals[0].refunded_amount, 5000);
-  assert.equal(parsed.expenses.length, 3);
-  assert.equal(parsed.expenses.reduce((s, e) => s + e.amount, 0), 13000);
+  assert.equal(parsed.expenses.length, 2);
+  assert.equal(parsed.expenses.reduce((s, e) => s + e.amount, 0), 4000);
   assert.equal(parsed.externalDebts[0].amount, 4000);
   assert.equal(parsed.formRegistrations[0].receipt_url, 'https://example.com/receipt');
   assert.equal(parsed.formRegistrations[0].photo_url, 'https://example.com/photo');
@@ -122,28 +125,23 @@ test('workbook import maps ledger, withdrawals, expenses, debts and form sheets'
   assert.equal(again.duplicates, 1);
 });
 
-test('per-student totals agree: table, dashboard and collector summary', async () => {
-  const { summarizeLedgerTotals, summarizeByCollector, subscriptionToRegistration, DEFAULT_DISPATCH_SETTINGS } =
+test('per-student totals agree: table and dashboard', async () => {
+  const { summarizeLedgerTotals, subscriptionToRegistration, DEFAULT_DISPATCH_SETTINGS } =
     await import('../src/services/studentDispatchService.ts');
   const subs = [
-    sub({ id: 'a', student_name: 'طالب تجريبي', amount: 4000, paid_amount: 3000, collected_by: 'هشام', source_channel: 'هشام' }),
-    sub({ id: 'b', student_name: 'طالب تجريبي', amount: 0, paid_amount: 1000, collected_by: 'بسنت', source_channel: 'بسنت' }),
-    sub({ id: 'c', student_name: 'طالب آخر', amount: 5000, paid_amount: 2000, collected_by: 'هشام', source_channel: 'هشام' }),
+    sub({ id: 'a', student_name: 'طالب تجريبي', amount: 4000, paid_amount: 3000, collected_by: '', source_channel: '' }),
+    sub({ id: 'b', student_name: 'طالب تجريبي', amount: 0, paid_amount: 1000, collected_by: '', source_channel: '' }),
+    sub({ id: 'c', student_name: 'طالب آخر', amount: 5000, paid_amount: 2000, collected_by: '', source_channel: '' }),
   ];
   const dashboard = buildUniversityDashboard({ subscriptions: subs, withdrawals: [], expenses: [] });
   const registrations = subs.map((row) => subscriptionToRegistration(row, DEFAULT_DISPATCH_SETTINGS));
   const totals = summarizeLedgerTotals(registrations);
-  const collectors = summarizeByCollector(registrations);
 
   // Settled student: effective price = paid (4000), remaining 0 everywhere.
   assert.equal(dashboard.totals.price, 9000);
   assert.equal(dashboard.totals.remaining, 3000);
   assert.equal(dashboard.totals.owingStudents, 1);
   assert.deepEqual(totals, { price: 9000, paid: 6000, remaining: 3000, owing: 1 });
-  assert.equal(collectors.reduce((sum, row) => sum + row.price, 0), totals.price);
-  assert.equal(collectors.reduce((sum, row) => sum + row.paid, 0), totals.paid);
-  assert.equal(collectors.reduce((sum, row) => sum + row.remaining, 0), totals.remaining);
-  assert.equal(collectors.find((row) => row.name === 'بسنت')?.remaining, 0);
 });
 
 test('dashboard ID counts read active cards, not the mirrored flag', () => {
@@ -166,25 +164,16 @@ test('dashboard ID counts read active cards, not the mirrored flag', () => {
 
 import { separatedExpenseRows, EXPENSE_CATEGORIES } from '../src/services/universitySubscriptions.ts';
 
-test('Marseille and Mohamed Mamdouh are separate expense items, no split', () => {
-  assert.equal((EXPENSE_CATEGORIES as readonly string[]).includes('مارسيليا'), true);
-  assert.equal((EXPENSE_CATEGORIES as readonly string[]).includes('محمد ممدوح'), true);
-  assert.equal((EXPENSE_CATEGORIES as readonly string[]).includes('مارسيليا | محمد ممدوح'), false);
+test('no fixed expense categories: items are added by Ahmed himself', () => {
+  assert.deepEqual([...EXPENSE_CATEGORIES], []);
   const rows = separatedExpenseRows([
-    { id: '1', category: 'مارسيليا | محمد ممدوح', description: 'قبض مارسيليا', amount: 100 },
-    { id: '2', category: 'مارسيليا | محمد ممدوح', description: 'محمد ممدوح', amount: 30 },
-    { id: '3', category: 'مارسيليا | محمد ممدوح', description: 'أسبوع', amount: 4000.5, marseille_amount: 1500, mohamed_amount: 2500.5 },
-    { id: '4', category: 'مصاريف الشركة', description: 'x', amount: 5 },
+    { id: '1', category: 'بند أسبوعي', description: 'x', amount: 100 },
+    { id: '2', category: 'بند يومي', description: 'y', amount: 30 },
   ] as never);
-  assert.deepEqual(rows.map((r) => [r.category, r.amount]), [
-    ['مارسيليا', 100], ['محمد ممدوح', 30], ['مارسيليا', 1500], ['محمد ممدوح', 2500.5], ['مصاريف الشركة', 5],
-  ]);
-  // Dashboard expenses-by-item shows each one alone too.
   const dash = buildUniversityDashboard({ subscriptions: [], withdrawals: [], expenses: rows as never });
   const byName = Object.fromEntries(dash.expensesByCategory.map((e) => [e.name, e.amount]));
-  assert.equal(byName['مارسيليا'], 1600);
-  assert.equal(byName['محمد ممدوح'], 2530.5);
-  assert.equal(byName['مارسيليا | محمد ممدوح'], undefined);
+  assert.equal(byName['بند أسبوعي'], 100);
+  assert.equal(byName['بند يومي'], 30);
 });
 
 import { expenseWeekRange } from '../src/services/universitySubscriptions.ts';

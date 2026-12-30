@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type {
   ExternalDebt,
+  PostChequeWithdrawal,
   StudentWithdrawal,
   UniversityExpense,
+  UniversityExpenseItem,
 } from '../types';
 import type { BreakdownRow, UniversityDashboard } from '../services/universitySubscriptions';
-import { EXPENSE_CATEGORIES, expenseWeekRange, parseExpenseWeekLabel, realExternalDebts, separatedExpenseRows, SOURCE_CHANNELS, UNIVERSITY_NAMES } from '../services/universitySubscriptions';
+import { expenseWeekRange, parseExpenseWeekLabel, realExternalDebts, UNIVERSITY_NAMES } from '../services/universitySubscriptions';
 
 export function moneyText(value: number): string {
   const rounded = Math.round((Number(value) || 0) * 100) / 100;
@@ -46,7 +48,7 @@ function BreakdownTable({ title, rows }: { title: string; rows: BreakdownRow[] }
   );
 }
 
-export type UniversityDashboardTab = 'all_students' | 'remaining' | 'expenses';
+export type UniversityDashboardTab = 'all_students' | 'remaining' | 'expenses' | 'post_account';
 
 export function UniversityDashboardPanel({ dashboard, termLabel, onNavigate }: { dashboard: UniversityDashboard; termLabel: string; onNavigate?: (tab: UniversityDashboardTab) => void }) {
   const t = dashboard.totals;
@@ -62,6 +64,7 @@ export function UniversityDashboardPanel({ dashboard, termLabel, onNavigate }: {
     { label: 'الكارنيهات', value: `طلع ${t.idCardsDelivered} · لسه ${t.idCardsPending}`, tab: 'all_students' },
     { label: 'سحب الاشتراك', value: `${t.withdrawalsCount} · المتبقي معانا ${moneyText(t.withdrawalRemaining)}` },
     { label: 'ديون خارجية غير مسددة', value: moneyText(t.externalDebts), tab: 'expenses' },
+    { label: 'حساب البريد', value: moneyText(t.postBalance), tab: 'post_account' },
   ];
   return (
     <div className="space-y-4">
@@ -117,8 +120,7 @@ export function UniversityDashboardPanel({ dashboard, termLabel, onNavigate }: {
 
       <details className="rounded-xl border border-line bg-white">
         <summary className="cursor-pointer px-4 py-3 text-sm font-bold text-ink">تفاصيل</summary>
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 border-t border-line p-4">
-          <BreakdownTable title="حسب المصدر / الشيت" rows={dashboard.bySource} />
+        <div className="border-t border-line p-4">
           <BreakdownTable title="حسب نوع الاشتراك" rows={dashboard.byType} />
         </div>
       </details>
@@ -129,7 +131,7 @@ export function UniversityDashboardPanel({ dashboard, termLabel, onNavigate }: {
 const inputClass = 'w-full min-h-10 px-3 bg-canvas border border-line rounded-xl text-xs font-bold outline-none';
 const labelClass = 'block text-2xs font-bold text-slate-500 mb-1';
 
-export interface WithdrawalFormState { id: string; name: string; university: string; paid: string; refunded: string; source: string; date: string; notes: string }
+export interface WithdrawalFormState { id: string; name: string; university: string; paid: string; refunded: string; date: string; notes: string }
 export function WithdrawalsPanel(props: {
   rows: StudentWithdrawal[];
   form: WithdrawalFormState;
@@ -152,16 +154,12 @@ export function WithdrawalsPanel(props: {
             </select></div>
           <div><label className={labelClass}>المبلغ المدفوع</label><input className={inputClass} type="number" min="0" step="0.01" dir="ltr" value={form.paid} onChange={(e) => setForm({ ...form, paid: e.target.value })} /></div>
           <div><label className={labelClass}>المبلغ المسترد</label><input className={inputClass} type="number" min="0" step="0.01" dir="ltr" value={form.refunded} onChange={(e) => setForm({ ...form, refunded: e.target.value })} /></div>
-          <div><label className={labelClass}>المصدر / الشيت</label>
-            <select className={inputClass} value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })}>
-              <option value="">-</option>{SOURCE_CHANNELS.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select></div>
           <div><label className={labelClass}>التاريخ</label><input className={inputClass} type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></div>
           <div className="sm:col-span-2"><label className={labelClass}>ملاحظات</label><input className={inputClass} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></div>
         </div>
         <div className="flex gap-2">
           <button type="button" onClick={props.onSave} className="min-h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold">حفظ</button>
-          {form.id ? <button type="button" onClick={() => setForm({ id: '', name: '', university: '', paid: '', refunded: '', source: '', date: form.date, notes: '' })} className="min-h-10 px-4 bg-white border border-line rounded-xl text-xs font-bold">إلغاء التعديل</button> : null}
+          {form.id ? <button type="button" onClick={() => setForm({ id: '', name: '', university: '', paid: '', refunded: '', date: form.date, notes: '' })} className="min-h-10 px-4 bg-white border border-line rounded-xl text-xs font-bold">إلغاء التعديل</button> : null}
         </div>
       </section>
 
@@ -175,7 +173,7 @@ export function WithdrawalsPanel(props: {
             <thead className="bg-brand-800 border-b border-brand-800 text-white font-bold"><tr>
               <th className="py-2 px-3">الطالب</th><th className="py-2 px-3">الجامعة</th>
               <th className="py-2 px-3 text-center">المدفوع</th><th className="py-2 px-3 text-center">المسترد</th>
-              <th className="py-2 px-3 text-center">المتبقي معانا</th><th className="py-2 px-3">المصدر</th>
+              <th className="py-2 px-3 text-center">المتبقي معانا</th>
               <th className="py-2 px-3 text-center">التاريخ</th><th className="py-2 px-3 text-center">إجراءات</th>
             </tr></thead>
             <tbody className="divide-y divide-slate-100">{rows.map((row) => (
@@ -185,10 +183,9 @@ export function WithdrawalsPanel(props: {
                 <td className="py-2 px-3 text-center tabular-nums">{moneyText(row.paid_amount)}</td>
                 <td className="py-2 px-3 text-center tabular-nums font-bold">{moneyText(row.refunded_amount)}</td>
                 <td className="py-2 px-3 text-center tabular-nums">{moneyText((Number(row.paid_amount) || 0) - (Number(row.refunded_amount) || 0))}</td>
-                <td className="py-2 px-3">{row.source_channel || '-'}</td>
                 <td className="py-2 px-3 text-center tabular-nums">{row.date || '-'}</td>
                 <td className="py-2 px-3 text-center whitespace-nowrap">
-                  <button type="button" className="font-bold px-1" onClick={() => setForm({ id: row.id, name: row.student_name, university: row.university || '', paid: String(row.paid_amount ?? ''), refunded: String(row.refunded_amount ?? ''), source: row.source_channel || '', date: row.date || '', notes: row.notes || '' })}>تعديل</button>
+                  <button type="button" className="font-bold px-1" onClick={() => setForm({ id: row.id, name: row.student_name, university: row.university || '', paid: String(row.paid_amount ?? ''), refunded: String(row.refunded_amount ?? ''), date: row.date || '', notes: row.notes || '' })}>تعديل</button>
                   <button type="button" className="font-bold px-1 text-slate-400" onClick={() => props.onDelete(row)}>حذف</button>
                 </td>
               </tr>))}
@@ -199,7 +196,7 @@ export function WithdrawalsPanel(props: {
   );
 }
 
-export interface ExpenseFormState { id: string; category: string; description: string; amount: string; periodType: 'date' | 'week'; date: string; weekFrom: string; weekTo: string; paidBy: string; notes: string }
+export interface ExpenseFormState { id: string; category: string; description: string; amount: string; periodType: 'date' | 'week'; date: string; weekFrom: string; weekTo: string; notes: string }
 export interface DebtFormState { id: string; title: string; amount: string; date: string; notes: string; settled: boolean }
 
 function PanelWindow({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
@@ -218,6 +215,9 @@ function PanelWindow({ title, onClose, children }: { title: string; onClose: () 
 
 export function ExpensesPanel(props: {
   expenses: UniversityExpense[];
+  items: UniversityExpenseItem[];
+  onAddItem: (name: string, dateType: 'يومي' | 'أسبوعي') => void;
+  onDeleteItem: (item: UniversityExpenseItem) => void;
   debts: ExternalDebt[];
   expenseForm: ExpenseFormState;
   setExpenseForm: (form: ExpenseFormState) => void;
@@ -234,6 +234,9 @@ export function ExpensesPanel(props: {
   const [openCategory, setOpenCategory] = useState<string | null>(null);
   const [debtsOpen, setDebtsOpen] = useState(false);
   const [expenseFormOpen, setExpenseFormOpen] = useState(false);
+  const [itemFormOpen, setItemFormOpen] = useState(false);
+  const [itemName, setItemName] = useState('');
+  const [itemDateType, setItemDateType] = useState<'يومي' | 'أسبوعي'>('يومي');
   const expenseSubmittedRef = useRef(false);
 
   // The parent resets the form only after a successful save; close the
@@ -247,24 +250,31 @@ export function ExpensesPanel(props: {
 
   const originalById = new Map(expenses.map((e) => [e.id, e]));
   const byCategory = new Map<string, UniversityExpense[]>();
-  for (const e of separatedExpenseRows(expenses)) {
+  for (const item of props.items) byCategory.set(item.name, []);
+  for (const e of expenses) {
     const key = e.category || 'مصاريف';
     byCategory.set(key, [...(byCategory.get(key) || []), e]);
   }
   for (const rows of byCategory.values()) {
     rows.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
   }
-  const categoryOrder = [
-    ...EXPENSE_CATEGORIES.filter((c) => byCategory.has(c)),
-    ...Array.from(byCategory.keys()).filter((c) => !(EXPENSE_CATEGORIES as readonly string[]).includes(c)),
-  ];
+  const categoryOrder = Array.from(byCategory.keys());
+  const itemByName = new Map(props.items.map((item) => [item.name, item]));
   const expensesTotal = expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
   const openRows = openCategory ? (byCategory.get(openCategory) || []) : [];
   const openTotal = openRows.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
   const unsettledDebts = debts.filter((d) => !d.is_settled).reduce((s, d) => s + (Number(d.amount) || 0), 0);
 
-  const openAddExpense = () => {
+  const openAddExpense = (category?: string) => {
     expenseSubmittedRef.current = false;
+    const name = category || expenseForm.category || props.items[0]?.name || '';
+    const item = itemByName.get(name);
+    const range = expenseWeekRange();
+    setExpenseForm({
+      ...expenseForm, id: '', category: name, description: '', amount: '', notes: '',
+      periodType: item?.date_type === 'أسبوعي' ? 'week' : 'date',
+      weekFrom: expenseForm.weekFrom || range.start, weekTo: expenseForm.weekTo || range.end,
+    });
     setExpenseFormOpen(true);
   };
   const openEditExpense = (row: UniversityExpense) => {
@@ -277,7 +287,7 @@ export function ExpensesPanel(props: {
       date: original.date || '',
       weekFrom: weekRange?.from || original.date || '',
       weekTo: weekRange?.to || '',
-      paidBy: original.paid_by || '', notes: original.notes || '',
+      notes: original.notes || '',
     });
     setOpenCategory(null);
     setExpenseFormOpen(true);
@@ -292,13 +302,14 @@ export function ExpensesPanel(props: {
         </button>
         <span className="ms-auto flex flex-wrap items-center gap-3">
           <span className="text-xs tabular-nums">إجمالي مصاريف الترم ({expenses.length}) <strong>{moneyText(expensesTotal)}</strong></span>
-          <button type="button" onClick={openAddExpense} className="min-h-10 rounded-xl bg-brand-700 px-4 text-xs font-bold text-white hover:bg-brand-800">إضافة مصاريف</button>
+          <button type="button" onClick={() => { setItemName(''); setItemDateType('يومي'); setItemFormOpen(true); }} className="min-h-10 rounded-xl border border-line bg-white px-4 text-xs font-bold text-ink hover:bg-canvas">إضافة بند</button>
+          <button type="button" onClick={() => openAddExpense()} className="min-h-10 rounded-xl bg-brand-700 px-4 text-xs font-bold text-white hover:bg-brand-800">إضافة مصاريف</button>
         </span>
       </div>
 
-      {expenses.length === 0 ? (
+      {categoryOrder.length === 0 ? (
         <section className="rounded-xl border border-line bg-white">
-          <p className="px-4 py-6 text-xs font-bold text-slate-400">مفيش مصاريف في الترم ده.</p>
+          <p className="px-4 py-6 text-xs font-bold text-slate-400">مفيش بنود مصاريف في الترم ده.</p>
         </section>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -312,7 +323,7 @@ export function ExpensesPanel(props: {
                 onClick={() => setOpenCategory(category)}
                 className="rounded-xl border border-line bg-white p-4 text-right shadow-card transition hover:border-brand-600 hover:bg-canvas"
               >
-                <span className="block text-sm font-bold text-ink">{category}</span>
+                <span className="block text-sm font-bold text-ink">{category}{itemByName.get(category) ? <span className="text-xs font-bold text-slate-400"> · {itemByName.get(category)!.date_type}</span> : null}</span>
                 <span className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-500">
                   <span>{rows.length} مصروف</span>
                   <strong className="tabular-nums text-ink">{moneyText(categoryTotal)}</strong>
@@ -326,6 +337,12 @@ export function ExpensesPanel(props: {
       {openCategory ? (
         <PanelWindow title={openCategory} onClose={() => setOpenCategory(null)}>
           <div className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => { const c = openCategory; setOpenCategory(null); openAddExpense(c); }} className="min-h-10 rounded-xl bg-brand-700 px-4 text-xs font-bold text-white hover:bg-brand-800">إضافة مصاريف</button>
+              {itemByName.get(openCategory) && openRows.length === 0 ? (
+                <button type="button" onClick={() => { props.onDeleteItem(itemByName.get(openCategory)!); setOpenCategory(null); }} className="min-h-10 rounded-xl border border-line bg-white px-4 text-xs font-bold text-slate-500 hover:bg-canvas">حذف البند</button>
+              ) : null}
+            </div>
             <div className="max-w-full overflow-x-auto rounded-xl border border-line">
               <table className="w-full text-right text-xs">
                 <thead className="bg-brand-800 text-white font-bold"><tr>
@@ -363,18 +380,12 @@ export function ExpensesPanel(props: {
           <div className="space-y-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div><label className={labelClass}>البند</label>
-                <select className={inputClass} value={expenseForm.category} onChange={(e) => setExpenseForm({ ...expenseForm, category: e.target.value })}>
-                  {EXPENSE_CATEGORIES.filter((c) => c !== 'سحب الاشتراك').map((c) => <option key={c} value={c}>{c}</option>)}
-                  {!(EXPENSE_CATEGORIES as readonly string[]).includes(expenseForm.category) ? <option value={expenseForm.category}>{expenseForm.category}</option> : null}
+                <select className={inputClass} value={expenseForm.category} onChange={(e) => { const item = itemByName.get(e.target.value); const range = expenseWeekRange(); setExpenseForm({ ...expenseForm, category: e.target.value, periodType: item?.date_type === 'أسبوعي' ? 'week' : 'date', weekFrom: expenseForm.weekFrom || range.start, weekTo: expenseForm.weekTo || range.end }); }}>
+                  {props.items.map((item) => <option key={item.id} value={item.name}>{item.name} · {item.date_type}</option>)}
+                  {!itemByName.has(expenseForm.category) && expenseForm.category ? <option value={expenseForm.category}>{expenseForm.category}</option> : null}
                 </select></div>
               <div><label className={labelClass}>البيان</label><input className={inputClass} value={expenseForm.description} onChange={(e) => setExpenseForm({ ...expenseForm, description: e.target.value })} /></div>
               <div><label className={labelClass}>المبلغ</label><input className={inputClass} type="number" min="0" step="0.01" dir="ltr" value={expenseForm.amount} onChange={(e) => setExpenseForm({ ...expenseForm, amount: e.target.value })} /></div>
-              <div className="sm:col-span-2">
-                <div className="flex gap-2" role="group" aria-label="تاريخ أو أسبوع">
-                  <button type="button" onClick={() => setExpenseForm({ ...expenseForm, periodType: 'date' })} className={`min-h-10 flex-1 rounded-xl px-4 text-xs font-bold ${expenseForm.periodType === 'date' ? 'bg-brand-800 text-white' : 'border border-line bg-white text-ink hover:bg-canvas'}`}>تاريخ</button>
-                  <button type="button" onClick={() => { const range = expenseWeekRange(); setExpenseForm({ ...expenseForm, periodType: 'week', weekFrom: expenseForm.weekFrom || range.start, weekTo: expenseForm.weekTo || range.end }); }} className={`min-h-10 flex-1 rounded-xl px-4 text-xs font-bold ${expenseForm.periodType === 'week' ? 'bg-brand-800 text-white' : 'border border-line bg-white text-ink hover:bg-canvas'}`}>أسبوع</button>
-                </div>
-              </div>
               {expenseForm.periodType === 'week' ? (
                 <>
                   <div><label className={labelClass}>من</label><input className={inputClass} type="date" value={expenseForm.weekFrom} onChange={(e) => setExpenseForm({ ...expenseForm, weekFrom: e.target.value })} /></div>
@@ -383,10 +394,26 @@ export function ExpensesPanel(props: {
               ) : (
                 <div><label className={labelClass}>التاريخ</label><input className={inputClass} type="date" value={expenseForm.date} onChange={(e) => setExpenseForm({ ...expenseForm, date: e.target.value })} /></div>
               )}
-              <div><label className={labelClass}>مين دفع / استلم</label><input className={inputClass} value={expenseForm.paidBy} onChange={(e) => setExpenseForm({ ...expenseForm, paidBy: e.target.value })} /></div>
               <div><label className={labelClass}>ملاحظات</label><input className={inputClass} value={expenseForm.notes} onChange={(e) => setExpenseForm({ ...expenseForm, notes: e.target.value })} /></div>
             </div>
             <button type="button" onClick={() => { expenseSubmittedRef.current = true; props.onSaveExpense(); }} className="min-h-10 rounded-xl bg-brand-700 px-4 text-xs font-bold text-white hover:bg-brand-800">حفظ المصروف</button>
+          </div>
+        </PanelWindow>
+      ) : null}
+
+      {itemFormOpen ? (
+        <PanelWindow title="إضافة بند" onClose={() => setItemFormOpen(false)}>
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div><label className={labelClass}>البند</label><input className={inputClass} value={itemName} onChange={(e) => setItemName(e.target.value)} /></div>
+              <div><label className={labelClass}>التاريخ</label>
+                <div className="flex gap-2" role="group" aria-label="يومي أو أسبوعي">
+                  {(['يومي', 'أسبوعي'] as const).map((kind) => (
+                    <button key={kind} type="button" onClick={() => setItemDateType(kind)} className={`min-h-10 flex-1 rounded-xl px-4 text-xs font-bold ${itemDateType === kind ? 'bg-brand-800 text-white' : 'border border-line bg-white text-ink hover:bg-canvas'}`}>{kind}</button>
+                  ))}
+                </div></div>
+            </div>
+            <button type="button" onClick={() => { if (!itemName.trim()) return; props.onAddItem(itemName.trim(), itemDateType); setItemFormOpen(false); }} className="min-h-10 rounded-xl bg-brand-700 px-4 text-xs font-bold text-white hover:bg-brand-800">حفظ البند</button>
           </div>
         </PanelWindow>
       ) : null}
@@ -432,6 +459,84 @@ export function ExpensesPanel(props: {
           </div>
         </PanelWindow>
       ) : null}
+    </div>
+  );
+}
+
+
+export interface ChequeFormState { id: string; date: string; chequeNumber: string; reason: string; withdrawnBy: string; amount: string }
+
+export function PostAccountPanel(props: {
+  paid: number;
+  cheques: PostChequeWithdrawal[];
+  form: ChequeFormState;
+  setForm: (form: ChequeFormState) => void;
+  onSave: () => void;
+  onDelete: (row: PostChequeWithdrawal) => void;
+}) {
+  const { form, setForm } = props;
+  const withdrawn = props.cheques.reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
+  const balance = Math.round((props.paid - withdrawn) * 100) / 100;
+  const rows = [...props.cheques].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border border-brand-800 bg-brand-800 px-4 py-3 shadow-card">
+          <div className="text-2xs font-bold text-white/80">حساب البريد</div>
+          <div className="mt-1 break-words text-2xl font-bold tabular-nums text-white">{moneyText(balance)}</div>
+        </div>
+        <div className="rounded-xl border border-line bg-white px-4 py-3 shadow-card">
+          <div className="text-2xs font-bold text-slate-500">الاشتراكات المدفوعة</div>
+          <div className="mt-1 break-words text-lg font-bold tabular-nums text-ink">{moneyText(props.paid)}</div>
+        </div>
+        <div className="rounded-xl border border-line bg-white px-4 py-3 shadow-card">
+          <div className="text-2xs font-bold text-slate-500">سحب الشيكات</div>
+          <div className="mt-1 break-words text-lg font-bold tabular-nums text-ink">{moneyText(withdrawn)}</div>
+        </div>
+      </div>
+
+      <section className="bg-white rounded-xl border border-line p-4 space-y-3">
+        <h2 className="text-sm font-bold text-ink">{form.id ? 'تعديل سحب شيك' : 'سحب شيك'}</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div><label className={labelClass}>التاريخ</label><input className={inputClass} type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></div>
+          <div><label className={labelClass}>رقم الشيك</label><input className={inputClass} value={form.chequeNumber} onChange={(e) => setForm({ ...form, chequeNumber: e.target.value })} /></div>
+          <div><label className={labelClass}>المبلغ</label><input className={inputClass} type="number" min="0" step="0.01" dir="ltr" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></div>
+          <div><label className={labelClass}>سبب السحب</label><input className={inputClass} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} /></div>
+          <div><label className={labelClass}>مين سحبه</label><input className={inputClass} value={form.withdrawnBy} onChange={(e) => setForm({ ...form, withdrawnBy: e.target.value })} /></div>
+        </div>
+        <div className="flex gap-2">
+          <button type="button" onClick={props.onSave} className="min-h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold">حفظ</button>
+          {form.id ? <button type="button" onClick={() => setForm({ id: '', date: form.date, chequeNumber: '', reason: '', withdrawnBy: '', amount: '' })} className="min-h-10 px-4 bg-white border border-line rounded-xl text-xs font-bold">إلغاء التعديل</button> : null}
+        </div>
+      </section>
+
+      <section className="bg-white rounded-xl border border-line overflow-hidden">
+        <div className="flex flex-wrap justify-between gap-2 px-4 py-3 border-b border-line text-xs">
+          <h3 className="font-bold text-ink">الشيكات ({rows.length})</h3>
+          <span className="tabular-nums text-slate-600">إجمالي السحب <strong>{moneyText(withdrawn)}</strong></span>
+        </div>
+        {rows.length === 0 ? <p className="px-4 py-6 text-xs font-bold text-slate-400">مفيش شيكات مسحوبة في الترم ده.</p> : (
+          <div className="max-w-full overflow-x-auto"><table className="w-full text-right text-xs">
+            <thead className="bg-brand-800 border-b border-brand-800 text-white font-bold"><tr>
+              <th className="py-2 px-3 text-center">التاريخ</th><th className="py-2 px-3">رقم الشيك</th>
+              <th className="py-2 px-3">سبب السحب</th><th className="py-2 px-3">مين سحبه</th>
+              <th className="py-2 px-3 text-center">المبلغ</th><th className="py-2 px-3 text-center">إجراءات</th>
+            </tr></thead>
+            <tbody className="divide-y divide-slate-100">{rows.map((row) => (
+              <tr key={row.id} className="hover:bg-canvas">
+                <td className="py-2 px-3 text-center tabular-nums">{row.date || '-'}</td>
+                <td className="py-2 px-3 font-bold text-ink">{row.cheque_number || '-'}</td>
+                <td className="py-2 px-3">{row.reason || '-'}</td>
+                <td className="py-2 px-3">{row.withdrawn_by || '-'}</td>
+                <td className="py-2 px-3 text-center tabular-nums font-bold">{moneyText(row.amount)}</td>
+                <td className="py-2 px-3 text-center whitespace-nowrap">
+                  <button type="button" className="font-bold px-1" onClick={() => setForm({ id: row.id, date: row.date || '', chequeNumber: row.cheque_number || '', reason: row.reason || '', withdrawnBy: row.withdrawn_by || '', amount: String(row.amount ?? '') })}>تعديل</button>
+                  <button type="button" className="font-bold px-1 text-slate-400" onClick={() => props.onDelete(row)}>حذف</button>
+                </td>
+              </tr>))}
+            </tbody></table></div>
+        )}
+      </section>
     </div>
   );
 }

@@ -538,8 +538,6 @@ export function parseStudentRows(
   const studentNumberCol = findColumn(header, ['رقم الطالب', 'رقم الكارنيه', 'كود الطالب', 'student number', 'id number']);
   const priceCol = findColumn(header, ['سعر', 'price'], ['مدفوع']);
   const paidCol = findColumn(header, ['المدفوع', 'مدفوع', 'paid'], ['سعر', 'بعد', 'مسترد', 'باقي']);
-  const paymentMethodCol = findColumn(header, ['طريقه الدفع', 'طريقة الدفع', 'payment method']);
-  const collectedByCol = findColumn(header, ['المستلم', 'استلم', 'receiver', 'collected']);
   const typeCol = findColumn(header, ['نوع الاشتراك', 'نوع', 'subscription type']);
   const idCardCol = findColumn(header, ['كارنيه', 'كارت', 'id card']);
   const notesCol = findColumn(header, ['ملاحظات', 'notes']);
@@ -601,8 +599,8 @@ export function parseStudentRows(
       subscriptionType: typeCol !== -1 ? String(row[typeCol] || '').trim() : '',
       price: priceCol !== -1 ? parseMoney(row[priceCol]) : 0,
       paid: paidCol !== -1 ? parseMoney(row[paidCol]) : 0,
-      paymentMethod: paymentMethodCol !== -1 ? String(row[paymentMethodCol] || '').trim() : '',
-      collectedBy: collectedByCol !== -1 ? String(row[collectedByCol] || '').trim() : '',
+      paymentMethod: 'بريد',
+      collectedBy: '',
       idCardDelivered: idCardCol !== -1 ? Boolean(String(row[idCardCol] || '').trim()) : false,
       notes: notesCol !== -1 ? String(row[notesCol] || '').trim() : '',
     };
@@ -627,14 +625,6 @@ export function parseStudentRows(
   };
 }
 
-export interface CollectorSummary {
-  name: string;
-  count: number;
-  price: number;
-  paid: number;
-  remaining: number;
-}
-
 export interface RemainingRow {
   id: string;
   name: string;
@@ -646,14 +636,11 @@ export interface RemainingRow {
   price: number;
   paid: number;
   remaining: number;
-  collectedBy: string;
 }
 
 export interface RemainingReport {
   rows: RemainingRow[];
   totals: { count: number; price: number; paid: number; remaining: number };
-  /** Every collector with money still on him, before any collector filter. */
-  collectors: CollectorSummary[];
 }
 
 /**
@@ -753,10 +740,8 @@ export function mergeEditedRegistration(
  */
 export function buildRemainingReport(
   rows: StudentRegistration[],
-  asOfDate: string,
-  collector?: string
+  asOfDate: string
 ): RemainingReport {
-  const wanted = String(collector ?? '').trim();
   const owing: RemainingRow[] = [];
 
   // Price is recorded once per student and later payments may sit in other
@@ -794,29 +779,10 @@ export function buildRemainingReport(
       price: group.price,
       paid: Math.round(group.paid * 100) / 100,
       remaining: Math.round(remaining * 100) / 100,
-      collectedBy: String(row.collectedBy ?? '').trim() || 'غير محدد',
     });
   }
 
-  const byCollector = new Map<string, CollectorSummary>();
-  for (const row of owing) {
-    const item = byCollector.get(row.collectedBy) || { name: row.collectedBy, count: 0, price: 0, paid: 0, remaining: 0 };
-    item.count += 1;
-    item.price += row.price;
-    item.paid += row.paid;
-    item.remaining += row.remaining;
-    byCollector.set(row.collectedBy, item);
-  }
-  const collectors = Array.from(byCollector.values())
-    .map((item) => ({
-      ...item,
-      price: Math.round(item.price * 100) / 100,
-      paid: Math.round(item.paid * 100) / 100,
-      remaining: Math.round(item.remaining * 100) / 100,
-    }))
-    .sort((a, b) => b.remaining - a.remaining || a.name.localeCompare(b.name));
-
-  const rows2 = wanted ? owing.filter((row) => row.collectedBy === wanted) : owing;
+  const rows2 = owing;
   rows2.sort((a, b) => b.remaining - a.remaining || a.name.localeCompare(b.name));
 
   return {
@@ -827,49 +793,7 @@ export function buildRemainingReport(
       paid: Math.round(rows2.reduce((sum, row) => sum + row.paid, 0) * 100) / 100,
       remaining: Math.round(rows2.reduce((sum, row) => sum + row.remaining, 0) * 100) / 100,
     },
-    collectors,
   };
-}
-
-/** One line per collector, the way each of his sheets has its own header strip. */
-export function summarizeByCollector(rows: StudentRegistration[]): CollectorSummary[] {
-  const map = new Map<string, CollectorSummary>();
-  const get = (rawName: unknown) => {
-    const name = String(rawName || '').trim() || 'غير محدد';
-    let item = map.get(name);
-    if (!item) {
-      item = { name, count: 0, price: 0, paid: 0, remaining: 0 };
-      map.set(name, item);
-    }
-    return item;
-  };
-
-  // Paid and row count sit on the collector who took each payment, exactly
-  // like the dashboard breakdown; price and remaining are judged per
-  // student across rows and sit on the primary (priced) row's collector,
-  // so a later payment in another sheet settles the student everywhere
-  // (4000/3000 + 0/1000 leaves remaining 0 on every line) and the lines
-  // reconcile with the table totals and the dashboard.
-  for (const row of rows) {
-    const item = get(row.collectedBy);
-    item.count += 1;
-    item.paid += Number(row.paid) || 0;
-  }
-  for (const group of groupStudentRegistrations(rows)) {
-    if (!group.hasActive) continue;
-    const item = get(group.primary.collectedBy);
-    item.price += group.effectivePrice;
-    item.remaining += group.remaining;
-  }
-
-  return Array.from(map.values())
-    .map((item) => ({
-      ...item,
-      price: Math.round(item.price * 100) / 100,
-      paid: Math.round(item.paid * 100) / 100,
-      remaining: Math.round(item.remaining * 100) / 100,
-    }))
-    .sort((a, b) => b.paid - a.paid || a.name.localeCompare(b.name));
 }
 
 /** A ledger row as the dispatch screen reads it. */
@@ -897,10 +821,10 @@ export function subscriptionToRegistration(
     price: Number(row.amount) || 0,
     paid: Number(row.paid_amount) || 0,
     remaining: subscriptionRemaining(row.amount, row.paid_amount),
-    paymentMethod: row.payment_method || '',
-    collectedBy: row.collected_by || '',
+    paymentMethod: 'بريد',
+    collectedBy: '',
     termId: row.term_id || undefined,
-    sourceChannel: row.source_channel || '',
+    sourceChannel: '',
     receiptUrl: row.receipt_url || '',
     photoUrl: row.photo_url || '',
     idPhotoUrl: row.id_photo_url || '',
@@ -927,10 +851,10 @@ export function registrationToSubscription(reg: StudentRegistration): StudentSub
     time_slot: '',
     amount: Number(reg.price) || 0,
     paid_amount: Number(reg.paid) || 0,
-    payment_method: reg.paymentMethod || '',
-    collected_by: reg.collectedBy || '',
+    payment_method: 'بريد',
+    collected_by: '',
     term_id: reg.termId || null,
-    source_channel: reg.sourceChannel || '',
+    source_channel: '',
     receipt_url: reg.receiptUrl || '',
     photo_url: reg.photoUrl || '',
     id_photo_url: reg.idPhotoUrl || '',
@@ -1019,7 +943,7 @@ export function parseSubscriptionFormRows(
 
 /**
  * A subscription created from a فورم الاشتراك response. Money fields start at
- * zero for the owner to fill from the receipt/collector sheet; the personal
+ * zero for the owner to fill from the receipt; the personal
  * photo rides along for the ID card. No line, no ride time — ever.
  */
 export function subscriptionFromFormRegistration(
@@ -1039,9 +963,9 @@ export function subscriptionFromFormRegistration(
     amount: 0,
     paid_amount: 0,
     later_paid_amount: 0,
-    payment_method: '',
+    payment_method: 'بريد',
     collected_by: '',
-    source_channel: 'فورم الاشتراك',
+    source_channel: '',
     receipt_url: form.receipt_url || '',
     photo_url: form.photo_url || '',
     id_photo_url: form.id_photo_url || '',

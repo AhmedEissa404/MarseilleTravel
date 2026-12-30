@@ -16,7 +16,6 @@ function row(over: Partial<StudentRegistration>): StudentRegistration {
     timeSlot: '06:30 ص',
     price: 2000,
     paid: 0,
-    collectedBy: 'هشام',
     ...over,
   } as StudentRegistration;
 }
@@ -48,29 +47,6 @@ test('a fully paid subscription and an overpaid one are not باقي', () => {
   assert.equal(report.totals.remaining, 0);
 });
 
-test('the collector filter narrows the list, but every collector is still listed', () => {
-  const report = buildRemainingReport(
-    [
-      row({ id: 'a', studentName: 'أحمد', price: 2000, paid: 0, collectedBy: 'هشام' }),
-      row({ id: 'b', studentName: 'سمر', price: 4000, paid: 1000, collectedBy: 'محمود' }),
-      row({ id: 'c', studentName: 'عمر', price: 1000, paid: 0, collectedBy: '' }),
-    ],
-    '2026-12-10',
-    'محمود'
-  );
-
-  assert.deepEqual(report.rows.map((item) => item.name), ['سمر']);
-  assert.equal(report.totals.remaining, 3000);
-  assert.deepEqual(
-    report.collectors.map((item) => [item.name, item.count, item.remaining]),
-    [
-      ['محمود', 1, 3000],
-      ['هشام', 1, 2000],
-      ['غير محدد', 1, 1000],
-    ]
-  );
-});
-
 test('the rows are the largest debt first, and the totals equal the rows', () => {
   const report = buildRemainingReport(
     [
@@ -90,7 +66,7 @@ test('the rows are the largest debt first, and the totals equal the rows', () =>
   assert.equal(report.totals.paid, 1900);
 });
 
-test('later payments in another collector sheet reduce the same student balance', () => {
+test('later payments reduce the same student balance', () => {
   const report = buildRemainingReport(
     [
       row({ id: 'a', studentName: 'طالب تجريبي', price: 8000, paid: 6000 }),
@@ -106,12 +82,11 @@ test('later payments in another collector sheet reduce the same student balance'
 test('4000/3000 plus a later 0/1000 is settled: no remaining anywhere', () => {
   const report = buildRemainingReport(
     [
-      row({ id: 'a', studentName: 'طالب تجريبي', price: 4000, paid: 3000, collectedBy: 'هشام' }),
-      row({ id: 'b', studentName: 'طالب تجريبي', price: 0, paid: 1000, collectedBy: 'بسنت' }),
+      row({ id: 'a', studentName: 'طالب تجريبي', price: 4000, paid: 3000 }),
+      row({ id: 'b', studentName: 'طالب تجريبي', price: 0, paid: 1000 }),
     ],
     '2026-12-10'
   );
   assert.deepEqual(report.rows, []);
   assert.equal(report.totals.remaining, 0);
-  assert.deepEqual(report.collectors, []);
 });

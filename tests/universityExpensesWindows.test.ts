@@ -33,9 +33,9 @@ test('university expense period: one day or a week from-to', () => {
   assert.equal(expenseWeekLabel('2026-12-19', '2026-12-24'), 'من 2026-12-19 إلى 2026-12-24');
   assert.deepEqual(parseExpenseWeekLabel('من 2026-12-19 إلى 2026-12-24'), { from: '2026-12-19', to: '2026-12-24' });
   assert.equal(parseExpenseWeekLabel('الأسبوع الأول'), null);
-  assert.match(panel, /periodType: 'week'/);
-  assert.match(panel, />تاريخ<\/button>/);
-  assert.match(panel, />أسبوع<\/button>/);
+  assert.match(panel, /date_type === 'أسبوعي' \? 'week' : 'date'/);
+  assert.match(panel, />يومي<\/button>|'يومي', 'أسبوعي'/);
+  assert.match(panel, /إضافة بند/);
   assert.match(panel, /expenseForm\.weekFrom/);
   assert.match(panel, /expenseForm\.weekTo/);
   assert.match(dispatch, /expenseWeekLabel\(expenseForm\.weekFrom, expenseForm\.weekTo\)/);

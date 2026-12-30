@@ -9,7 +9,6 @@ import {
   subscriptionRemaining,
   subscriptionStatus,
   subscriptionToRegistration,
-  summarizeByCollector,
   parseSubscriptionFormRows,
   subscriptionFromFormRegistration,
   mergeDispatchRegistrations,
@@ -67,8 +66,8 @@ test('the money columns of his sheet land in the right fields', () => {
   assert.equal(ahmed.price, 4000);
   assert.equal(ahmed.paid, 2500);
   assert.equal(ahmed.remaining, 1500);
-  assert.equal(ahmed.paymentMethod, 'فودافون كاش');
-  assert.equal(ahmed.collectedBy, 'هشام');
+  assert.equal(ahmed.paymentMethod, 'بريد', 'payment is post only');
+  assert.equal(ahmed.collectedBy, '', 'no receiver is recorded');
   assert.equal(ahmed.date, '2026-12-03');
 });
 
@@ -193,7 +192,9 @@ test('a ledger row and a dispatch row round-trip without losing the money', () =
   const back = registrationToSubscription(registration);
   assert.equal(back.amount, 4000);
   assert.equal(back.paid_amount, 2500);
-  assert.equal(back.collected_by, 'هشام');
+  assert.equal(back.collected_by, '', 'no receiver survives a save');
+  assert.equal(back.payment_method, 'بريد');
+  assert.equal(back.source_channel, '');
   assert.equal(back.id_card_delivered, true);
   assert.equal(back.date, '2026-12-03');
   assert.equal(back.time_slot, '', 'saving a subscription never writes a ride time');
@@ -223,7 +224,8 @@ test('فورم الاشتراك is not فورم الخطوط: responses carry re
     'term-1-2026-2027'
   );
   assert.equal(subscription.student_name, 'طالب فورم صناعي');
-  assert.equal(subscription.source_channel, 'فورم الاشتراك');
+  assert.equal(subscription.source_channel, '');
+  assert.equal(subscription.payment_method, 'بريد');
   assert.equal(subscription.photo_url, 'https://example.com/photo.jpg');
   assert.equal(subscription.receipt_url, 'https://example.com/receipt.jpg');
   assert.equal(subscription.id_photo_url, 'https://example.com/id.jpg');
@@ -360,38 +362,6 @@ test('the status follows the money, and says it in his words', () => {
   assert.equal(subscriptionStatus(4000, 4500), 'paid', 'overpaid is settled, never دفع زيادة');
   assert.equal(subscriptionStatus(4000, undefined), 'unpaid');
   assert.equal(subscriptionStatus(0, 0), 'paid', 'a free place is settled, not owing');
-});
-
-test('the collector lines add up to the same money as the rows', () => {
-  const rows = [
-    { id: '1', timestamp: '', studentName: 'أ', phone: '', university: '', station: '', lineId: 'line-mit-ghamr', timeSlot: '06:30 ص', price: 4000, paid: 2500, collectedBy: 'هشام' },
-    { id: '2', timestamp: '', studentName: 'ب', phone: '', university: '', station: '', lineId: 'line-mit-ghamr', timeSlot: '06:30 ص', price: 3500, paid: 3500, collectedBy: 'هشام' },
-    { id: '3', timestamp: '', studentName: 'ج', phone: '', university: '', station: '', lineId: 'line-mit-ghamr', timeSlot: '06:30 ص', price: 3000, paid: 0, collectedBy: 'بسنت' },
-    { id: '4', timestamp: '', studentName: 'د', phone: '', university: '', station: '', lineId: 'line-mit-ghamr', timeSlot: '06:30 ص', price: 2000, paid: 1000 },
-  ];
-
-  const lines = summarizeByCollector(rows as any);
-  const hisham = lines.find((line) => line.name === 'هشام');
-  const bassant = lines.find((line) => line.name === 'بسنت');
-  const unknown = lines.find((line) => line.name === 'غير محدد');
-
-  assert.ok(hisham && bassant && unknown);
-  assert.equal(hisham.count, 2);
-  assert.equal(hisham.price, 7500);
-  assert.equal(hisham.paid, 6000);
-  assert.equal(hisham.remaining, 1500);
-  assert.equal(bassant.paid, 0);
-  assert.equal(unknown.count, 1, 'a row with nobody named still gets a line');
-
-  // The lines are the same money as the rows, to the pound.
-  assert.equal(
-    lines.reduce((sum, line) => sum + line.price, 0),
-    rows.reduce((sum, row) => sum + (row.price || 0), 0)
-  );
-  assert.equal(
-    lines.reduce((sum, line) => sum + line.paid, 0),
-    rows.reduce((sum, row) => sum + (row.paid || 0), 0)
-  );
 });
 
 test('remaining payment refuses zero, negative and more than the balance', async () => {

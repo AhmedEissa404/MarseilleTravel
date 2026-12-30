@@ -76,13 +76,14 @@ test('audit triggers cover every operational table and redact sensitive values',
 
 test('university subscriptions schema has terms and owner-write/manager-read tables', () => {
   for (const table of ['academic_terms', 'student_withdrawals', 'university_expenses',
-    'external_debts', 'form_registrations']) {
+    'external_debts', 'form_registrations', 'university_expense_items', 'post_cheque_withdrawals']) {
     assert.match(schema, new RegExp(`create table if not exists public\\.${table}`), table);
     assert.ok(schema.includes(`'${table}'`), table);
     assert.ok(schema.includes(`'${table}'`), `audit/rls list: ${table}`);
   }
   assert.match(schema, /is_owner\(\) or public\.is_manager\(\)/);
-  assert.match(schema, /insert into public\.academic_terms[\s\S]*?'term-1-2026-2027', 'الترم الأول', '2026\/2027'/);
+  assert.match(schema, /insert into public\.academic_terms[\s\S]*?'term-2-2026-2027', 'الترم الثاني', '2026\/2027'/);
+  assert.equal(schema.includes('term-1-2026-2027'), false, 'deleted first term never reseeds');
   assert.match(schema, /student_subscriptions_term_fk[\s\S]*?references public\.academic_terms\(id\) on delete restrict/);
   for (const column of ['term_id', 'source_channel', 'receipt_url', 'photo_url', 'id_photo_url', 'registration_status', 'later_paid_amount', 'import_key']) {
     assert.match(schema, new RegExp(`student_subscriptions add column if not exists ${column}`), column);
