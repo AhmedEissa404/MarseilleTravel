@@ -11,19 +11,29 @@ export function whatsappNumber(raw: unknown): string {
   return national ? `20${national}` : '';
 }
 
+export function studentCardMessage(studentName: string, code: string): string {
+  return `أهلًا ${studentName}، تم تسجيل اشتراكك في مارسيليا ترافيل. كود الطالب: ${code}`;
+}
+
+export function studentCardImageFileName(code: string): string {
+  return `${code}.png`;
+}
+
+/** Share payload: QR image file + message text, never a link. */
+export function studentCardSharePayload(input: {
+  studentName: string;
+  code: string;
+  file: File;
+}): { files: File[]; text: string } {
+  return { files: [input.file], text: studentCardMessage(input.studentName, input.code) };
+}
+
 export function studentCardWhatsappUrl(input: {
   phone: unknown;
   studentName: string;
   code: string;
-  verifyUrl: string;
 }): string {
   const number = whatsappNumber(input.phone);
   if (!number) return '';
-  const message = [
-    `السلام عليكم ${input.studentName}`,
-    `كود اشتراكك في مارسيليا ترافيل: ${input.code}`,
-    'افتح اللينك وخد سكرين شوت للـ QR:',
-    input.verifyUrl,
-  ].join('\n');
-  return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+  return `https://wa.me/${number}?text=${encodeURIComponent(studentCardMessage(input.studentName, input.code))}`;
 }

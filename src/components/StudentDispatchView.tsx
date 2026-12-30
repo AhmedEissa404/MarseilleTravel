@@ -111,7 +111,8 @@ import {
 import { buildPrintShopStudentZip, buildPrintShopZip, type PrintShopStudent } from '../utils/printShopExport';
 import type { PrintableStudentCard } from '../utils/printStudentCards';
 import { cardShortCode, cardVerificationUrl } from '../utils/studentCard';
-import { studentCardWhatsappUrl, whatsappNumber } from '../utils/whatsapp';
+import { studentCardSharePayload, studentCardWhatsappUrl, whatsappNumber } from '../utils/whatsapp';
+import { buildStudentCardImageFile } from '../utils/studentCardImage';
 
 /** YYYY-MM-DD -> DD/MM/YYYY for the remaining-balances table. */
 function dmy(iso: string): string {
@@ -1691,16 +1692,16 @@ export default function StudentDispatchView() {
     }
   };
 
-  // إرسال: WhatsApp to the student's registered mobile with his numeric
-  // code and card/verify link. Issues the card first if he has none, the
-  // same way the print-shop download does. The tab is opened on the click
-  // itself so the browser does not block it after the async issue.
+  // إرسال: shares the QR image file + message text (no link in the
+  // message) through the Web Share API where supported, so Ahmed picks
+  // WhatsApp and the student. Fallback: download the image and open
+  // WhatsApp to the student's mobile with the text, to attach it there.
+  // Issues the card first if he has none, like the print-shop download.
   const handleSendWhatsapp = async (st: StudentRegistration) => {
     if (!whatsappNumber(st.phone)) {
       notifyError('رقم موبايل الطالب مش مظبوط.');
       return;
     }
-    const tab = window.open('', '_blank');
     try {
       let card = activeCardFor(st);
       if (!card) {
@@ -1708,16 +1709,25 @@ export default function StudentDispatchView() {
         setStudentCards((prev) => new Map(prev).set(st.id, card as StudentCard));
         syncLocalIdCardFlag(st, true);
       }
-      const url = studentCardWhatsappUrl({
-        phone: st.phone,
+      const code = cardShortCode(card);
+      const file = await buildStudentCardImageFile({
         studentName: st.studentName,
-        code: cardShortCode(card),
+        code,
         verifyUrl: cardVerificationUrl(window.location.origin, card.token),
       });
-      if (tab) tab.location.href = url;
-      else window.open(url, '_blank');
+      const payload = studentCardSharePayload({ studentName: st.studentName, code, file });
+      if (navigator.canShare?.(payload)) {
+        await navigator.share(payload);
+        return;
+      }
+      downloadBlob(file, file.name);
+      window.open(
+        studentCardWhatsappUrl({ phone: st.phone, studentName: st.studentName, code }),
+        '_blank'
+      );
+      notifyInfo('اتنزلت صورة الـ QR، ابعتها للطالب في واتساب.');
     } catch (err: any) {
-      tab?.close();
+      if (err?.name === 'AbortError') return;
       notifyError(arabicUserError(err, 'مش قادر أبعت واتساب. حاول تاني.'));
     }
   };

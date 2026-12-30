@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { whatsappNumber, studentCardWhatsappUrl } from '../src/utils/whatsapp.ts';
+import { whatsappNumber, studentCardWhatsappUrl, studentCardMessage, studentCardSharePayload } from '../src/utils/whatsapp.ts';
 
 test('Egyptian mobiles normalize to wa.me/20 numbers', () => {
   assert.equal(whatsappNumber('01001234567'), '201001234567');
@@ -14,20 +14,17 @@ test('Egyptian mobiles normalize to wa.me/20 numbers', () => {
   assert.equal(whatsappNumber('01312345678'), '');
 });
 
-test('WhatsApp message carries the numeric code and the verify link', () => {
-  const url = studentCardWhatsappUrl({
-    phone: '01001234567',
-    studentName: 'طالب تجريبي',
-    code: 'MT000042',
-    verifyUrl: 'https://marseilletravel.pages.dev/verify/token-1',
-  });
+test('WhatsApp share payload is QR image + text, no link in the message', () => {
+  const file = new File(['png'], 'MT000042.png', { type: 'image/png' });
+  const payload = studentCardSharePayload({ studentName: 'طالب تجريبي', code: 'MT000042', file });
+  assert.deepEqual(payload.files, [file]);
+  assert.equal(payload.text, 'أهلًا طالب تجريبي، تم تسجيل اشتراكك في مارسيليا ترافيل. كود الطالب: MT000042');
+  assert.equal(/https?:|wa\.me|verify/.test(payload.text), false);
+  assert.equal(studentCardMessage('طالب تجريبي', 'MT000042'), payload.text);
+  const url = studentCardWhatsappUrl({ phone: '01001234567', studentName: 'طالب تجريبي', code: 'MT000042' });
   assert.ok(url.startsWith('https://wa.me/201001234567?text='));
-  const text = decodeURIComponent(url.split('?text=')[1]);
-  assert.ok(text.includes('MT000042'));
-  assert.equal(text.includes('لينك الكارنيه'), false);
-  assert.ok(text.includes('سكرين شوت'));
-  assert.ok(text.includes('https://marseilletravel.pages.dev/verify/token-1'));
-  assert.equal(studentCardWhatsappUrl({ phone: '123', studentName: 'x', code: 'MT000001', verifyUrl: 'y' }), '');
+  assert.equal(decodeURIComponent(url.split('?text=')[1]), payload.text);
+  assert.equal(studentCardWhatsappUrl({ phone: '123', studentName: 'x', code: 'MT000001' }), '');
 });
 
 test('post-only system: no receiver/source/collector names in university surfaces', () => {
