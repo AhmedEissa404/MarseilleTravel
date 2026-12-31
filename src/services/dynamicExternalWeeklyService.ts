@@ -302,6 +302,24 @@ export function calculateOwnerTotals(
 /**
  * Calculates overarching totals across all owners for the week
  */
+/**
+ * Car-runs actually worked in the given week days. A contractor whose cars
+ * never ran this week is hidden from the dashboard and print (Ahmed,
+ * 2026-12-31), while staying in the input tab so days can be marked.
+ * calculateOwnerTotals.totalCars falls back to the registered car count,
+ * so it cannot answer "did he work?".
+ */
+export function ownerWorkedCars(
+  owner: DynamicExternalOwner,
+  days: DayDefinition[] = DEFAULT_WEEK_DAYS
+): number {
+  const dayKeys = new Set(days.map((d) => d.key));
+  return (owner.cars || []).reduce(
+    (sum, car) => sum + (car.activeDays || []).filter((k) => dayKeys.has(k)).length,
+    0
+  );
+}
+
 export function calculateDynamicExternalSummary(data: DynamicExternalWeeklyData): {
   totalOwners: number;
   totalCars: number;
@@ -1224,6 +1242,13 @@ export function consolidateWeeks(
       if (!normName) return;
 
       const calc = calculateOwnerTotals(owner, weekDays);
+      const workedCars = ownerWorkedCars(owner, weekDays);
+      const weekDayKeys = new Set(weekDays.map((d) => d.key));
+      const workedDays = new Set(
+        (owner.cars || []).flatMap((c) =>
+          (c.activeDays || []).filter((k) => weekDayKeys.has(k))
+        )
+      ).size;
       if (!contractorsMap.has(normName)) {
         contractorsMap.set(normName, {
           ownerName: normName,
@@ -1238,8 +1263,8 @@ export function consolidateWeeks(
 
       const rec = contractorsMap.get(normName)!;
       if (owner.ratePerDay > 0) rec.ratePerDay = owner.ratePerDay;
-      rec.totalCars += calc.totalCars;
-      rec.totalDays += calc.totalDays;
+      rec.totalCars += workedCars;
+      rec.totalDays += workedDays;
       rec.totalAmount += calc.totalAmount;
       (owner.cars || []).forEach((c) => {
         if (c.name) rec.vehicles.add(c.name);
@@ -1248,13 +1273,15 @@ export function consolidateWeeks(
       rec.weeklyBreakdown.push({
         weekId,
         period: week.period || 'أسبوع',
-        carsCount: calc.totalCars,
+        carsCount: workedCars,
         amount: calc.totalAmount,
       });
     });
   });
 
-  const contractors: ConsolidatedContractorSummary[] = Array.from(contractorsMap.values()).map((c) => ({
+  const contractors: ConsolidatedContractorSummary[] = Array.from(contractorsMap.values())
+    .filter((c) => c.totalDays > 0)
+    .map((c) => ({
     ownerName: c.ownerName,
     ratePerDay: c.ratePerDay,
     totalCars: c.totalCars,
@@ -1719,7 +1746,10 @@ export function convertDynamicToExternalWeeklyData(
     };
   });
 
-  const externalOwners = allSummaries.filter((s) => !s.isMarsilia);
+  // Print shows only contractors who worked this week (Ahmed, 2026-12-31).
+  const externalOwners = allSummaries.filter(
+    (s) => !s.isMarsilia && Object.values(s.dailyCounts).some((c) => c > 0)
+  );
   let marsiliaOwner = allSummaries.find((s) => s.isMarsilia);
 
   if (!marsiliaOwner && data.marsiliaOwners && data.marsiliaOwners.length > 0) {

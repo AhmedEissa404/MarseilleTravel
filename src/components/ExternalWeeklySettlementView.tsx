@@ -29,6 +29,7 @@ import {
   saveStoredDynamicExternalWeeklyData,
   saveDynamicExternalWeeklyDataToSupabase,
   calculateOwnerTotals,
+  ownerWorkedCars,
   calculateDynamicExternalSummary,
   convertDynamicToExternalWeeklyData,
   DEFAULT_WEEK_DAYS,
@@ -301,6 +302,15 @@ export default function ExternalWeeklySettlementView() {
   };
 
   const externalContractors = (data.owners || []).filter((o) => !isMarsiliaOwnerCheck(o));
+  // Dashboard only: a contractor with no car worked in the open week does
+  // not appear (Ahmed, 2026-12-31). He stays in the input tab.
+  const dashboardContractors = externalContractors.filter(
+    (o) => ownerWorkedCars(o, days) > 0
+  );
+  const dashboardCarsTotal = dashboardContractors.reduce(
+    (sum, o) => sum + ownerWorkedCars(o, days),
+    0
+  );
   const marsiliaCars = useMemo(() => {
     return getMarsiliaCarsFromData(data);
   }, [data]);
@@ -1341,7 +1351,7 @@ export default function ExternalWeeklySettlementView() {
                 </span>
               </div>
               <span className="text-[11px] text-muted font-medium border-t border-line pt-1 mt-1">
-                {externalContractors.length} مقاول
+                {dashboardContractors.length} مقاول
               </span>
             </div>
 
@@ -1397,7 +1407,7 @@ export default function ExternalWeeklySettlementView() {
                 </h3>
               </div>
               <span className="text-xs font-bold text-muted">
-                {externalContractors.length} 
+                {dashboardContractors.length} 
               </span>
             </div>
 
@@ -1422,14 +1432,14 @@ export default function ExternalWeeklySettlementView() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line font-medium">
-                  {externalContractors.length === 0 ? (
+                  {dashboardContractors.length === 0 ? (
                     <tr>
                       <td colSpan={6 + days.length} className="py-10 text-center text-faint text-xs">
                         مفيش مقاولين في الأسبوع ده.
                       </td>
                     </tr>
                   ) : (
-                    externalContractors.map((owner, idx) => {
+                    dashboardContractors.map((owner, idx) => {
                       const calc = calculateOwnerTotals(owner, days);
                       return (
                         <tr key={owner.id} className="hover:bg-canvas/70 transition">
@@ -1486,14 +1496,14 @@ export default function ExternalWeeklySettlementView() {
                     })
                   )}
                 </tbody>
-                {externalContractors.length > 0 && (
+                {dashboardContractors.length > 0 && (
                   <tfoot>
                     <tr className="bg-canvas/90 font-bold border-t-2 border-line-strong text-ink text-xs">
                       <td colSpan={3} className="py-2.5 px-3 text-right">
                         الإجمالي
                       </td>
                       <td className="py-2.5 px-2.5 text-center tabular-nums font-bold">
-                        {summary.totalExternalCars} سيارة
+                        {dashboardCarsTotal} سيارة
                       </td>
                       {days.map((d) => (
                         <td key={d.key} className="py-2.5 px-2 text-center tabular-nums font-bold">
@@ -1512,7 +1522,7 @@ export default function ExternalWeeklySettlementView() {
           </div>
 
           {/* DASHBOARD TABLE 2: CONTRACTOR INDIVIDUAL CARDS (إجمالي حساب كل مقاول) */}
-          {externalContractors.length > 0 && (
+          {dashboardContractors.length > 0 && (
             <div className="bg-surface border border-line rounded-xl p-5 shadow-card space-y-3">
               <div className="flex items-center justify-between border-b border-line pb-2">
                 <h3 className="text-xs sm:text-sm font-bold text-ink flex items-center gap-2">
@@ -1523,7 +1533,7 @@ export default function ExternalWeeklySettlementView() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                {externalContractors.map((owner) => {
+                {dashboardContractors.map((owner) => {
                   const calc = calculateOwnerTotals(owner, days);
                   return (
                     <div
