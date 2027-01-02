@@ -52,3 +52,11 @@ test('post-only system: no receiver/source/collector names in university surface
     assert.ok(panels.includes(kept), kept);
   }
 });
+
+test('QR image is the QR only: no company, student name or code drawn on it', () => {
+  const src = readFileSync('src/utils/studentCardImage.ts', 'utf8');
+  assert.equal(src.includes('fillText'), false);
+  assert.equal(src.includes('canvas'), false);
+  assert.equal(src.includes('مارسيليا ترافيل\''), false);
+  assert.ok(src.includes('QRCode.toDataURL'));
+});
