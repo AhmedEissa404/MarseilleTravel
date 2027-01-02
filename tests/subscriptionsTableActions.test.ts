@@ -24,7 +24,7 @@ test('subscriptions table fits without horizontal scroll', () => {
 test('subscriptions table: town column spacing before price is normal', () => {
   // Every column width is explicit and sums to 100%, so table-fixed cannot
   // hand the leftover width to unspecified columns and open a gap.
-  const header = view.match(/<th className="py-2 px-1 w-\[22\.5%\]">اسم الطالب<\/th>[\s\S]*?<th className="py-2 px-1 text-center whitespace-nowrap w-\[10%\]">إجراءات<\/th>/)?.[0] ?? '';
+  const header = view.match(/<th className="py-2 px-1 w-\[17\.5%\]">اسم الطالب<\/th>[\s\S]*?<th className="py-2 px-1 text-center whitespace-nowrap w-\[15%\]">إجراءات<\/th>/)?.[0] ?? '';
   const widths = [...header.matchAll(/w-\[(\d+(?:\.\d+)?)%\]/g)].map((m) => Number(m[1]));
   assert.equal(widths.length, 12);
   assert.equal(widths.reduce((a, b) => a + b, 0), 100);
@@ -102,4 +102,9 @@ test('form responses: mobile stacked like subscriptions, desktop table kept', ()
   assert.match(view, /hidden sm:block max-w-full overflow-x-auto max-h-\[560px\]/);
   assert.match(view, /sm:hidden max-h-\[560px\] overflow-y-auto divide-y-2 divide-slate-300/);
   assert.match(view, /each form response stacked vertically/);
+});
+
+test('subscriptions actions keep delete button visible desktop and mobile', () => {
+  assert.equal([...view.matchAll(/onClick=\{\(\) => handleDeleteStudent\(st\.id\)\}/g)].length, 2);
+  assert.match(view, /w-\[15%\]">إجراءات/);
 });
