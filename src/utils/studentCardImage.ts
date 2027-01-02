@@ -6,21 +6,22 @@ import { studentCardImageFileName } from './whatsapp';
  * without the company name (Ahmed, 2027-01-02): the QR does not fill the
  * page, the full student name sits under it and the code under the name,
  * both in slightly smaller type than before. The student name is black,
- * in Almarai, smaller still (36 -> 28), and the code is black and
- * smaller again (54 -> 46) (Ahmed, 2027-01-02).
+ * in Almarai, smaller still (36 -> 28), and the code is black,
+ * smaller again (46 -> 40) and raised closer under the name with
+ * reasonable spacing (Ahmed, 2027-01-02).
  * The QR itself carries the verify link; the WhatsApp message text
  * carries no link.
  */
 export const STUDENT_CARD_IMAGE_LAYOUT = {
   width: 900,
-  height: 1020,
+  height: 960,
   qrSize: 720,
   qrX: 90,
   qrY: 60,
   nameFontSize: 28,
   nameY: 855,
-  codeFontSize: 46,
-  codeY: 945,
+  codeFontSize: 40,
+  codeY: 905,
 } as const;
 
 export async function buildStudentCardImageBlob(input: {
