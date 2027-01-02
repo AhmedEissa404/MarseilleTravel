@@ -55,7 +55,7 @@ test('selected line card keeps white text on navy', () => {
 test('subscriptions table and pager are untouched', () => {
   assert.match(view, /usePager\(filteredLedgerRows, 50, true\)/);
   assert.match(view, /<Pager pager=\{ledgerPager\} simple \/>/);
-  const actions = view.slice(view.indexOf('تنزيل للمطبعة'), view.indexOf('Mobile: each subscription'));
+  const actions = view.slice(view.indexOf('تنزيل QR'), view.indexOf('Mobile: each subscription'));
   assert.ok(actions.indexOf('<Download') < actions.indexOf('<Pencil'));
   assert.ok(actions.indexOf('<Pencil') < actions.indexOf('<Trash2'));
 });

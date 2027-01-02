@@ -93,16 +93,12 @@ test('photo extension comes from content type or magic bytes, never HTML', () =>
 test('single-student package is named by short code and student name', () => {
   assert.deepEqual(printShopStudentPackageLayout(student(), 'jpg'), {
     zipFileName: 'MT000042 - أحمد محمد.zip',
-    dataFileName: 'بيانات الطالب.xlsx',
-    qrFileName: 'qr/MT000042 - أحمد محمد.png',
-    photoFileName: 'photos/MT000042 - أحمد محمد.jpg',
+    dataFileName: '',
+    qrFileName: 'MT000042 - أحمد محمد.png',
+    photoFileName: '',
     textFileName: 'بيانات الطالب.txt',
   });
-  // A PNG photo keeps the same base name without replacing the QR PNG.
-  assert.equal(
-    printShopStudentPackageLayout(student(), 'png').photoFileName,
-    'photos/MT000042 - أحمد محمد.png'
-  );
+  assert.equal(printShopStudentPackageLayout(student(), 'png').photoFileName, '');
   assert.equal(printShopStudentPackageLayout(student()).photoFileName, '');
 });
 

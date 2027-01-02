@@ -49,27 +49,6 @@ export async function getStudentCards(): Promise<Map<string, StudentCard>> {
 }
 
 /**
- * Mirror the card state onto id_card_delivered for the student's rows.
- * student_cards.status is the truth; the flag is kept in step so any
- * reader that cannot reach the card tables still agrees. Best effort:
- * the card operation itself already succeeded, so a mirror failure is
- * logged, never reported as if the card had not been issued/revoked.
- */
-async function mirrorIdCardDelivered(
-  client: ReturnType<typeof requireClient>,
-  subscriptionIds: string[],
-  delivered: boolean
-): Promise<void> {
-  const ids = [...new Set(subscriptionIds.filter(Boolean))];
-  if (ids.length === 0) return;
-  const { error } = await client
-    .from('student_subscriptions')
-    .update({ id_card_delivered: delivered })
-    .in('id', ids);
-  if (error) logUserError('student-cards-mirror', error);
-}
-
-/**
  * Issue a first card, or reissue: the previous token is revoked atomically.
  * `siblingSubscriptionIds` are the same student's duplicate ledger rows:
  * if one of them already holds the student's active card, issuing another
@@ -111,7 +90,6 @@ export async function issueStudentCard(
     if (!/57014|statement timeout|23505|duplicate key/i.test(raw)) break;
   }
   if (error || !data) throw cardError(error);
-  await mirrorIdCardDelivered(client, [subscriptionId, ...siblings], true);
   return data as StudentCard;
 }
 
@@ -124,7 +102,6 @@ export async function revokeStudentCard(
     p_subscription_id: subscriptionId,
   });
   if (error) throw cardError(error);
-  await mirrorIdCardDelivered(client, [subscriptionId, ...siblingSubscriptionIds], false);
 }
 
 /**

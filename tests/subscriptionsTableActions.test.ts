@@ -9,8 +9,11 @@ test('subscriptions: no ID print option, print-shop download is an icon', () => 
   assert.equal(view.includes('إصدار وطباعة الكارنيهات'), false);
   assert.equal(view.includes('طباعة الكارنيه'), false);
   assert.match(view, /<Download className=/);
-  assert.match(view, /aria-label="تنزيل للمطبعة"/);
-  assert.equal(view.includes('تصدير للمطبعة'), true);
+  assert.match(view, /aria-label="تنزيل QR"/);
+  assert.equal(view.includes('تصدير للمطبعة'), false);
+  assert.equal(view.includes('الكارنيه اتسلّم'), false);
+  assert.equal(view.includes('renderIdCheckbox'), false);
+  assert.equal([...view.matchAll(/\+ إضافة اشتراك/g)].length, 1);
 });
 
 test('subscriptions table fits without horizontal scroll', () => {
@@ -21,9 +24,9 @@ test('subscriptions table fits without horizontal scroll', () => {
 test('subscriptions table: town column spacing before price is normal', () => {
   // Every column width is explicit and sums to 100%, so table-fixed cannot
   // hand the leftover width to unspecified columns and open a gap.
-  const header = view.match(/<th className="py-2 px-1 w-\[20\.5%\]">اسم الطالب<\/th>[\s\S]*?<th className="py-2 px-1 text-center whitespace-nowrap w-\[7%\]">إجراءات<\/th>/)?.[0] ?? '';
+  const header = view.match(/<th className="py-2 px-1 w-\[22\.5%\]">اسم الطالب<\/th>[\s\S]*?<th className="py-2 px-1 text-center whitespace-nowrap w-\[10%\]">إجراءات<\/th>/)?.[0] ?? '';
   const widths = [...header.matchAll(/w-\[(\d+(?:\.\d+)?)%\]/g)].map((m) => Number(m[1]));
-  assert.equal(widths.length, 13);
+  assert.equal(widths.length, 12);
   assert.equal(widths.reduce((a, b) => a + b, 0), 100);
   assert.match(view, /<th className="py-2 px-1 text-center w-\[6%\]">البلد<\/th>\s*<th className="py-2 px-1 text-center whitespace-nowrap w-\[5\.5%\]">السعر<\/th>/);
 });
@@ -39,7 +42,7 @@ test('subscriptions fit a phone screen without horizontal scroll', () => {
   assert.match(view, /flex flex-wrap sm:flex-nowrap items-center border-b/);
   assert.match(view, /grid grid-cols-2 sm:flex/);
   assert.match(view, /col-span-2 sm:col-span-1/);
-  assert.match(view, /min-h-10 min-w-10 justify-center cursor-pointer inline-flex items-center disabled:opacity-60" title="تنزيل للمطبعة"/);
+  assert.match(view, /min-h-10 min-w-10 justify-center cursor-pointer inline-flex items-center disabled:opacity-60" title="تنزيل QR"/);
 });
 
 test('student registration link shown with copy in settings and form tab', () => {

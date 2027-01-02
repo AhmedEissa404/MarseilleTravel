@@ -86,9 +86,9 @@ export function printShopStudentPackageLayout(
   const baseName = printShopBaseName(student.card, student.studentName);
   return {
     zipFileName: `${baseName}.zip`,
-    dataFileName: 'بيانات الطالب.xlsx',
-    qrFileName: `qr/${baseName}.png`,
-    photoFileName: photoExtension ? `photos/${baseName}.${photoExtension}` : '',
+    dataFileName: '',
+    qrFileName: `${baseName}.png`,
+    photoFileName: '',
     textFileName: 'بيانات الطالب.txt',
   };
 }
@@ -403,47 +403,30 @@ export async function buildPrintShopZip(
 }
 
 /**
- * Builds one student's print-shop ZIP, named by short code and student
- * name: بيانات الطالب.xlsx + بيانات الطالب.txt (code, name, university,
- * town only) + qr/<base>.png + photos/<base>.<ext>. No instructions file.
+ * Builds one student's ZIP: the QR image at the root (no folder, no Excel
+ * sheet, no photo) plus بيانات الطالب.txt only (Ahmed, 2027-01-02).
  */
 export async function buildPrintShopStudentZip(
   student: PrintShopStudent,
   onProgress?: (message: string) => void,
 ): Promise<PrintShopStudentExportResult> {
   const origin = window.location.origin;
-  const [{ default: JSZip }, xlsx] = await Promise.all([import('jszip'), import('xlsx')]);
+  const { default: JSZip } = await import('jszip');
   const zip = new JSZip();
-
-  onProgress?.(`جاري تجهيز QR وصورة ${student.studentName} للمطبعة...`);
+  onProgress?.(`جاري تجهيز QR ${student.studentName}...`);
   const verifyUrl = cardVerificationUrl(origin, student.card.token);
-  const [qrBlob, photo] = await Promise.all([
-    qrPngBlob(verifyUrl),
-    student.photoUrl ? downloadPhoto(student.photoUrl) : Promise.resolve(null),
-  ]);
-  const layout = printShopStudentPackageLayout(student, photo?.extension || '');
+  const qrBlob = await qrPngBlob(verifyUrl);
+  const layout = printShopStudentPackageLayout(student);
   zip.file(layout.qrFileName, qrBlob);
-  if (photo) zip.file(layout.photoFileName, photo.blob);
-
-  const photoFileNames = new Map<string, string>();
-  if (photo) photoFileNames.set(student.card.id, layout.photoFileName);
-  const [row] = buildPrintShopManifestRows([student], origin, photoFileNames);
-  row.qrFileName = layout.qrFileName;
-  zip.file(layout.dataFileName, manifestWorkbookBytes(xlsx, [row], 'بيانات الطالب'));
-
-  const missingPhotos = photo
-    ? []
-    : [`${cardShortCode(student.card)} - ${student.studentName}`];
   zip.file(layout.textFileName, printShopStudentText(student));
-
-  onProgress?.(`جاري ضغط ملف ${student.studentName} للمطبعة...`);
+  onProgress?.(`جاري ضغط ملف ${student.studentName}...`);
   const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
   return {
     blob,
     fileName: layout.zipFileName,
     total: 1,
-    photosDownloaded: photo ? 1 : 0,
-    missingPhotos,
-    photoDownloaded: Boolean(photo),
+    photosDownloaded: 0,
+    missingPhotos: [],
+    photoDownloaded: false,
   };
 }

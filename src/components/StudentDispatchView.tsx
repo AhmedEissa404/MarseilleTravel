@@ -108,7 +108,7 @@ import {
   studentIdentityKey,
   type StudentCard,
 } from '../utils/studentCard';
-import { buildPrintShopStudentZip, buildPrintShopZip, type PrintShopStudent } from '../utils/printShopExport';
+import { buildPrintShopStudentZip, type PrintShopStudent } from '../utils/printShopExport';
 import type { PrintableStudentCard } from '../utils/printStudentCards';
 import { cardShortCode, cardVerificationUrl } from '../utils/studentCard';
 import { studentCardSharePayload, studentCardWhatsappUrl, whatsappNumber } from '../utils/whatsapp';
@@ -759,6 +759,16 @@ export default function StudentDispatchView() {
         const created = await addStudentSubscription(subscriptionFromFormRegistration(row, selectedTermId));
         subscriptionId = created.id;
       }
+      // Linking a subscription issues its QR at once, and رقم الطالب is
+      // that QR code (Ahmed, 2027-01-02) — it fills in automatically.
+      if (subscriptionId && !cardsUnavailable) {
+        let card = studentCards.get(subscriptionId);
+        if (!card || card.status !== 'active') {
+          card = await issueStudentCard(subscriptionId);
+          setStudentCards((prev) => new Map(prev).set(subscriptionId as string, card as StudentCard));
+        }
+        await updateStudentSubscription(subscriptionId, { student_number: cardShortCode(card) });
+      }
       await updateFormRegistration(row.id, {
         matched_subscription_id: subscriptionId || null,
         status: match ? 'متطابق' : 'اتعمل اشتراك',
@@ -1208,7 +1218,7 @@ export default function StudentDispatchView() {
     setEditingId(st.id);
     setStudentForm({
       name: st.studentName,
-      number: st.studentNumber || '',
+      number: (() => { const c = activeCardFor(st); return c ? cardShortCode(c) : st.studentNumber || ''; })(),
       phone: st.phone || '',
       station: st.station === 'غير محدد' ? '' : st.station,
       uni: st.university === 'جامعة غير محددة' ? '' : st.university,
@@ -1250,7 +1260,7 @@ export default function StudentDispatchView() {
       remaining: subscriptionRemaining(price, paid),
       paymentMethod: 'بريد',
       collectedBy: '',
-      idCardDelivered: studentForm.card,
+      idCardDelivered: false,
       notes: studentForm.notes.trim(),
       termId: selectedTermId,
       sourceChannel: '',
@@ -1274,23 +1284,6 @@ export default function StudentDispatchView() {
       } else {
         const created = await addStudentSubscription(payload);
         savedId = created.id;
-      }
-      // The form's card checkbox and student_cards stay one truth: toggling
-      // it here issues/revokes the student's one active card.
-      if (!cardsUnavailable && studentForm.card !== issuedBefore && savedId) {
-        try {
-          if (studentForm.card) {
-            const siblings = existing
-              ? duplicateStudentRows(existing, registrations).map((row) => row.id).filter((id) => id !== savedId)
-              : [];
-            await issueStudentCard(savedId, siblings);
-          } else if (existing) {
-            const holderId = activeCardForStudent(existing, registrations, studentCards)?.subscription_id || savedId;
-            await revokeStudentCard(holderId, duplicateStudentRows(existing, registrations).map((row) => row.id));
-          }
-        } catch (cardErr: any) {
-          notifyError(arabicUserError(cardErr, 'اتحفظ الطالب، بس الكارنيه ما اتعدلش.'));
-        }
       }
       await loadLedger();
       setIsAddStudentOpen(false);
@@ -1472,26 +1465,8 @@ export default function StudentDispatchView() {
   // dashboard counts, Excel and the edit form all read it the same way.
   const siblingIdsOf = (st: StudentRegistration): string[] =>
     duplicateStudentRows(st, registrations).map((row) => row.id).filter((id) => id !== st.id);
-  const issuedFor = (st: StudentRegistration): boolean =>
-    isStudentCardIssued(st, registrations, studentCards, !cardsUnavailable);
   const activeCardFor = (st: StudentRegistration): StudentCard | undefined =>
     activeCardForStudent(st, registrations, studentCards);
-  // One row per student: duplicate rows never issue/print a second card.
-  const uniqueStudentRows = (rows: StudentRegistration[]): StudentRegistration[] => {
-    const seen = new Set<string>();
-    return rows.filter((row) => {
-      const key = studentIdentityKey(row);
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-  };
-  // Keep the mirrored flag in step locally after issue/revoke.
-  const syncLocalIdCardFlag = (st: StudentRegistration, delivered: boolean) => {
-    const ids = new Set([st.id, ...siblingIdsOf(st)]);
-    setRegistrations((prev) => prev.map((row) => (ids.has(row.id) ? { ...row, idCardDelivered: delivered } : row)));
-    setRawSubscriptions((prev) => prev.map((row) => (ids.has(row.id) ? { ...row, id_card_delivered: delivered } : row)));
-  };
   // Print-shop photo: his own, a duplicate row's, or the فورم الاشتراك
   // photo linked to any of his rows (Ahmed, 2026-12-22: a photo uploaded
   // on the form link must download with the file).
@@ -1516,148 +1491,7 @@ export default function StudentDispatchView() {
       : '',
   });
 
-  const handleIssueCard = async (st: StudentRegistration) => {
-    const existing = studentCards.get(st.id);
-    const siblingCard = activeCardFor(st);
-    if (siblingCard && siblingCard.subscription_id !== st.id) {
-      notifyError('الطالب عنده كارنيه ساري بالفعل.');
-      return;
-    }
-    if (existing?.status === 'active') {
-      const ok = await confirmDialog({
-        title: 'إعادة إصدار كارنيه',
-        message: `هيتعمل كارنيه جديد لـ ${st.studentName} والكارنيه الحالي هيتلغي نهائيًا وأي نسخة منه مش هتتحقق.`,
-        confirmText: 'إعادة إصدار',
-      });
-      if (!ok) return;
-    }
-    setIsCardBusy(true);
-    try {
-      const card = await issueStudentCard(st.id, siblingIdsOf(st));
-      setStudentCards((prev) => new Map(prev).set(st.id, card));
-      syncLocalIdCardFlag(st, true);
-      notifyInfo(`اتعمل كارنيه ${st.studentName}.`);
-    } catch (err: any) {
-      notifyError(arabicUserError(err, 'مش قادر أصدر الكارنيه. حاول تاني.'));
-    } finally {
-      setIsCardBusy(false);
-    }
-  };
-
-  const handleRevokeCard = async (st: StudentRegistration) => {
-    const ok = await confirmDialog({
-      title: 'إلغاء إصدار ID؟',
-      message: `هيتلغي كارنيه ${st.studentName} نهائيًا ومش هيتحقق عند المسح.`,
-      confirmText: 'إلغاء الإصدار',
-    });
-    if (!ok) return;
-    setIsCardBusy(true);
-    try {
-      const holderId = activeCardFor(st)?.subscription_id || st.id;
-      await revokeStudentCard(holderId, [st.id, ...siblingIdsOf(st)]);
-      setStudentCards(await getStudentCards().catch(() => studentCards));
-      syncLocalIdCardFlag(st, false);
-      notifyInfo(`اتلغى كارنيه ${st.studentName}.`);
-    } catch (err: any) {
-      notifyError(arabicUserError(err, 'مش قادر ألغي الكارنيه. حاول تاني.'));
-    } finally {
-      setIsCardBusy(false);
-    }
-  };
-
-  // ID checkbox: checked = ID طلع. Unchecking is guarded by the confirm
-  // dialog in handleRevokeCard, so an accidental click never revokes it;
-  // cancelling keeps the box checked because it is controlled by status.
-  const handleToggleCard = async (st: StudentRegistration, checked: boolean) => {
-    if (isCardBusy || cardsUnavailable) return;
-    if (checked) {
-      await handleIssueCard(st);
-    } else {
-      await handleRevokeCard(st);
-    }
-  };
-
-  const renderIdCheckbox = (st: StudentRegistration) => {
-    const issued = issuedFor(st);
-    return (
-      <label
-        className="inline-flex items-center gap-1.5 cursor-pointer select-none"
-      >
-        <input
-          type="checkbox"
-          checked={issued}
-          disabled={isCardBusy || cardsUnavailable}
-          onChange={(event) => handleToggleCard(st, event.target.checked)}
-          className="h-4 w-4 accent-emerald-600 cursor-pointer disabled:cursor-not-allowed"
-          aria-label={`ID ${st.studentName}`}
-        />
-        <span className={issued ? 'text-emerald-700 font-bold' : 'text-slate-500'}>
-          {cardsUnavailable ? 'محتاج إعداد' : issued ? 'طلع' : 'لسه'}
-        </span>
-      </label>
-    );
-  };
-
-  // Print-shop package: the shop prints the cards, so it gets one ZIP with
-  // the manifest sheet, a QR PNG and the personal photo per shown student.
-  const handleExportPrintShop = async () => {
-    const rows = filteredLedgerRows;
-    if (rows.length === 0) {
-      notifyError('مفيش اشتراكات ظاهرة لتصديرها للمطبعة.');
-      return;
-    }
-    const uniqueRows = uniqueStudentRows(rows);
-    const missing = uniqueRows.filter((st) => !activeCardFor(st));
-    const ok = await confirmDialog({
-      title: 'تصدير للمطبعة',
-      message: missing.length > 0
-        ? `هيتصدر كارنيه جديد لـ ${missing.length} طالب من غير كارنيه ساري، وبعدين يتنزل ملف ZIP فيه بيانات وصور وQR لـ ${uniqueRows.length} طالب الظاهرين تبعته للمطبعة.`
-        : `هيتنزل ملف ZIP فيه بيانات وصور وQR لـ ${uniqueRows.length} طالب الظاهرين تبعته للمطبعة.`,
-      confirmText: 'تصدير للمطبعة',
-      destructive: false,
-    });
-    if (!ok) return;
-    setIsCardBusy(true);
-    try {
-      const next = new Map(studentCards);
-      let issued = 0;
-      for (const st of missing) {
-        next.set(st.id, await issueStudentCard(st.id, siblingIdsOf(st)));
-        syncLocalIdCardFlag(st, true);
-        issued += 1;
-        setCardProgress(`جاري إصدار الكارنيهات الناقصة: ${issued} من ${missing.length}`);
-      }
-      setStudentCards(next);
-      const students: PrintShopStudent[] = uniqueRows
-        .map((st) => {
-          const card = activeCardForStudent(st, registrations, next);
-          if (!card) return null;
-          const printable = printableCard(st, card);
-          return { ...printable };
-        })
-        .filter((item): item is PrintShopStudent => item !== null);
-      if (students.length === 0) {
-        notifyError('مفيش كارنيهات سارية لتصديرها للمطبعة.');
-        return;
-      }
-      const result = await buildPrintShopZip(students, setCardProgress);
-      downloadBlob(result.blob, result.fileName);
-      notifyInfo(
-        `اتنزل ملف المطبعة: ${result.total} طالب، ${issued} كارنيه جديد، ` +
-        `${result.photosDownloaded} صورة شخصية` +
-        (result.missingPhotos.length > 0
-          ? `، و${result.missingPhotos.length} صورة غير متاحة.`
-          : '.')
-      );
-    } catch (err: any) {
-      notifyError(arabicUserError(err, 'مش قادر أكمل تصدير ملف المطبعة. حاول تاني.'));
-    } finally {
-      setIsCardBusy(false);
-      setCardProgress('');
-    }
-  };
-
-  // One student for the print shop: issue only when there is no active
+  // One student QR package: issue only when there is no active
   // card, then download that student's own ZIP with data, QR and photo.
   const handleDownloadPrintShopStudent = async (st: StudentRegistration) => {
     if (isCardBusy) return;
@@ -1665,26 +1499,22 @@ export default function StudentDispatchView() {
     setPrintShopDownloadId(st.id);
     try {
       let card = activeCardFor(st);
-      let issued = false;
       if (!card) {
-        setCardProgress(`جاري إصدار كارنيه ${st.studentName}...`);
+        setCardProgress(`جاري تجهيز QR ${st.studentName}...`);
         card = await issueStudentCard(st.id, siblingIdsOf(st));
-        issued = true;
         setStudentCards((prev) => new Map(prev).set(st.id, card as StudentCard));
-        syncLocalIdCardFlag(st, true);
       }
+      await updateStudentSubscription(st.id, { student_number: cardShortCode(card) }).catch(() => undefined);
       const result = await buildPrintShopStudentZip(
         { ...printableCard(st, card) },
         setCardProgress,
       );
       downloadBlob(result.blob, result.fileName);
       notifyInfo(
-        `اتنزل ملف ${st.studentName} للمطبعة` +
-        (issued ? ' بعد إصدار كارنيه جديد' : '') +
-        (result.photoDownloaded ? '.' : '، والصورة الشخصية غير متاحة.')
+        `اتنزل QR ${st.studentName}`
       );
     } catch (err: any) {
-      notifyError(arabicUserError(err, `مش قادر أنزل ملف ${st.studentName} للمطبعة. حاول تاني.`));
+      notifyError(arabicUserError(err, `مش قادر أنزل QR ${st.studentName}. حاول تاني.`));
     } finally {
       setIsCardBusy(false);
       setPrintShopDownloadId('');
@@ -1707,9 +1537,9 @@ export default function StudentDispatchView() {
       if (!card) {
         card = await issueStudentCard(st.id, siblingIdsOf(st));
         setStudentCards((prev) => new Map(prev).set(st.id, card as StudentCard));
-        syncLocalIdCardFlag(st, true);
       }
       const code = cardShortCode(card);
+      await updateStudentSubscription(st.id, { student_number: code }).catch(() => undefined);
       const file = await buildStudentCardImageFile({
         studentName: st.studentName,
         code,
@@ -1869,12 +1699,6 @@ export default function StudentDispatchView() {
           </button>
         </div>
         <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2 ps-2 sm:flex-nowrap sm:whitespace-nowrap sm:ps-4 py-1 sm:py-0">
-          {activeMainTab === 'all_students' && (
-            <button onClick={openAddStudent}
-              className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-md text-xs font-bold border border-line">
-              + إضافة اشتراك
-            </button>
-          )}
           {activeMainTab === 'dispatch' && (
             <button onClick={async () => {
                 if (await confirmDialog({ title: 'تصفير اليوم', message: 'هيتمسح ركاب اليوم ده من تقسيم الخطوط بس، الاشتراكات زي ما هي.', confirmText: 'تصفير' })) {
@@ -2380,13 +2204,6 @@ export default function StudentDispatchView() {
                 <span className="text-xs text-slate-500 font-bold">{cardProgress}</span>
               ) : null}
               <button
-                onClick={handleExportPrintShop}
-                disabled={isCardBusy}
-                className="download-action inline-flex items-center justify-center gap-1.5 flex-1 sm:flex-none min-h-10 px-3 py-1.5 rounded-xl text-xs font-bold disabled:opacity-60"
-              >
-                <Download className="w-3.5 h-3.5" aria-hidden /> تصدير للمطبعة
-              </button>
-              <button
                 onClick={openAddStudent}
                 className="flex-1 sm:flex-none min-h-10 px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold"
               >
@@ -2426,7 +2243,7 @@ export default function StudentDispatchView() {
             <table className="w-full table-fixed text-right text-[11px]">
               <thead className="bg-brand-800 border-b border-brand-800 text-white font-bold">
                 <tr>
-                  <th className="py-2 px-1 w-[20.5%]">اسم الطالب</th>
+                  <th className="py-2 px-1 w-[22.5%]">اسم الطالب</th>
                   <th className="py-2 px-1 text-center whitespace-nowrap w-[7%]">التاريخ</th>
                   <th className="py-2 px-1 text-center whitespace-nowrap w-[9%]">الموبايل</th>
                   <th className="py-2 px-1 w-[10%]">الجامعة</th>
@@ -2437,8 +2254,7 @@ export default function StudentDispatchView() {
                   <th className="py-2 px-1 text-center whitespace-nowrap w-[5.5%]">الباقي</th>
                   <th className="py-2 px-1 text-center whitespace-nowrap w-[7%]">الحالة</th>
                   <th className="py-2 px-1 w-[7%]">طريقة الدفع</th>
-                  <th className="py-2 px-1 text-center whitespace-nowrap w-[5%]">ID</th>
-                  <th className="py-2 px-1 text-center whitespace-nowrap w-[7%]">إجراءات</th>
+                  <th className="py-2 px-1 text-center whitespace-nowrap w-[10%]">إجراءات</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -2486,13 +2302,10 @@ export default function StudentDispatchView() {
                         </td>
                         <td className="py-2 px-1.5 break-words text-slate-600">{st.paymentMethod || '-'}</td>
                         <td className="py-2 px-1.5 text-center whitespace-nowrap">
-                          {renderIdCheckbox(st)}
-                          {st.receiptUrl ? <a className="font-bold text-brand-700 px-1 text-2xs" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a> : null}
-                        </td>
-                        <td className="py-2 px-1.5 text-center whitespace-nowrap">
+                          <span className="inline-flex items-center justify-center gap-2">
                           <button
                             onClick={() => void handleSendWhatsapp(st)}
-                            className="text-slate-500 hover:text-ink px-1 inline-flex items-center"
+                            className="text-slate-500 hover:text-ink min-h-8 min-w-8 justify-center inline-flex items-center"
                             title="إرسال واتساب"
                             aria-label="إرسال واتساب"
                           >
@@ -2501,15 +2314,15 @@ export default function StudentDispatchView() {
                           <button
                             onClick={() => handleDownloadPrintShopStudent(st)}
                             disabled={isCardBusy}
-                            className="text-slate-500 hover:text-ink px-1 inline-flex items-center disabled:opacity-60"
-                            title="تنزيل للمطبعة"
-                            aria-label="تنزيل للمطبعة"
+                            className="text-slate-500 hover:text-ink min-h-8 min-w-8 justify-center inline-flex items-center disabled:opacity-60"
+                            title="تنزيل QR"
+                            aria-label="تنزيل QR"
                           >
                             {printShopDownloadId === st.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
                           </button>
                           <button
                             onClick={() => openEditStudent(st)}
-                            className="text-slate-500 hover:text-ink px-1 inline-flex items-center"
+                            className="text-slate-500 hover:text-ink min-h-8 min-w-8 justify-center inline-flex items-center"
                             title="تعديل"
                             aria-label="تعديل"
                           >
@@ -2517,26 +2330,27 @@ export default function StudentDispatchView() {
                           </button>
                           <button
                             onClick={() => handleDeleteStudent(st.id)}
-                            className="text-slate-400 hover:text-slate-600 px-1 inline-flex items-center"
+                            className="text-slate-400 hover:text-slate-600 min-h-8 min-w-8 justify-center inline-flex items-center"
                             title="حذف"
                             aria-label="حذف"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
+                          </span>
                         </td>
                       </tr>
                     );
                   })}
                 {registrations.length === 0 && !isLedgerLoading && (
                   <tr>
-                    <td colSpan={13} className="py-6 text-center text-slate-400 font-bold">
+                    <td colSpan={12} className="py-6 text-center text-slate-400 font-bold">
                       مفيش اشتراكات مسجلة لسه.
                     </td>
                   </tr>
                 )}
                 {registrations.length > 0 && filteredLedgerRows.length === 0 && (
                   <tr>
-                    <td colSpan={13} className="py-6 text-center text-slate-400 font-bold">
+                    <td colSpan={12} className="py-6 text-center text-slate-400 font-bold">
                       مفيش اشتراك مطابق للبحث.
                     </td>
                   </tr>
@@ -2580,13 +2394,12 @@ export default function StudentDispatchView() {
                     <div>المدفوع: <span className="tabular-nums">{moneyText(st.paid || 0)}</span></div>
                     <div>الباقي: <span className={`tabular-nums ${remaining > 0 ? 'text-ink font-bold' : 'text-slate-400'}`}>{moneyText(remaining)}</span></div>
                     <div className="break-words">الدفع: {st.paymentMethod || '-'}</div>
-                    <div className="flex items-center gap-2">ID: {renderIdCheckbox(st)}{st.receiptUrl ? <a className="font-bold text-brand-700" href={st.receiptUrl} target="_blank" rel="noreferrer">إيصال</a> : null}</div>
                   </div>
-                  <div className="flex items-center justify-end gap-1 pt-0.5">
+                  <div className="flex items-center justify-end gap-2 pt-0.5">
                     <button onClick={() => void handleSendWhatsapp(st)} className="text-slate-600 hover:text-ink min-h-10 min-w-10 justify-center cursor-pointer inline-flex items-center" title="إرسال واتساب" aria-label="إرسال واتساب">
                       <Send className="w-4 h-4" />
                     </button>
-                    <button onClick={() => handleDownloadPrintShopStudent(st)} disabled={isCardBusy} className="text-slate-600 hover:text-ink min-h-10 min-w-10 justify-center cursor-pointer inline-flex items-center disabled:opacity-60" title="تنزيل للمطبعة" aria-label="تنزيل للمطبعة">
+                    <button onClick={() => handleDownloadPrintShopStudent(st)} disabled={isCardBusy} className="text-slate-600 hover:text-ink min-h-10 min-w-10 justify-center cursor-pointer inline-flex items-center disabled:opacity-60" title="تنزيل QR" aria-label="تنزيل QR">
                       {printShopDownloadId === st.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                     </button>
                     <button onClick={() => openEditStudent(st)} className="text-slate-600 hover:text-ink min-h-10 min-w-10 justify-center cursor-pointer inline-flex items-center" title="تعديل" aria-label="تعديل">
@@ -3059,11 +2872,11 @@ export default function StudentDispatchView() {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">رقم الطالب (الكارنيه):</label>
+                  <label className="block font-bold text-slate-700 mb-1">رقم الطالب:</label>
                   <input
                     type="text"
                     value={studentForm.number}
-                    onChange={(e) => setField('number', e.target.value)}
+                    readOnly
                     className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-mono"
                   />
                 </div>
@@ -3164,17 +2977,6 @@ export default function StudentDispatchView() {
                   />
                 </div>
 
-                <div className="flex items-end">
-                  <label className="flex items-center gap-2 font-bold text-slate-700 pb-2">
-                    <input
-                      type="checkbox"
-                      checked={studentForm.card}
-                      onChange={(e) => setField('card', e.target.checked)}
-                      className="w-4 h-4"
-                    />
-                    الكارنيه اتسلّم
-                  </label>
-                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -3187,12 +2989,6 @@ export default function StudentDispatchView() {
                     <option value="عليه باقي">عليه باقي</option>
                     <option value="سحب اشتراك">سحب اشتراك</option>
                   </select>
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">صورة إيصال الدفع:</label>
-                  <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleImageUpload('receiptUrl')}
-                    className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold" />
-                  {studentForm.receiptUrl ? <span className="text-2xs font-bold text-brand-700">فيه إيصال مرفق</span> : null}
                 </div>
               </div>
 
@@ -3207,12 +3003,6 @@ export default function StudentDispatchView() {
                       className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold" />
                   </div>
                   {studentForm.photoUrl ? <span className="text-2xs font-bold text-brand-700">فيه صورة شخصية مرفقة</span> : null}
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">صورة بطاقة الهوية / البطاقة الجامعية:</label>
-                  <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleImageUpload('idPhotoUrl')}
-                    className="w-full px-3 py-1.5 bg-canvas border border-line rounded-xl outline-none font-bold" />
-                  {studentForm.idPhotoUrl ? <span className="text-2xs font-bold text-brand-700">فيه صورة بطاقة مرفقة</span> : null}
                 </div>
               </div>
 
