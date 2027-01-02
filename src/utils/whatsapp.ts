@@ -12,7 +12,8 @@ export function whatsappNumber(raw: unknown): string {
 }
 
 export function studentCardMessage(studentName: string, code: string): string {
-  return `أهلًا ${studentName}، تم تسجيل اشتراكك في مارسيليا ترافيل. كود الطالب: ${code}`;
+  const firstName = studentName.trim().split(/\s+/)[0] || studentName.trim();
+  return `أهلاً يا ${firstName}، تم تسجيل اشتراكك في مارسيليا ترافيل.\nكود الطالب: ${code}`;
 }
 
 export function studentCardImageFileName(code: string): string {

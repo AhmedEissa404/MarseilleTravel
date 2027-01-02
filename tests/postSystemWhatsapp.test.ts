@@ -18,7 +18,7 @@ test('WhatsApp share payload is QR image + text, no link in the message', () => 
   const file = new File(['png'], 'MT000042.png', { type: 'image/png' });
   const payload = studentCardSharePayload({ studentName: 'طالب تجريبي', code: 'MT000042', file });
   assert.deepEqual(payload.files, [file]);
-  assert.equal(payload.text, 'أهلًا طالب تجريبي، تم تسجيل اشتراكك في مارسيليا ترافيل. كود الطالب: MT000042');
+  assert.equal(payload.text, 'أهلاً يا طالب، تم تسجيل اشتراكك في مارسيليا ترافيل.\nكود الطالب: MT000042');
   assert.equal(/https?:|wa\.me|verify/.test(payload.text), false);
   assert.equal(studentCardMessage('طالب تجريبي', 'MT000042'), payload.text);
   const url = studentCardWhatsappUrl({ phone: '01001234567', studentName: 'طالب تجريبي', code: 'MT000042' });
