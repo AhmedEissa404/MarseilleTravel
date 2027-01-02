@@ -63,6 +63,8 @@ test('QR image: no company name, QR not filling page, full name and smaller code
   assert.ok(src.includes("ctx.fillStyle = '#000000'"));
   assert.ok(src.includes('Almarai'));
   assert.ok(src.includes('codeFontSize: 40'));
+  assert.ok(src.includes('`400 ${layout.codeFontSize}px'));
+  assert.equal(src.includes('`bold ${layout.codeFontSize}px'), false);
   assert.ok(src.includes('codeY: 905'));
   assert.ok(src.includes('height: 960'));
   assert.equal(src.includes('#102a43'), false);

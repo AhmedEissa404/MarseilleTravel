@@ -7,8 +7,8 @@ import { studentCardImageFileName } from './whatsapp';
  * page, the full student name sits under it and the code under the name,
  * both in slightly smaller type than before. The student name is black,
  * in Almarai, smaller still (36 -> 28), and the code is black,
- * smaller again (46 -> 40) and raised closer under the name with
- * reasonable spacing (Ahmed, 2027-01-02).
+ * smaller again (46 -> 40), raised closer under the name with
+ * reasonable spacing, and not bold (Ahmed, 2027-01-02).
  * The QR itself carries the verify link; the WhatsApp message text
  * carries no link.
  */
@@ -58,7 +58,7 @@ export async function buildStudentCardImageBlob(input: {
   ctx.font = `700 ${layout.nameFontSize}px Almarai, Tajawal, system-ui, sans-serif`;
   ctx.fillText(input.studentName, layout.width / 2, layout.nameY, layout.width - 80);
   ctx.fillStyle = '#000000';
-  ctx.font = `bold ${layout.codeFontSize}px system-ui, sans-serif`;
+  ctx.font = `400 ${layout.codeFontSize}px system-ui, sans-serif`;
   ctx.fillText(input.code, layout.width / 2, layout.codeY);
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
