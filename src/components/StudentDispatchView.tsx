@@ -24,7 +24,6 @@ import {
   getVehicles,
   updateStudentSubscription,
   getAcademicTerms,
-  saveAcademicTerm,
   getStudentWithdrawals,
   addStudentWithdrawal,
   updateStudentWithdrawal,
@@ -270,8 +269,6 @@ export default function StudentDispatchView() {
   const [isCardBusy, setIsCardBusy] = useState<boolean>(false);
   const [cardProgress, setCardProgress] = useState<string>('');
   const [printShopDownloadId, setPrintShopDownloadId] = useState<string>('');
-  const [termForm, setTermForm] = useState({ name: '', year: '' });
-  const [showTermForm, setShowTermForm] = useState(false);
   const [ledgerFilters, setLedgerFilters] = useState({ university: '', type: '', status: '' });
   const [withdrawalForm, setWithdrawalForm] = useState({ id: '', name: '', university: '', paid: '', refunded: '', date: toLocalDateString(new Date()), notes: '' });
   const [expenseForm, setExpenseForm] = useState({ id: '', category: '', description: '', amount: '', periodType: 'date' as 'date' | 'week', date: toLocalDateString(new Date()), weekFrom: '', weekTo: '', notes: '' });
@@ -474,60 +471,6 @@ export default function StudentDispatchView() {
     setSelectedTermId(termId);
     setRemainingLoaded(false);
     await loadLedger(termId);
-  };
-
-  const handleAddTerm = async () => {
-    const name = termForm.name.trim();
-    const year = termForm.year.trim();
-    if (!name || !year) {
-      notifyError('اكتب اسم الترم والسنة الدراسية.');
-      return;
-    }
-    try {
-      const term = await saveAcademicTerm({
-        id: '',
-        name,
-        academic_year: year,
-        is_active: false,
-        sort_order: Math.max(0, ...terms.map((t) => t.sort_order || 0)) + 1,
-      });
-      const next = [...terms.filter((t) => t.id !== term.id), term].sort((a, b) => a.sort_order - b.sort_order);
-      setTerms(next);
-      setTermForm({ name: '', year: '' });
-      setShowTermForm(false);
-      await changeTerm(term.id);
-      notifyInfo(`اتضاف ${name} ${year}.`);
-    } catch (err: any) {
-      notifyError(arabicUserError(err, 'مش قادر أضيف الترم. حاول تاني.'));
-    }
-  };
-
-  const handleRenameTerm = async () => {
-    if (!selectedTerm) return;
-    const name = termForm.name.trim() || selectedTerm.name;
-    const year = termForm.year.trim() || selectedTerm.academic_year;
-    try {
-      const saved = await saveAcademicTerm({ ...selectedTerm, name, academic_year: year });
-      setTerms(terms.map((t) => (t.id === saved.id ? saved : t)));
-      setShowTermForm(false);
-      notifyInfo('اتحفظ اسم الترم.');
-    } catch (err: any) {
-      notifyError(arabicUserError(err, 'مش قادر أعدل الترم. حاول تاني.'));
-    }
-  };
-
-  const handleActivateTerm = async () => {
-    if (!selectedTerm || selectedTerm.is_active) return;
-    try {
-      const updated: AcademicTerm[] = [];
-      for (const term of terms) {
-        updated.push(await saveAcademicTerm({ ...term, is_active: term.id === selectedTerm.id }));
-      }
-      setTerms(updated.sort((a, b) => a.sort_order - b.sort_order));
-      notifyInfo(`بقى ${selectedTerm.name} هو الترم الحالي.`);
-    } catch (err: any) {
-      notifyError(arabicUserError(err, 'مش قادر أفعّل الترم. حاول تاني.'));
-    }
   };
 
   // The buses are a day's work, not money: those stay on this device.
@@ -1609,16 +1552,6 @@ export default function StudentDispatchView() {
                 </option>
               ))}
             </select>
-            <button type="button" onClick={() => { setTermForm({ name: '', year: '' }); setShowTermForm(!showTermForm); }}
-              className="min-h-10 px-3 bg-slate-100 hover:bg-slate-200 text-ink rounded-xl text-xs font-bold border border-line">
-              + إضافة ترم
-            </button>
-            {selectedTerm && !selectedTerm.is_active && (
-              <button type="button" onClick={() => void handleActivateTerm()}
-                className="min-h-10 px-3 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold">
-                خليه الترم الحالي
-              </button>
-            )}
             {activeMainTab === 'dispatch' && (
               <>
                 <div className="flex w-full flex-wrap items-center bg-slate-100 p-1 rounded-xl border border-line text-xs font-bold sm:w-auto">
@@ -1643,22 +1576,6 @@ export default function StudentDispatchView() {
             )}
           </div>
         </div>
-        {showTermForm && (
-          <div className="flex flex-wrap items-end gap-2 border-t border-line pt-3">
-            <div>
-              <label className="block text-2xs font-bold text-slate-500 mb-1">اسم الترم</label>
-              <input value={termForm.name} onChange={(e) => setTermForm({ ...termForm, name: e.target.value })} className="min-h-10 px-3 bg-canvas border border-line rounded-xl text-xs font-bold outline-none" />
-            </div>
-            <div>
-              <label className="block text-2xs font-bold text-slate-500 mb-1">السنة الدراسية</label>
-              <input value={termForm.year} onChange={(e) => setTermForm({ ...termForm, year: e.target.value })} className="min-h-10 px-3 bg-canvas border border-line rounded-xl text-xs font-bold outline-none" dir="ltr" />
-            </div>
-            <button type="button" onClick={() => void handleAddTerm()}
-              className="min-h-10 px-4 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold">إضافة ترم جديد</button>
-            <button type="button" onClick={() => void handleRenameTerm()}
-              className="min-h-10 px-4 bg-white hover:bg-canvas text-ink rounded-xl text-xs font-bold border border-line">حفظ كتعديل للترم الحالي</button>
-          </div>
-        )}
       </div>
 
       {syncNotice && (
