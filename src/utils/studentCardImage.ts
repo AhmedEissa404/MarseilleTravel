@@ -8,7 +8,8 @@ import { studentCardImageFileName } from './whatsapp';
  * both in slightly smaller type than before. The student name is black,
  * in Almarai, smaller still (36 -> 28), and the code is black,
  * smaller again (46 -> 40), raised closer under the name with
- * reasonable spacing, and not bold (Ahmed, 2027-01-02).
+ * reasonable spacing, and neither name nor code is bold
+ * (Ahmed, 2027-01-02).
  * The QR itself carries the verify link; the WhatsApp message text
  * carries no link.
  */
@@ -52,10 +53,10 @@ export async function buildStudentCardImageBlob(input: {
   ctx.drawImage(qr, layout.qrX, layout.qrY, layout.qrSize, layout.qrSize);
   ctx.textAlign = 'center';
   try {
-    await document.fonts?.load(`700 ${layout.nameFontSize}px Almarai`);
+    await document.fonts?.load(`400 ${layout.nameFontSize}px Almarai`);
   } catch { /* fall back to the next family in the stack */ }
   ctx.fillStyle = '#000000';
-  ctx.font = `700 ${layout.nameFontSize}px Almarai, Tajawal, system-ui, sans-serif`;
+  ctx.font = `400 ${layout.nameFontSize}px Almarai, Tajawal, system-ui, sans-serif`;
   ctx.fillText(input.studentName, layout.width / 2, layout.nameY, layout.width - 80);
   ctx.fillStyle = '#000000';
   ctx.font = `400 ${layout.codeFontSize}px system-ui, sans-serif`;
