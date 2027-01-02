@@ -10,6 +10,7 @@ test('large photo candidates ask Drive for a bigger image than the avatar', () =
   assert.match(studentPhotoUrlCandidates(url)[0], /sz=w256/);
   assert.match(studentPhotoLargeUrlCandidates(url)[0], /sz=w1024/);
   assert.match(studentPhotoLargeUrlCandidates(url)[1], /=w1024/);
+  assert.match(studentPhotoLargeUrlCandidates(url)[0], /drive-photo.*sz=w1024/);
 });
 
 test('scan result and public verify open the student photo larger on tap', () => {

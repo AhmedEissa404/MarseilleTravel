@@ -5,12 +5,13 @@ function googleDriveFileId(url: URL): string {
   const isDriveHost =
     host === 'drive.google.com' ||
     host === 'docs.google.com' ||
-    host === 'drive.usercontent.google.com';
+    host === 'drive.usercontent.google.com' ||
+    host === 'lh3.googleusercontent.com';
 
   if (!isDriveHost) return '';
 
   const pathMatch = url.pathname.match(/\/(?:file\/)?d\/([^/]+)/);
-  const candidate = pathMatch?.[1] || url.searchParams.get('id') || '';
+  const candidate = (pathMatch?.[1] || url.searchParams.get('id') || '').split('=')[0];
   const decoded = (() => {
     try {
       return decodeURIComponent(candidate);
@@ -52,7 +53,10 @@ export function studentPhotoLargeUrlCandidates(value: string | null | undefined)
 }
 
 function studentPhotoCandidatesAtSize(value: string | null | undefined, size: number): string[] {
-  const url = String(value ?? '').trim();
+  // A form-response cell can carry more than one upload link; the first
+  // URL is the photo, the rest would make the whole value unparseable.
+  const raw = String(value ?? '').trim();
+  const url = raw.match(/https?:\/\/[^\s,;]+/i)?.[0]?.replace(/[)\].]+$/, '') || raw;
   if (!url) return [];
   if (/^(?:data:image\/|blob:)/i.test(url)) return [url];
 
@@ -62,8 +66,13 @@ function studentPhotoCandidatesAtSize(value: string | null | undefined, size: nu
     if (fileId) {
       const id = encodeURIComponent(fileId);
       return [
-        `https://drive.google.com/thumbnail?id=${id}&sz=w${size}`,
+        // Same-origin proxy first: direct Drive endpoints depend on the
+        // viewer's Google session and sharing state, so a supervisor (or a
+        // signed-out verify visitor) can get a login page instead of the
+        // photo. The proxy fetches the link-shared image server-side.
+        `/api/drive-photo?id=${id}&sz=w${size}`,
         `https://lh3.googleusercontent.com/d/${id}=w${size}`,
+        `https://drive.google.com/thumbnail?id=${id}&sz=w${size}`,
         `https://drive.google.com/uc?export=view&id=${id}`,
       ];
     }

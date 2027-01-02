@@ -14,9 +14,12 @@ export async function onRequestGet(context) {
     return new Response('Forbidden', { status: 403 });
   }
   const encoded = encodeURIComponent(id);
+  const size = ['w256', 'w1024', 'w1600'].includes(url.searchParams.get('sz'))
+    ? url.searchParams.get('sz')
+    : 'w1600';
   const sources = [
-    `https://lh3.googleusercontent.com/d/${encoded}=w1600`,
-    `https://drive.google.com/thumbnail?id=${encoded}&sz=w1600`,
+    `https://lh3.googleusercontent.com/d/${encoded}=${size}`,
+    `https://drive.google.com/thumbnail?id=${encoded}&sz=${size}`,
     `https://drive.usercontent.google.com/download?id=${encoded}&export=download`,
   ];
   for (const source of sources) {

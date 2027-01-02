@@ -7,7 +7,7 @@ import {
 } from '../src/utils/studentPhoto.ts';
 
 const fileId = '1AbC_dEf-1234567890';
-const thumbnail = `https://drive.google.com/thumbnail?id=${fileId}&sz=w256`;
+const thumbnail = `/api/drive-photo?id=${fileId}&sz=w256`;
 
 test('Google Drive sharing links become displayable photo thumbnails', () => {
   assert.equal(
@@ -45,6 +45,7 @@ test('Drive photos get a multi-endpoint fallback chain', () => {
     [
       thumbnail,
       `https://lh3.googleusercontent.com/d/${fileId}=w256`,
+      `https://drive.google.com/thumbnail?id=${fileId}&sz=w256`,
       `https://drive.google.com/uc?export=view&id=${fileId}`,
     ],
   );
@@ -122,5 +123,16 @@ test('ambiguous name or phone never shows another student photo', () => {
   assert.equal(
     resolveSubscriptionPhotoUrl({ phone: '01022222222', studentName: 'محمد أحمد', photoUrl: '' }, index),
     'https://drive/two',
+  );
+});
+
+test('scan/verify photo: proxy first, first URL wins, lh3 links convert', () => {
+  assert.equal(
+    studentPhotoUrlCandidates(`https://drive.google.com/open?id=${fileId}, https://drive.google.com/open?id=other`)[0],
+    thumbnail,
+  );
+  assert.equal(
+    studentPhotoUrlCandidates(`https://lh3.googleusercontent.com/d/${fileId}=w256`)[0],
+    thumbnail,
   );
 });
