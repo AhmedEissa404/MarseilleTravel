@@ -18,7 +18,8 @@ test('WhatsApp share payload is QR image + text, no link in the message', () => 
   const file = new File(['png'], 'MT000042.png', { type: 'image/png' });
   const payload = studentCardSharePayload({ studentName: 'طالب تجريبي', code: 'MT000042', file });
   assert.deepEqual(payload.files, [file]);
-  assert.equal(payload.text, 'أهلاً يا طالب، تم تسجيل اشتراكك في مارسيليا ترافيل.\nكود الطالب: MT000042');
+  assert.deepEqual(Object.keys(payload), ['files', 'text']);
+  assert.equal(payload.text, 'أهلاً يا طالب، تم تسجيل اشتراكك في مارسيليا تراڤيل لخدمات النقل.\nكود الطالب: MT000042');
   assert.equal(/https?:|wa\.me|verify/.test(payload.text), false);
   assert.equal(studentCardMessage('طالب تجريبي', 'MT000042'), payload.text);
   const url = studentCardWhatsappUrl({ phone: '01001234567', studentName: 'طالب تجريبي', code: 'MT000042' });
@@ -53,10 +54,15 @@ test('post-only system: no receiver/source/collector names in university surface
   }
 });
 
-test('QR image is the QR only: no company, student name or code drawn on it', () => {
+test('QR image: no company name, QR not filling page, full name and smaller code under it', () => {
   const src = readFileSync('src/utils/studentCardImage.ts', 'utf8');
-  assert.equal(src.includes('fillText'), false);
-  assert.equal(src.includes('canvas'), false);
-  assert.equal(src.includes('مارسيليا ترافيل\''), false);
-  assert.ok(src.includes('QRCode.toDataURL'));
+  assert.equal(src.includes('مارسيليا'), false);
+  assert.ok(src.includes('width: 900'));
+  assert.ok(src.includes('qrSize: 720'));
+  assert.ok(src.includes('nameFontSize: 36'));
+  assert.ok(src.includes('codeFontSize: 54'));
+  assert.ok(src.includes('ctx.fillText(input.studentName'));
+  assert.ok(src.includes('ctx.fillText(input.code'));
+  assert.ok(src.indexOf('ctx.drawImage(qr') < src.indexOf('ctx.fillText(input.studentName'));
+  assert.ok(src.indexOf('ctx.fillText(input.studentName') < src.indexOf('ctx.fillText(input.code'));
 });

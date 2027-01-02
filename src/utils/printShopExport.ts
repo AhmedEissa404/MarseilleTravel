@@ -1,6 +1,6 @@
-import QRCode from 'qrcode';
 import { sanitizeSpreadsheetRecords } from './fileGuards';
 import { cardShortCode, cardVerificationUrl, type StudentCard } from './studentCard';
+import { buildStudentCardImageBlob } from './studentCardImage';
 
 /**
  * Print-shop package for student ID cards.
@@ -301,13 +301,12 @@ export function dataUrlToBlob(dataUrl: string): Blob {
   return new Blob([bytes], { type });
 }
 
-async function qrPngBlob(verifyUrl: string): Promise<Blob> {
-  const dataUrl = await QRCode.toDataURL(verifyUrl, {
-    width: 1024,
-    margin: 2,
-    errorCorrectionLevel: 'M',
+async function qrPngBlob(student: PrintShopStudent, verifyUrl: string): Promise<Blob> {
+  return buildStudentCardImageBlob({
+    studentName: student.studentName,
+    code: cardShortCode(student.card),
+    verifyUrl,
   });
-  return dataUrlToBlob(dataUrl);
 }
 
 function manifestWorkbookBytes(
@@ -370,7 +369,7 @@ export async function buildPrintShopZip(
       if (!student) return;
       const baseName = printShopBaseName(student.card, student.studentName);
       const verifyUrl = cardVerificationUrl(origin, student.card.token);
-      qrFolder.file(`${baseName}.png`, await qrPngBlob(verifyUrl));
+      qrFolder.file(`${baseName}.png`, await qrPngBlob(student, verifyUrl));
       const photo = student.photoUrl ? await downloadPhoto(student.photoUrl) : null;
       if (photo) {
         const fileName = `${baseName}.${photo.extension}`;
@@ -415,7 +414,7 @@ export async function buildPrintShopStudentZip(
   const zip = new JSZip();
   onProgress?.(`جاري تجهيز QR ${student.studentName}...`);
   const verifyUrl = cardVerificationUrl(origin, student.card.token);
-  const qrBlob = await qrPngBlob(verifyUrl);
+  const qrBlob = await qrPngBlob(student, verifyUrl);
   const layout = printShopStudentPackageLayout(student);
   zip.file(layout.qrFileName, qrBlob);
   zip.file(layout.textFileName, printShopStudentText(student));

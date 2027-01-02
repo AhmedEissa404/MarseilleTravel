@@ -13,14 +13,14 @@ export function whatsappNumber(raw: unknown): string {
 
 export function studentCardMessage(studentName: string, code: string): string {
   const firstName = studentName.trim().split(/\s+/)[0] || studentName.trim();
-  return `أهلاً يا ${firstName}، تم تسجيل اشتراكك في مارسيليا ترافيل.\nكود الطالب: ${code}`;
+  return `أهلاً يا ${firstName}، تم تسجيل اشتراكك في مارسيليا تراڤيل لخدمات النقل.\nكود الطالب: ${code}`;
 }
 
 export function studentCardImageFileName(code: string): string {
   return `${code}.png`;
 }
 
-/** Share payload: QR image file + message text, never a link. */
+/** Share payload: QR image first, then message text, never a link. */
 export function studentCardSharePayload(input: {
   studentName: string;
   code: string;
